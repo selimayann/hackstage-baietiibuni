@@ -1,5 +1,5 @@
 // Owner: Denis. Părintele cere un cod (createFamilyInvite) și i-l dă copilului.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Copy } from 'lucide-react'
 import { createFamilyInvite } from '../../api/client'
 import type { FamilyInvite } from '../../api/types'
@@ -28,7 +28,8 @@ export default function InviteDialog({ open, onClose }: { open: boolean; onClose
     setBusy(true)
     setError(null)
     try {
-      setInvite(await createFamilyInvite())
+      pending.current = createFamilyInvite()
+      setInvite(await pending.current)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Nu am putut crea codul.')
     } finally {
@@ -37,10 +38,14 @@ export default function InviteDialog({ open, onClose }: { open: boolean; onClose
   }
 
   // Dialogul e montat din nou la fiecare deschidere (key), deci cerem un cod nou o singură dată.
+  // Serverul ține un singur cod activ pe părinte: o a doua cerere (de ex. efectul rulat de două ori
+  // în modul strict) l-ar invalida pe cel afișat. De aceea refolosim aceeași cerere.
+  const pending = useRef<Promise<FamilyInvite> | null>(null)
   useEffect(() => {
     if (!open) return
     let alive = true
-    createFamilyInvite()
+    pending.current ??= createFamilyInvite()
+    pending.current
       .then((i) => alive && setInvite(i))
       .catch((e) => alive && setError(e instanceof Error ? e.message : 'Nu am putut crea codul.'))
       .finally(() => alive && setBusy(false))
