@@ -1,20 +1,42 @@
 // Owner: Robert. Comentariile unei postări. Fiecare trece prin moderare în backend: dacă e oprit (422),
 // arătăm explicația și păstrăm ce a scris omul, ca să-l poată reformula.
 import { Send } from 'lucide-react'
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { addComment, getComments } from '../../api/client'
 import type { Comment } from '../../api/types'
 import { useAuth } from '../../state/AuthContext'
 import { fromNow, loginLink, useLoad } from './useCommunity'
 
-export default function Comments({ postId, onAdded }: { postId: string; onAdded: () => void }) {
+export default function Comments({ postId, onAdded, pollMs, className = 'mt-4 border-t border-line pt-4' }: {
+  postId: string
+  onAdded: () => void
+  /** chat live: cere comentariile din nou la câteva milisecunde (camera de listening party) */
+  pollMs?: number
+  className?: string
+}) {
   const { user } = useAuth()
   const list = useLoad<Comment[]>(() => getComments(postId), [postId])
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [blocked, setBlocked] = useState<string | null>(null)
   const id = useId()
+  const listRef = useRef<HTMLUListElement>(null)
+  const { set: setList } = list
+
+  useEffect(() => {
+    if (!pollMs) return
+    const t = window.setInterval(() => {
+      if (document.visibilityState === 'visible') getComments(postId).then((c) => setList(() => c)).catch(() => {})
+    }, pollMs)
+    return () => window.clearInterval(t)
+  }, [pollMs, postId, setList])
+
+  // în chat-ul live, cel mai nou mesaj rămâne la vedere
+  const count = list.data?.length ?? 0
+  useEffect(() => {
+    if (pollMs && listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight
+  }, [pollMs, count])
 
   const send = async (e: FormEvent) => {
     e.preventDefault()
@@ -34,12 +56,12 @@ export default function Comments({ postId, onAdded }: { postId: string; onAdded:
   }
 
   return (
-    <div className="mt-4 border-t border-line pt-4">
+    <div className={className}>
       {list.loading ? (
         <p className="text-sm text-muted">Se încarcă comentariile…</p>
       ) : (
         (list.data?.length ?? 0) > 0 && (
-          <ul className="mb-4 space-y-3">
+          <ul ref={listRef} aria-live={pollMs ? 'polite' : undefined} className={`mb-4 space-y-3 ${pollMs ? 'max-h-72 overflow-y-auto pr-1' : ''}`}>
             {list.data!.map((c) => (
               <li key={c.id} className="rounded-xl bg-raised px-4 py-3">
                 <p className="text-xs text-muted"><strong className="text-ink">{c.author_first_name}</strong> · <time dateTime={c.created_at}>{fromNow(c.created_at)}</time></p>

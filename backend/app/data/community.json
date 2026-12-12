@@ -9,7 +9,7 @@
       ],
       "posts": [
         { "id": "luna-1", "kind": "sneak_peek", "title": "30 de secunde din „Far în ceață”", "body": "Am terminat-o aseară, în studio, cu geamurile deschise spre mare. Voi o auziți primii: refrenul, pe care sper să-l cântăm împreună pe Faleză.", "media_url": null, "offset_h": -5, "early_access_h": 72 },
-        { "id": "luna-2", "kind": "listening_party", "title": "Listening party: albumul „Sare pe buze”", "body": "Ascultăm împreună tot albumul, de la prima la ultima piesă, cu povestea fiecăreia. Vă aștept cu întrebări.", "media_url": null, "offset_h": -20, "starts_in_h": 30 },
+        { "id": "luna-2", "kind": "listening_party", "title": "Listening party: albumul „Sare pe buze”", "body": "Ascultăm împreună tot albumul, de la prima la ultima piesă, cu povestea fiecăreia. Vă aștept cu întrebări.", "media_url": null, "offset_h": -20, "starts_in_h": 30, "tracks": [{ "title": "Sare pe buze", "duration_s": 214 }, { "title": "Far în ceață", "duration_s": 236 }, { "title": "Nisip în buzunar", "duration_s": 198 }, { "title": "Ultimul tren spre mare", "duration_s": 251 }, { "title": "Scrisoare de pe dig", "duration_s": 187 }, { "title": "Apus în doi", "duration_s": 229 }, { "title": "Valuri mici", "duration_s": 205 }, { "title": "Acasă e la mal", "duration_s": 262 }] },
         { "id": "luna-3", "kind": "news", "title": "Concert pe Faleza Valurilor, 10 iulie", "body": "Revin pe litoral cu un set acustic la apus. Biletele sunt deja pe WAVEZ, cu prețul final afișat de la început.", "media_url": null, "offset_h": -50 },
         { "id": "luna-4", "kind": "behind_scenes", "title": "Cum s-a filmat clipul de la „Ultimul tren spre mare”", "body": "Trei zile, o singură cameră și un tren care nu a vrut să plece la timp. Câteva cadre care n-au intrat în montaj.", "media_url": null, "offset_h": -120 }
       ],
@@ -40,7 +40,7 @@
       "posts": [
         { "id": "echo-1", "kind": "sneak_peek", "title": "ID nelansat din setul de închidere", "body": "Piesa cu care am închis la 5 dimineața și pe care m-ați întrebat-o de 200 de ori. Iese în august, voi o aveți acum.", "media_url": null, "offset_h": -2, "early_access_h": 48 },
         { "id": "echo-2", "kind": "news", "title": "Setul de 6 ore revine pe Scena Dunelor", "body": "Noaptea lungă din 24 iulie: de la miezul nopții până la răsărit, fără pauză.", "media_url": null, "offset_h": -30 },
-        { "id": "echo-3", "kind": "listening_party", "title": "Live din studio: construim o piesă de la zero", "body": "Pornim de la un kick și terminăm cu o piesă. Votați voi sunetele.", "media_url": null, "offset_h": -10, "starts_in_h": 6 }
+        { "id": "echo-3", "kind": "listening_party", "title": "Live din studio: construim o piesă de la zero", "body": "Pornim de la un kick și terminăm cu o piesă. Votați voi sunetele.", "media_url": null, "offset_h": -10, "starts_in_h": 6, "tracks": [{ "title": "Schița, la 128 bpm", "duration_s": 420 }, { "title": "Basul care respiră", "duration_s": 390 }, { "title": "Strat peste strat", "duration_s": 450 }, { "title": "Varianta de închidere", "duration_s": 480 }] }
       ],
       "tour": [
         { "city": "București", "country": "România", "venue": "Depoul 7", "date": "2027-02-27T23:00:00+02:00", "lat": 44.4268, "lng": 26.1025 },
@@ -61,6 +61,7 @@
         { "id": "corali-val", "name": "Fan", "price_month": 10, "perks": ["Demo-uri din sala de repetiții", "Votezi setlist-ul următorului concert"] }
       ],
       "posts": [
+        { "id": "corali-4", "kind": "listening_party", "title": "Ascultăm împreună: „Vara asta”, de la cap la coadă", "body": "Am pornit albumul pentru voi, piesă cu piesă. Scrieți în chat ce vă amintește fiecare.", "media_url": null, "offset_h": -1, "starts_in_h": -0.1, "loop": true, "tracks": [{ "title": "Vara asta", "duration_s": 201 }, { "title": "Bilet dus-întors", "duration_s": 218 }, { "title": "Corali pe nisip", "duration_s": 193 }, { "title": "Ora albastră", "duration_s": 245 }, { "title": "Prieteni de festival", "duration_s": 209 }, { "title": "Ultima seară", "duration_s": 236 }, { "title": "Dimineața după", "duration_s": 254 }] },
         { "id": "corali-1", "kind": "merch_drop", "title": "Tricoul „Vara asta” — 150 de bucăți", "body": "Imprimat manual, numerotat. Abonații îl pot rezerva cu o zi înaintea tuturor.", "media_url": null, "offset_h": -8, "early_access_h": 24 },
         { "id": "corali-2", "kind": "behind_scenes", "title": "O zi din turneu, în 12 fotografii", "body": "Duba, benzinăria de la 3 noaptea, soundcheck-ul care a durat mai mult decât concertul.", "media_url": null, "offset_h": -70 },
         { "id": "corali-3", "kind": "news", "title": "Cântăm pe Scena Dunelor, la VALURI Festival", "body": "Deschidem prima seară, joi, 15 iulie, la 19:00. Veniți devreme!", "media_url": null, "offset_h": -100 }
@@ -84,7 +85,7 @@
       "posts": [
         { "id": "tudor-1", "kind": "sneak_peek", "title": "Prima strofă din „Port la răsărit”", "body": "Am scris-o pe dig, la Mangalia, la 6 dimineața. Spuneți-mi dacă o păstrez așa.", "media_url": null, "offset_h": -12, "early_access_h": 96 },
         { "id": "tudor-2", "kind": "news", "title": "Vineri, pe Scena Principală la VALURI Festival", "body": "Setul de vineri, 16 iulie, 21:00, cu invitați surpriză.", "media_url": null, "offset_h": -40 },
-        { "id": "tudor-3", "kind": "listening_party", "title": "Listening party: EP-ul „Litoral”", "body": "Patru piese, povestea fiecăreia și întrebările voastre.", "media_url": null, "offset_h": -26, "starts_in_h": 54 }
+        { "id": "tudor-3", "kind": "listening_party", "title": "Listening party: EP-ul „Litoral”", "body": "Patru piese, povestea fiecăreia și întrebările voastre.", "media_url": null, "offset_h": -26, "starts_in_h": 54, "tracks": [{ "title": "Port la răsărit", "duration_s": 208 }, { "title": "Ancoră", "duration_s": 224 }, { "title": "Litoral", "duration_s": 241 }, { "title": "Vânt din larg", "duration_s": 196 }, { "title": "Lumini pe apă", "duration_s": 233 }] }
       ],
       "tour": [
         { "city": "Constanța", "country": "România", "venue": "Hala Portului", "date": "2027-03-20T21:00:00+02:00", "lat": 44.1598, "lng": 28.6348 },

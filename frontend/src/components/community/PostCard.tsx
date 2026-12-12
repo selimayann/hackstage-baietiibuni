@@ -1,14 +1,15 @@
 // Owner: Robert. O postare a artistului: noutate, sneak peek (cu lacăt pentru cine nu e abonat), listening party.
-import { Heart, Lock, MessageCircle, Radio } from 'lucide-react'
+import { Headphones, Heart, Lock, MessageCircle, Radio } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { likePost } from '../../api/client'
 import type { Post } from '../../api/types'
 import { useAuth } from '../../state/AuthContext'
 import Comments from './Comments'
+import ListeningRoom from './ListeningRoom'
+import { partyState, type PartyPost } from './partySynth'
 import { POST_KIND, fromNow, loginLink } from './useCommunity'
 
-const LIVE_MS = 2 * 3600_000 // un listening party ține cam două ore
 
 export default function PostCard({ post, onChange, onSubscribe, showArtist = false }: {
   post: Post
@@ -70,7 +71,7 @@ export default function PostCard({ post, onChange, onSubscribe, showArtist = fal
         post.body && <p className="mt-2 whitespace-pre-line text-ink/85">{post.body}</p>
       )}
 
-      {post.kind === 'listening_party' && post.starts_at && <PartyClock startsAt={post.starts_at} />}
+      {post.kind === 'listening_party' && !post.locked && <PartyClock post={post} onCommented={() => onChange?.({ ...post, comments_count: post.comments_count + 1 })} />}
 
       <div className="mt-4 flex items-center gap-5 text-sm text-muted">
         <button type="button" onClick={like} disabled={busy} aria-pressed={post.liked}
@@ -92,28 +93,44 @@ export default function PostCard({ post, onChange, onSubscribe, showArtist = fal
   )
 }
 
-function PartyClock({ startsAt }: { startsAt: string }) {
+function PartyClock({ post, onCommented }: { post: PartyPost; onCommented: () => void }) {
   const [now, setNow] = useState(() => Date.now())
+  const [params, setParams] = useSearchParams()
+  // ?party=<id> deschide camera direct (link din notificare sau de pe Acasă)
+  const open = params.get('party') === post.id
+  const setOpen = (on: boolean) => {
+    const next = new URLSearchParams(params)
+    if (on) next.set('party', post.id)
+    else next.delete('party')
+    setParams(next, { replace: true })
+  }
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(id)
   }, [])
-  const start = new Date(startsAt).getTime()
+  const { phase, start } = partyState(post, now)
   const left = start - now
-  const live = left <= 0 && now - start < LIVE_MS
-  const over = now - start >= LIVE_MS
+  const live = phase === 'live'
   const pad = (n: number) => String(n).padStart(2, '0')
   return (
-    <div className={`mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 ${live ? 'bg-danger/15' : 'bg-raised'}`}>
-      <p className="flex items-center gap-2 text-sm font-bold">
-        <Radio size={16} aria-hidden="true" className={live ? 'text-danger' : 'text-link'} />
-        {live ? 'Live acum' : over ? 'S-a încheiat' : `Începe ${new Date(startsAt).toLocaleString('ro-RO', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}`}
-      </p>
-      {!live && !over && (
-        <p className="font-display text-2xl tabular-nums">
-          {left >= 864e5 && <>{Math.floor(left / 864e5)}z </>}{pad(Math.floor(left / 36e5) % 24)}:{pad(Math.floor(left / 6e4) % 60)}:{pad(Math.floor(left / 1e3) % 60)}
+    <div className={`mt-4 rounded-xl px-4 py-3 ${live ? 'bg-danger/15' : 'bg-raised'}`}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="flex items-center gap-2 text-sm font-bold">
+          <Radio size={16} aria-hidden="true" className={live ? 'v-ping text-danger' : 'text-link'} />
+          {live ? 'Live acum' : phase === 'over' ? 'S-a încheiat' : `Începe ${new Date(start).toLocaleString('ro-RO', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}`}
         </p>
-      )}
+        {phase === 'waiting' && (
+          <p className="font-display text-2xl tabular-nums">
+            {left >= 864e5 && <>{Math.floor(left / 864e5)}z </>}{pad(Math.floor(left / 36e5) % 24)}:{pad(Math.floor(left / 6e4) % 60)}:{pad(Math.floor(left / 1e3) % 60)}
+          </p>
+        )}
+      </div>
+      <button type="button" onClick={() => setOpen(true)}
+        className={`mt-3 flex w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-black uppercase tracking-wide sm:w-auto ${live ? 'bg-primary text-on-primary hover:bg-primary-hover' : 'border border-line-strong hover:border-ink'}`}>
+        <Headphones size={16} aria-hidden="true" />
+        {live ? 'Intră în cameră' : phase === 'waiting' ? 'Intră în sala de așteptare' : 'Ascultă reluarea'}
+      </button>
+      <ListeningRoom post={post} open={open} onClose={() => setOpen(false)} onCommented={onCommented} />
     </div>
   )
 }
