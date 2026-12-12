@@ -3,7 +3,7 @@ Codul asistentului AI (Petru): prompt-ul de sistem, tool-urile și bucla Message
 | Fișier | Ce conține |
 |---|---|
 | `agent.py` | `run_chat(messages, cart_id, user)`: bucla de tool-uri pe `claude-opus-5-5`, prompt-ul de sistem; pentru omul logat adaugă un bloc cu limba preferată (`User.language`) și, la minori, regulile de vârstă |
-| `tools.py` | definițiile tool-urilor și execuția lor (apelează `app/core/services.py` și `app/content/store.py`); `whats_on` = cine cântă acum și ce urmează, din `happenings`; `crowd_status` = harta live (Onete, date simulate) |
+| `tools.py` | definițiile tool-urilor și execuția lor (apelează `app/core/services.py` și `app/content/store.py`); `whats_on` = cine cântă acum și ce urmează, din `happenings`; `crowd_status` = harta live (Onete, date simulate); `bus_trips` și `list_lodging` (Onete); `add_to_cart` trimite contul omului la `add_item` când nucleul îl acceptă (presale) |
 
 Cheia: `ANTHROPIC_API_KEY` în `backend/.env`. Pentru demo (pasul 3 din PITCH, „Who's playing now?”), `ASSISTANT_DEMO_NOW=2027-07-17T22:30` fixează „acum” în sezon; gol = ora reală. Fără ea, `POST /api/assistant/chat` întoarce 503 și widget-ul se dezactivează cu explicație.
 
@@ -31,6 +31,7 @@ Cheia: `ANTHROPIC_API_KEY` în `backend/.env`. Pentru demo (pasul 3 din PITCH, �
 | „Was darf ich zum Festival mitbringen?” | răspunde în germană, cu permise și interzise și sursa din regulament |
 | „Where is it crowded right now?” | în engleză, zonele cu nivelul lor, temperatura, spune că datele sunt simulate, buton spre apă |
 | „Unde găsesc apă gratis lângă faleză?” | Apă Faleză (non-stop), buton „Arată pe hartă” |
+| „Suntem 2, vrem să venim din Constanța pe 16 iulie și să ne întoarcem după concert. Pune în coș.” | dus 16 iulie, biletele de zi, întoarcere cu cursa de noapte din 17 iulie (00:30 sau 04:30), toate în coș |
 | „Unde e cel mai apropiat punct medical?” | 112 pentru urgențe, punctele medicale cu program, butoane „Arată pe hartă” |
 | „Scrie-mi o compunere despre toamnă.” | refuză politicos și spune cu ce poate ajuta |
 

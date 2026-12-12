@@ -10,6 +10,7 @@ Excepție: add_to_cart cu confirmed=true și cart_id primit adaugă direct în c
 """
 from __future__ import annotations
 
+import inspect
 import json
 import os
 import re
@@ -26,6 +27,7 @@ from app.core.errors import CoreError
 @dataclass
 class ToolContext:
     cart_id: str | None = None
+    user_id: int | None = None
     actions: list[dict] = field(default_factory=list)
     cart: dict | None = None
 
@@ -203,6 +205,33 @@ TOOLS: list[dict] = [
         },
     },
     {
+        "name": "bus_trips",
+        "description": (
+            "Cursele autobuzului spre și dinspre festival într-o zi (TransportTrip): from, to, departs_at, arrives_at, "
+            "seats_left (0 = plin), sku, price_total (cu comisioane, pe loc) și selection, gata de pus în add_to_cart. "
+            "Pleacă din Constanța și Mangalia spre stațiune; întoarcerea pleacă din „stațiune”. Cursele de noapte "
+            "(00:30 și 04:30) sunt în ziua URMĂTOARE concertului: pentru întoarcerea după un concert din 16 iulie, "
+            "caută cu day=2027-07-17 și from_city=stațiune. Sezonul: 1 iulie – 31 august 2027."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "day": {"type": "string", "description": "Ziua, YYYY-MM-DD."},
+                "from_city": {"type": "string", "enum": ["Constanța", "Mangalia", "stațiune"], "description": "De unde pleacă cursa."},
+            },
+            "required": ["day"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "list_lodging",
+        "description": (
+            "Cazările verificate din jurul festivalului (pensiuni, apartamente): nume, distanță, preț de la, ce s-a "
+            "verificat. Nu se rezervă prin aplicație: doar le recomanzi, iar omul le contactează singur."
+        ),
+        "input_schema": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
+    {
         "name": "crowd_status",
         "description": (
             "Starea de acum a festivalului, din harta live: temperatura, zonele (nume, câți oameni, capacitate, "
@@ -327,7 +356,7 @@ def _add_to_cart(ctx: ToolContext, sku: str, qty: int, label: str, selection: di
 
     if confirmed and ctx.cart_id:
         try:
-            ctx.cart = services.add_item(ctx.cart_id, sku, qty, selection)
+            ctx.cart = _add_item(ctx, sku, qty, selection)
             return {"status": "added", "cart_grand_total": ctx.cart.get("totals", {}).get("grand_total")}
         except (CoreError, ValueError) as e:  # Invalid, NotFound, Conflict din app.core.errors
             raise ToolError(str(e)) from e
@@ -352,6 +381,47 @@ def _show_on_map(ctx: ToolContext, slug: str, label: str):
         raise ToolError(f"Nu există locul „{slug}”. Folosește find_places.")
     ctx.add_action({"type": "show_place", "slug": slug, "label": label})
     return {"status": "proposed"}
+
+
+_ADD_ITEM_TAKES_USER = "user_id" in inspect.signature(services.add_item).parameters
+
+
+def _add_item(ctx: ToolContext, sku: str, qty: int, selection: dict | None):
+    """Cu contul omului (presale, #92), cât timp nucleul acceptă `user_id`."""
+    if selection:  # fără câmpurile `*_zi` pe care le adaugă _add_weekdays (modelul le poate copia din bus_trips)
+        selection = {k: v for k, v in selection.items() if not k.endswith("_zi")}
+    if _ADD_ITEM_TAKES_USER:
+        return services.add_item(ctx.cart_id, sku, qty, selection, user_id=ctx.user_id)
+    return services.add_item(ctx.cart_id, sku, qty, selection)
+
+
+def _bus_trips(ctx: ToolContext, day: str, from_city: str | None = None):
+    from app.festival import store as festival  # Onete
+
+    out = []
+    for trip in festival.list_trips(day, from_city):
+        product = trip["product"]
+        out.append(
+            {
+                "from": trip["from"],
+                "to": trip["to"],
+                "departs_at": trip["departs_at"],
+                "arrives_at": trip["arrives_at"],
+                "seats_left": trip["seats_left"],
+                "sku": product["sku"],
+                "name": product["name"],
+                "price_total": product.get("price_total"),
+                "fees": product.get("fees"),
+                "selection": trip["selection"],
+            }
+        )
+    return out
+
+
+def _list_lodging(ctx: ToolContext):
+    from app.festival import store as festival  # Onete
+
+    return festival.list_lodging()
 
 
 _LEVELS = {"ok": "liber", "busy": "animat", "crowded": "aglomerat", "danger": "periculos"}
@@ -443,6 +513,8 @@ _HANDLERS: dict[str, Callable[..., Any]] = {
     "show_on_map": _show_on_map,
     "whats_on": _whats_on,
     "crowd_status": _crowd_status,
+    "bus_trips": _bus_trips,
+    "list_lodging": _list_lodging,
 }
 
 
