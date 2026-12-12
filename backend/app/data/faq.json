@@ -126,6 +126,12 @@
     "answer": "La Stația de autocar de lângă Scena Dunelor. O găsești pe hartă, la categoria „Info și servicii”."
   },
   {
+    "id": "transport-3",
+    "category": "transport",
+    "question": "Cum ajung cu autobuzul?",
+    "answer": "Din Constanța (o oră) sau din Mangalia (o oră și 45 de minute), de trei ori pe zi, dus și întors. Îți rezervi locul din pagina „Autobuz spre festival”, iar ultima cursă de noapte pleacă la 04:30."
+  },
+  {
     "id": "transport-2",
     "category": "transport",
     "question": "Există parcare?",
