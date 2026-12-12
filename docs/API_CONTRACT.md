@@ -264,7 +264,7 @@ Content-Type: application/json
 | POST | `/wallet/topup` `{amount, for_user_id?}` | Alimentare simulată, între 10 și 1000 lei (soldul nu trece de 5000). Cu `for_user_id`, părintele alimentează portofelul copilului. Întoarce mereu portofelul TĂU; soldul copilului se vede în `GET /family`. |
 | GET | `/wallet/menu` | public. `WalletMenuItem[]`: ce se poate cumpăra la standuri. |
 | POST | `/wallet/pay` `{sku, qty}` | Plată din sold. 409 dacă nu ajung banii. **403 dacă produsul e `adults_only` și contul e de minor.** |
-| POST | `/wallet/band-pay` `{rfid_uid?, fan_name?, sku, qty?, stand?}` | **Plata cu brățara, pornită de cititorul de la stand.** Antet `apikey` (cheia porții, `GATE_API_KEY`); 401 fără ea. Omul e găsit după cipul brățării (`rfid_uid`) sau, în demo, după numele de pe brățară (`fan_name`). Aceleași reguli ca la `/wallet/pay`. Întoarce `BandPayResult`: `{ok, name, balance, total, reason}`. Un refuz vine cu 200 și `ok: false` („Doar 18+”, „Sold insuficient”, „Brățară necunoscută”). Fanul primește o notificare la plată, iar părintele una (`family`) când copilul încearcă un produs doar pentru adulți. |
+| POST | `/wallet/band-pay` `{rfid_uid?, fan_name?, sku, qty?, stand?}` | **Plata cu brățara, pornită de cititorul de la stand.** Antet `apikey` (cheia porții, `GATE_API_KEY`); 401 fără ea. Omul e găsit după cipul brățării (`rfid_uid`). Numele de pe brățară (`fan_name`) merge **doar în modul demo** (`DEMO_SEED=1`) și doar când cererea nu are cip. Aceleași reguli ca la `/wallet/pay`. Întoarce `BandPayResult`: `{ok, name, balance, total, reason}`. Un refuz vine cu 200 și `ok: false` („Doar 18+”, „Sold insuficient”, „Brățară necunoscută”), **fără nume și fără sold**. Fanul primește o notificare la plată, iar părintele una (`family`) când copilul încearcă un produs doar pentru adulți. |
 | POST | `/wallet/refund` | Întoarce soldul rămas „pe card” (simulat) și îl aduce la zero. |
 
 ### Puncte, recompense și abonamente (Ayan; paginile: Alex și Robert)
@@ -423,7 +423,7 @@ Toate întorc lista mea de grupuri (`FriendGroup[]`).
 | GET | `/zones?planet=` | (Onete) `Zone[]`: zonele unei planete, cu aglomerația de acum. Fără `planet`: `valuri`. O planetă fără zone întoarce `[]`. `slug` e unic pe toate planetele. |
 | GET | `/events?planet=` | Filtrul nou pe lista de evenimente. `EventSummary.planet` spune de ce planetă ține evenimentul. |
 
-- O planetă e un festival sau un concert mare: `valuri` (Constanța), `zenit` (București) și `brumar` (Cluj-Napoca) sunt `live`, cu bilete; `amurg` (Timișoara) și `crivat` (Iași) sunt anunțate (`soon`). Datele sunt în `backend/app/data/planets.json`.
+- O planetă e un festival sau un concert mare: `valuri` (Constanța), `zenit` (București, afișată ca **VÂRTEJ**; `zenit` a rămas doar identificator intern) și `brumar` (Cluj-Napoca) sunt `live`, cu bilete; `amurg` (Timișoara) și `crivat` (Iași) sunt anunțate (`soon`). Datele sunt în `backend/app/data/planets.json`.
 - Un eveniment ține de o planetă prin câmpul `planet` din `events.json`. Fără câmp, e pe `valuri`.
 
 ### Acțiunile noi ale asistentului

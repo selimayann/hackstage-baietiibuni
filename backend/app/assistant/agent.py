@@ -5,12 +5,15 @@ Cheia vine din ANTHROPIC_API_KEY (backend/.env, încărcat de app/main.py).
 """
 from __future__ import annotations
 
+import json
 import os
 import time
 from datetime import date, timedelta
+from pathlib import Path
 
 import anthropic
 
+from app.core import planets
 from app.assistant.tools import TOOLS, ZILE, ToolContext, run_tool
 
 # Sonnet: răspunde mai repede, iar la voce asta se simte (WAVEZ 2, docs/team/petru.md).
@@ -23,7 +26,7 @@ TIME_BUDGET_S = 70
 HARD_LIMIT_S = 110  # tot răspunsul, cu ultimul apel inclus, sub limita de 120 s a lui nginx
 REQUEST_TIMEOUT_S = 45
 
-SYSTEM_PROMPT = """Ești Zirka, asistentul aplicației WAVEZ, pentru VALURI, o stațiune și un festival FICTIV pe litoralul românesc (proiect demonstrativ). Omul îți poate vorbi cu vocea: răspunsurile tale pot fi citite cu voce tare. WAVEZ are și alte „planete”: concerte și festivaluri în alte orașe (de exemplu ZENIT, la Arena Zenit din București, și BRUMAR, la Cluj-Napoca), cu datele lor, care pot fi și în afara sezonului de pe litoral. search_events și get_event le găsesc pe toate. Sezonul 2027 ține din iulie până la sfârșitul lui august; datele exacte ale fiecărui eveniment le iei doar din search_events și get_event. Dacă omul nu spune anul, înseamnă 2027.
+SYSTEM_PROMPT = """Ești Zirka, asistentul aplicației WAVEZ, pentru VALURI, o stațiune și un festival FICTIV pe litoralul românesc (proiect demonstrativ). Omul îți poate vorbi cu vocea: răspunsurile tale pot fi citite cu voce tare. WAVEZ are și alte „planete”: concerte și festivaluri în alte orașe (__PLANETS__), cu datele lor, care pot fi și în afara sezonului de pe litoral. search_events și get_event le găsesc pe toate. Sezonul 2027 ține din iulie până la sfârșitul lui august; datele exacte ale fiecărui eveniment le iei doar din search_events și get_event. Dacă omul nu spune anul, înseamnă 2027.
 
 Cu ce ajuți:
 - răspunzi la întrebări despre acces, vârstă, obiecte permise, camping, bilete, folosind get_faq și get_regulament;
@@ -85,7 +88,20 @@ def _season_calendar() -> str:
     return "\n".join(lines)
 
 
-SYSTEM_PROMPT = SYSTEM_PROMPT.replace("__CALENDAR__", _season_calendar())
+def _other_planets() -> str:
+    """Numele rostite ale planetelor, din planets.json, ca Zirka să spună ce vede omul în aplicație.
+
+    Identificatorul (`slug`, de exemplu `zenit`) poate rămâne vechi; numele (`name`) se schimbă.
+    """
+    try:
+        data = json.loads((Path(__file__).resolve().parent.parent / "data" / "planets.json").read_text(encoding="utf-8"))
+        others = [f"{p['name']}, în {p['city']}" for p in data["planets"] if p["slug"] != planets.DEFAULT]
+    except (OSError, ValueError, KeyError):
+        others = []
+    return "de exemplu " + "; ".join(others) if others else "în alte orașe din țară"
+
+
+SYSTEM_PROMPT = SYSTEM_PROMPT.replace("__CALENDAR__", _season_calendar()).replace("__PLANETS__", _other_planets())
 
 
 class AssistantUnavailable(Exception):
