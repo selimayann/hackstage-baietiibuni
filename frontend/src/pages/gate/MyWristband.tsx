@@ -25,17 +25,14 @@ export default function MyWristband() {
       .then((band) => {
         if (!alive) return
         setLoad({ state: 'ready', band })
-        setName((n) => n || band?.display_name || '')
+        // numele de pe brățară are întâietate; prenumele din cont doar dacă brățara n-are încă nume
+        setName(band?.display_name || user?.first_name || '')
       })
       .catch((e) => alive && setLoad(e instanceof ApiError && e.status === 404 ? { state: 'missing' } : { state: 'error' }))
     return () => {
       alive = false
     }
   }, [userId])
-
-  useEffect(() => {
-    if (user && !name) setName(user.first_name)
-  }, [user, name])
 
   async function save(e: FormEvent) {
     e.preventDefault()

@@ -2,6 +2,14 @@
 
 Orice schimbare de pini, de protocol (mesajele UNO → ATmega + ESP32) sau de format trimis de ESP32 (`gate_events`) se notează aici și în tabelele din `hardware/README.md`.
 
+## 2026-12-12 (noaptea): poarta mai sigură la demo
+
+- **ESP32:** cererile către server au timeout de 12 s (`HTTP_TIMEOUT_MS`; implicit erau 5 s, prea puțin pentru Render trezit din somn), iar o intrare/ieșire fără niciun răspuns se mai încearcă o dată.
+- **ESP32:** `keepAlive()` face `GET /api/health` la pornire și la fiecare 10 minute (`KEEPALIVE_MS`), ca serverul gratuit să nu adoarmă.
+- **ESP32, punct de zonă:** „văzut aici” contează ca trimis doar la 201; altfel se reîncearcă după 10 s (`ZONE_RETRY_MS`), nu după un minut.
+- **UNO:** după un „Acces permis” scanat înainte de laser, omul are 10 s (`PASS_GRACE_MS`) să treacă prin rază fără `WAIT` și fără `ALERT`. Înainte, cine scana și trecea după mai mult de 3 s declanșa o alarmă falsă.
+- Protocolul serial și cel HTTP nu se schimbă.
+
 ## 2026-12-12 (seara): WAVEZ 2
 
 - ESP32: modul **punct de zonă**. Cu `ZONA` = id-ul unei zone (`backend/app/data/zones.json`), placa trimite `POST /rest/v1/zone_sightings` cu `{"fan_name", "zone"}` (aceeași cheie `apikey`), cel mult o dată pe minut pentru același fan, în loc de `iesit`. Cu `ZONA` gol, comportamentul nu se schimbă. Pinii și protocolul UNO → ATmega + ESP32 nu se schimbă; formatul `gate_events` nu se schimbă. Detalii în `README.md`, 7.1b.
