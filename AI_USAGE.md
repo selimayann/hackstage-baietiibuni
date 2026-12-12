@@ -66,3 +66,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 
 | Data | Fișier sau parte | Ce a făcut AI-ul | Verificat |
 |---|---|---|---|
+| 2026-12-12 | `brand.ts`, `index.css`, `public/logo.svg`, `favicon.svg` | Claude Code a generat tokenii de culoare (light/dark, contrast AA), tema cu comutator și logo-ul SVG desenat de la zero | `npm run build` trece, culori verificate vizual |
+| 2026-12-12 | `components/ui/**` | Claude Code a generat componentele UI (Button, Card, Badge, Input, Select, Checkbox, Tabs, Dialog, Spinner, EmptyState, ErrorState, QuantityStepper, Price, PriceBreakdown) cu ARIA și README de folosire | `npm run build` + `oxlint` trec |
+| 2026-12-12 | `components/layout/Layout.tsx` | Claude Code a generat header-ul cu navigare, coș cu număr, CTA, meniu mobil, comutator temă, „Sari la conținut” și footer-ul | `npm run build` + `oxlint` trec |
+| 2026-12-12 | `pages/general/About.tsx`, `NotFound.tsx` | Claude Code a generat pagina „Despre proiect” (principiile din RECON §9, echipa, ce e fictiv) și pagina 404 | `npm run build` + `oxlint` trec |
