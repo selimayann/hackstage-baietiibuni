@@ -7,6 +7,7 @@ import { BRAND } from '../../brand'
 import RoleBand from '../../components/layout/RoleBand'
 import FromYourArtists from '../../components/community/FromYourArtists'
 import HubArtists from '../../components/community/HubArtists'
+import PlanetBanner from '../../components/hud/PlanetBanner'
 import EventCard from '../../components/discovery/EventCard'
 import { eventDays, formatDate, formatRon, toDayKey } from '../../components/discovery/format'
 import HScroller from '../../components/discovery/HScroller'
@@ -96,6 +97,8 @@ export default function Home() {
         </section>
       )}
 
+      {/* WAVEZ 2: pe ce planetă ești (nimic pe VALURI) */}
+      <PlanetBanner className="mt-8" />
       {/* „Pentru tine”, după rol (componenta lui Denis); fără cont nu apare nimic */}
       <RoleBand className="mt-10" />
       <FromYourArtists className="mt-10" />
