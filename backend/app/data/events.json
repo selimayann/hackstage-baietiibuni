@@ -1277,9 +1277,9 @@
     {
       "slug": "echo-delta-zenit-18-sep",
       "planet": "zenit",
-      "title": "ZENIT: Echo Delta și Luna Vâlcu",
+      "title": "VÂRTEJ: Echo Delta și Luna Vâlcu",
       "short_description": "O singură noapte, pe cea mai mare scenă din București.",
-      "description": "<p>Planeta ZENIT se aprinde o singură noapte pe an. Luna Vâlcu deschide seara, iar Echo Delta o închide cu un set de două ore.</p><p>Eveniment fictiv, făcut pentru demo.</p>",
+      "description": "<p>Planeta VÂRTEJ se aprinde o singură noapte pe an. Luna Vâlcu deschide seara, iar Echo Delta o închide cu un set de două ore.</p><p>Eveniment fictiv, făcut pentru demo.</p>",
       "starts_at": "2027-09-18T19:30:00+03:00",
       "ends_at": "2027-09-18T23:30:00+03:00",
       "location_slug": "arena-zenit",
