@@ -376,9 +376,17 @@ def test_planetele_si_evenimentele_lor(client):
     first = g["planets"][0]
     assert first["slug"] == "valuri" and first["status"] == "live" and first["events_count"] >= 10
     assert first["has_map"] is True and first["artists"][0]["name"]
-    assert all(p["status"] == "soon" and p["events_count"] == 0 for p in g["planets"][1:])
+    by = {p["slug"]: p for p in g["planets"]}
+    assert by["zenit"]["status"] == "live" and by["zenit"]["events_count"] == 1 and by["zenit"]["has_map"] is True
+    assert by["amurg"]["status"] == "soon" and by["amurg"]["events_count"] == 0
+    assert [p["status"] for p in g["planets"]] == sorted((p["status"] for p in g["planets"]), key=lambda s: s != "live")
     detail = client.get("/api/planets/valuri").json()
     assert len(detail["events"]) == first["events_count"] and detail["events"][0]["planet"] == "valuri"
     assert client.get("/api/planets/nu-exista").status_code == 404
-    assert client.get("/api/events?planet=zenit").json() == []
+    assert [e["slug"] for e in client.get("/api/events?planet=zenit").json()] == ["echo-delta-zenit-18-sep"]
+    assert client.get("/api/events?planet=amurg").json() == []
     assert len(client.get("/api/events?planet=valuri").json()) == first["events_count"]
+    # biletele de pe altă planetă se cumpără ca oricare altele
+    cart = client.post("/api/cart").json()["id"]
+    assert client.post(f"/api/cart/{cart}/items", json={"sku": "ZN0918-GA", "qty": 2}).status_code == 200
+    assert pay(client, cart).status_code == 200
