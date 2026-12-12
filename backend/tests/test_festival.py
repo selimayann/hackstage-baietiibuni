@@ -51,7 +51,7 @@ def test_surge_avertizeaza_cu_30_de_minute_inainte(at, monkeypatch):
         if zone(s, "fata-scenei")["level"] == "danger" and danger is None:
             danger = m
     assert warned and danger and 24 <= danger - warned <= 36, (warned, danger)
-    assert sorted(a["id"] for a in sent) == ["crowd-fata-scenei", "gate-intrarea-nord"]  # câte o singură notificare
+    assert sorted(a["id"] for a in sent) == ["crowd-fata-scenei", "gate-poarta-vest"]  # câte o singură notificare
 
 
 def surge(at, minutes):
@@ -61,19 +61,19 @@ def surge(at, minutes):
     return [(at(1), store.organizer_status())[1] for _ in range(minutes)]
 
 
-def gate(status, slug="intrarea-nord"):
+def gate(status, slug="poarta-vest"):
     return next(g for g in status["gates"] if g["slug"] == slug)
 
 
 def test_coada_de_la_poarta_se_anunta_inainte_sa_se_faca(at):
     history = surge(at, 60)
-    warned = next(i for i, s in enumerate(history) if any(a["id"] == "gate-intrarea-nord" for a in s["alerts"]))
+    warned = next(i for i, s in enumerate(history) if any(a["id"] == "gate-poarta-vest" for a in s["alerts"]))
     queued = next(i for i, s in enumerate(history) if gate(s)["wait_minutes"] >= gates.QUEUE)
     assert queued - warned >= 10, (warned, queued)
-    alert = next(a for a in history[warned]["alerts"] if a["id"] == "gate-intrarea-nord")
-    assert "autobuze ajung la" in alert["body"] and "Deschide încă" in alert["body"] and "Poarta Sud e liberă" in alert["body"]
-    assert gate(history[warned])["better"] == "intrarea-plaja-sud"
-    assert all(gate(s, "intrarea-plaja-sud")["wait_minutes"] < gates.FREE for s in history)  # nu mutăm coada dincolo
+    alert = next(a for a in history[warned]["alerts"] if a["id"] == "gate-poarta-vest")
+    assert "autobuze ajung la" in alert["body"] and "Deschide încă" in alert["body"] and "Poarta de acces 2 e liberă" in alert["body"]
+    assert gate(history[warned])["better"] == "poarta-sud"
+    assert all(gate(s, "poarta-sud")["wait_minutes"] < gates.FREE for s in history)  # nu mutăm coada dincolo
     assert max(gate(s)["wait_minutes"] for s in history) <= 25
     # autobuzul sosit deodată nu se prelungește în viitor, ca și cum ar tot veni
     assert max(gate(s)["forecast_minutes"] for s in history) <= 35
@@ -83,8 +83,8 @@ def test_coada_de_la_poarta_se_anunta_inainte_sa_se_faca(at):
 def test_vizitatorii_afla_de_coada_si_de_poarta_libera(client, at):
     surge(at, 4)
     live = client.get("/api/live").json()
-    alert = next(a for a in live["alerts"] if a["zone_slug"] == "intrarea-nord")
-    assert alert["title"] == "La Poarta Nord se face coadă în 15 minute" and "Poarta Sud e liberă" in alert["body"]
+    alert = next(a for a in live["alerts"] if a["zone_slug"] == "poarta-vest")
+    assert alert["title"] == "La Poarta de acces 1 se face coadă în 15 minute" and "Poarta de acces 2 e liberă" in alert["body"]
     assert "Poarta 1" in gate(live)["aliases"] and "queue" not in gate(live)
     assert "offers" not in live and "to_enter" not in live
 
@@ -128,7 +128,7 @@ def test_scanarile_si_biletele_reale_intra_in_prognoza(at):
             conn.execute(db.gate_events.insert().values(
                 created_at=datetime.now(timezone.utc), fan_name="Test Porti", event="intrat", gate="Poarta 1"))
         left, recent = gates._load_tickets_and_scans()
-        assert left == before + 1 and recent["intrarea-nord"] == scans.get("intrarea-nord", 0) + 1
+        assert left == before + 1 and recent["poarta-vest"] == scans.get("poarta-vest", 0) + 1
     finally:
         with core.engine.begin() as conn:
             conn.execute(db.gate_events.delete().where(db.gate_events.c.fan_name == "Test Porti"))
@@ -141,13 +141,13 @@ def test_autobuzele_reale_se_vad_in_prognoza(at):
     t = store._now()
     phase = store._phase(t)
     real = {"to_enter": 0, "scans": {}, "buses": [{"minutes": 8.0, "count": 1, "people": 400}]}
-    north = next(g for g in gates.measure(phase, phase, t, store.WINDOW, real) if g["slug"] == "intrarea-nord")
+    north = next(g for g in gates.measure(phase, phase, t, store.WINDOW, real) if g["slug"] == "poarta-vest")
     assert north["forecast_minutes"] >= 10 and north["buses"][0]["minutes"] == 8
 
 
 def test_portile_sunt_locuri_de_pe_harta(client):
     places = {p["slug"] for p in client.get("/api/places").json()}
-    assert {g["slug"] for g in gates.all_gates()} <= places and gates.find("poarta 1")["slug"] == "intrarea-nord"
+    assert {g["slug"] for g in gates.all_gates()} <= places and gates.find("poarta 1")["slug"] == "poarta-vest"
 
 
 def test_canicula_si_revenire(at):

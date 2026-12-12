@@ -30,7 +30,7 @@ FREE = 10  # minute: sub atât, o poartă e bună de recomandat
 SCANS = 10  # minute, din câte scanări reale calculăm cât de repede se intră
 
 # simulatorul, în scenariul „surge”
-SURGE_GATE = "intrarea-nord"
+SURGE_GATE = "poarta-vest"
 WAVE, WAVE_MINUTES = 59, 25  # oameni în plus pe minut și cât ține valul
 BUS_AT, BUSES, BUS_PEOPLE = 15, 3, 150  # autobuzele ajung împreună, la minutul 15
 MOVED = 0.45  # câți dintre cei veniți pe jos ascultă sfatul și merg la poarta liberă
