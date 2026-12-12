@@ -3,31 +3,13 @@
 // cu aceeași cheie ca poarta. Fără cititor, „Simulează brățara” trimite numele fanului în loc de UID.
 import { useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, CreditCard, Nfc, XCircle } from 'lucide-react'
-import { ApiError, getWalletMenu } from '../../api/client'
-import type { WalletMenuItem } from '../../api/types'
+import { ApiError, bandPay, getWalletMenu } from '../../api/client'
+import type { BandPayResult, WalletMenuItem } from '../../api/types'
 import { Badge, Button, Card } from '../../components/ui'
 
 const KEY_STORAGE = 'gate_api_key' // aceeași cheie ca în simulatorul porții, doar în sessionStorage
 const DEMO_FANS = ['Andrei', 'Maria', 'Ioana']
 const RESULT_MS = 6000
-
-type BandPayBody = { rfid_uid?: string; fan_name?: string; sku: string; qty: number; stand: string }
-type BandPayResult = { ok: boolean; name?: string; balance?: number; reason?: string }
-
-// Fallback local până apare bandPay în api/client.ts (#163)
-async function bandPay(apiKey: string, body: BandPayBody): Promise<BandPayResult> {
-  const res = await fetch('/api/wallet/band-pay', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', apikey: apiKey },
-    body: JSON.stringify(body),
-  })
-  const data = await res.json().catch(() => ({}))
-  if (res.ok) return data as BandPayResult
-  // un refuz al regulilor (sold, 18+) poate veni și ca 4xx cu mesaj: îl arătăm ca refuz, nu ca eroare
-  if ((res.status === 400 || res.status === 402 || res.status === 403) && typeof data.detail === 'string')
-    return { ok: false, reason: data.detail }
-  throw new ApiError(res.status, typeof data.detail === 'string' ? data.detail : 'Ceva n-a mers.')
-}
 
 function readKey(): string {
   try {

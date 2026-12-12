@@ -140,6 +140,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `pages/gate/{StandPanel,Gate}.tsx` | #164: ecranul standului în /poarta: meniul pe standuri, „Apropie brățara”, rezultat mare ✓ nume și sold rămas / ✕ motiv (de ex. „Doar 18+”), „Simulează brățara” pentru demo fără cititor; cheama `POST /api/wallet/band-pay` (#163, Ayan) cu cheia porții, cu fallback local până apare în `client.ts`; scris cu Claude Code | build da (plata reală după #163) |
 | 2026-12-12 | `routers/assistant.py`, `tests/test_assistant_cart.py` | #170: `POST /assistant/chat` verifică al cui e coșul (`services.cart_access`) înainte să cheme modelul: alt cont sau un vizitator cu coșul unui cont primește 404; teste pentru A, B și vizitator (fără apel la Claude); scris cu Claude Code | da (pytest 126) |
 | 2026-12-12 | `assistant/agent.py` | #177: în promptul lui Zirka, numele planetelor nu mai sunt scrise de mână: vin din `planets.json` (`name`, `city`), deci spune VÂRTEJ, nu ZENIT, și ține pasul cu redenumirile următoare; scris cu Claude Code | da (pytest 129, build) |
+| 2026-12-12 | `pages/gate/StandPanel.tsx` | ecranul standului folosește `bandPay` și `BandPayResult` din `api/` (#181, Ayan) în locul copiei locale; la refuz, serverul nu mai trimite numele, iar ecranul arată numele ales în simulator; scris cu Claude Code | da (pytest, build) |
 
 ## Onete
 

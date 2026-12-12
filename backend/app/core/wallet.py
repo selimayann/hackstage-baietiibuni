@@ -7,6 +7,7 @@ Un cont de minor nu poate cumpăra produse `adults_only` (alcool).
 from __future__ import annotations
 
 import json
+import os
 import re
 import threading
 from datetime import datetime, timezone
@@ -106,7 +107,10 @@ def pay(user: dict, sku: str, qty: int = 1, vendor: str | None = None) -> dict:
 
 
 def _band_owner(rfid_uid: str | None, fan_name: str | None) -> dict | None:
-    """Contul brățării: după cipul RFID, iar ca rezervă (demo fără cititor) după numele de pe brățară."""
+    """Contul brățării, după cipul RFID.
+
+    Numele de pe brățară e acceptat doar în modul demo (`DEMO_SEED=1`) și doar când cererea nu are cip: altfel,
+    cine are cheia standului ar putea încasa din portofelul cuiva știindu-i doar numele (#178)."""
     from app.core import auth
 
     w = db.wristbands
@@ -116,7 +120,7 @@ def _band_owner(rfid_uid: str | None, fan_name: str | None) -> dict | None:
         if chip:
             uid = conn.execute(select(w.c.user_id).where(func.upper(w.c.rfid_uid) == chip)).scalar()
         name = " ".join(str(fan_name or "").split()).lower()
-        if uid is None and name:
+        if not chip and name and os.environ.get("DEMO_SEED", "0") == "1":
             uid = conn.execute(select(w.c.user_id).where(w.c.name_key == name)).scalar()
     return auth.get_user(uid) if uid is not None else None
 
@@ -134,8 +138,8 @@ def band_pay(sku: str, qty: int = 1, rfid_uid: str | None = None, fan_name: str 
     item = _BY_SKU.get(sku)
     name = user["first_name"]
 
-    def refused(reason: str) -> dict:
-        return {"ok": False, "name": name, "balance": balance(user["id"]), "total": None, "reason": reason}
+    def refused(reason: str) -> dict:   # la refuz, standul nu află nici numele, nici soldul omului
+        return {"ok": False, "name": None, "balance": None, "total": None, "reason": reason}
 
     try:
         result = pay(user, sku, qty, vendor=stand)

@@ -316,6 +316,7 @@ def test_simulatorul_de_demo_nu_calca_locul_ales_de_om_sau_dat_de_bratara(client
 
 def test_plata_la_stand_cu_bratara(client, monkeypatch):
     monkeypatch.setenv("GATE_API_KEY", "cheie-de-test")
+    monkeypatch.setenv("DEMO_SEED", "1")           # doar în demo omul poate fi găsit după numele de pe brățară
     key = {"apikey": "cheie-de-test"}
     parent, _ = account()
     kid, uk = account(birth_date=years_ago(15))
@@ -331,17 +332,21 @@ def test_plata_la_stand_cu_bratara(client, monkeypatch):
         assert r.status_code == 200, r.text
         return r.json()
 
-    assert band() == {"ok": False, "name": "Ana", "balance": 0, "total": None, "reason": "Sold insuficient"}
+    refusal = {"ok": False, "name": None, "balance": None, "total": None}    # la refuz: fără nume și fără sold
+    assert band() == {**refusal, "reason": "Sold insuficient"}
     assert parent.post("/api/wallet/topup", json={"amount": 50, "for_user_id": uk["id"]}).status_code == 200
     assert band() == {"ok": True, "name": "Ana", "balance": 14, "total": 36, "reason": None}
     tx = kid.get("/api/wallet").json()["transactions"][0]
     assert tx["amount"] == -36 and tx["vendor"] == "Limonăria de pe plajă"
     assert any("Ai plătit 36" in n["title"] for n in kid.get("/api/me/notifications").json())
     refused = band(sku="bere-draft", qty=1)                     # minor: berea e refuzată, iar părintele află
-    assert refused["ok"] is False and refused["reason"] == "Doar 18+" and refused["balance"] == 14
+    assert refused == {**refusal, "reason": "Doar 18+"}
     assert any("a încercat să cumpere" in n["title"] and n["kind"] == "family" for n in parent.get("/api/me/notifications").json())
     assert band(sku="nu-exista")["ok"] is False
-    assert band(fan_name="Nimeni Niciodata") == {"ok": False, "name": None, "balance": None, "total": None, "reason": "Brățară necunoscută"}
+    assert band(fan_name="Nimeni Niciodata") == {**refusal, "reason": "Brățară necunoscută"}
+    assert band(rfid_uid="FFFFFFFF") == {**refusal, "reason": "Brățară necunoscută"}   # cip greșit: numele nu mai contează
+    monkeypatch.delenv("DEMO_SEED")                 # în afara demo-ului, numele singur nu ajunge (#178)
+    assert band() == {**refusal, "reason": "Brățară necunoscută"}
     assert kid.get("/api/wallet").json()["balance"] == 14
 
 
