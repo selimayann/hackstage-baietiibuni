@@ -89,6 +89,8 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `backend/app/studio/*`, `backend/app/ai/*`, `routers/studio.py`, `data/studio_seed.json`, `pages/studio/*`, `components/studio/*` | Studioul artistului: cifre fictive de pornire, recomandări AI cu reguli de rezervă, mesajul tradus în limba fiecărui fan; scris cu Claude Code | da (pytest, build, rutele prin TestClient, Claude real pentru recomandări și traduceri) |
 | 2026-12-12 | `hardware/supabase/FanWave_Supabase.sql` | Fix #59: fără citire publică a numelor, insert limitat la formatul plăcii, agregate publice; scris cu Claude Code | da (formatul ESP32 neschimbat) |
 | 2026-12-12 | `FanWave_ATmega_Semnale.ino` | Suport pentru buzzer pasiv (`tone()`), după testele pe placă; scris cu Claude Code | da (26 de verificări pe PC, urcat și pornit pe placă) |
+| 2026-12-12 | `routers/studio.py`, `components/studio/BroadcastPanel.tsx`, `pages/studio/Studio.tsx`, `.env.example` | Fix #67: studioul doar pentru rolul artist; `STUDIO_DEMO=1` deschide doar citirea; scris cu Claude Code | da (matricea de roluri prin TestClient, pytest) |
+| 2026-12-12 | `components/assistant/AssistantWidget.tsx` | Fix #66: butonul și panoul stau deasupra barei de jos de pe telefon (`--bottom-nav-h`); scris cu Claude Code | da (`npm run build`) |
 
 ## Onete
 

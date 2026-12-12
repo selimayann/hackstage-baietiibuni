@@ -153,7 +153,7 @@ export default function AssistantWidget() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label={`Deschide asistentul ${BRAND.name}`}
-        className="fixed right-4 bottom-4 z-50 flex items-center gap-2 rounded-full bg-primary px-4 py-3 font-semibold text-on-primary shadow-card hover:bg-primary-hover focus-visible:ring-4 focus-visible:ring-focus focus-visible:outline-none"
+        className="fixed right-4 bottom-[calc(var(--bottom-nav-h,0px)+1rem)] z-50 flex items-center gap-2 rounded-full bg-primary px-4 py-3 font-semibold text-on-primary shadow-card hover:bg-primary-hover focus-visible:ring-4 focus-visible:ring-focus focus-visible:outline-none"
       >
         <Sparkles className="size-5" aria-hidden />
         <span className="hidden sm:inline">Asistent</span>
@@ -168,7 +168,7 @@ export default function AssistantWidget() {
       role="dialog"
       aria-label={`Asistentul ${BRAND.name}`}
       onKeyDown={(e) => e.key === 'Escape' && close()}
-      className="fixed inset-x-2 bottom-2 z-50 flex max-h-[85vh] flex-col overflow-hidden rounded-3xl bg-raised text-ink shadow-card ring-1 ring-line-strong sm:inset-x-auto sm:right-4 sm:bottom-4 sm:h-[640px] sm:w-[400px]"
+      className="fixed inset-x-2 bottom-[calc(var(--bottom-nav-h,0px)+0.5rem)] z-50 flex max-h-[calc(85vh-var(--bottom-nav-h,0px))] flex-col overflow-hidden rounded-3xl bg-raised text-ink shadow-card ring-1 ring-line-strong sm:inset-x-auto sm:right-4 sm:bottom-[calc(var(--bottom-nav-h,0px)+1rem)] sm:h-[640px] sm:w-[400px]"
     >
       <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
         <div className="flex items-center gap-2">
