@@ -105,7 +105,7 @@ export default function WalletPage() {
       {w.demo && <DemoNotice />}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           {/* Soldul, mare, sus. */}
           <div className="bg-waves rounded-3xl p-6 ring-1 ring-inset ring-line-strong sm:p-8">
             <p className="text-sm font-semibold uppercase tracking-widest text-primary">Sold disponibil</p>
@@ -193,7 +193,7 @@ export default function WalletPage() {
             {w.menu.length === 0 ? (
               <EmptyState title="Meniul standurilor nu e disponibil" description="Încearcă din nou peste câteva minute." />
             ) : (
-              <div className="space-y-6">
+              <div className="min-w-0 space-y-6">
                 {CATEGORIES.map(({ key, label, icon: Icon }) => {
                   const items = w.menu.filter((m) => m.category === key)
                   if (!items.length) return null
@@ -252,7 +252,7 @@ export default function WalletPage() {
           </Card>
         </div>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <Card as="section" aria-labelledby="tx-h">
             <h2 id="tx-h" className="text-2xl text-ink">
               Tranzacții

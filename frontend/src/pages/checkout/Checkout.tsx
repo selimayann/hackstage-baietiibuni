@@ -3,7 +3,7 @@
 import { AlertTriangle, CreditCard, Info, ShieldCheck, UserRound, Wallet } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { checkout } from '../../api/client'
+import { ApiError, checkout } from '../../api/client'
 import type { Contact, PaymentMethod } from '../../api/types'
 import HoldTimer from '../../components/checkout/HoldTimer'
 import Steps from '../../components/checkout/Steps'
@@ -75,6 +75,8 @@ export default function Checkout() {
   const [count, setCount] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
+  /** 403 la checkout = presale: omul nu are încă acces la evenimentul din coș */
+  const [presaleBlocked, setPresaleBlocked] = useState(false)
 
   const errors = useMemo(() => validate(contact, terms), [contact, terms])
   const options = cart?.installment_options ?? []
@@ -118,6 +120,7 @@ export default function Checkout() {
       replaceCart(null)
     } catch (err) {
       setServerError(err instanceof Error ? err.message : 'Comanda nu a putut fi plasată. Încearcă din nou.')
+      setPresaleBlocked(err instanceof ApiError && err.status === 403)
       setBusy(false)
     }
   }
@@ -307,7 +310,18 @@ export default function Checkout() {
 
           {serverError && (
             <p id="server-err" className="flex items-center gap-2 rounded-3xl bg-danger-soft p-4 text-sm font-medium text-danger ring-1 ring-inset ring-danger/30" role="alert">
-              <AlertTriangle className="size-5 shrink-0" aria-hidden /> {serverError}
+              <AlertTriangle className="size-5 shrink-0" aria-hidden />
+              <span>
+                {serverError}
+                {presaleBlocked && (
+                  <>
+                    {' '}
+                    <Link to="/presale" className="link">
+                      Vezi cine are acces la presale
+                    </Link>
+                  </>
+                )}
+              </span>
             </p>
           )}
 
