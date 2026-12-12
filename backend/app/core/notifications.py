@@ -25,8 +25,9 @@ from app.core.store import store
 KINDS = ("gate", "family", "community", "wallet", "presale", "resale", "points", "safety", "system")
 MAX_LIST = 50
 
-# Timp real (SSE). Abonații stau în memoria procesului, deci merge cu un singur proces de server (cum rulăm).
-# Cu mai multe procese, cine nu prinde evenimentul îl vede oricum la următoarea cerere periodică.
+# Timp real (SSE). Abonații stau în memoria procesului: o notificare creată în același proces ajunge pe loc.
+# La fiecare semnal de viață fluxul se uită și în baza de date, deci o notificare creată în alt proces
+# (sau un semnal pierdut) ajunge cel târziu după HEARTBEAT_SECONDS.
 STREAM_SECONDS = 600        # apoi fluxul se închide, iar browserul se reconectează singur
 HEARTBEAT_SECONDS = 15      # un rând gol, ca proxy-urile să nu închidă conexiunea
 MAX_STREAMS_PER_USER = 4    # câteva file deschise
@@ -180,14 +181,16 @@ async def stream(user_id: int, seconds: float = STREAM_SECONDS, heartbeat: float
         while loop.time() < deadline:
             try:
                 await asyncio.wait_for(sub[1].wait(), timeout=heartbeat)
+                woken = True
             except asyncio.TimeoutError:
-                yield ": ping\n\n"
-                continue
+                woken = False
             sub[1].clear()
             fresh, unread = await run_in_threadpool(_since, user_id, last_id)
             for item in fresh:
                 last_id = max(last_id, int(item["id"]))
                 yield _sse("notification", {"unread": unread, "notification": item})
+            if not woken and not fresh:
+                yield ": ping\n\n"
     finally:
         with _subs_lock:
             mine = _subs.get(user_id)

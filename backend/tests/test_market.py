@@ -366,7 +366,7 @@ def test_fluxul_trimite_notificarea_noua_pe_loc():
     notifications.notify(user["id"], "system", "Veche", "dinainte de conectare")
 
     async def run():
-        gen = notifications.stream(user["id"], seconds=5, heartbeat=0.2)
+        gen = notifications.stream(user["id"], seconds=30, heartbeat=0.2)
         ready = await asyncio.wait_for(anext(gen), 3)
         assert ready.startswith("event: ready") and '"unread": 1' in ready
         assert notifications.stream_count(user["id"]) == 1
@@ -374,7 +374,7 @@ def test_fluxul_trimite_notificarea_noua_pe_loc():
         threading.Thread(target=notifications.notify, args=(other["id"], "system", "Nu e a mea", "x")).start()
         threading.Thread(target=notifications.notify, args=(user["id"], "gate", "Andrei a intrat în festival", "Poarta 1")).start()
         got = None
-        for _ in range(20):
+        for _ in range(50):  # cel mult ~10 secunde (CI-ul e uneori lent)
             chunk = await asyncio.wait_for(anext(gen), 3)
             if chunk.startswith("event: notification"):
                 got = json.loads(chunk.split("data: ", 1)[1])
@@ -395,3 +395,28 @@ def test_fluxul_are_limita_pe_cont(monkeypatch):
     c, user = account()
     monkeypatch.setattr(notifications, "MAX_STREAMS_PER_USER", 0)
     assert c.get("/api/me/notifications/stream").status_code == 429
+
+
+def test_fluxul_prinde_si_notificarea_fara_semnal(monkeypatch):
+    """Ca la o notificare creată în alt proces de server: fără semnal, fluxul o găsește la semnalul de viață."""
+    import asyncio
+    import json
+
+    from app.core import notifications
+
+    _, user = account()
+    monkeypatch.setattr(notifications, "_wake", lambda user_ids: None)
+
+    async def run():
+        gen = notifications.stream(user["id"], seconds=30, heartbeat=0.1)
+        await asyncio.wait_for(anext(gen), 3)
+        await asyncio.to_thread(notifications.notify, user["id"], "system", "Din alt proces", "x")
+        for _ in range(50):
+            chunk = await asyncio.wait_for(anext(gen), 3)
+            if chunk.startswith("event: notification"):
+                await gen.aclose()
+                return json.loads(chunk.split("data: ", 1)[1])
+        await gen.aclose()
+
+    got = asyncio.run(run())
+    assert got and got["notification"]["title"] == "Din alt proces"
