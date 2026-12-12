@@ -2,13 +2,17 @@
 // Bula de chat montată în Layout, pe toate paginile.
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowRight, Bot, Check, Loader2, MapPin, Percent, Send, ShoppingCart, Sparkles, Ticket, UserRound, X } from 'lucide-react'
+import { ArrowRight, Bot, Check, Loader2, MapPin, Mic, MicOff, Percent, Send, ShoppingCart, Sparkles, Ticket, UserRound, X } from 'lucide-react'
 import { ApiError, chat } from '../../api/client'
 import type { AssistantAction, ChatMessage } from '../../api/types'
+import { useAuth } from '../../state/AuthContext'
 import { useCart } from '../../state/CartContext'
 import { BRAND } from '../../brand'
 import RichText from './RichText'
 import { ASSISTANT_NAME, actionTarget, type ZirkaAction } from './zirka'
+import { useZirkaVoice } from './useZirkaVoice'
+
+const SPEECH_LANG: Record<string, string> = { ro: 'ro-RO', en: 'en-US', de: 'de-DE', fr: 'fr-FR', it: 'it-IT', es: 'es-ES', hu: 'hu-HU' }
 
 interface Turn extends ChatMessage {
   actions?: ZirkaAction[]
@@ -64,7 +68,12 @@ export default function AssistantWidget() {
 
   // Alte pagini (de ex. Acasă) deschid asistentul cu un mesaj pregătit:
   // window.dispatchEvent(new CustomEvent('assistant:open', { detail: { prompt } }))
-  const sendRef = useRef<(text: string) => Promise<void>>(async () => {})
+  const sendRef = useRef<(text: string, spoken?: boolean) => Promise<void>>(async () => {})
+  const { user } = useAuth()
+  const voice = useZirkaVoice({
+    lang: SPEECH_LANG[user?.language ?? 'ro'] ?? 'ro-RO',
+    onFinal: (text) => void sendRef.current(text, true),
+  })
   useEffect(() => {
     const onOpen = (e: Event) => {
       const prompt = (e as CustomEvent<{ prompt?: string } | undefined>).detail?.prompt
@@ -80,7 +89,7 @@ export default function AssistantWidget() {
     bubbleRef.current?.focus()
   }
 
-  async function send(text: string) {
+  async function send(text: string, spoken = false) {
     const content = text.trim()
     if (!content || busy || disabledReason) return
     const next: Turn[] = [...turns.filter((t) => !t.error), { role: 'user', content }]
@@ -94,6 +103,7 @@ export default function AssistantWidget() {
       )
       if (res.cart) replaceCart(res.cart)
       setTurns([...next, { role: 'assistant', content: res.reply, actions: res.actions }])
+      if (spoken) voice.speak(res.reply) // întrebat cu vocea: răspunde cu vocea
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Ceva n-a mers. Încearcă din nou.'
       if (e instanceof ApiError && e.status === 503 && msg.includes('dezactivat')) setDisabledReason(msg)
@@ -257,9 +267,25 @@ export default function AssistantWidget() {
             maxLength={4000}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="Scrie o întrebare…"
+            placeholder={voice.state === 'listening' ? voice.transcript || 'Te ascult…' : 'Scrie sau vorbește…'}
             className="max-h-32 min-h-10 flex-1 resize-none rounded-xl border border-line-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-focus focus:outline-none"
           />
+          {voice.canListen && (
+            <button
+              type="button"
+              onClick={() => (voice.state === 'listening' || voice.state === 'speaking' ? voice.stop() : voice.listen())}
+              disabled={busy}
+              aria-pressed={voice.state === 'listening'}
+              aria-label={voice.state === 'listening' ? 'Oprește microfonul' : `Vorbește cu ${ASSISTANT_NAME}`}
+              className={
+                voice.state === 'listening'
+                  ? 'animate-pulse rounded-xl bg-danger p-2.5 text-white disabled:opacity-40'
+                  : 'rounded-xl border border-line-strong p-2.5 text-ink hover:bg-subtle disabled:opacity-40'
+              }
+            >
+              {voice.state === 'listening' ? <MicOff className="size-4" aria-hidden /> : <Mic className="size-4" aria-hidden />}
+            </button>
+          )}
           <button
             type="submit"
             disabled={busy || !input.trim()}
@@ -269,6 +295,11 @@ export default function AssistantWidget() {
             <Send className="size-4" aria-hidden />
           </button>
         </form>
+      )}
+      {voice.error && (
+        <p role="status" className="px-4 pb-3 text-xs text-danger">
+          {voice.error}
+        </p>
       )}
     </section>
   )
