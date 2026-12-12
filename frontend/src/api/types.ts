@@ -394,6 +394,8 @@ export interface Wallet {
   saved?: number
   /** doar la răspunsul plății: punctele primite (1 la 10 lei, ×1,5 în zonele libere) */
   points_earned?: number
+  /** true dacă punctele au fost înmulțite (×quiet_multiplier) pentru că standul e într-o zonă liberă */
+  points_quiet?: boolean
 }
 
 /** Răspunsul scurt pentru ecranul standului, la plata cu brățara. Un refuz vine tot cu 200. */
@@ -439,6 +441,8 @@ export interface PointsSummary {
   /** codul pe care îl dai prietenilor */
   referral_code: string
   history: PointsEntry[]
+  /** regulile publice ale punctelor (aceleași ca în PointsEconomy.rules) */
+  rules?: { lei_per_point: number; quiet_multiplier: number; voucher_days: number; points_per_leu_of_reward: number }
 }
 
 export interface Reward {

@@ -58,16 +58,22 @@ def quiet_stand(stand: str) -> bool:
     return level == "ok"
 
 
-def stand_points(user_id: int, stand: str, paid: float) -> int:
-    """Dă punctele pentru o plată la stand. Întoarce câte a dat."""
+def rules() -> dict:
+    """Regulile publice ale punctelor (pe pagina fanului și la organizator)."""
+    return {"lei_per_point": STAND_LEI_PER_POINT, "quiet_multiplier": QUIET_MULTIPLIER, "voucher_days": VOUCHER_DAYS,
+            "points_per_leu_of_reward": POINTS_PER_LEU_OF_REWARD}
+
+
+def stand_points(user_id: int, stand: str, paid: float) -> tuple[int, bool]:
+    """Dă punctele pentru o plată la stand. Întoarce (câte a dat, dacă au fost înmulțite pentru zona liberă)."""
     from app.core import points
 
     quiet = quiet_stand(stand)
     n = int(paid / STAND_LEI_PER_POINT * (QUIET_MULTIPLIER if quiet else 1) + 1e-9)
     if n <= 0:
-        return 0
+        return 0, False
     points.award(user_id, "purchase", n, f"La {stand}" + (" (×1,5: zonă liberă)" if quiet else ""))
-    return n
+    return n, quiet
 
 
 # ---------------------------------------------------------------- vouchere
@@ -145,6 +151,5 @@ def economy() -> dict:
         "vouchers_expired": sum(1 for v in vs if v["used_at"] is None and not _usable(v)),
         "stand_revenue": round(revenue, 2), "given_back": given_back,
         "given_back_percent": round(given_back / revenue * 100, 2) if revenue else 0.0,
-        "rules": {"lei_per_point": STAND_LEI_PER_POINT, "quiet_multiplier": QUIET_MULTIPLIER, "voucher_days": VOUCHER_DAYS,
-                  "points_per_leu_of_reward": POINTS_PER_LEU_OF_REWARD},
+        "rules": rules(),
     }

@@ -120,9 +120,10 @@ def pay(user: dict, sku: str, qty: int = 1, vendor: str | None = None) -> dict:
         crowdflow.record_sale(offer, where, total)
     if voucher:
         perks.use(voucher, full - total)
-    earned = perks.stand_points(user["id"], where, total)
+    earned, quiet = perks.stand_points(user["id"], where, total)
     return {**wallet(user), "discount_percent": offer["percent"] if offer else 0, "charged": total,
-            "voucher": voucher["title"] if voucher else None, "saved": round(full - total, 2), "points_earned": earned}
+            "voucher": voucher["title"] if voucher else None, "saved": round(full - total, 2), "points_earned": earned,
+            "points_quiet": quiet}
 
 
 def _band_owner(rfid_uid: str | None, fan_name: str | None) -> dict | None:
