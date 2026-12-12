@@ -523,3 +523,21 @@ def test_rutele_de_ai_ale_studioului_au_limita(monkeypatch):
         conn.execute(update(db.users).where(db.users.c.id == ua["id"]).values(artist_slug=ARTIST))
     codes = [artist.post("/api/studio/broadcast", json={"text": f"Mesaj {i}"}).status_code for i in range(6)]
     assert codes == [200] * 5 + [429]
+
+
+def test_comunitatea_are_limita_pe_comentarii_clipuri_si_postari():
+    """#91: comentariile și clipurile trec prin moderarea AI; like-urile rămân pe limita generală."""
+    from app.core import ratelimit
+
+    def hit(method, path, n):
+        req = lambda: type("R", (), {"url": type("U", (), {"path": path})(), "method": method,
+                                      "headers": {}, "client": type("C", (), {"host": "1.2.3.4"})()})()
+        return [ratelimit.check(req()) is None for _ in range(n)]
+
+    assert hit("POST", "/api/posts/p1/comments", 21) == [True] * 20 + [False]
+    assert hit("POST", "/api/posts/alta-postare/comments", 1) == [False]      # un contor pentru toate postările
+    assert hit("POST", "/api/posts/p1/like", 25) == [True] * 25               # like-urile nu se numără la comentarii
+    assert hit("POST", "/api/clips", 11) == [True] * 10 + [False]
+    assert hit("POST", "/api/artists/luna-valcu/posts", 11) == [True] * 10 + [False]
+    assert hit("POST", "/api/artists/luna-valcu/follow", 31) == [True] * 30 + [False]
+    assert hit("GET", "/api/artists/luna-valcu/hub", 5) == [True] * 5
