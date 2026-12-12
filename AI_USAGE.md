@@ -44,9 +44,10 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 
 | Data | Fișier sau parte | Ce a făcut AI-ul | Verificat |
 |---|---|---|---|
-| 2026-12-12 | `frontend/src/components/discovery/*` | Componentele de descoperire (EventCard, PriceTag, FeeBreakdown, TicketTierCard, SearchBar, stări), hook-uri cu fallback și date de test fictive | nu |
-| 2026-12-12 | `frontend/src/pages/discovery/*` | Paginile Acasă, Evenimente, Calendar, Eveniment (cu selectorul de bilete) și Artist | nu |
-| 2026-12-12 | `frontend/src/pages/discovery/*` | Adaptare la API-ul real al lui Ayan (descriere HTML, calendar, „Urmează”), testat cu Playwright | nu |
+| 2026-12-12 | `frontend/src/components/discovery/*` | Componentele de descoperire (EventCard, PriceTag, FeeBreakdown, TicketTierCard, SearchBar, stări), hook-uri cu fallback și date de test fictive | da |
+| 2026-12-12 | `frontend/src/pages/discovery/*` | Paginile Acasă, Evenimente, Calendar, Eveniment (cu selectorul de bilete) și Artist | da |
+| 2026-12-12 | `frontend/src/pages/discovery/*` | Adaptare la API-ul real al lui Ayan (descriere HTML, calendar, „Urmează”), testat cu Playwright | da |
+| 2026-12-12 | `frontend/src/pages/discovery/*`, `components/discovery/*` | Stil de festival (temă închisă la culoare, postere SVG proprii `PosterArt`, bandă de date, carduri pe orizontală, calendar pe zile) | da |
 
 ## Alex
 
@@ -55,6 +56,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `frontend/src/components/checkout/*`, `frontend/src/pages/checkout/CartPage.tsx` | Coșul grupat pe eveniment, cronometrul rezervării cu prelungire, cupon, total defalcat (Claude Code) | da (testat în browser pe API-ul real) |
 | 2026-12-12 | `frontend/src/pages/checkout/Checkout.tsx` | Checkout simulat: formular cu validare, card sau rate cu taxa afișată, sumar pe mobil și desktop (Claude Code) | da (testat în browser pe API-ul real) |
 | 2026-12-12 | `frontend/src/pages/checkout/{Confirmation,TicketView,MyTickets}.tsx` | Confirmarea cu graficul de rate, biletul tip portofel (QR, mod poartă, personalizare, check-in, partajare, calendar) și biletele mele (Claude Code) | da (testat în browser pe API-ul real) |
+| 2026-12-12 | `frontend/src/pages/checkout/{Checkout,MyTickets}.tsx` | Precompletarea checkout-ului din cont și biletele din contul utilizatorului, plus cele de vizitator din browser (Claude Code) | da (testat în browser cu cont nou) |
 
 ## Petru
 
