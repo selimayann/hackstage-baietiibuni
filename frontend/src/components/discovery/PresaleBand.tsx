@@ -13,7 +13,7 @@ export default function PresaleBand({ presale: p }: { presale: Presale | null | 
   const when = `${formatDate(p.public_sale_at, { day: 'numeric', month: 'long' })}, ${formatTime(p.public_sale_at)}`
   return (
     <div role="note" aria-label="Presale" className={`mb-5 rounded-2xl border p-4 sm:p-5 ${p.eligible ? 'border-success/50 bg-success/10' : 'border-primary/40 bg-primary/10'}`}>
-      <p className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-price">
+      <p className="flex items-center gap-2 text-xs font-black text-price">
         {p.eligible ? <ShieldCheck size={16} aria-hidden="true" /> : <Lock size={16} aria-hidden="true" />}
         {open ? 'Presale în desfășurare' : 'Presale în curând'}
       </p>

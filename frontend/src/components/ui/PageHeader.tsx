@@ -10,20 +10,23 @@ type Props = {
   description?: ReactNode
   /** De obicei un <Button>; pe telefon trece sub text. */
   actions?: ReactNode
-  /** Pe paginile HUD (Prietenii, Zirka, Planete) eticheta e cyan, ca restul interfeței lor. */
+  /** Păstrat pentru paginile HUD; în stilul nou eticheta e la fel peste tot. */
   tone?: 'default' | 'hud'
   className?: string
 }
 
-export default function PageHeader({ title, eyebrow, description, actions, tone = 'default', className }: Props) {
+export default function PageHeader({ title, eyebrow, description, actions, className }: Props) {
   return (
-    <header className={cn('flex flex-wrap items-end justify-between gap-4', className)}>
-      <div className="min-w-0">
+    <header className={cn('flex flex-wrap items-end justify-between gap-x-10 gap-y-6 pt-4 pb-4 sm:pt-10', className)}>
+      <div className="min-w-0 max-w-4xl">
         {eyebrow && (
-          <p className={cn('text-sm font-semibold tracking-[0.12em] uppercase', tone === 'hud' ? 'text-cyan-300' : 'text-price')}>{eyebrow}</p>
+          <p className="mb-5 inline-flex items-center gap-2.5 text-[15px] text-muted">
+            <span aria-hidden="true" className="size-2 rounded-full bg-primary" />
+            {eyebrow}
+          </p>
         )}
-        <h1 className={cn('text-4xl text-balance text-ink sm:text-5xl', !!eyebrow && 'mt-2')}>{title}</h1>
-        {description && <div className="mt-2 max-w-xl text-muted">{description}</div>}
+        <h1 className="text-[clamp(2.4rem,6.2vw,5.25rem)] leading-[0.98] text-balance text-ink">{title}</h1>
+        {description && <div className="mt-5 max-w-[52ch] text-[17px] leading-relaxed text-muted">{description}</div>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>

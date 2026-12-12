@@ -51,12 +51,12 @@ export default function Sponsors() {
   const ads = pick(adsFor(user), pathname)
   if (ads.length === 0) return null
   return (
-    <aside aria-label="Sponsori" className="mx-auto mt-16 max-w-7xl px-4">
-      <p className="text-sm font-medium text-muted">Sponsori · reclame fictive</p>
+    <aside aria-label="Sponsori" className="mx-auto mt-16 max-w-[1680px] px-[var(--m)]">
+      <p className="text-xs font-bold text-muted ">Sponsori · reclame fictive</p>
       <ul className="mt-3 grid gap-3 sm:grid-cols-2">
         {ads.map((a) => (
-          <li key={a.id} className="flex items-start gap-4 rounded-card bg-surface p-5 ring-1 ring-line" data-category={a.category}>
-            <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-card bg-subtle text-link">
+          <li key={a.id} className="flex items-start gap-4 rounded-3xl bg-surface p-5" data-category={a.category}>
+            <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-subtle text-link">
               <a.icon className="size-5" />
             </span>
             <span className="min-w-0">

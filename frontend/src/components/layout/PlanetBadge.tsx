@@ -39,7 +39,7 @@ export default function PlanetBadge() {
       title="Schimbă planeta"
       // Pe telefon: doar punctul, lipit de siglă (zonă de atingere 32 px). De la sm: pastila cu numele.
       // Sub 360 px antetul nu mai are loc (WCAG reflow la 320 px): planeta rămâne în meniu, la „Planete”.
-      className="inline-flex size-8 items-center justify-center rounded-full text-xs font-bold tracking-[0.15em] text-ink uppercase transition-colors hover:bg-subtle max-[359px]:hidden sm:size-auto sm:min-h-11 sm:gap-2 sm:px-3 sm:ring-1 sm:ring-line-strong"
+      className="inline-flex size-8 items-center justify-center rounded-full text-xs font-bold text-ink transition-colors hover:bg-subtle max-[359px]:hidden sm:size-auto sm:min-h-11 sm:gap-2 sm:px-3 sm:ring-1 sm:ring-line-strong"
     >
       <span
         aria-hidden="true"

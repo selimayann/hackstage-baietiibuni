@@ -454,7 +454,7 @@ def test_conturile_de_demo(monkeypatch):
     kids = mama.get("/api/family").json()
     assert [(k["first_name"], k["is_minor"]) for k in kids] == [("Andrei", True)]
     andrei, _ = login("andrei")
-    assert andrei.get("/api/me/wristband").json() == {"display_name": "Andrei", "ble_id": 1, "rfid_uid": None}
+    assert andrei.get("/api/me/wristband").json() == {"display_name": "Andrei", "ble_id": 1, "rfid_uid": "A1B2C3D4"}   # cipul din firmware (#183)
     _, lena = login("lena")
     assert lena["language"] == "de" and lena["country"] == "DE"
     assert subscriptions.is_subscribed(lena["id"], ARTIST)  # primește mesajele artistului demo, în germană

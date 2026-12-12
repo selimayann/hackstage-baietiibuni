@@ -57,7 +57,7 @@ export default function Clips({ artistSlug, artistName, events }: { artistSlug: 
     <section aria-labelledby={`${id}-h`} className="mb-16">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id={`${id}-h`} className="text-4xl font-extrabold tracking-tight">Clipuri de la show</h2>
+          <h2 id={`${id}-h`} className="text-4xl font-black tracking-tight">Clipuri de la show</h2>
           <p className="mt-1 text-sm text-muted">Filmate de fani la concertele lui {artistName}.</p>
         </div>
         {user ? (
@@ -71,7 +71,7 @@ export default function Clips({ artistSlug, artistName, events }: { artistSlug: 
       </div>
 
       {open && user && (
-        <form onSubmit={send} className="mb-6 grid gap-3 rounded-2xl border border-line bg-surface p-5 sm:grid-cols-2">
+        <form onSubmit={send} className="mb-6 grid gap-3 rounded-[28px] bg-surface p-5 sm:grid-cols-2">
           <label className="text-sm font-semibold">Titlu
             <input required maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Refrenul cântat de toată plaja" className={field} />
           </label>
@@ -87,7 +87,7 @@ export default function Clips({ artistSlug, artistName, events }: { artistSlug: 
             </label>
           )}
           <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-            <button type="submit" disabled={busy} className="rounded-full bg-primary px-6 py-2.5 font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-60">
+            <button type="submit" disabled={busy} className="rounded-full bg-primary px-6 py-2.5 font-black text-on-primary hover:bg-primary-hover disabled:opacity-60">
               {busy ? 'Se verifică…' : 'Trimite'}
             </button>
             <span className="text-xs text-muted">Doar un link, nu urcăm fișiere. Clipul e verificat automat înainte să apară.</span>
@@ -107,7 +107,7 @@ export default function Clips({ artistSlug, artistName, events }: { artistSlug: 
           {clips.map((c) => (
             <li key={c.id} className="min-w-0">
               <button type="button" onClick={() => setPreview(c)}
-                className="group flex h-full w-full flex-col rounded-2xl border border-line bg-surface p-3 text-left hover:border-primary">
+                className="group flex h-full w-full flex-col rounded-[28px] bg-surface p-3 text-left hover:border-primary">
                 <span className="relative block aspect-video overflow-hidden rounded-xl">
                   <img src={photoFor(c.id).sm} alt="" loading="lazy" decoding="async" width={640} height={360} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                   <span className="absolute inset-0 grid place-items-center bg-canvas/30" aria-hidden="true">
@@ -132,7 +132,7 @@ export default function Clips({ artistSlug, artistName, events }: { artistSlug: 
             <SnippetPlayer track={{ title: preview.title, duration_s: 30 }} />
           ) : (
             <a href={preview.url} target="_blank" rel="noopener noreferrer nofollow ugc"
-              className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-semibold text-on-primary hover:bg-primary-hover">
+              className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-black text-on-primary hover:bg-primary-hover">
               Deschide clipul pe {host(preview.url)} <ExternalLink size={16} aria-hidden="true" /><span className="sr-only">(se deschide într-o filă nouă)</span>
             </a>
           )}

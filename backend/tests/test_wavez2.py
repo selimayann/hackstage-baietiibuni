@@ -5,7 +5,10 @@ import pytest
 
 from fastapi.testclient import TestClient
 
-from app.core import demo, discounts, location, points, services
+from sqlalchemy import update
+
+from app.core import db, demo, discounts, location, planets, points, services
+from app.core.store import store
 from app.main import app
 from tests.conftest import pay
 from tests.test_wavez import account, link, with_role, years_ago
@@ -288,10 +291,13 @@ def test_simulatorul_de_demo_nu_calca_locul_ales_de_om_sau_dat_de_bratara(client
     monkeypatch.setenv("DEMO_PASSWORD", "parola-de-test-1")
     monkeypatch.setenv("GATE_API_KEY", "cheie-de-test")
     demo.seed()
+    demo.seed()      # a doua pornire nu strică nimic
     lena, mama, andrei = TestClient(app), TestClient(app), TestClient(app)
     for c, name in ((lena, "lena"), (mama, "mama"), (andrei, "andrei")):
         assert c.post("/api/auth/login", json={"email": f"{name}@wavez.demo", "password": "parola-de-test-1"}).status_code == 200
     andrei.put("/api/me/location/sharing", json={"on": True})   # un test de mai sus a oprit-o
+    assert andrei.get("/api/me/wristband").json()["rfid_uid"] == "A1B2C3D4"       # cipurile din firmware (#183)
+    assert mama.get("/api/me/wristband").json()["rfid_uid"] == "11223344"
     demo.refresh_places(force=True)
     simulated = lena.get("/api/me/location").json()["place"]
     assert simulated["label"] == demo.DEMO_PLACE_LABEL
@@ -360,6 +366,18 @@ def test_plata_la_stand_gaseste_omul_dupa_cipul_bratarii(client, monkeypatch):
     r = client.post("/api/wallet/band-pay", headers={"apikey": "cheie-de-test"},
                     json={"rfid_uid": f"a1:b2:{uf['id']:04d}", "sku": "apa-plata"})
     assert r.json()["ok"] is True and r.json()["balance"] == 12
+    # omul își leagă singur cipul din „Brățara mea” (#183)
+    other, uo = account()
+    chip = f"C0FFEE{uo['id']:04d}"
+    assert other.post("/api/me/wristband", json={"display_name": f"Alt{uo['id']}", "rfid_uid": "zz"}).status_code == 400
+    w = other.post("/api/me/wristband", json={"display_name": f"Alt{uo['id']}", "rfid_uid": f"c0:ff:ee:{uo['id']:04d}"}).json()
+    assert w["rfid_uid"] == chip
+    assert other.post("/api/me/wristband", json={"display_name": f"Alt{uo['id']}"}).json()["rfid_uid"] == chip    # fără câmp rămâne
+    assert fan.post("/api/me/wristband", json={"display_name": f"Fan{uf['id']}", "rfid_uid": chip}).status_code == 409
+    other.post("/api/wallet/topup", json={"amount": 20})
+    assert client.post("/api/wallet/band-pay", headers={"apikey": "cheie-de-test"}, json={"rfid_uid": chip, "sku": "apa-plata"}).json()["ok"] is True
+    assert other.post("/api/me/wristband", json={"display_name": f"Alt{uo['id']}", "rfid_uid": ""}).json()["rfid_uid"] is None
+    assert client.post("/api/wallet/band-pay", headers={"apikey": "cheie-de-test"}, json={"rfid_uid": chip, "sku": "apa-plata"}).json()["ok"] is False
     monkeypatch.delenv("GATE_API_KEY")
     assert client.post("/api/wallet/band-pay", headers={"apikey": "x"}, json={"fan_name": "A", "sku": "apa-plata"}).status_code == 404
     assert wallet.band_pay("apa-plata")["reason"] == "Brățară necunoscută"       # nici cip, nici nume
@@ -466,14 +484,17 @@ def test_cuponul_obisnuit_merge_ca_inainte(client):
 
 def test_planetele_si_evenimentele_lor(client):
     g = client.get("/api/planets").json()
-    assert g["name"] == "Talaz" and len(g["planets"]) >= 4
-    first = g["planets"][0]
-    assert first["slug"] == "valuri" and first["status"] == "live" and first["events_count"] >= 10
-    assert first["has_map"] is True and first["artists"][0]["name"]
+    assert g["name"] and "val" not in g["name"].lower() and len(g["planets"]) >= 9
+    first = g["planets"][0]                       # planeta principală e mereu prima
+    assert first["slug"] == "valuri" and first["name"] == "NIBIRU" and first["status"] == "live" and first["events_count"] >= 10
+    assert first["has_map"] is True and first["artists"][0]["name"] and first["custom"] is False
     by = {p["slug"]: p for p in g["planets"]}
-    assert by["zenit"]["status"] == "live" and by["zenit"]["events_count"] == 1 and by["zenit"]["has_map"] is True
-    assert by["zenit"]["name"] == "VÂRTEJ"      # `zenit` e doar identificator intern (#154: există un festival real „Zenit”)
+    assert {p["name"] for p in g["planets"]} >= {"NIBIRU", "MERCUR", "VENUS", "TERRA", "MARTE", "JUPITER", "SATURN", "URANUS", "NEPTUN"}
+    # slug-urile vechi au rămas identificatori interni (#154, #182)
+    assert by["zenit"]["name"] == "JUPITER" and by["zenit"]["status"] == "live" and by["zenit"]["events_count"] == 1
+    assert by["zenit"]["has_map"] is True and by["brumar"]["name"] == "SATURN" and by["brumar"]["ring"] is True
     assert by["amurg"]["status"] == "soon" and by["amurg"]["events_count"] == 0
+    assert all(p["look"] in planets.LOOKS and 0 <= p["moons"] <= 3 for p in g["planets"])
     assert [p["status"] for p in g["planets"]] == sorted((p["status"] for p in g["planets"]), key=lambda s: s != "live")
     detail = client.get("/api/planets/valuri").json()
     assert len(detail["events"]) == first["events_count"] and detail["events"][0]["planet"] == "valuri"
@@ -485,3 +506,73 @@ def test_planetele_si_evenimentele_lor(client):
     cart = client.post("/api/cart").json()["id"]
     assert client.post(f"/api/cart/{cart}/items", json={"sku": "ZN0918-GA", "qty": 2}).status_code == 200
     assert pay(client, cart).status_code == 200
+
+
+PLANET = {"name": "Aurora Nordului", "kind": "festival", "city": "Brașov", "starts_at": "2028-07-01",
+          "ends_at": "2028-07-03", "color": "#A855F7"}
+
+
+def test_editorul_de_planete_un_organizator_isi_face_planeta(client):
+    fan, _ = account()
+    org, uo = with_role("organizer")
+    assert client.get("/api/organizer/planets").status_code == 401
+    assert fan.post("/api/organizer/planets", json=PLANET).status_code == 403
+    start = org.get("/api/organizer/planets").json()
+    assert start["planets"] == [] and start["can_create"] is True and start["left"] == planets.MAX_PER_ACCOUNT
+    r = org.post("/api/organizer/planets", json={**PLANET, "name": f"Aurora {uo['id']}", "look": "ice", "ring": True,
+                                                 "moons": 2, "artists": ["corali"], "tagline": "  Trei   nopți albe. "})
+    assert r.status_code == 201, r.text
+    p = r.json()
+    assert p["slug"] == f"aurora-{uo['id']}" and p["name"] == f"AURORA {uo['id']}" and p["custom"] is True
+    assert (p["lat"], p["lng"]) == planets.CITIES["brasov"] and p["color"] == "#a855f7" and p["tagline"] == "Trei nopți albe."
+    assert p["look"] == "ice" and p["ring"] is True and p["moons"] == 2 and p["artists"] == [{"slug": "corali", "name": "Corali"}]
+    assert p["status"] == "soon" and p["can_delete"] is True and p["owner_name"] == "Ana P."
+    # apare pentru toată lumea în galaxie, după planetele de bază, și are pagina ei
+    names = [x["slug"] for x in client.get("/api/planets").json()["planets"]]
+    assert names[0] == "valuri" and p["slug"] in names
+    public = client.get(f"/api/planets/{p['slug']}").json()
+    assert public["events"] == [] and "owner_email" not in public and "created_by" not in public
+    # numele e unic, și față de planetele de bază
+    assert org.post("/api/organizer/planets", json={**PLANET, "name": f"aurora  {uo['id']}"}).status_code == 409
+    assert org.post("/api/organizer/planets", json={**PLANET, "name": "Nibiru"}).status_code == 409
+    for bad in ({"color": "rosu"}, {"kind": "petrecere"}, {"ends_at": "2028-06-01"}, {"starts_at": "ieri"},
+                {"look": "disco"}, {"moons": 9}, {"artists": ["nu-exista"]}, {"name": "!!"}):
+        assert org.post("/api/organizer/planets", json={**PLANET, "name": f"Alta {uo['id']}", **bad}).status_code in (400, 422), bad
+    # schimbare: doar câmpurile trimise; slug-ul rămâne
+    e = org.patch(f"/api/organizer/planets/{p['slug']}", json={"name": f"Boreal {uo['id']}", "ring": False, "city": "Undeva Departe"})
+    assert e.status_code == 200 and e.json()["slug"] == p["slug"] and e.json()["name"] == f"BOREAL {uo['id']}"
+    assert e.json()["ring"] is False and e.json()["look"] == "ice" and (e.json()["lat"], e.json()["lng"]) == planets._ROMANIA
+    assert client.patch(f"/api/organizer/planets/{p['slug']}", json={"ring": True}).status_code == 401
+    other, _ = with_role("organizer")
+    assert other.patch(f"/api/organizer/planets/{p['slug']}", json={"ring": True}).status_code == 404
+    assert other.delete(f"/api/organizer/planets/{p['slug']}").status_code == 404
+    assert org.patch("/api/organizer/planets/valuri", json={"name": "Altceva"}).status_code == 404   # cele de bază nu se editează
+    assert org.delete(f"/api/organizer/planets/{p['slug']}").status_code == 204
+    assert client.get(f"/api/planets/{p['slug']}").status_code == 404
+
+
+def test_editorul_de_planete_planeta_data_unui_artist(client):
+    org, uo = with_role("organizer")
+    artist, ua = with_role("artist")
+    with store.engine.begin() as conn:
+        conn.execute(update(db.users).where(db.users.c.id == ua["id"]).values(artist_slug="luna-valcu"))
+    fan, uf = account()
+    body = {**PLANET, "name": f"Luna {uo['id']}", "kind": "concert", "ends_at": "2028-07-01"}
+    assert org.post("/api/organizer/planets", json={**body, "owner_email": "nimeni@exemplu.ro"}).status_code == 400
+    assert org.post("/api/organizer/planets", json={**body, "owner_email": uf["email"]}).status_code == 400      # un fan nu primește planete
+    p = org.post("/api/organizer/planets", json={**body, "owner_email": ua["email"].upper()}).json()
+    assert p["owner_email"] == ua["email"] and p["artists"][0]["slug"] == "luna-valcu"     # artistul e pe afișul planetei lui
+    assert any(p["name"] in n["title"] for n in artist.get("/api/me/notifications").json())
+    theirs = artist.get("/api/organizer/planets").json()
+    assert [x["slug"] for x in theirs["planets"]] == [p["slug"]] and theirs["can_create"] is False
+    assert theirs["planets"][0]["can_delete"] is False
+    assert artist.post("/api/organizer/planets", json={**body, "name": "A mea"}).status_code == 403
+    assert artist.patch(f"/api/organizer/planets/{p['slug']}", json={"tagline": "Concertul meu."}).json()["tagline"] == "Concertul meu."
+    assert artist.patch(f"/api/organizer/planets/{p['slug']}", json={"owner_email": uo["email"]}).status_code == 403
+    assert artist.delete(f"/api/organizer/planets/{p['slug']}").status_code == 403
+    assert client.get(f"/api/planets/{p['slug']}").json()["owner_name"] == "Ana P."
+    for i in range(planets.MAX_PER_ACCOUNT - 1):
+        assert org.post("/api/organizer/planets", json={**body, "name": f"P{i} {uo['id']}"}).status_code == 201
+    assert org.post("/api/organizer/planets", json={**body, "name": f"Prea multe {uo['id']}"}).status_code == 409
+    for x in org.get("/api/organizer/planets").json()["planets"]:
+        assert org.delete(f"/api/organizer/planets/{x['slug']}").status_code == 204

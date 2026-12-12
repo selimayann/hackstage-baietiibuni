@@ -1,5 +1,6 @@
-// Owner: Robert. Card de eveniment în stil poster de festival: imagine mare, dată în colț, titlu peste imagine.
-import { MapPin } from 'lucide-react'
+// Owner: Robert (copie de design). Cardul de eveniment e un bilet: poza sus, cotorul jos, cu cele două decupaje
+// ale unui bilet rupt. Data e mare, prețul stă pe cotor, ca pe hârtie.
+import { ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { EventSummary } from '../../api/types'
 import { formatDate, formatRon, formatTime, isMultiDay } from './format'
@@ -9,47 +10,52 @@ export default function EventCard({ event, className = '' }: { event: EventSumma
   const multiDay = isMultiDay(event.starts_at, event.ends_at)
   const start = new Date(event.starts_at)
   return (
-    <article className={`group relative flex flex-col overflow-hidden rounded-3xl bg-canvas text-ink shadow-lg ring-1 ring-line transition duration-300 hover:-translate-y-1 hover:shadow-2xl focus-within:ring-2 focus-within:ring-primary ${className}`}>
-      <div className="relative aspect-[4/5] overflow-hidden">
-        <img src={event.poster_url || eventPhoto(event.slug, event.tags).sm} alt="" loading="lazy" decoding="async"
-          className="h-full w-full object-cover saturate-[1.1] transition duration-700 group-hover:scale-105" />
-        <div className="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/40 to-canvas/10" />
-
-        <div className="absolute left-4 top-4 rounded-2xl bg-white px-3 py-2 text-center leading-none text-on-primary shadow">
-          <span className="block text-2xl font-black tabular-nums">{start.getDate()}</span>
-          <span className="block text-[11px] font-bold uppercase tracking-wider">{start.toLocaleDateString('ro-RO', { month: 'short' }).replace('.', '')}</span>
-        </div>
+    <article className={`ticket group relative flex flex-col text-ink focus-within:outline-3 focus-within:outline-focus ${className}`}>
+      <div className="relative aspect-[5/4] overflow-hidden rounded-t-[28px]">
+        <img
+          src={event.poster_url || eventPhoto(event.slug, event.tags).sm}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover transition-transform duration-[1.2s] ease-[var(--ease-festival)] group-hover:scale-[1.06]"
+        />
+        <div className="absolute inset-0 bg-black/25" />
         {event.is_featured && (
-          <span className="absolute right-4 top-4 rounded-full bg-primary px-3 py-1 text-[11px] font-black uppercase tracking-wider text-on-primary">Recomandat</span>
+          <span className="absolute top-4 left-4 rounded-full bg-primary px-3 py-1 text-[13px] font-semibold text-on-primary">recomandat</span>
         )}
+        <span
+          aria-hidden="true"
+          className="absolute top-4 right-4 flex size-11 items-center justify-center rounded-full bg-canvas/80 text-ink transition-all duration-500 group-hover:rotate-45 group-hover:bg-primary group-hover:text-on-primary"
+        >
+          <ArrowUpRight size={18} />
+        </span>
+      </div>
 
-        <div className="absolute inset-x-0 bottom-0 p-5">
-          <div className="mb-2 flex flex-wrap gap-1.5">
-            {event.tags.slice(0, 3).map((t) => (
-              <span key={t} className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-ink/90 backdrop-blur">{t}</span>
-            ))}
-          </div>
-          <h3 className="text-xl font-extrabold leading-tight tracking-tight">
+      <div className="ticket-stub relative flex flex-1 flex-col gap-5 rounded-b-[28px] bg-surface p-5 pt-6 transition-colors duration-500 group-hover:bg-subtle">
+        <div className="flex items-start gap-4">
+          <p className="shrink-0 text-center leading-none">
+            <span className="block font-display text-[2.6rem] tracking-[-0.06em] tabular-nums">{start.getDate()}</span>
+            <span className="mt-1 block text-[13px] text-muted">{start.toLocaleDateString('ro-RO', { month: 'short' }).replace('.', '')}</span>
+          </p>
+          <h3 className="min-w-0 pt-1 font-display text-[1.35rem] leading-[1.05] tracking-[-0.035em]">
             <Link to={`/eveniment/${event.slug}`} className="after:absolute after:inset-0 focus:outline-none">
               {event.title}
             </Link>
           </h3>
         </div>
-      </div>
-
-      <div className="flex items-end justify-between gap-3 px-5 pb-5 pt-1">
-        <div className="min-w-0 text-sm text-muted">
-          <p className="truncate">
-            {multiDay
-              ? `${formatDate(event.starts_at)} – ${formatDate(event.ends_at)}`
-              : `${formatDate(event.starts_at, { weekday: 'long' })}, ${formatTime(event.starts_at)}`}
+        <div className="mt-auto flex items-end justify-between gap-3">
+          <p className="min-w-0 text-[14px] leading-snug text-muted">
+            <span className="block truncate">
+              {multiDay
+                ? `${formatDate(event.starts_at)} – ${formatDate(event.ends_at)}`
+                : `${formatDate(event.starts_at, { weekday: 'long' })}, ${formatTime(event.starts_at)}`}
+            </span>
+            <span className="block truncate">{event.location_name}</span>
           </p>
-          <p className="flex items-center gap-1 truncate"><MapPin size={13} aria-hidden="true" /> {event.location_name}</p>
-        </div>
-        <div className="shrink-0 text-right">
-          <p className="text-[11px] uppercase tracking-wider text-muted">de la</p>
-          <p className="text-lg font-black text-price">{formatRon(event.min_price)}</p>
-          <p className="text-[10px] text-success">cu toate comisioanele</p>
+          <p className="shrink-0 text-right">
+            <span className="block text-[12px] text-muted">de la, tot inclus</span>
+            <span className="block font-display text-lg tracking-[-0.03em] text-primary tabular-nums">{formatRon(event.min_price)}</span>
+          </p>
         </div>
       </div>
     </article>

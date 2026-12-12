@@ -74,7 +74,7 @@ export default function Notifications() {
             }
           />
         ) : (
-          <ul className="flex flex-col gap-1 rounded-card bg-surface p-2 ring-1 ring-line">
+          <ul className="flex flex-col gap-1 rounded-3xl bg-surface p-2">
             {shown.map((n) => (
               <li key={n.id} onClick={() => !n.read && markRead([n.id])}>
                 <NotificationRow n={n} highlight={!n.read} />

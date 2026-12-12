@@ -95,7 +95,7 @@ export default function About() {
   return (
     <div>
       <section className="bg-waves text-white">
-        <div className="container-page py-section">
+        <div className="mx-auto max-w-[1680px] px-[var(--m)] py-16 sm:py-20">
           <Badge tone="accent">HACKSTAGE 2026</Badge>
           <h1 className="mt-4 max-w-3xl text-4xl font-extrabold sm:text-5xl">Despre {BRAND.name}</h1>
           <p className="mt-4 max-w-2xl text-lg text-muted">
@@ -105,7 +105,7 @@ export default function About() {
         </div>
       </section>
 
-      <section className="container-page py-section" aria-labelledby="roluri">
+      <section className="mx-auto max-w-[1680px] px-[var(--m)] py-12" aria-labelledby="roluri">
         <h2 id="roluri" className="text-2xl font-bold">
           Patru roluri, o singură aplicație
         </h2>
@@ -120,7 +120,7 @@ export default function About() {
         </ul>
       </section>
 
-      <section className="container-page py-section" aria-labelledby="de-ce">
+      <section className="mx-auto max-w-[1680px] px-[var(--m)] py-12" aria-labelledby="de-ce">
         <h2 id="de-ce" className="text-2xl font-bold">
           De ce
         </h2>
@@ -143,13 +143,13 @@ export default function About() {
               </div>
               <h3 className="text-lg font-semibold">{p.title}</h3>
               <p className="text-sm text-muted">{p.text}</p>
-              <p className="mt-auto text-xs font-semibold tracking-wide text-primary uppercase">{p.criteria}</p>
+              <p className="mt-auto text-xs font-semibold text-primary ">{p.criteria}</p>
             </Card>
           ))}
         </ul>
       </section>
 
-      <section className="container-page py-section" aria-labelledby="echipa">
+      <section className="mx-auto max-w-[1680px] px-[var(--m)] py-12" aria-labelledby="echipa">
         <h2 id="echipa" className="text-2xl font-bold">
           Echipa
         </h2>
@@ -174,7 +174,7 @@ export default function About() {
           </p>
           <ul className="mt-6 grid gap-3 text-sm sm:grid-cols-2">
             {PHOTO_CREDITS.map((c) => (
-              <li key={c.file} className="rounded-card p-4 ring-1 ring-line ring-inset">
+              <li key={c.file} className="rounded-2xl p-4">
                 <p className="font-semibold text-ink">
                   {c.source.href ? (
                     <a href={c.source.href} className="link break-words" rel="noopener noreferrer">
@@ -200,7 +200,7 @@ export default function About() {
         </section>
       )}
 
-      <section className="container-page py-section" aria-labelledby="reguli">
+      <section className="mx-auto max-w-[1680px] px-[var(--m)] py-12" aria-labelledby="reguli">
         <Card className="bg-subtle">
           <h2 id="reguli" className="text-xl font-bold">
             Ce e real și ce nu

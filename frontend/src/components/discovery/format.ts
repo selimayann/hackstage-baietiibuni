@@ -57,5 +57,5 @@ export function toParagraphs(text: string): string[] {
 export function posterGradient(seed: string): string {
   let h = 0
   for (const c of seed) h = (h * 31 + c.charCodeAt(0)) % 360
-  return `linear-gradient(135deg, hsl(${h} 70% 45%), hsl(${(h + 50) % 360} 75% 35%))`
+  return `hsl(${h} 32% 16%)` // câmp plat, un pas de culoare peste negru (stilul nou: fără gradient)
 }

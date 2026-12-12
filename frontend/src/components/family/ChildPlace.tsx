@@ -35,7 +35,7 @@ export default function ChildPlace({ child, person, unavailable }: { child: Fami
     <div className="flex flex-wrap items-center gap-3 rounded-card bg-subtle p-4">
       <MapPin aria-hidden="true" className="size-5 shrink-0 text-primary" />
       <div className="min-w-0 flex-1 basis-[calc(100%-2rem)] sm:basis-0">
-        <p className="text-xs font-bold tracking-[0.15em] text-muted uppercase">Ultimul loc</p>
+        <p className="text-xs font-bold text-muted ">Ultimul loc</p>
         {p ? (
           <p className="mt-1 text-lg font-bold text-ink">
             {p.live && (

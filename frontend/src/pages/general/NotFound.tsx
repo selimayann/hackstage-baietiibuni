@@ -18,7 +18,7 @@ export default function NotFound() {
         <path d="M0 50c17 0 17-14 33-14s17 14 34 14 16-14 33-14 17 14 33 14 17-14 34-14 16 14 33 14" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" />
         <path d="M0 68c17 0 17-14 33-14s17 14 34 14 16-14 33-14 17 14 33 14 17-14 34-14 16 14 33 14" fill="none" stroke="var(--color-link)" strokeWidth="6" strokeLinecap="round" opacity=".7" />
       </svg>
-      <p className="mt-6 text-sm font-semibold tracking-widest text-primary uppercase">Eroare 404</p>
+      <p className="mt-6 text-sm font-semibold text-primary ">Eroare 404</p>
       <h1 className="mt-2 text-3xl font-extrabold sm:text-4xl">Valul a luat pagina asta</h1>
       <p className="mt-3 text-muted">
         Nu găsim <code className="rounded bg-subtle px-1.5 py-0.5 text-sm break-all text-ink">{pathname}</code>. Poate a fost mutată, sau

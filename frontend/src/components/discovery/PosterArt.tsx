@@ -5,7 +5,7 @@ import './motion.css'
 
 const PALETTES = [
   { sky: ['#1e1b4b', '#7c3aed', '#f97316'], sun: ['#fff7d6', '#fbbf24'], sea: ['#1e3a8a', '#0b1235'] }, // apus violet
-  { sky: ['#020617', '#1e3a8a', '#38bdf8'], sun: ['#ffffff', '#bae6fd'], sea: ['#0f2a4a', '#020617'] }, // noapte cu lună
+  { sky: ['#000000', '#1e3a8a', '#38bdf8'], sun: ['#ffffff', '#bae6fd'], sea: ['#0f2a4a', '#000000'] }, // noapte cu lună
   { sky: ['#431407', '#ea580c', '#fcd34d'], sun: ['#fffbeb', '#fde047'], sea: ['#7c2d12', '#1c0a04'] }, // apus de foc
   { sky: ['#0b3b3a', '#14b8a6', '#fde68a'], sun: ['#fffbeb', '#fef08a'], sea: ['#115e59', '#03201f'] }, // lagună
   { sky: ['#3b0764', '#db2777', '#fb923c'], sun: ['#fff1f2', '#fdba74'], sea: ['#4c0519', '#14020a'] }, // neon roz

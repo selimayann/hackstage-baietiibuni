@@ -282,7 +282,7 @@ Content-Type: application/json
 {"rfid_uid": "A1B2C3D4", "sku": "limonada", "qty": 1, "stand": "Barul Dunelor"}
 ```
 - **Răspunsul** vine cu 200 și la refuz: `{"ok": true, "name": "Andrei", "balance": 32.0, ...}` dă verde, bip scurt și „Plătit! Andrei / Rămas 32 lei”; `{"ok": false, "reason": "Doar 18+"}` dă roșu, bip lung și motivul. 401 = cheie greșită. Serverul decide tot (sold, 18+, al cui e cipul); placa nu reîncearcă o plată, ca să nu încaseze de două ori.
-- **Cipul trebuie legat de un cont** pe server (`rfid_uid` al brățării). Până la issue-ul #183, orice card real primește „Brățară necunoscută”. Rezerva pentru demo: în Serial Monitor, `nume Andrei` plătește după numele de pe brățară, doar dacă serverul are `DEMO_SEED=1`.
+- **Cipul trebuie legat de un cont** (`rfid_uid` al brățării), altfel răspunsul e „Brățară necunoscută”. Brățările demo au deja cipurile din `FANS`: Andrei `A1B2C3D4`, Maria `11223344`, Ioana `55667788`. Un card real se leagă din aplicație, în `/poarta`, „Brățara mea” → „Cipul brățării”, cu UID-ul din Serial Monitor („Card scanat, UID = …”). Rezerva pentru demo: în Serial Monitor, `nume Andrei` plătește după numele de pe brățară, doar dacă serverul are `DEMO_SEED=1`.
 - **Serial Monitor** (115200, Newline): `lista`, `p 2` (alege produsul), `uid A1B2C3D4` (simulează cardul), `nume Andrei`.
 - **Fără placă:** ecranul standului din `/poarta` trimite aceeași cerere din browser.
 

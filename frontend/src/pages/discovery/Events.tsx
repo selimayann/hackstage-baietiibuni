@@ -1,12 +1,12 @@
 // Owner: Robert. Task: docs/team/robert.md (2). Listă de evenimente cu filtre și căutare, sincronizate în URL.
-import { Search, X } from 'lucide-react'
+import { Search, SlidersHorizontal, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import type { EventSummary } from '../../api/types'
 import EventCard from '../../components/discovery/EventCard'
-import { Input, Select } from '../../components/ui'
+import { toDayKey } from '../../components/discovery/format'
 import { DemoNotice, Empty, ErrorView, Loading } from '../../components/discovery/StateViews'
 import { useDebounced, useEvents } from '../../components/discovery/useCatalog'
-import '../../components/discovery/type.css'
 
 const FIELDS = ['q', 'location', 'tag', 'from', 'to', 'planet'] as const
 
@@ -40,114 +40,98 @@ export default function Events() {
     for (const e of all.data ?? []) m.set(e.location_slug, e.location_name)
     return [...m].sort((a, b) => a[1].localeCompare(b[1], 'ro'))
   }, [all.data])
-  // genurile, cele mai folosite primele (#155: 8 la vedere, restul la cerere)
-  const tags = useMemo(() => {
-    const n = new Map<string, number>()
-    for (const e of all.data ?? []) for (const t of e.tags) n.set(t, (n.get(t) ?? 0) + 1)
-    return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ro')).map(([t]) => t)
-  }, [all.data])
-  const [allTags, setAllTags] = useState(false)
-  const shownTags = allTags ? tags : tags.slice(0, 8)
-  if (get('tag') && !shownTags.includes(get('tag'))) shownTags.push(get('tag'))
-
-  // „Când” ca pastile: festivalul și lunile care au evenimente; datele exacte doar la „Alege datele…”
-  const periods = useMemo(() => {
-    const out: { id: string; label: string; from: string; to: string }[] = []
-    const fest = (all.data ?? []).find((e) => e.is_featured && e.tags.includes('festival'))
-    if (fest) out.push({ id: 'fest', label: 'Festivalul', from: fest.starts_at.slice(0, 10), to: fest.ends_at.slice(0, 10) })
-    const months = [...new Set((all.data ?? []).map((e) => e.starts_at.slice(0, 7)))].sort()
-    for (const m of months) {
-      const [y, mo] = m.split('-').map(Number)
-      const last = new Date(y, mo, 0).getDate()
-      out.push({ id: m, label: new Date(y, mo - 1, 15).toLocaleDateString('ro-RO', { month: 'long' }), from: `${m}-01`, to: `${m}-${String(last).padStart(2, '0')}` })
-    }
-    return out
-  }, [all.data])
-  const period = periods.find((x) => x.from === get('from') && x.to === get('to'))
-  const [custom, setCustom] = useState(() => !!(get('from') || get('to')))
-  const setPeriod = (from: string, to: string) => {
-    const next = new URLSearchParams(params)
-    for (const [k, v] of [['from', from], ['to', to]] as const) {
-      if (v) next.set(k, v)
-      else next.delete(k)
-    }
-    setParams(next, { replace: true })
-  }
+  const tags = useMemo(() => [...new Set((all.data ?? []).flatMap((e) => e.tags))].sort((a, b) => a.localeCompare(b, 'ro')), [all.data])
 
   const active = FIELDS.some((k) => get(k))
-  const reset = () => { setQ(''); setCustom(false); setParams({}, { replace: true }) }
-  const fmtDay = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' })
-  const chips: { key: string; label: string; clear: () => void }[] = [
-    ...(get('q') ? [{ key: 'q', label: `„${get('q')}”`, clear: () => { setQ(''); set('q', '') } }] : []),
-    ...(get('location') ? [{ key: 'loc', label: locations.find(([sl]) => sl === get('location'))?.[1] ?? get('location'), clear: () => set('location', '') }] : []),
-    ...(get('from') || get('to') ? [{ key: 'when', label: period?.label ?? `${get('from') ? fmtDay(get('from')) : '…'} – ${get('to') ? fmtDay(get('to')) : '…'}`, clear: () => setPeriod('', '') }] : []),
-    ...(get('tag') ? [{ key: 'tag', label: get('tag'), clear: () => set('tag', '') }] : []),
-    ...(get('planet') ? [{ key: 'planet', label: `planeta ${get('planet').toUpperCase()}`, clear: () => set('planet', '') }] : []),
+
+  // Scurtăturile de timp: weekendul ăsta și luna asta, fără calendar de ales.
+  const iso = (d: Date) => toDayKey(d)
+  const nowD = new Date()
+  const sat = new Date(nowD)
+  sat.setDate(nowD.getDate() + ((6 - nowD.getDay() + 7) % 7))
+  const sun = new Date(sat)
+  sun.setDate(sat.getDate() + 1)
+  const monthEnd = new Date(nowD.getFullYear(), nowD.getMonth() + 1, 0)
+  const WHEN: [string, string, string][] = [
+    ['Oricând', '', ''],
+    ['Weekendul ăsta', iso(sat), iso(sun)],
+    ['Luna asta', iso(nowD), iso(monthEnd)],
   ]
-  const pill = (on: boolean) => `inline-flex min-h-10 shrink-0 snap-start items-center whitespace-nowrap rounded-full border px-4 text-sm font-semibold transition ${on ? 'border-primary bg-primary text-on-primary' : 'border-line-strong text-muted hover:border-ink hover:text-ink'}`
+  const setRange = (from: string, to: string) => {
+    const next = new URLSearchParams(params)
+    for (const [k, v] of [['from', from], ['to', to]] as const) v ? next.set(k, v) : next.delete(k)
+    setParams(next, { replace: true })
+  }
+  const [more, setMore] = useState(!!get('tag'))
+  const reset = () => {
+    setQ('')
+    setParams({}, { replace: true })
+  }
+
+  // pe luni, ca într-un program de festival
+  const months = useMemo(() => {
+    const m = new Map<string, EventSummary[]>()
+    for (const e of data ?? []) {
+      const k = new Date(e.starts_at).toLocaleDateString('ro-RO', { month: 'long', year: 'numeric' })
+      m.set(k, [...(m.get(k) ?? []), e])
+    }
+    return [...m]
+  }, [data])
+
+  const chip = (on: boolean) =>
+    `min-h-10 shrink-0 rounded-full px-4 text-[15px] transition-colors active:scale-[0.97] ${on ? 'bg-primary font-semibold text-on-primary' : 'bg-surface text-ink/85 hover:bg-subtle'}`
 
   return (
-    <div className="wz min-h-full bg-canvas text-ink">
-    <section className="mx-auto max-w-7xl px-4 py-12">
+    <div className="mx-auto max-w-[1200px] px-[var(--m)] pt-6 pb-4 sm:pt-10">
       <header className="mb-6">
-        <p className="text-xs font-bold uppercase tracking-[0.3em] text-price">Bilete</p>
-        <h1 className="mt-1 text-6xl font-extrabold leading-none tracking-tight sm:text-7xl">Evenimente</h1>
-        <p className="mt-3 text-lg text-muted">Toate prețurile includ comisioanele. Ce vezi e ce plătești.</p>
+        <h1 className="text-[clamp(2.5rem,6vw,4.5rem)] leading-none">Evenimente</h1>
+        <p className="mt-3 text-lg text-muted">Alege seara, vezi prețul final, ia biletul. Fără comisioane ascunse.</p>
       </header>
 
-      <div className="mb-6 space-y-4 rounded-3xl border border-line bg-surface p-4 sm:p-5">
-        {/* un singur rând, toate la aceeași înălțime */}
-        <div className="flex flex-col gap-3 md:flex-row">
-          <div className="relative md:flex-1">
-            <Search size={18} className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-muted" aria-hidden="true" />
-            <Input label="Caută" hideLabel id="ev-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Caută după nume, artist, gen…" className="pl-11" />
-          </div>
-          <div className="md:w-64">
-            <Select label="Locație" hideLabel value={get('location')} onChange={(e) => set('location', e.target.value)}
-              placeholder="Toate locațiile" options={locations.map(([value, label]) => ({ value, label }))} />
-          </div>
+      <div className="sticky top-16 z-20 -mx-[var(--m)] mb-8 bg-canvas px-[var(--m)] pt-1 pb-3">
+        <div className="relative">
+          <label htmlFor="ev-q" className="sr-only">Caută</label>
+          <Search size={20} className="pointer-events-none absolute top-1/2 left-5 -translate-y-1/2 text-muted" aria-hidden="true" />
+          <input
+            id="ev-q"
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Caută un artist, un gen sau un loc"
+            className="min-h-14 w-full rounded-full bg-surface pr-5 pl-13 text-[16px] text-ink placeholder:text-faint focus:bg-subtle focus:outline-none"
+          />
         </div>
-
-        <div role="group" aria-label="Când" className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-1">
-          <button type="button" aria-pressed={!get('from') && !get('to') && !custom} onClick={() => { setCustom(false); setPeriod('', '') }} className={pill(!get('from') && !get('to') && !custom)}>Oricând</button>
-          {periods.map((x) => (
-            <button key={x.id} type="button" aria-pressed={period?.id === x.id} onClick={() => { setCustom(false); setPeriod(x.from, x.to) }} className={`${pill(period?.id === x.id)} capitalize`}>{x.label}</button>
+        <div className="-mx-[var(--m)] mt-3 flex gap-2 overflow-x-auto px-[var(--m)] [scrollbar-width:none]" role="group" aria-label="Când">
+          {WHEN.map(([label, from, to]) => (
+            <button key={label} type="button" aria-pressed={get('from') === from && get('to') === to} onClick={() => setRange(from, to)} className={chip(get('from') === from && get('to') === to)}>
+              {label}
+            </button>
           ))}
-          <button type="button" aria-pressed={custom && !period} aria-expanded={custom} onClick={() => setCustom((c) => !c)} className={pill(custom && !period)}>Alege datele…</button>
+          <span aria-hidden="true" className="mx-1 w-px shrink-0 self-stretch bg-subtle" />
+          {locations.map(([slug, name]) => (
+            <button key={slug} type="button" aria-pressed={get('location') === slug} onClick={() => set('location', get('location') === slug ? '' : slug)} className={chip(get('location') === slug)}>
+              {name}
+            </button>
+          ))}
+          <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className={`${chip(more)} inline-flex items-center gap-1.5`}>
+            <SlidersHorizontal size={15} aria-hidden="true" /> Gen
+          </button>
+          {active && (
+            <button type="button" onClick={reset} className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full px-4 text-[15px] text-muted hover:text-ink">
+              <X size={15} aria-hidden="true" /> Șterge filtrele
+            </button>
+          )}
         </div>
-        {custom && (
-          <div className="grid max-w-md grid-cols-2 gap-3">
-            <Input label="De la" type="date" value={get('from')} max={get('to') || undefined} onChange={(e) => set('from', e.target.value)} className="[color-scheme:dark]" />
-            <Input label="Până la" type="date" value={get('to')} min={get('from') || undefined} onChange={(e) => set('to', e.target.value)} className="[color-scheme:dark]" />
-          </div>
-        )}
-
-        {tags.length > 0 && (
-          <div role="group" aria-label="Gen" className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible">
-            {shownTags.map((t) => {
-              const on = get('tag') === t
-              return <button key={t} type="button" aria-pressed={on} onClick={() => set('tag', on ? '' : t)} className={pill(on)}>{t}</button>
-            })}
-            {tags.length > 8 && (
-              <button type="button" onClick={() => setAllTags((x) => !x)} aria-expanded={allTags} className="inline-flex min-h-10 shrink-0 items-center whitespace-nowrap px-2 text-sm font-bold text-link">
-                {allTags ? 'Mai puține' : `+ încă ${tags.length - 8}`}
+        {more && tags.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Gen">
+            {tags.map((tg) => (
+              <button key={tg} type="button" aria-pressed={get('tag') === tg} onClick={() => set('tag', get('tag') === tg ? '' : tg)} className={chip(get('tag') === tg)}>
+                {tg}
               </button>
-            )}
+            ))}
           </div>
         )}
       </div>
-
-      {data && data.length > 0 && (
-        <div className="mb-4 flex flex-wrap items-center gap-2" aria-live="polite">
-          <p className="mr-1 text-sm font-bold">{data.length} {data.length === 1 ? 'eveniment' : 'evenimente'}</p>
-          {chips.map((c) => (
-            <button key={c.key} type="button" onClick={c.clear} className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-subtle px-3 text-sm hover:bg-line-strong">
-              {c.label} <X size={14} aria-hidden="true" /><span className="sr-only">: scoate filtrul</span>
-            </button>
-          ))}
-          {chips.length > 1 && <button type="button" onClick={reset} className="inline-flex min-h-9 items-center px-2 text-sm text-muted underline hover:text-ink">Resetează</button>}
-        </div>
-      )}
 
       <DemoNotice show={demo} />
       {loading && !data ? (
@@ -155,18 +139,29 @@ export default function Events() {
       ) : error ? (
         <ErrorView message={error} />
       ) : !data || data.length === 0 ? (
-        <Empty title="Niciun eveniment pentru filtrele alese.">
-          {active && <button type="button" className="text-sm text-price underline" onClick={reset}>Arată toate evenimentele</button>}
+        <Empty title="Nicio seară pentru filtrele alese.">
+          {active && <button type="button" className="text-[15px] font-semibold text-wave underline" onClick={reset}>Arată toate evenimentele</button>}
         </Empty>
       ) : (
-        <>
-          <h2 className="sr-only">Rezultate</h2>
-          <div className={`grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 ${loading ? 'opacity-60' : ''}`}>
-            {data.map((e) => <EventCard key={e.slug} event={e} />)}
-          </div>
-        </>
+        <div className={`flex flex-col gap-12 ${loading ? 'opacity-60' : ''}`}>
+          <p className="sr-only" aria-live="polite">{data.length} {data.length === 1 ? 'eveniment' : 'evenimente'}</p>
+          {months.map(([month, list]) => (
+            <section key={month} aria-label={month}>
+              <h2 className="mb-4 flex items-baseline gap-3 text-[clamp(1.5rem,2.6vw,2.25rem)] leading-none first-letter:uppercase">
+                {month}
+                <span className="font-sans text-[15px] font-normal tracking-normal text-muted">{list.length} {list.length === 1 ? 'seară' : 'seri'}</span>
+              </h2>
+              <ul className="grid gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
+                {list.map((e) => (
+                  <li key={e.slug}>
+                    <EventCard event={e} className="h-full" />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
       )}
-    </section>
     </div>
   )
 }

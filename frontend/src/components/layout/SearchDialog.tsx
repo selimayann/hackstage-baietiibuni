@@ -28,7 +28,7 @@ export default function SearchDialog({ open, onClose }: { open: boolean; onClose
       <div ref={box} className="min-h-[28rem]">
         <SearchBar />
         <nav aria-label="Scurtături" className="mt-8">
-          <h3 className="text-sm font-medium text-muted">Sau mergi direct la</h3>
+          <h3 className="text-xs font-bold text-muted ">Sau mergi direct la</h3>
           <ul className="mt-3 flex flex-wrap gap-2">
             {QUICK.map((q) => (
               <li key={q.to}>
@@ -44,8 +44,8 @@ export default function SearchDialog({ open, onClose }: { open: boolean; onClose
           </ul>
         </nav>
         <p className="mt-8 hidden text-xs text-muted sm:block">
-          Scurtătură: <kbd className="rounded bg-subtle px-1.5 py-0.5 font-mono text-ink">/</kbd> sau{' '}
-          <kbd className="rounded bg-subtle px-1.5 py-0.5 font-mono text-ink">Ctrl K</kbd> de pe orice pagină.
+          Scurtătură: <kbd className="rounded bg-subtle px-1.5 py-0.5 text-ink">/</kbd> sau{' '}
+          <kbd className="rounded bg-subtle px-1.5 py-0.5 text-ink">Ctrl K</kbd> de pe orice pagină.
         </p>
       </div>
     </Dialog>

@@ -1,9 +1,9 @@
 """Owner: Ayan. Task: docs/team/ayan.md. Contract: docs/API_CONTRACT.md, secțiunea „Catalog”."""
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query, Response
 
-from app.core import planets, services
+from app.core import auth, planets, services
 from app.core.errors import NotFound
-from app.core.models import ArtistWithEvents, EventDetail, EventSummary, SearchResult
+from app.core.models import ArtistWithEvents, EventDetail, EventSummary, PlanetBody, PlanetPatchBody, SearchResult
 
 router = APIRouter(tags=["catalog"])
 
@@ -22,13 +22,38 @@ def list_events(
 
 @router.get("/planets")
 def list_planets() -> dict:
-    """WAVEZ 2: galaxia Talaz și planetele ei (festivaluri și concerte mari)."""
+    """Galaxia și planetele ei (festivaluri și concerte mari), cu tot cu cele făcute de organizatori în editor."""
     return planets.galaxy()
 
 
 @router.get("/planets/{slug}")
 def get_planet(slug: str) -> dict:
     return planets.get(slug)
+
+
+# Editorul de planete: organizatorii fac planete noi; cine primește una (organizator sau artist) o poate schimba.
+_planet_editors = auth.require_role("organizer", "artist")
+
+
+@router.get("/organizer/planets")
+def my_planets(user: dict = Depends(_planet_editors)) -> dict:
+    return planets.mine(user)
+
+
+@router.post("/organizer/planets", status_code=201)
+def create_planet(body: PlanetBody, user: dict = Depends(auth.require_role("organizer"))) -> dict:
+    return planets.create(user, body.model_dump())
+
+
+@router.patch("/organizer/planets/{slug}")
+def update_planet(slug: str, body: PlanetPatchBody, user: dict = Depends(_planet_editors)) -> dict:
+    return planets.update(user, slug, body.model_dump(exclude_unset=True))
+
+
+@router.delete("/organizer/planets/{slug}", status_code=204)
+def delete_planet(slug: str, user: dict = Depends(auth.require_role("organizer"))) -> Response:
+    planets.delete(user, slug)
+    return Response(status_code=204)
 
 
 @router.get("/events/{slug}", response_model=EventDetail)
