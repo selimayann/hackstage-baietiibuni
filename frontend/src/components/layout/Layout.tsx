@@ -15,7 +15,6 @@ import {
   Gauge,
   HeartHandshake,
   MessagesSquare,
-  Orbit,
   Radar,
   Mic2,
   Search,
@@ -58,8 +57,6 @@ const PUBLIC_NAV: NavItem[] = [
   { to: '/calendar', label: 'Calendar', icon: CalendarDays },
   { to: '/comunitate', label: 'Comunitate', icon: MessagesSquare },
   { to: '/harta', label: 'Hartă', icon: MapIcon },
-  // WAVEZ 2: fiecare festival e o planetă (publice, ca evenimentele).
-  { to: '/planete', label: 'Planete', icon: Orbit },
 ]
 
 /** Pentru omul logat. */
@@ -442,6 +439,7 @@ function Shell() {
                   to={n.to}
                   className={({ isActive }) => cn('mm-big group', isActive && 'is-active')}
                 >
+                  <span aria-hidden="true" className="mm-dot" />
                   <span className="mm-big-label">{n.label}</span>
                   {HINTS[n.to] && <span className="mm-big-hint">{HINTS[n.to]}</span>}
                 </NavLink>
@@ -464,11 +462,11 @@ function Shell() {
                             className={({ isActive }) =>
                               cn(
                                 'group flex min-h-12 items-center gap-3 rounded-2xl px-3 text-[16px] transition-colors',
-                                isActive ? 'bg-subtle text-primary' : 'text-ink hover:bg-surface',
+                                isActive ? 'bg-pop-coral text-[#140805] [&_svg]:text-[#140805]' : 'text-ink hover:shadow-[inset_0_0_0_2px_var(--color-pop-coral)]',
                               )
                             }
                           >
-                            <n.icon aria-hidden="true" className="size-[18px] text-muted transition-colors group-hover:text-primary" />
+                            <n.icon aria-hidden="true" className="size-[18px] text-pop-coral" />
                             {n.label}
                           </NavLink>
                         </li>

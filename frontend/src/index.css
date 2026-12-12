@@ -395,8 +395,8 @@ h3 {
   background: var(--color-line-strong);
 }
 .menu-toggle[data-open="true"] {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+  background: var(--color-pop-coral);
+  color: #140805;
 }
 .menu-glyph {
   position: relative;
@@ -407,7 +407,7 @@ h3 {
   background: var(--color-canvas);
 }
 .menu-toggle[data-open="true"] .menu-glyph {
-  background: var(--color-on-primary);
+  background: #140805;
 }
 .menu-glyph span {
   position: absolute;
@@ -419,7 +419,7 @@ h3 {
   transition: transform 0.45s var(--ease-festival);
 }
 .menu-toggle[data-open="true"] .menu-glyph span {
-  background: var(--color-primary);
+  background: var(--color-pop-coral);
 }
 .menu-glyph span:nth-child(1) { top: 15px; }
 .menu-glyph span:nth-child(2) { top: 20px; }
@@ -522,16 +522,30 @@ h3 {
 
 /* ---------- Meniul: rândurile mari ---------- */
 .mm-big {
+  /* rândurile au un punct coral; pagina activă e o pastilă coral plină, fără punct */
   display: flex;
+  width: fit-content;
   align-items: baseline;
-  gap: 1.25rem;
-  padding: 0.15rem 0;
+  gap: 18px;
+  margin: 1px 0 1px max(-18px, calc(6px - var(--m)));
+  padding: 2px 18px;
+  border-radius: 22px;
   color: var(--color-ink);
+  transition: background-color 0.3s var(--ease-festival), box-shadow 0.3s var(--ease-festival);
+}
+.mm-dot {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  align-self: center;
+  border-radius: 999px;
+  background: var(--color-pop-coral);
+  transition: transform 0.5s var(--ease-festival);
 }
 .mm-big-label {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: clamp(2.5rem, 6.5vw, 5rem);
+  font-size: clamp(2.5rem, 5vw, 4rem);
   line-height: 1.02;
   letter-spacing: -0.045em;
   transition:
@@ -540,6 +554,7 @@ h3 {
 }
 .mm-big-hint {
   font-size: 15px;
+  white-space: nowrap;
   color: var(--color-muted);
   opacity: 0;
   transform: translateX(-8px);
@@ -547,18 +562,33 @@ h3 {
     opacity 0.3s var(--ease-festival),
     transform 0.5s var(--ease-festival);
 }
-.mm-big:hover .mm-big-label,
-.mm-big:focus-visible .mm-big-label {
-  color: var(--color-primary);
-  transform: translateX(0.25em);
+.mm-big:hover,
+.mm-big:focus-visible {
+  /* la hover se colorează chenarul, textul rămâne neutru */
+  box-shadow: inset 0 0 0 2px var(--color-pop-coral);
+}
+.mm-big:hover .mm-dot,
+.mm-big:focus-visible .mm-dot {
+  transform: scale(1.35);
 }
 .mm-big:hover .mm-big-hint,
 .mm-big:focus-visible .mm-big-hint {
   opacity: 1;
   transform: none;
 }
+.mm-big.is-active {
+  background: var(--color-pop-coral);
+}
 .mm-big.is-active .mm-big-label {
-  color: var(--color-primary);
+  color: #140805;
+}
+.mm-big.is-active .mm-dot {
+  display: none;
+}
+.mm-big.is-active .mm-big-hint {
+  color: #140805;
+  opacity: 0.75;
+  transform: none;
 }
 @media (hover: none), (width < 64rem) {
   .mm-big-hint {
