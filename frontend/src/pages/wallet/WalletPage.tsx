@@ -140,6 +140,13 @@ function StandMenu({
   )
 }
 
+/** Textul după o plată la stand; cu o ofertă anti-aglomerație (#231) arată reducerea și cât s-a plătit. */
+function paidText(name: string, price: number, r: { discount_percent?: number; charged?: number }) {
+  const pct = r.discount_percent ?? 0
+  if (pct > 0) return `Ai plătit ${name}: ${formatRon(r.charged ?? price)} în loc de ${formatRon(price)}, cu −${pct}% ofertă anti-aglomerație.`
+  return `Ai plătit ${name}: ${formatRon(r.charged ?? price)}.`
+}
+
 export default function WalletPage() {
   const w = useWallet()
   const [busy, setBusy] = useState<string | null>(null)
@@ -167,13 +174,14 @@ export default function WalletPage() {
   if (w.status === 'error' || !w.wallet) return shell(<ErrorState error={w.error} onRetry={() => void w.reload()} />)
 
   const wallet = w.wallet
-  const act = async (key: string, fn: () => Promise<unknown>, ok: string, sku?: string) => {
+  // `ok` poate depinde de răspuns: la plată, serverul spune dacă s-a aplicat o ofertă anti-aglomerație
+  const act = async <T,>(key: string, fn: () => Promise<T>, ok: string | ((r: T) => string), sku?: string) => {
     setBusy(key)
     setFeedback(null)
     setRefunded(null)
     try {
-      await fn()
-      setFeedback({ tone: 'success', text: ok, sku })
+      const r = await fn()
+      setFeedback({ tone: 'success', text: typeof ok === 'function' ? ok(r) : ok, sku })
     } catch (e) {
       setFeedback({ tone: 'danger', text: messageOf(e), sku })
     } finally {
@@ -295,7 +303,7 @@ export default function WalletPage() {
                 canBuyAlcohol={wallet.can_buy_alcohol}
                 busy={busy}
                 feedback={feedback}
-                onPay={(m) => act(m.sku, () => w.pay(m.sku), `Ai plătit ${m.name}: ${formatRon(m.price)}.`, m.sku)}
+                onPay={(m) => act(m.sku, () => w.pay(m.sku), (r) => paidText(m.name, m.price, r), m.sku)}
               />
             )}
           </Card>
