@@ -11,6 +11,34 @@ float noise(vec3 x) {
 }
 float fbm(vec3 p) { float a = .5; float s = 0.; for (int i = 0; i < 4; i++) { s += a * noise(p); p = p * 2.03 + 7.1; a *= .5; } return s; }`
 
+/** Același zgomot, dar citit dintr-o imagine mică făcută o dată la pornire: de câteva ori mai ieftin decât calculat la fiecare pixel. */
+const CELLS = 64
+let grain: THREE.DataTexture | undefined
+export function grainTexture() {
+  if (grain) return grain
+  const size = 256
+  const data = new Uint8Array(size * size)
+  let seed = 7
+  const grid = Array.from({ length: CELLS * CELLS }, () => (seed = (seed * 16807) % 2147483647) / 2147483647)
+  const at = (x: number, y: number) => grid[(y % CELLS) * CELLS + (x % CELLS)]
+  const ease = (t: number) => t * t * (3 - 2 * t)
+  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+    const [x, y] = [(i / size) * CELLS, (j / size) * CELLS]
+    const [a, b, u, v] = [Math.floor(x), Math.floor(y), ease(x % 1), ease(y % 1)]
+    data[j * size + i] = 255 * THREE.MathUtils.lerp(THREE.MathUtils.lerp(at(a, b), at(a + 1, b), u), THREE.MathUtils.lerp(at(a, b + 1), at(a + 1, b + 1), u), v)
+  }
+  grain = new THREE.DataTexture(data, size, size, THREE.RedFormat)
+  grain.wrapS = grain.wrapT = THREE.RepeatWrapping
+  grain.magFilter = THREE.LinearFilter
+  grain.minFilter = THREE.LinearMipmapLinearFilter
+  grain.generateMipmaps = true
+  grain.needsUpdate = true
+  return grain
+}
+export const GRAIN = `uniform sampler2D uGrain;
+float hash(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float grain(vec2 p, float shift) { return texture2D(uGrain, (p + shift * 7.31) / ${CELLS}.).r; }`
+
 /** Luminile scenelor: cel mult 6, calculate simplu (distanță și unghi), ca să meargă și pe telefon. */
 export interface LampUniforms { uLampAt: { value: THREE.Vector4[] }; uLampColor: { value: THREE.Color[] }; uLampPower: { value: number } }
 export const MAX_LAMPS = 6
@@ -24,34 +52,34 @@ vec3 lamps(vec3 w, vec3 n) { vec3 s = vec3(0.); for (int i = 0; i < ${MAX_LAMPS}
 
 /** `uLit`: cât de aprinse sunt ferestrele caselor (noaptea 1, ziua 0). */
 export function surfaceMaterial(lit: { value: number }, lamps: LampUniforms) {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0, side: THREE.DoubleSide })
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, lamps, { uLit: lit })
+    Object.assign(s.uniforms, lamps, { uLit: lit, uGrain: { value: grainTexture() } })
     s.vertexShader = `attribute float kind; varying float vKind; varying vec3 vWorld; varying vec3 vFace;\n${s.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>
       vec4 w4 = vec4(transformed, 1.); vec3 n4 = objectNormal;
       #ifdef USE_INSTANCING
         w4 = instanceMatrix * w4; n4 = mat3(instanceMatrix) * n4;
       #endif
       vWorld = (modelMatrix * w4).xyz; vFace = normalize(mat3(modelMatrix) * n4); vKind = kind;`)
-    s.fragmentShader = `varying float vKind; varying vec3 vWorld; varying vec3 vFace; uniform float uLit;\n${NOISE}\n${LAMPS}
+    s.fragmentShader = `varying float vKind; varying vec3 vWorld; varying vec3 vFace; uniform float uLit;\n${GRAIN}\n${LAMPS}
       // linia dintre două plăci; de departe dispare, ca să nu sclipească
       float joint(float v, float w) { float d = abs(fract(v) - .5); float a = fwidth(v); return smoothstep(.5 - w - a, .5 - w + a, d) * (1. - smoothstep(.2, .7, a)); }
       ${s.fragmentShader}`
       .replace('#include <color_fragment>', `#include <color_fragment>
       int kind = int(vKind + .5); vec3 w = vWorld; float windows = 0.;
       if (kind == 1) {
-        float big = noise(vec3(w.xz * .09, 1.)); float fine = noise(vec3(w.xz * 2.6, 3.)); float blades = noise(vec3(w.xz * 9., 5.));
+        float big = grain(w.xz * .09, 1.); float fine = grain(w.xz * 2.6, 3.); float blades = grain(w.xz * 9., 5.);
         diffuseColor.rgb *= .74 + big * .34 + fine * .16 + blades * .12; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.25, 1.12, .7), smoothstep(.55, .85, big) * .5);
       } else if (kind == 2) {
         vec2 q = w.xz * vec2(.62, 1.05); q.x += .5 * mod(floor(q.y), 2.);
-        float tile = hash(vec3(floor(q), 2.)); diffuseColor.rgb *= .9 + tile * .13 * (1. - smoothstep(.3, 1., fwidth(q.x))) + noise(vec3(w.xz * .25, 8.)) * .1 - .05;
+        float tile = hash(vec3(floor(q), 2.)); diffuseColor.rgb *= .9 + tile * .13 * (1. - smoothstep(.3, 1., fwidth(q.x))) + grain(w.xz * .25, 8.) * .1 - .05;
         diffuseColor.rgb *= 1. - .3 * max(joint(q.x, .035), joint(q.y, .05));
       } else if (kind == 3) {
         vec2 q = vec2(w.x * .22, (w.z + w.y) * 1.5); q.x += hash(vec3(floor(q.y), 1., 4.));
-        diffuseColor.rgb *= .84 + hash(vec3(floor(q.y), floor(q.x), 6.)) * .24 + (noise(vec3(w.x * 1.3, w.y * 4., w.z * 14.)) - .5) * .18; diffuseColor.rgb *= 1. - .45 * max(joint(q.y, .05), joint(q.x, .012));
-      } else if (kind == 4) diffuseColor.rgb *= .86 + noise(vec3(w.xz * .35, 2.)) * .18 + noise(vec3(w.xz * 7., 4.)) * .14;
-      else if (kind == 5) diffuseColor.rgb *= .88 + noise(vec3(w.xz * .3, 2.)) * .14 + noise(vec3(w.x * 5., 1., w.z * 2.)) * .1;
-      else if (kind == 6) { float n = noise(w * 2.4); float f = noise(w * 7.); diffuseColor.rgb *= .5 + n * .55 + f * .45 + clamp(vFace.y, -.4, 1.) * .24; diffuseColor.rgb += vec3(.05, .045, 0.) * smoothstep(.6, .95, f); }
+        diffuseColor.rgb *= .84 + hash(vec3(floor(q.y), floor(q.x), 6.)) * .24 + (grain(vec2(w.x * 1.3 + w.y * 4., w.z * 14.), 0.) - .5) * .18; diffuseColor.rgb *= 1. - .45 * max(joint(q.y, .05), joint(q.x, .012));
+      } else if (kind == 4) diffuseColor.rgb *= .86 + grain(w.xz * .35, 2.) * .18 + grain(w.xz * 7., 4.) * .14;
+      else if (kind == 5) diffuseColor.rgb *= .88 + grain(w.xz * .3, 2.) * .14 + grain(vec2(w.x * 5., w.z * 2.), 1.) * .1;
+      else if (kind == 6) { float n = grain(w.xy * 2.4 + w.z * 1.7, 0.); float f = grain(w.zy * 7. + w.x * 4.6, 3.); diffuseColor.rgb *= .5 + n * .55 + f * .45 + clamp(vFace.y, -.4, 1.) * .24; diffuseColor.rgb += vec3(.05, .045, 0.) * smoothstep(.6, .95, f); }
       else if (kind == 9 && abs(vFace.y) < .4) {
         vec2 q = vec2(abs(vFace.x) > abs(vFace.z) ? w.z : w.x, w.y) * vec2(.55, .5) + vec2(.2, .05);
         vec2 f = abs(fract(q) - .5); windows = step(f.x, .22) * step(f.y, .26) * step(.4, hash(vec3(floor(q), floor(w.x * .1))));
@@ -59,8 +87,6 @@ export function surfaceMaterial(lit: { value: number }, lamps: LampUniforms) {
       }
       // umbra de la baza clădirilor și a copacilor
       if (kind == 0 || kind > 5) diffuseColor.rgb *= mix(.58, 1., smoothstep(-.2, 3.2, w.y));`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n if (kind == 7) roughnessFactor = .32; else if (kind == 8) roughnessFactor = .28; else if (kind == 9 && windows > 0.) roughnessFactor = .15;')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n if (kind == 7) metalnessFactor = .25;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(1., .68, .3) * windows * uLit * 1.3;\n vec3 face = normalize(vFace) * (gl_FrontFacing ? 1. : -1.); totalEmissiveRadiance += diffuseColor.rgb * lamps(vWorld, face);\n // luciul: cerul oglindit pe muchii\n if (kind == 7 || kind == 8) { vec3 eye = normalize(cameraPosition - vWorld); float edge = pow(1. - clamp(dot(face, eye), 0., 1.), 3.); totalEmissiveRadiance += mix(vec3(.55, .7, .95), vec3(.3, .2, .55), uLit) * edge * .45 + diffuseColor.rgb * smoothstep(.2, 1., reflect(-eye, face).y) * .12; }')
   }
   return m

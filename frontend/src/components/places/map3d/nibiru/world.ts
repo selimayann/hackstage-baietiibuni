@@ -1,6 +1,6 @@
 // Owner: Onete. Terenul NIBIRU: aleile, parcul, promenada, calea ferată, satul și plaja, după planul oficial. Coordonate în pixeli din plan.
 import * as THREE from 'three'
-import { seeded, type Hex, type Kit } from '../kit'
+import { seeded, softBall, type Hex, type Kit } from '../kit'
 import { RADIUS } from '../models'
 import type { Spot3D } from '../planets'
 import { edgeX, inside, plateOutline, ribbon, rocks, S, tree, X, Z, type Walk, type World } from '../scenery'
@@ -74,7 +74,7 @@ const sunflower = (k: Kit) => { k.cyl(0.07, 0.07, 1, '#4f8f3a', 0, 0, 0, 4); k.g
 const fencePanel = (k: Kit) => { k.box(0.18, 2.6, 0.18, '#2b2544', -2); k.box(3.9, 1.7, 0.06, '#ffffff', 0, 0.3); for (const y of [0.2, 2.1, 2.5]) k.box(4, 0.08, 0.1, '#3a3350', 0, y) }
 const tuft = (k: Kit) => k.as('grass', () => { for (let i = 0; i < 4; i++) { const g = new THREE.BufferGeometry(); const a = i * 1.7; const [x, z] = [Math.cos(a) * 0.3, Math.sin(a) * 0.3]; g.setAttribute('position', new THREE.Float32BufferAttribute([x - 0.12, 0, z, x + 0.12, 0, z, x * 1.9, 0.75 + (i % 2) * 0.3, z * 1.9], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); k.geo(g, '#ffffff') } })
 const flowers = (k: Kit) => k.as('grass', () => { for (let i = 0; i < 7; i++) { const a = i * 2.4; const r = 0.2 + i * 0.13; k.geo(new THREE.OctahedronGeometry(0.22), '#ffffff', Math.cos(a) * r, 0.3 + (i % 3) * 0.12, Math.sin(a) * r) } })
-const bush = (k: Kit) => k.as('leaf', () => { for (const [x, z, r] of [[0, 0, 1], [0.9, 0.3, 0.7], [-0.8, -0.2, 0.75]]) k.geo(new THREE.IcosahedronGeometry(r, 1), '#ffffff', x, r * 0.6, z) })
+const bush = (k: Kit) => k.as('leaf', () => { for (const [x, z, r] of [[0, 0, 1], [0.9, 0.3, 0.7], [-0.8, -0.2, 0.75]]) k.geo(softBall(r), '#ffffff', x, r * 0.6, z) })
 const bench = (k: Kit) => k.as('wood', () => { k.box(2.8, 0.14, 0.8, '#ffffff', 0, 0.6); k.box(2.8, 0.7, 0.12, '#ffffff', 0, 0.8, -0.42, { rx: -0.2 }); for (const x of [-1.1, 1.1]) k.box(0.16, 0.6, 0.7, '#4a4460', x) })
 const blanket = (k: Kit) => { k.box(3.2, 0.06, 2.6, '#ffffff', 0, 0.1); for (const x of [-1, 0, 1]) k.box(0.3, 0.07, 2.6, '#f6f3fa', x, 0.1); k.box(0.8, 0.5, 0.6, '#b98a5e', 1, 0.15, -0.7); k.cyl(0.12, 0.12, 0.5, '#7ee2a8', 0.2, 0.15, -0.6, 6) }
 const parasol = (k: Kit) => { k.cyl(0.08, 0.08, 2.9, '#f6f3fa', 0, 0, 0, 6); k.geo(new THREE.ConeGeometry(2, 0.95, 12, 1, true), '#ffffff', 0, 2.9, 0); k.geo(new THREE.CylinderGeometry(2, 2, 0.28, 12, 1, true), '#f2ecdd', 0, 2.3, 0) }

@@ -137,7 +137,7 @@ export default function MapPage() {
 
       {view === '3d' && (
         <Suspense fallback={<div className="mt-3 h-[70dvh]"><PageSpinner label="Se încarcă harta…" /></div>}>
-          <Explorer onBroken={broken3d} className="mt-3 h-[70dvh] min-h-[28rem] rounded-3xl ring-1 ring-line ring-inset" />
+          <Explorer onBroken={broken3d} rounded className="mt-3 h-[70dvh] min-h-[28rem]" />
         </Suspense>
       )}
 

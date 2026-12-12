@@ -1,6 +1,6 @@
 // Owner: Onete. Placa planetei, aleile, pomii și decorul din margine. Totul e calculat din temă, la fel la fiecare deschidere.
 import * as THREE from 'three'
-import { seeded, type Hex, type Kit } from './kit'
+import { seeded, softBall, type Hex, type Kit } from './kit'
 import { RADIUS } from './models'
 import type { PlanetTheme, Spot3D, TreeKind } from './planets'
 import type { Curve } from '../route'
@@ -75,7 +75,7 @@ export function ribbon(line: THREE.Vector2[], width: number): [number, number][]
 
 /** O tufă de frunze: sferă cu suprafața neregulată. Normalele rămân de sferă, ca lumina să cadă moale. */
 function leaf(k: Kit, r: number, x: number, y: number, z: number, seed: number) {
-  const g = new THREE.IcosahedronGeometry(r, 1)
+  const g = softBall(r)
   const at = g.attributes.position
   for (let i = 0; i < at.count; i++) {
     const [a, b, c] = [at.getX(i), at.getY(i), at.getZ(i)]

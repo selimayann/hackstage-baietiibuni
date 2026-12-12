@@ -1,18 +1,15 @@
 // Owner: Onete. Motorul hărții 3D: lumină, cameră, mulțime și animații. Nu știe de React; Map3D.tsx îl pornește și îl oprește.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js'
 import type { CrowdLevel } from '../../../api/types'
+import { Glow } from './glow'
 import { findPath } from './graph'
 import { Kit, seeded, type Role } from './kit'
 import { MODELS, RADIUS, type ModelName } from './models'
 import type { PlanetTheme, Spot3D } from './planets'
 import { S, X, Z, type Walk, type World } from './scenery'
-import { LAMPS, lampUniforms, MAX_LAMPS, NOISE, plainVertex, planetMaterial, screenFragment, surfaceMaterial } from './material'
+import { GRAIN, grainTexture, LAMPS, lampUniforms, MAX_LAMPS, NOISE, plainVertex, planetMaterial, screenFragment, surfaceMaterial } from './material'
 import { atlas, cellOf } from './nibiru/logos'
 import { drawStand } from './nibiru/models'
 
@@ -37,7 +34,7 @@ const SHIRTS = ['#ff7a59', '#5ad8f2', '#ffd84a', '#ff6fae', '#d6ff3d', '#f8fafc'
 
 const glowVertex = `
 attribute float size; attribute vec3 tint; varying vec3 vTint; uniform float uScale;
-void main() { vTint = tint; vec4 p = modelViewMatrix * vec4(position, 1.); gl_PointSize = min(size * uScale / -p.z, 220.); gl_Position = projectionMatrix * p; }`
+void main() { vTint = tint; vec4 p = modelViewMatrix * vec4(position, 1.); gl_PointSize = min(size * uScale / -p.z, 150.); gl_Position = projectionMatrix * p; }`
 const glowFragment = `
 varying vec3 vTint; uniform float uPower;
 void main() { float d = length(gl_PointCoord - .5) * 2.; float a = pow(max(0., 1. - d), 2.6); gl_FragColor = vec4(vTint, a * uPower); }`
@@ -46,7 +43,8 @@ ${NOISE}
 void main() {
   vec3 d = normalize(vDir); vec3 c = mix(uLow, uTop, smoothstep(-.12, .5, d.y));
   float n = fbm(d * 3.2 + 4.);
-  c = mix(c + uLow * smoothstep(.45, .8, n) * .8 * uNight, vec3(1.), smoothstep(.5, .75, fbm(d * vec3(4., 11., 4.))) * .6 * (1. - uNight));
+  c += uLow * smoothstep(.45, .8, n) * .8 * uNight;
+  if (uNight < .5) c = mix(c, vec3(1.), smoothstep(.5, .75, fbm(d * vec3(4., 11., 4.))) * .6);
   gl_FragColor = vec4(c, 1.);
 }`
 const fireVertex = `attribute vec3 dir; varying float vLife; uniform float uAge; uniform float uScale;
@@ -68,6 +66,16 @@ export interface SceneOptions {
   onLost: () => void
 }
 
+/** Latura pătratelor în care se împart copacii, mașinile, umbrelele. */
+const CELL = 80
+/** De la ce distanță nu se mai vede un detaliu mic, oricum sub doi pixeli. */
+const DETAILS: Record<string, number> = { tuft: 110, flowers: 250, sunflower: 340, sitter: 190, guest: 190, sunbather: 170, swimmer: 190, bench: 190, lounger: 260, blanket: 260 }
+
+/** Câți pixeli desenăm cel mult pe cadru: pe ecrane mari imaginea se mărește puțin, dar mișcarea rămâne fluentă. */
+const PIXELS = 1.7e6
+/** Cadre pe secundă: peste ~75 ochiul nu câștigă nimic, iar placa video a laptopului se sufocă (ecrane de 120–144 Hz). */
+const FRAME = 10
+
 export class FestivalScene {
   readonly stats = { fps: 0, calls: 0, triangles: 0 }
   private renderer: THREE.WebGLRenderer
@@ -88,8 +96,7 @@ export class FestivalScene {
   private shiny = new THREE.MeshBasicMaterial({ vertexColors: true })
   private sky = { uTop: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uNight: { value: 1 } }
   private nightOnly: THREE.Object3D[] = []
-  private composer: EffectComposer
-  private bloom: UnrealBloomPass
+  private bloom = new Glow()
   private hemi = new THREE.HemisphereLight()
   private sun = new THREE.DirectionalLight()
   private stars = new THREE.Group()
@@ -121,17 +128,7 @@ export class FestivalScene {
     this.ratio = Math.min(devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.5 : 1.75)
     const few = this.few
 
-    // ---------- strălucirea: doar ce e mai luminos decât albul (becuri, ecrane) se răspândește
-    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: devicePixelRatio > 1.4 ? 2 : 4 })
-    this.composer = new EffectComposer(this.renderer, target)
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.32, 0.4, 1)
-    // un singur pixel invalid ar înnegri tot ecranul prin blur: îl oprim la intrare
-    const filter = this.bloom.materialHighPassFilter
-    filter.fragmentShader = filter.fragmentShader.replace(/(vec4 texel = [^;]+;)/, '$1 if (!(texel.r >= 0. && texel.g >= 0. && texel.b >= 0.)) texel = vec4(0.); texel = min(texel, vec4(12.));')
-    this.composer.addPass(new RenderPass(this.scene, this.camera))
-    this.composer.addPass(this.bloom)
-    this.composer.addPass(new OutputPass())
-    this.cleanup.push(() => target.dispose(), () => this.bloom.dispose(), () => this.composer.dispose())
+    this.cleanup.push(() => this.bloom.dispose())
 
     // ---------- cerul și luminile
     const dome = new THREE.Mesh(
@@ -141,7 +138,7 @@ export class FestivalScene {
         vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       }),
     )
-    dome.renderOrder = -1
+    dome.renderOrder = 2 // după restul: se desenează doar unde chiar se vede cer
     this.sun.castShadow = true
     this.sun.position.set(-110, 150, 70).multiplyScalar(this.size)
     this.sun.shadow.mapSize.setScalar(few ? 2048 : 4096)
@@ -224,14 +221,16 @@ export class FestivalScene {
     let touched = 0
     this.controls.addEventListener('change', () => (touched = performance.now()))
     let odd = false
+    let last = 0
 
     this.setNight(o.night)
     const timer = new THREE.Timer()
     let frames = 0
     let since = 0
     this.renderer.setAnimationLoop((now) => {
+      if (!this.visible || now - last < FRAME) return
+      last = now
       timer.update(now)
-      if (!this.visible) return
       // pe telefon, când harta stă pe loc, ajung 30 de cadre: bateria ține mai mult
       odd = !odd
       if (few && odd && !this.flight && now - touched > 1500) return
@@ -244,8 +243,9 @@ export class FestivalScene {
       this.travel(dt)
       this.controls.update()
       this.keepInside()
+      for (const d of this.near) d.mesh.visible = d.center.distanceTo(this.camera.position) < d.far
       this.renderer.info.reset()
-      this.composer.render()
+      this.bloom.render(this.renderer, this.scene, this.camera)
       o.onFrame()
       frames++
       since += raw
@@ -271,7 +271,6 @@ export class FestivalScene {
     this.museum.value = night ? 0.85 : 1.05
     this.shiny.color.setScalar(night ? 1.6 : 0.95)
     this.bloom.enabled = night && this.glowing
-    this.bloom.strength = 0.32
     this.glow.uLampPower.value = night ? 1 : 0
     this.nightOnly.forEach((x) => (x.visible = night))
     this.hemi.color.set(night ? '#b4b6f2' : '#eaf4ff')
@@ -395,11 +394,12 @@ export class FestivalScene {
     const p = this.scratch.set(X(spot.x), height, Z(spot.y))
     out.far = p.distanceTo(this.camera.position)
     p.project(this.camera)
-    const { clientWidth: w, clientHeight: h } = this.renderer.domElement
+    const { w, h } = this.view
     out.x = ((p.x + 1) / 2) * w
     out.y = ((1 - p.y) / 2) * h
     out.on = p.z < 1 && out.x > -20 && out.x < w + 20 && out.y > 0 && out.y < h + 40
   }
+  private view = { w: 1, h: 1 }
   private scratch = new THREE.Vector3()
 
   dispose() {
@@ -476,24 +476,26 @@ export class FestivalScene {
   private resize() {
     const { clientWidth: w, clientHeight: h } = this.renderer.domElement.parentElement!
     if (!w || !h) return
+    this.view = { w, h }
+    this.ratio = Math.min(this.ratio, Math.sqrt(PIXELS / (w * h)))
     this.renderer.setPixelRatio(this.ratio)
     this.renderer.setSize(w, h)
-    this.composer.setPixelRatio(this.ratio)
-    this.composer.setSize(w, h)
-    this.bloom.setSize((w * this.ratio) / 2, (h * this.ratio) / 2)
+    this.bloom.setSize(Math.round(w * this.ratio), Math.round(h * this.ratio))
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
     this.scale.value = (h * this.ratio) / Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) / 2
   }
-  /** Pe un telefon slab scădem întâi rezoluția, apoi strălucirea, nu cadrele. */
+  /** Pe un dispozitiv slab scădem întâi rezoluția, apoi strălucirea, nu cadrele. Prima secundă nu se pune: atunci se pregătesc materialele. */
   private adapt() {
-    this.slow = this.stats.fps < 32 ? this.slow + 1 : 0
-    if (this.slow < 3) return
-    if (this.ratio <= 0.8) this.glowing = this.bloom.enabled = false
-    this.ratio = Math.max(0.8, this.ratio * 0.8)
+    if (this.age++ < 2) return
+    this.slow = this.stats.fps < (this.few ? 26 : 45) ? this.slow + 1 : 0
+    if (this.slow < 2) return
+    if (this.ratio <= 0.75) this.glowing = this.bloom.enabled = false
+    this.ratio = Math.max(0.7, this.ratio * 0.82)
     this.slow = 0
     this.resize()
   }
+  private age = 0
 
   private stageOf(slug: string) {
     return this.o.spots.find((s) => s.slug === slug || s.model === { arena: 'arena', central: 'centralStage', berarie: 'beerGarden' }[slug]) ?? this.o.spots[0]
@@ -581,8 +583,8 @@ export class FestivalScene {
     for (const b of kit.beams) {
       const cone = new THREE.ConeGeometry(b.length * b.width, b.length, 14, 1, true).rotateX(Math.PI).translate(0, b.length / 2, 0)
       const mesh = new THREE.Mesh(cone, new THREE.ShaderMaterial({
-        vertexShader: plainVertex, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-        uniforms: { uTint: { value: new THREE.Color(b.color) }, uPower: this.power, uThin: { value: b.width < 0.02 ? 5 : 1 } },
+        vertexShader: plainVertex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        uniforms: { uTint: { value: new THREE.Color(b.color) }, uPower: this.power, uThin: { value: b.width < 0.02 ? 9 : 1.9 } },
         fragmentShader: 'varying vec2 vUv; uniform vec3 uTint; uniform float uPower; uniform float uThin; void main() { gl_FragColor = vec4(uTint, (1. - pow(clamp(1. - vUv.y, 0., 1.), 2.2)) * .3 * uPower * uThin * smoothstep(0., .5, vUv.y)); }',
       }))
       const pivot = new THREE.Group()
@@ -686,22 +688,38 @@ export class FestivalScene {
 
   private addCopies(kit: Kit) {
     const c = new THREE.Color()
-    for (const { draw, items } of kit.copies.values()) {
+    for (const [name, { draw, items }] of kit.copies) {
       const proto = new Kit()
-      proto.lite = kit.lite
+      proto.lite = kit.lite || name === 'car'
       draw(proto)
-      for (const part of proto.build(this.lit, this.shiny).children as THREE.Mesh[]) {
-        const mesh = new THREE.InstancedMesh(part.geometry, part.material, items.length)
-        items.forEach((x, i) => {
+      const parts = proto.build(this.lit, this.shiny).children as THREE.Mesh[]
+      // pe pătrate: ce nu e în cadru nu se desenează, iar detaliile mici apar abia de aproape
+      const cells = new Map<string, typeof items>()
+      for (const x of items) {
+        const key = `${Math.floor(x.matrix.elements[12] / CELL)},${Math.floor(x.matrix.elements[14] / CELL)}`
+        const same = cells.get(key)
+        if (same) same.push(x)
+        else cells.set(key, [x])
+      }
+      const far = DETAILS[name]
+      for (const some of cells.values()) for (const part of parts) {
+        const mesh = new THREE.InstancedMesh(part.geometry, part.material, some.length)
+        some.forEach((x, i) => {
           mesh.setMatrixAt(i, x.matrix)
           if (part.material === this.lit) mesh.setColorAt(i, c.set(x.color))
         })
-        mesh.castShadow = mesh.receiveShadow = part.material === this.lit
-        mesh.frustumCulled = false
+        mesh.castShadow = part.material === this.lit && !far
+        mesh.receiveShadow = part.material === this.lit
+        mesh.computeBoundingSphere()
         this.scene.add(mesh)
+        if (far) {
+          const { center, radius } = mesh.boundingSphere!
+          this.near.push({ mesh, center, far: far + radius })
+        }
       }
     }
   }
+  private near: { mesh: THREE.Object3D; center: THREE.Vector3; far: number }[] = []
 
   /** Muzeul Planetelor: planetele din galaxia WAVEZ, cu scoarța, inelul și sateliții lor. */
   private addPlanets(kit: Kit) {
@@ -792,15 +810,15 @@ export class FestivalScene {
     const g = water.geometry()
     const material = new THREE.MeshStandardMaterial({ color: water.color, roughness: 0.22, metalness: 0.1, transparent: true, opacity: 0.94, side: THREE.DoubleSide })
     material.onBeforeCompile = (shader) => {
-      shader.uniforms.uTime = this.time
+      Object.assign(shader.uniforms, { uTime: this.time, uGrain: { value: grainTexture() } })
       shader.vertexShader = `uniform float uTime; varying vec3 vSea;\n${shader.vertexShader}`.replace(
         '#include <begin_vertex>',
         '#include <begin_vertex>\n vSea = position; if (position.y > -2.) transformed.y += sin(position.x * .16 + uTime * 1.1) * .28 + sin(position.z * .34 - uTime * 1.5 + position.x * .05) * .3;',
       )
       // valurile mărunte sunt doar în lumină: normala tremură după zgomot
-      shader.fragmentShader = `uniform float uTime; varying vec3 vSea;\n${NOISE}\n${shader.fragmentShader}`
-        .replace('#include <color_fragment>', '#include <color_fragment>\n float swell = fbm(vec3(vSea.xz * .09, uTime * .12)); diffuseColor.rgb *= .62 + swell * .8; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.85, .95, 1.), smoothstep(.66, .8, fbm(vec3(vSea.xz * vec2(.5, .22), uTime * .25))) * .5);')
-        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n vec2 ripple = vec2(noise(vec3(vSea.xz * .9, uTime * .8)), noise(vec3(vSea.zx * .9 + 9., uTime * .8))) - .5; normal = normalize(normal + (viewMatrix * vec4(ripple.x, 0., ripple.y, 0.)).xyz * .5);')
+      shader.fragmentShader = `uniform float uTime; varying vec3 vSea;\n${GRAIN}\n${shader.fragmentShader}`
+        .replace('#include <color_fragment>', '#include <color_fragment>\n float swell = (grain(vSea.xz * .09 + uTime * .04, 0.) * .6 + grain(vSea.xz * .21 - uTime * .07, 1.) * .4); diffuseColor.rgb *= .62 + swell * .8; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.85, .95, 1.), smoothstep(.72, .95, (grain(vSea.xz * vec2(.5, .22) + uTime * .12, 2.) * .6 + grain(vSea.xz * vec2(1.1, .5) - uTime * .1, 3.) * .4)) * .5);')
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n vec2 ripple = vec2(grain(vSea.xz * .9 + uTime * .5, 0.), grain(vSea.zx * .9 - uTime * .4, 5.)) - .5; normal = normalize(normal + (viewMatrix * vec4(ripple.x, 0., ripple.y, 0.)).xyz * .5);')
     }
     const mesh = new THREE.Mesh(g, material)
     mesh.receiveShadow = true

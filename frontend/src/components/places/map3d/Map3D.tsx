@@ -63,7 +63,8 @@ export default function Map3D({ planet, spots, shown = () => true, selected, onS
         const el = pins.current.get(s.slug)
         if (!el) continue
         engine.project(s, (HEIGHT[s.model] ?? 8) * (s.scale ?? 1), at)
-        el.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -100%)`
+        // pinii ascunși nu se mută: pagina are de refăcut doar ce se vede
+        if (sorting || el.dataset.on === 'true') el.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -100%)`
         if (!sorting) continue
         const chosen = s === first
         const named = chosen || s.major || at.far < 92
@@ -75,9 +76,8 @@ export default function Map3D({ planet, spots, shown = () => true, selected, onS
         const signed = s.model === 'namedStand' && at.far < (hasLogo(s.slug) ? 125 : 75)
         const visible = at.on && (chosen || (shown(s) && at.far < limit && free && !signed))
         if (visible) taken.push(box)
-        el.dataset.on = String(visible)
-        el.dataset.named = String(named)
-        el.tabIndex = visible ? 0 : -1
+        if (el.dataset.on !== String(visible)) { el.dataset.on = String(visible); el.tabIndex = visible ? 0 : -1 }
+        if (el.dataset.named !== String(named)) el.dataset.named = String(named)
       }
     }
     let timer: ReturnType<typeof setInterval> | undefined
@@ -167,7 +167,7 @@ export default function Map3D({ planet, spots, shown = () => true, selected, onS
 
 function Tool({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" aria-label={label} title={label} onClick={onClick} className="grid size-11 place-items-center rounded-full bg-canvas/75 text-ink ring-1 ring-white/20 backdrop-blur ring-inset hover:bg-canvas [&_svg]:size-5">
+    <button type="button" aria-label={label} title={label} onClick={onClick} className="grid size-11 place-items-center rounded-full bg-canvas/85 text-ink ring-1 ring-white/20 ring-inset hover:bg-canvas [&_svg]:size-5">
       {children}
     </button>
   )
