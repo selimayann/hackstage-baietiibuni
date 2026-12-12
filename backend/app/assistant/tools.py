@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import inspect
 import json
+import logging
 import os
 import re
 from dataclasses import dataclass, field
@@ -634,7 +635,6 @@ def _crowd_status(ctx: ToolContext):
     ]
     return {
         "simulated": True,
-        "updated_at": live["updated_at"],
         "temperature_c": live["temperature_c"],
         "zones": zones,
         "alerts": live.get("alerts", []),
@@ -755,3 +755,6 @@ def run_tool(ctx: ToolContext, name: str, tool_input: dict) -> tuple[str, bool]:
         return str(e), True
     except TypeError as e:
         return f"Parametri invalizi pentru {name}: {e}", True
+    except Exception:  # un tool stricat (date lipsă etc.) nu oprește toată conversația: modelul răspunde fără el
+        logging.getLogger(__name__).exception("Tool-ul %s a căzut", name)
+        return f"Eroare internă la {name}: informația nu e disponibilă acum.", True
