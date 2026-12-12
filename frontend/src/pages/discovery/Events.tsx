@@ -1,9 +1,116 @@
-// Owner: Robert. Task: docs/team/robert.md
+// Owner: Robert. Task: docs/team/robert.md (2). Listă de evenimente cu filtre și căutare, sincronizate în URL.
+import { Search, SlidersHorizontal, X } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import EventCard from '../../components/discovery/EventCard'
+import { DemoNotice, Empty, ErrorView, Loading } from '../../components/discovery/StateViews'
+import { useDebounced, useEvents } from '../../components/discovery/useCatalog'
+
+const FIELDS = ['q', 'location', 'tag', 'from', 'to'] as const
+
 export default function Events() {
+  const [params, setParams] = useSearchParams()
+  const get = (k: (typeof FIELDS)[number]) => params.get(k) ?? ''
+
+  // textul se actualizează instant în input, iar în URL/API cu debounce
+  const [q, setQ] = useState(get('q'))
+  const dq = useDebounced(q)
+  const urlQ = params.get('q') ?? ''
+  useEffect(() => setQ(urlQ), [urlQ])
+
+  const set = (k: string, v: string) => {
+    const next = new URLSearchParams(params)
+    if (v) next.set(k, v)
+    else next.delete(k)
+    setParams(next, { replace: true })
+  }
+  useEffect(() => {
+    if (dq !== (params.get('q') ?? '')) set('q', dq)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dq])
+
+  const filters = { q: get('q'), location: get('location'), tag: get('tag'), from: get('from'), to: get('to') }
+  const { data, loading, error, demo } = useEvents(filters)
+  const all = useEvents()
+
+  const locations = useMemo(() => {
+    const m = new Map<string, string>()
+    for (const e of all.data ?? []) m.set(e.location_slug, e.location_name)
+    return [...m].sort((a, b) => a[1].localeCompare(b[1], 'ro'))
+  }, [all.data])
+  const tags = useMemo(() => [...new Set((all.data ?? []).flatMap((e) => e.tags))].sort((a, b) => a.localeCompare(b, 'ro')), [all.data])
+
+  const active = FIELDS.some((k) => get(k))
+  const field = 'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-600/30'
+
   return (
-    <section className="mx-auto max-w-5xl p-6">
-      <h1 className="text-2xl font-bold">Evenimente</h1>
-      <p className="opacity-70">În lucru (Robert).</p>
+    <section className="mx-auto max-w-6xl px-4 py-8">
+      <header className="mb-6">
+        <h1 className="text-3xl font-bold text-slate-900">Evenimente</h1>
+        <p className="mt-1 text-slate-600">Toate prețurile includ comisioanele. Ce vezi e ce plătești.</p>
+      </header>
+
+      <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="relative mb-3">
+          <label htmlFor="ev-q" className="sr-only">Caută</label>
+          <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+          <input id="ev-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Caută după nume, artist, gen…" className={`${field} w-full pl-10`} />
+        </div>
+        <div className="flex flex-wrap items-end gap-3">
+          <span className="flex items-center gap-1 self-center text-sm text-slate-500"><SlidersHorizontal size={15} aria-hidden="true" /> Filtre</span>
+          <label className="flex flex-col gap-1 text-xs text-slate-600">
+            Locație
+            <select value={get('location')} onChange={(e) => set('location', e.target.value)} className={field}>
+              <option value="">Toate</option>
+              {locations.map(([slug, name]) => <option key={slug} value={slug}>{name}</option>)}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-slate-600">
+            De la
+            <input type="date" value={get('from')} max={get('to') || undefined} onChange={(e) => set('from', e.target.value)} className={field} />
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-slate-600">
+            Până la
+            <input type="date" value={get('to')} min={get('from') || undefined} onChange={(e) => set('to', e.target.value)} className={field} />
+          </label>
+          {active && (
+            <button type="button" onClick={() => { setQ(''); setParams({}, { replace: true }) }} className="ml-auto flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100">
+              <X size={15} aria-hidden="true" /> Resetează
+            </button>
+          )}
+        </div>
+        {tags.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Gen sau tag">
+            {tags.map((t) => {
+              const on = get('tag') === t
+              return (
+                <button key={t} type="button" aria-pressed={on} onClick={() => set('tag', on ? '' : t)}
+                  className={`rounded-full border px-3 py-1 text-sm transition ${on ? 'border-sky-600 bg-sky-600 text-white' : 'border-slate-300 text-slate-700 hover:bg-slate-100'}`}>
+                  {t}
+                </button>
+              )
+            })}
+          </div>
+        )}
+      </div>
+
+      <DemoNotice show={demo} />
+      {loading && !data ? (
+        <Loading />
+      ) : error ? (
+        <ErrorView message={error} />
+      ) : !data || data.length === 0 ? (
+        <Empty title="Niciun eveniment pentru filtrele alese.">
+          {active && <button type="button" className="text-sm text-sky-700 underline" onClick={() => { setQ(''); setParams({}, { replace: true }) }}>Arată toate evenimentele</button>}
+        </Empty>
+      ) : (
+        <>
+          <p className="mb-3 text-sm text-slate-500" aria-live="polite">{data.length} {data.length === 1 ? 'eveniment' : 'evenimente'}</p>
+          <div className={`grid gap-5 sm:grid-cols-2 lg:grid-cols-3 ${loading ? 'opacity-60' : ''}`}>
+            {data.map((e) => <EventCard key={e.slug} event={e} />)}
+          </div>
+        </>
+      )}
     </section>
   )
 }

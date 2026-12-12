@@ -33,11 +33,15 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `backend/app/data/events.json` | Date fictive generate cu Claude: 12 evenimente, 20 de artiști, bilete pe categorii | da |
 | 2026-12-12 | `backend/app/core/*`, `backend/app/routers/{catalog,cart,checkout,tickets}.py`, `backend/app/main.py` | Catalog, motorul de prețuri, coș cu rezervare și conflicte, checkout simulat, bilete QR (Claude Code) | da (testat cap-coadă) |
 | 2026-12-12 | `backend/app/core/{store,pricing,services}.py`, `backend/.env.example` | Salvarea stării pe disc, prețuri rotunde, `TICKET_SECRET` (Claude Code) | da (testat, inclusiv repornirea) |
+| 2026-12-12 | `docker-compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf`, secțiunea Docker din `CLAUDE.md` | Containerizarea aplicației (Claude Code) | da (testat flux complet prin nginx) |
 
 ## Robert
 
 | Data | Fișier sau parte | Ce a făcut AI-ul | Verificat |
 |---|---|---|---|
+| 2026-12-12 | `frontend/src/components/discovery/*` | Componentele de descoperire (EventCard, PriceTag, FeeBreakdown, TicketTierCard, SearchBar, stări), hook-uri cu fallback și date de test fictive | nu |
+| 2026-12-12 | `frontend/src/pages/discovery/*` | Paginile Acasă, Evenimente, Calendar, Eveniment (cu selectorul de bilete) și Artist | nu |
+| 2026-12-12 | `frontend/src/pages/discovery/*` | Adaptare la API-ul real al lui Ayan (descriere HTML, calendar, „Urmează”), testat cu Playwright | nu |
 
 ## Alex
 
@@ -51,6 +55,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `backend/app/assistant/{agent,tools,stubs}.py`, `backend/app/routers/assistant.py` | Bucla de tool-uri pe Messages API, tool-urile asistentului, date de test fictive și ruta `POST /api/assistant/chat` | da |
 | 2026-12-12 | `frontend/src/components/assistant/{AssistantWidget,RichText}.tsx` | Widget-ul de chat: panou, sugestii, butoane de acțiune, stare de încărcare, accesibilitate, mod dezactivat fără cheie | da |
 | 2026-12-12 | `backend/app/assistant/{tools,agent}.py`, `backend/app/assistant/README.md` | Legarea tool-urilor de serviciile reale ale lui Ayan (erori, camping pe nopți) și lista de cereri către ceilalți | da (testat pe coșul real) |
+| 2026-12-12 | `backend/app/assistant/agent.py` | Limită de timp și rundă finală fără tool-uri, ca răspunsul să încapă în timeout-ul nginx (120s) | da (testat cu client fals) |
 
 ## Onete
 

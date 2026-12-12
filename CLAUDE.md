@@ -42,7 +42,7 @@ Dacă nu e clar cine e omul, întreabă: „Cine ești: Ayan, Robert, Alex, Petr
 
 | Cine | Partea | Fișierele lui |
 |---|---|---|
-| **Ayan** | Core backend: catalog, coș, prețuri transparente, rezervarea din coș, checkout simulat, comenzi, bilete. Plus contractul. | `backend/app/core/**`, `backend/app/routers/{catalog,cart,checkout,tickets}.py`, `backend/app/data/events.json`, `backend/app/main.py`, `frontend/src/api/**`, `frontend/src/state/**`, `frontend/src/App.tsx`, `docs/API_CONTRACT.md` |
+| **Ayan** | Core backend: catalog, coș, prețuri transparente, rezervarea din coș, checkout simulat, comenzi, bilete. Plus contractul și Docker. | `backend/app/core/**`, `backend/app/routers/{catalog,cart,checkout,tickets}.py`, `backend/app/data/events.json`, `backend/app/main.py`, `frontend/src/api/**`, `frontend/src/state/**`, `frontend/src/App.tsx`, `docs/API_CONTRACT.md`, `docker-compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf`, `**/.dockerignore` |
 | **Robert** | Descoperire: acasă, evenimente, calendar, pagina evenimentului cu alegerea biletelor, artist, căutare | `frontend/src/pages/discovery/**`, `frontend/src/components/discovery/**` |
 | **Alex** | Coș, checkout, confirmare, portofelul de bilete (QR, personalizare, check-in, partajare) | `frontend/src/pages/checkout/**`, `frontend/src/components/checkout/**` |
 | **Petru** | Asistentul AI (Claude): backend și widget de chat | `backend/app/assistant/**`, `backend/app/routers/assistant.py`, `frontend/src/components/assistant/**` |
@@ -85,6 +85,28 @@ npm run dev                   # http://localhost:5173, /api trimis prin proxy la
 ```
 
 **Asistentul AI:** Claude prin Messages API (SDK `anthropic`), modelul `claude-opus-5-5`.
+
+### Docker (toată aplicația dintr-o comandă)
+
+Lucrăm și cu Docker: demo-ul și testele de integrare rulează cu el. Trebuie să ai Docker Desktop pornit.
+```
+copy backend\.env.example backend\.env     # o singură dată; pune ANTHROPIC_API_KEY
+docker compose up --build                  # aplicația: http://localhost:8080, API: http://localhost:8000/docs
+docker compose down                        # oprește; comenzile rămân în volumul „state”
+docker compose down -v                     # oprește și ȘTERGE datele de demo (comenzi, bilete, stoc)
+```
+
+**Cum e făcut:**
+- **`backend`:** imagine Python cu uvicorn pe `:8000`. Citește `backend/.env` dacă există, iar starea (comenzi, bilete, stoc) stă în volumul `state`, la `/data/state.json`.
+- **`frontend`:** build Vite servit de nginx pe `:8080`. Nginx trimite `/api/*` la containerul `backend`, iar orice altă rută întoarce `index.html` (react-router).
+- **Pentru dezvoltare** e mai rapid fără Docker (`npm run dev` și `uvicorn --reload`). Docker e pentru a verifica că totul merge împreună și pentru demo.
+
+**Reguli pentru Claude, oricine ar fi omul:**
+- **Dependență nouă** (`npm install X` în `frontend/` sau o bibliotecă Python nouă): trebuie să ajungă în `frontend/package.json` + `package-lock.json`, respectiv în `backend/requirements.txt`, cu versiune fixă. Docker le instalează doar de acolo; ce instalezi doar local nu va exista în container.
+- **Variabilă de mediu nouă:** se adaugă în `backend/.env.example`, cu un comentariu. Valorile reale stau doar în `backend/.env`.
+- **Fișiere noi de date:** se pun sub `backend/app/data/`, care e deja copiat în imagine. Nu citi fișiere din afara `backend/app/`.
+- **Nu schimba** `docker-compose.yml`, Dockerfile-urile sau `nginx.conf`. Sunt ale lui Ayan. Dacă ai nevoie de un port, un serviciu sau o setare nouă, spune-i omului să-i ceară lui Ayan.
+- **Înainte de PR**, dacă ai schimbat dependențe sau configurare, verifică `docker compose up --build`: aplicația pe `:8080` și `/api/health` trebuie să răspundă.
 
 ## Cum se lucrează în paralel fără să ne blocăm
 
