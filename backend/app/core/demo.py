@@ -30,6 +30,9 @@ ACCOUNTS = [
     (f"lena@{DOMAIN}", "Lena", "Fischer", "fan", "2001-01-27", "de", "DE", None),
     (f"artist@{DOMAIN}", "Luna", "Vâlcu", "artist", "1995-06-15", "ro", "RO", None),
     (f"organizator@{DOMAIN}", "Radu", "Stan", "organizer", "1988-02-10", "ro", "RO", None),
+    # drumul cu mașina (core/carpool.py): un șofer NIBIRU Certified și un fan care ia oameni în mașina lui
+    (f"sofer@{DOMAIN}", "Mihai", "Dobre", "fan", "1986-11-02", "ro", "RO", None),
+    (f"dan@{DOMAIN}", "Dan", "Pavel", "fan", "1996-05-21", "ro", "RO", None),
 ]
 
 
@@ -42,6 +45,7 @@ PROFILES = {
     f"ioana@{DOMAIN}": ("adult", "Adult", "Ioana e fan: puncte, presale, gașca de prieteni pe hartă."),
     f"artist@{DOMAIN}": ("artist", "Artist", "Contul de artist al demo-ului: studioul, postările și abonații din pagina artistului."),
     f"organizator@{DOMAIN}": ("organizer", "Organizator (admin)", "Radu organizează: reducerile, poarta și editorul de planete."),
+    f"sofer@{DOMAIN}": ("adult", "Șofer certificat", "Mihai e șofer NIBIRU Certified: curse cu tarif fix din parcarea festivalului."),
 }
 
 
@@ -123,6 +127,12 @@ def seed() -> list[str]:
         _seed_location(ids)
     except Exception as exc:  # și fără grupul de demo, conturile merg
         print(f"[demo] grupul demo nu a putut fi pregatit: {type(exc).__name__}")
+    try:
+        from app.core import carpool
+
+        carpool.seed_demo({"certified": ids[f"sofer@{DOMAIN}"], "carpool": ids[f"dan@{DOMAIN}"]})
+    except Exception as exc:  # cursele de demo sunt un plus
+        print(f"[demo] cursele demo nu au putut fi pregatite: {type(exc).__name__}")
     print(f"[demo] {len(ids)} conturi demo pregatite")
     return list(ids)
 
