@@ -416,7 +416,8 @@ export const getPointsEconomy = () => api<PointsEconomy>('/organizer/points')
 // Clipuri virale pe TikTok: linkul + captura postării (base64, cu sau fără prefixul data:). Vezi core/viral.py.
 export const getMyViral = () => api<ViralMe>('/viral/me')
 export const submitViralClip = (url: string, screenshot: string) => api<ViralClip>('/viral/clips', post({ url, screenshot }))
-export const refreshViralClip = (id: string, screenshot: string) => api<ViralClip>(`/viral/clips/${id}/refresh`, post({ screenshot }))
+/** Views noi, citite de server de pe TikTok. */
+export const refreshViralClip = (id: string) => api<ViralClip>(`/viral/clips/${id}/refresh`, post({}))
 export const getViralQueue = () => api<ViralQueue>('/organizer/viral')
 export const decideViralClip = (id: string, approve: boolean, views?: number) =>
   api<ViralClip>(`/organizer/viral/${id}`, post({ approve, views }))

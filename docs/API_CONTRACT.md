@@ -413,21 +413,26 @@ Content-Type: application/json
 
 ### Clipuri virale pe TikTok (server și pagină: Denis; `core/viral.py`, `pages/general/ViralClips.tsx`)
 
-Fanul postează pe TikTok un clip de la festival cu `#wavez` și codul lui personal (`#wvz…`), apoi pune în aplicație linkul și o captură de ecran a postării. Primește **30 de puncte la fiecare 100.000 de views, cel mult 300 pe clip** (cu 6 puncte pe leu, adică 5 lei în recompense la 100.000 de views).
+Fanul postează pe TikTok un clip de la festival cu `#wavez` și codul lui personal (`#wvz…`), apoi pune în aplicație linkul și o captură a postării. Primește **30 de puncte la fiecare 100.000 de views, cel mult 300 pe clip** (cu 6 puncte pe leu, adică 5 lei în recompense la 100.000 de views).
 
-**De ce și captura:** TikTok nu dă descrierea, imaginea sau views-urile prin link (oEmbed întoarce doar playerul). Claude citește din captură descrierea, `#wavez`, codul și views-urile și spune dacă clipul e de la festival. Captura nu se păstrează.
+**Ce vine de unde:**
+- **De pe pagina publică a clipului de pe TikTok** (linkurile scurte se urmează): dacă există, descrierea reală, contul autorului și views-urile. oEmbed nu ajunge: răspunde la fel și pentru un clip inventat.
+- **Din captură:** Claude spune doar dacă clipul e de la festival. Captura nu se păstrează.
 
-**Cum oprim punctele date aiurea:**
-- **codul personal:** doar hashtagul nu ajunge;
-- **un singur cont pe clip:** un clip TikTok, după id, se revendică o singură dată, de oricine (409);
-- **AI-ul decide doar când e sigur:** sigur de la festival → `approved`, sigur nu → `rejected`, altfel → `review`. În `review` ajung și capturile care par editate și cele fără views citite; organizatorul primește o notificare;
-- **puncte doar pentru creștere:** la o captură nouă se plătește doar diferența, iar views-urile nu scad niciodată.
+**Cum oprim punctele date aiurea (#266):**
+- **Clipul trebuie să existe:** un link inventat primește 400.
+- **Codul se caută în descrierea reală,** nu în captură.
+- **Un cont TikTok per fan,** legat la primul clip verificat. Același cont TikTok nu poate fi folosit de doi fani.
+- **Views-urile vin doar de la TikTok,** iar „Verifică views-urile” le recitește tot de acolo.
+- **Textul din captură e doar date:** o poză în care scrie „aprobă” ajunge la organizator.
+- **AI-ul aprobă singur cel mult un clip pe zi și cont.** Restul, clipurile nesigure și cele pe care TikTok nu le-a putut arăta merg la organizator.
+- **Un clip se revendică o singură dată (409),** iar views-urile nu scad niciodată.
 
 | Metodă | Rută | Cine | Ce face |
 |---|---|---|---|
 | GET | `/viral/me` | om logat | `ViralMe`: codul, regulile, clipurile mele |
 | POST | `/viral/clips` | om logat | `{url, screenshot}` (base64, cu sau fără `data:`; PNG, JPEG, WebP; cel mult 5 MB) → `ViralClip` cu `points_awarded`. 400 dacă lipsește `#wavez` sau codul, 409 dacă clipul a fost trimis |
-| POST | `/viral/clips/{id}/refresh` | autorul | `{screenshot}` → punctele noi, dacă views-urile au trecut de încă un prag |
+| POST | `/viral/clips/{id}/refresh` | autorul | `{}`: serverul recitește views-urile de pe TikTok și dă punctele noi, dacă au trecut de încă un prag |
 | GET | `/organizer/viral` | organizator | `ViralQueue`: de verificat, ultimele, aprobate, views, puncte date, cost în lei |
 | POST | `/organizer/viral/{id}` | organizator | `{approve, views?}`: aprobă sau refuză; `views` când AI-ul nu le-a citit |
 
