@@ -156,3 +156,18 @@ docker compose down -v                     # oprește și ȘTERGE datele de demo
 - **Componentele UI ale lui Denis** (Button, Card, PriceBreakdown etc.) apar în `components/ui/`. Până atunci, ceilalți folosesc Tailwind simplu și le înlocuiesc când apar.
 - **Faceți merge din `main` des:** `git pull origin main`, apoi `git merge main` pe branch-ul vostru.
 - **Commit-urile** să fie mici, cu mesaje în română, de forma: „Robert: pagina evenimentului cu selectorul de bilete”.
+
+## Hardware FanWave (poarta de festival)
+
+- **Documentația:** `hardware/README.md` e sursa de adevăr pentru pini, protocol și formatul datelor. Citește-l **înainte** de orice modificare care atinge `gate_events`, notificările de intrare/ieșire sau firmware-ul din `hardware/firmware/`.
+- **Contractul fix cu ESP32:** `POST /rest/v1/gate_events` cu corpul `{"fan_name","event","gate"}`, unde `event` ∈ {`intrat`, `iesit`, `trecere_fara_scanare`}. Formatul nu se schimbă decât dacă se actualizează în același timp firmware-ul, `hardware/README.md` și `hardware/CHANGELOG.md`.
+- **Numele fanilor** trebuie să fie identice în 3 locuri: `FANS` din UNO, `FANS` din ESP32 și `fan_devices.display_name`. Comparația e case-insensitive.
+- **Securitate:**
+  - niciodată cheia `service_role` în firmware sau în frontend; ESP32 folosește doar cheia publică, cu o policy de insert;
+  - **nu se comit niciodată valori reale** în `WIFI_SSID`, `WIFI_PASS`, `NTFY_*`, `SUPABASE_URL` și `SUPABASE_KEY` din fișierele `.ino`. În repo rămân valorile de exemplu; cele reale se pun doar local, înainte de upload pe placă.
+- **GDPR și minori:** părintele vede doar copiii legați de el; organizatorul vede doar date agregate și alerte; fiecare fan își vede propriul istoric. RLS e obligatoriu pe orice tabel nou.
+- **Orice schimbare de pini sau de protocol** se notează în `hardware/README.md` (tabelele de pini) și în `hardware/CHANGELOG.md`.
+- **Compilarea firmware-ului:**
+  - UNO și ATmega: board „Arduino Uno”, biblioteca MFRC522;
+  - ESP32: board „ESP32 Dev Module”, Partition Scheme „Huge APP (3MB No OTA)”, NimBLE-Arduino 2.x.
+- **Ce urmează** (nu se implementează fără cerere explicită): `hardware/ROADMAP.md`.
