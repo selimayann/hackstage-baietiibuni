@@ -38,6 +38,8 @@ const WalletPage = lazy(() => import('./pages/wallet/WalletPage'))
 const Presale = lazy(() => import('./pages/wallet/Presale'))
 const Resale = lazy(() => import('./pages/wallet/Resale'))
 const Transport = lazy(() => import('./pages/festival/Transport'))
+// Drum: autobuzele live (Robert) și carpooling (Ayan), în tab-uri
+const Drum = lazy(() => import('./pages/drum/Drum'))
 const Organizer = lazy(() => import('./pages/festival/Organizer'))
 const Studio = lazy(() => import('./pages/studio/Studio'))
 const Gate = lazy(() => import('./pages/gate/Gate'))
@@ -96,6 +98,7 @@ export default function App() {
             <Route path="presale" element={page(<Presale />)} />
             <Route path="revanzare" element={page(<Resale />)} />
             <Route path="transport" element={page(<Transport />)} />
+            <Route path="drum" element={page(<Drum />)} />
             <Route path="organizator" element={page(<Organizer />)} />
             <Route path="studio" element={page(<Studio />)} />
             <Route path="poarta" element={page(<Gate />)} />
