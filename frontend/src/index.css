@@ -226,3 +226,59 @@
     overflow: visible;
   }
 }
+
+/* ---------- WAVEZ: bara de jos de pe telefon, panouri, mesaje scurte ---------- */
+:root {
+  /* Înălțimea barei de jos (lg:hidden). Pe desktop e 0. Folosește-o ca să nu ascunzi nimic sub bară. */
+  --bottom-nav-h: calc(3.5rem + env(safe-area-inset-bottom));
+}
+@media (width >= 64rem) {
+  :root {
+    --bottom-nav-h: 0px;
+  }
+}
+.bottom-nav {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+/* Butonul asistentului (al lui Petru) urcă deasupra barei de jos. Până folosește el --bottom-nav-h (issue). */
+button[aria-label^='Deschide asistentul'] {
+  bottom: calc(var(--bottom-nav-h) + 1rem);
+}
+
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+.popover-in {
+  transform-origin: top right;
+  animation: popover-in 180ms var(--ease-festival);
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.97);
+  }
+}
+.toast {
+  animation: toast-in 260ms var(--ease-festival);
+}
+@keyframes bell-ring {
+  0%, 60%, 100% { transform: rotate(0); }
+  10%, 30% { transform: rotate(14deg); }
+  20%, 40% { transform: rotate(-12deg); }
+}
+.bell-ring {
+  transform-origin: 50% 10%;
+  animation: bell-ring 1.6s ease-in-out 1;
+}
+
+/* Cardul copilului, când starea de la poartă se schimbă: un halou chihlimbariu, o dată. */
+@keyframes status-flash {
+  0% { box-shadow: 0 0 0 0 rgb(251 191 36 / 0.7); }
+  100% { box-shadow: 0 0 0 18px rgb(251 191 36 / 0); }
+}
+.status-flash {
+  animation: status-flash 1.2s var(--ease-festival) 2;
+}

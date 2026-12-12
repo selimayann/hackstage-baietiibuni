@@ -1,5 +1,206 @@
-// Owner: Denis. Task: docs/team/denis.md, secțiunea „WAVEZ”. Contract: docs/API_CONTRACT.md, partea „WAVEZ”.
-// Pagină goală din schelet: ruta e deja înregistrată în App.tsx.
+// Owner: Denis. Task: docs/team/denis.md, „WAVEZ” P1.4 și P1.5. Contract: docs/API_CONTRACT.md,
+// „Familie, brățară, poartă și notificări”. Zona părinților: momentul central din demo.
+import { useState } from 'react'
+import { EyeOff, HeartHandshake, Info, Plus, ShieldCheck } from 'lucide-react'
+import { getFamily, removeFamilyMember } from '../../api/client'
+import type { FamilyMember } from '../../api/types'
+import ChildCard from '../../components/family/ChildCard'
+import { DEMO_CHILDREN, DEMO_PARENTS } from '../../components/family/demo'
+import InviteDialog from '../../components/family/InviteDialog'
+import JoinFamily from '../../components/family/JoinFamily'
+import { usePoll } from '../../components/family/usePoll'
+import WristbandCard from '../../components/family/WristbandCard'
+import { Badge, Button, Card, Dialog, EmptyState, ErrorState, PageSpinner } from '../../components/ui'
+import { toast } from '../../components/ui/Toast'
+import { useAuth } from '../../state/AuthContext'
+
+/** Ce vede părintele și ce nu (P1.5). Același text pentru părinte și pentru copil. */
+function PrivacyNote({ minor }: { minor: boolean }) {
+  return (
+    <aside aria-label="Ce vede părintele" className="flex gap-3 rounded-3xl bg-surface p-5 ring-1 ring-line">
+      <EyeOff aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-link" />
+      <div className="text-sm">
+        <p className="font-bold text-ink">
+          {minor ? 'Părintele vede doar când intri și ieși pe la poartă,' : 'Vezi doar intrarea și ieșirea pe la poartă,'} nu locul în care{' '}
+          {minor ? 'te afli' : 'se află copilul'}.
+        </p>
+        <p className="mt-1 text-muted">
+          Fără localizare, fără mesaje, fără ce cumpără. Legătura se face doar cu acordul amândurora și o poate rupe oricare dintre voi.
+        </p>
+      </div>
+    </aside>
+  )
+}
+
+function DemoNotice() {
+  return (
+    <p className="flex items-center gap-2 rounded-2xl bg-warning-soft px-4 py-3 text-sm text-ink">
+      <Info aria-hidden="true" className="size-4 shrink-0 text-warning" />
+      <span>
+        <Badge tone="warning" className="mr-1">
+          Date de probă
+        </Badge>
+        Legătura cu familia pornește în curând. Până atunci vezi cum va arăta.
+      </span>
+    </p>
+  )
+}
+
 export default function Family() {
-  return <div className="mx-auto max-w-3xl px-4 py-10 text-muted">Familie: în lucru (Denis).</div>
+  const { user, loading } = useAuth()
+  const family = usePoll(user ? getFamily : null)
+  const [inviteOpen, setInviteOpen] = useState(false)
+  const [inviteKey, setInviteKey] = useState(0)
+  const [removing, setRemoving] = useState<FamilyMember | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  if (loading) return <PageSpinner />
+  if (!user) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-16">
+        <EmptyState
+          icon={<HeartHandshake className="size-6" />}
+          title="Familia, la un cont distanță"
+          description="Părintele primește o notificare când copilul intră sau iese din festival. Intră în cont ca să legi conturile."
+          action={<Button to="/autentificare?next=/familie">Intră în cont</Button>}
+        />
+      </div>
+    )
+  }
+
+  const demo = family.unavailable
+  const members = demo ? [...(user.is_minor ? DEMO_PARENTS : DEMO_CHILDREN)] : (family.data ?? [])
+  const children = members.filter((m) => m.relation === 'child')
+  const parents = members.filter((m) => m.relation === 'parent')
+  const minor = user.is_minor
+
+  const openInvite = () => {
+    setInviteKey((k) => k + 1) // cod nou la fiecare deschidere
+    setInviteOpen(true)
+  }
+
+  const confirmRemove = async () => {
+    if (!removing) return
+    setBusy(true)
+    try {
+      await removeFamilyMember(removing.user_id)
+      toast({ title: 'Legătura a fost ruptă', body: `${removing.first_name} nu mai e legat de contul tău.` })
+      setRemoving(null)
+      family.reload()
+    } catch (e) {
+      toast({ title: 'N-a mers', body: e instanceof Error ? e.message : undefined })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-4xl px-4 py-10">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-sm font-bold tracking-[0.3em] text-price uppercase">Familie</p>
+          <h1 className="mt-2 text-4xl sm:text-5xl">{minor ? 'Contul tău și părinții' : 'Copiii tăi la festival'}</h1>
+          <p className="mt-2 max-w-xl text-muted">
+            {minor
+              ? 'Leagă-ți contul de al unui părinte cu codul primit de la el. Părintele află când intri și când ieși din festival.'
+              : 'Afli pe loc când copilul intră sau iese pe la poarta festivalului. Pagina se actualizează singură.'}
+          </p>
+        </div>
+        {!minor && (
+          <Button onClick={openInvite} disabled={demo} icon={<Plus aria-hidden="true" className="size-4" />}>
+            Adaugă copilul
+          </Button>
+        )}
+      </header>
+
+      <div className="mt-8 flex flex-col gap-6">
+        {demo && <DemoNotice />}
+        {family.loading ? (
+          <PageSpinner />
+        ) : family.error && !family.data ? (
+          <ErrorState title="Nu am putut încărca familia" description={family.error} onRetry={family.reload} />
+        ) : minor ? (
+          <>
+            {parents.length > 0 ? (
+              <Card padding="lg">
+                <h2 className="text-2xl">Legat de</h2>
+                <ul className="mt-4 flex flex-col gap-3">
+                  {parents.map((p) => (
+                    <li key={p.user_id} className="flex items-center gap-3">
+                      <ShieldCheck aria-hidden="true" className="size-5 text-success" />
+                      <span className="flex-1 font-semibold text-ink">
+                        {p.first_name} {p.last_name}
+                      </span>
+                      {!demo && (
+                        <Button variant="ghost" size="sm" onClick={() => setRemoving(p)}>
+                          Rupe legătura
+                        </Button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            ) : null}
+            <Card padding="lg">
+              <h2 className="text-2xl">{parents.length ? 'Adaugă încă un părinte' : 'Ai primit un cod de la părinte?'}</h2>
+              <div className="mt-4">
+                <JoinFamily onJoined={family.reload} disabled={demo} />
+              </div>
+            </Card>
+            <WristbandCard defaultName={user.first_name} />
+          </>
+        ) : children.length === 0 ? (
+          <EmptyState
+            icon={<HeartHandshake className="size-6" />}
+            title="Niciun copil legat încă"
+            description="Apasă „Adaugă copilul”, primești un cod de 6 caractere și i-l dai copilului. El îl introduce în contul lui, la „Familie”."
+            action={<Button onClick={openInvite}>Adaugă copilul</Button>}
+          />
+        ) : (
+          <section aria-label="Copiii legați de contul tău" className="flex flex-col gap-4">
+            {children.map((c) => (
+              <ChildCard key={c.user_id} child={c} demo={demo} onRemove={demo ? undefined : () => setRemoving(c)} />
+            ))}
+          </section>
+        )}
+
+        <PrivacyNote minor={minor} />
+
+        {!minor && !demo && (
+          <details className="rounded-3xl bg-surface p-5 ring-1 ring-line">
+            <summary className="cursor-pointer font-semibold text-ink">Ai sub 18 ani și ai primit un cod de la un părinte?</summary>
+            <div className="mt-4">
+              <JoinFamily onJoined={family.reload} />
+            </div>
+          </details>
+        )}
+      </div>
+
+      <InviteDialog key={inviteKey} open={inviteOpen} onClose={() => setInviteOpen(false)} />
+
+      <Dialog
+        open={!!removing}
+        onClose={() => setRemoving(null)}
+        title="Rupi legătura?"
+        size="sm"
+        description={
+          removing
+            ? minor
+              ? `${removing.first_name} nu va mai primi notificări când intri sau ieși din festival.`
+              : `Nu vei mai primi notificări când ${removing.first_name} intră sau iese din festival.`
+            : undefined
+        }
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setRemoving(null)}>
+              Renunță
+            </Button>
+            <Button variant="danger" loading={busy} onClick={confirmRemove}>
+              Rupe legătura
+            </Button>
+          </>
+        }
+      />
+    </div>
+  )
 }

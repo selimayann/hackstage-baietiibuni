@@ -19,7 +19,7 @@ export default class PageErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     // Doar în consolă: fără servicii de raportare externe (fără trackere).
-    console.error('[VALURI] Pagina a crăpat:', error, info.componentStack)
+    console.error('[WAVEZ] Pagina a crăpat:', error, info.componentStack)
   }
 
   render() {

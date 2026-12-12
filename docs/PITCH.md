@@ -1,8 +1,8 @@
-# VALURI: pitch, demo și plan B
+# WAVEZ: pitch, demo și plan B
 
-**Deck-ul de prezentare** (7 slide-uri, cu notele vorbitorului): https://claude.ai/artifact/X2w1t9PBzgCjEp2Bk9nZJR (privat până îl partajează Denis).
+**Deck-ul de prezentare** (cu notele vorbitorului): https://claude.ai/artifact/X2w1t9PBzgCjEp2Bk9nZJR (privat până îl partajează Denis; se rescrie pe povestea WAVEZ).
 
-Owner: Denis. Pitch de **4 minute** + demo live, construit pe criteriile juriului:
+Owner: Denis. Pitch de **4 minute** + demo live, pe povestea din `docs/WAVEZ.md`, construit pe criteriile juriului:
 impact 30% · funcționalitate 25% · originalitate 20% · aplicabilitate 15% · prezentare 10%.
 
 ---
@@ -35,52 +35,55 @@ dar cifrele de request-uri, KB și JS nu depind de rețea.
 ## 2. Pitch-ul (4 minute)
 
 **[0:00 – 0:30] Problema** *(Denis)*
-> „Ați cumpărat vreodată un bilet de festival și ați aflat de comisioane abia în coș? Am analizat, pasiv și cu acordul organizatorilor,
-> o aplicație reală de festival de pe litoral. Am găsit: comisioane care apar abia la final, un cronometru de rezervare care pornește cu coșul gol,
-> 85 de request-uri, 13 MB la prima încărcare și opt servicii de tracking.”
+> „Relația unui fan cu artistul lui se rezumă azi la un like și la un bilet. Merge la fiecare concert și tot un număr într-un raport rămâne.
+> Mama lui, acasă, nu știe dacă a ajuns cu bine la festival. Iar organizatorul află că o zonă e prea aglomerată abia când e deja periculoasă.”
 
-**[0:30 – 1:00] Soluția** *(Denis)*
-> „VALURI e versiunea noastră, reconstruită de la zero, pe șase principii: prețul final de la început, un singur coș pentru tot,
-> un cronometru corect, bilet digital, un asistent AI care îți face planul de vacanță, și o aplicație ușoară și accesibilă.”
+**[0:30 – 0:50] Soluția** *(Denis)*
+> „WAVEZ e locul în care artiștii se întâlnesc cu fanii lor. O singură aplicație, patru roluri: fanul, părintele, artistul și organizatorul.
+> Biletul, banii de la festival și comunitatea artistului stau în același loc, iar la poartă avem un montaj real, cu brățară și barieră laser.”
 
-**[1:00 – 3:15] Demo live** *(după scriptul de mai jos)*
+**[0:50 – 3:20] Demo live** *(scriptul de mai jos, 6 pași)*
 
-**[3:15 – 3:45] Cifrele** *(Denis, tabelul de mai sus pe ecran)*
-> „De 14 ori mai puține request-uri, de 100 de ori mai puține date, conținutul în 0,8 secunde în loc de 5,4. Zero trackere.
-> Accesibilitate WCAG 2.2 AA din prima zi: contrast, focus vizibil, navigare din tastatură.”
+**[3:20 – 3:45] Siguranță și cifre** *(Denis)*
+> „Un cont de sub 18 ani nu vede reclame la alcool, pariuri sau tutun și nu poate cumpăra bere. Părintele vede doar intrarea și ieșirea, nu locația copilului,
+> iar legătura se face doar cu acordul amândurora. Și e ușoară: zero trackere, față de opt servicii de tracking în aplicația pe care am analizat-o.”
 
 **[3:45 – 4:00] Aplicabilitate și încheiere** *(Denis)*
-> „Tot ce ați văzut se poate aplica mâine pe orice platformă de ticketing: transparența prețului e o schimbare de afișare, nu de business.
-> Mulțumim. Întrebări?”
+> „Poarta e făcută din piese de câțiva lei și vorbește cu aplicația printr-un singur request, deci orice festival o poate monta mâine.
+> Fiecare funcție pornește de la o observație documentată pe o aplicație reală. Mulțumim. Întrebări?”
+
+**Cifra despre minori:** nu spunem „unul din cinci participanți e minor” fără o sursă pe care o putem cita. Fără sursă, spunem „mulți participanți sunt minori”.
 
 **Ce acoperă fiecare criteriu:**
 
 | Criteriu | Unde îl arătăm |
 |---|---|
-| **Impact 30%** | prețul final de la început (oamenii nu mai sunt surprinși la plată); aplicația ușoară merge pe orice telefon și pe 3G la mare |
-| **Funcționalitate 25%** | fluxul complet: descoperire → coș combinat → checkout simulat cu rate → bilet QR → check-in |
-| **Originalitate 20%** | asistentul AI care construiește un plan de 3 zile cu buget și îl pune în coș cu un click |
-| **Aplicabilitate 15%** | analiza RECON pe o aplicație reală; fiecare îmbunătățire are în spate o observație documentată |
-| **Prezentare 10%** | brand coerent, demo fluent, cifre măsurate, nu promise |
+| **Impact 30%** | părintele liniștit (pasul 4), organizatorul avertizat înainte de pericol (pasul 6), minorii protejați de reclame și alcool |
+| **Funcționalitate 25%** | 6 pași cap-coadă pe aceeași aplicație: abonare, calendar, portofel, poartă reală, studio, tablou live |
+| **Originalitate 20%** | poarta cu Arduino, RFID și laser care schimbă pe loc telefonul mamei; mesajele artistului traduse pentru fiecare fan |
+| **Aplicabilitate 15%** | hardware ieftin, un singur request de la poartă; analiza RECON pe o aplicație reală în spatele fiecărei funcții |
+| **Prezentare 10%** | o poveste cu personaje (Ioana, mama lui Andrei), brand coerent, cifre măsurate, nu promise |
 
 ---
 
-## 3. Scriptul demo-ului (pas cu pas, ~2 min 15 s)
+## 3. Scriptul demo-ului (6 pași, ~2 min 30 s)
 
-**Înainte:** `docker compose up --build`, browser pe `http://localhost:8080`, zoom 125%, coșul gol, `localStorage` curat
-(fereastră nouă, incognito). Pe al doilea tab: `/despre`, pentru cifre.
+**Înainte:**
+- `docker compose up --build` cu `DEMO_SEED=1` (conturile demo: fan, părinte cu copil minor, artist, organizator; parola în `DEMO_PASSWORD`, nu în repo);
+- **ecranul mare:** laptopul, browser pe `http://localhost:8080`, zoom 125%;
+- **telefonul mamei:** logat cu contul de părinte pe `/familie`, oglindit pe ecran sau ținut în cadrul camerei. Dacă nu avem telefon în aceeași rețea: o a doua fereastră a browserului, alături;
+- **montajul lui Petru** alimentat, pe aceeași rețea cu laptopul, cu brățara lui Andrei la îndemână.
 
 | # | Timp | Cine | Ce face | Ce spune |
 |---|---|---|---|---|
-| 1 | 0:00 | **Robert** | Acasă → un eveniment recomandat → alege **2 bilete** | „Prețul afișat e prețul final. Uitați: bilet, comision de emitere, de platformă, totul defalcat înainte de coș.” |
-| 2 | 0:25 | **Robert** | Adaugă în coș | „Se adaugă în coș, iar numărul din header se actualizează.” |
-| 3 | 0:35 | **Onete** | Hartă → filtru „Camping” → un loc → adaugă o noapte; apoi o masă | „Camping și masă, în același coș cu biletul.” |
-| 4 | 0:55 | **Ayan** | Coș: arată defalcarea și avertismentul de conflict de program | „Un singur coș pentru tot. Dacă masa se suprapune cu concertul, te anunțăm.” |
-| 5 | 1:10 | **Alex** | Cronometrul cu prelungire → checkout → plată în rate (simulat) | „Cronometrul pornește doar acum, când ai ceva în coș, și se poate prelungi o dată. Plata e simulată.” |
-| 6 | 1:30 | **Alex** | Confirmare → bilet: QR, personalizare pe nume, „Trimite unui prieten” | „Biletul e în portofel: QR, nume, check-in, partajare cu grupul.” |
-| 7 | 1:45 | **Petru** | Asistentul: „Suntem 4 prieteni, 3 zile, buget 1500 lei de persoană, vrem rock și camping” → „Pune în coș” | „Asistentul face planul și îl pune în coș cu un click.” |
-| 8 | 2:05 | **Petru** | Întrebare din regulament: „Pot intra cu cort propriu?” | „Răspunde din regulament, cu citat.” |
-| 9 | 2:15 | **Denis** | Apasă Tab de pe pagina de start (apare „Sari la conținut”), navighează doar din tastatură până la un bilet | „Accesibilă complet din tastatură, cu focus vizibil.” |
+| 1 | 0:00 | **Robert** | Contul Ioanei: urmărește un artist → sneak peek blocat „în premieră pentru abonați” → se abonează (simulat) → îl deschide; apar punctele | „Ioana află prima de piesa nouă. Abonamentul e simulat, iar punctele vin singure.” |
+| 2 | 0:25 | **Robert** | Calendarul artistului, cu concertele din alte orașe → „Vreau concert aici” pentru Cluj | „Toate concertele artistului într-un singur calendar. Iar Clujul tocmai a cerut un concert.” |
+| 3 | 0:45 | **Alex**, apoi **Onete** și **Petru** | Alimentează portofelul și plătește o limonadă → harta cu aglomerația și apa → asistentul, în engleză: „Who's playing now?” | „Biletul și banii sunt în același loc, iar ce rămâne se întoarce în cont. Asistentul răspunde în limba ta.” |
+| 4 | 1:15 | **Petru** și **Denis** | Andrei taie raza laser și apropie brățara → pe telefonul mamei apare „Andrei a intrat în festival”, iar cardul trece pe „În festival” → Andrei încearcă o bere din portofel și e refuzat (**Alex**) | „Poarta e reală. Mama află în câteva secunde, fără să-i urmărească locația. Iar un minor nu poate cumpăra alcool.” |
+| 5 | 1:50 | **Petru**, apoi **Robert** | Studioul artistului: fanii pe țări, harta orașelor (Clujul a urcat), recomandările AI → scrie un mesaj → Ioana îl primește în română, un fan din Germania în germană | „Artistul își vede comunitatea și le scrie tuturor, fiecăruia în limba lui.” |
+| 6 | 2:15 | **Onete** | Tabloul organizatorului: o zonă se umple → avertizarea „În 30 de minute, zona din fața scenei devine periculoasă” | „Organizatorul află cu jumătate de oră înainte. Datele de mulțime sunt simulate, scrie pe ecran.” |
+
+**La pasul 4:** notificarea și cardul se actualizează în cel mult 5 secunde. Denis spune fraza pregătită cât timp se actualizează, nu așteaptă în tăcere.
 
 ---
 
@@ -88,17 +91,19 @@ dar cifrele de request-uri, KB și JS nu depind de rețea.
 
 | Ce pică | Ce facem |
 |---|---|
-| **Wi-Fi-ul sălii** | Totul rulează local cu Docker, nu avem nevoie de internet, cu excepția asistentului AI. Hotspot de pe telefon pregătit. |
-| **API-ul Claude** (rețea, limită, cheie) | Asistentul afișează că e indisponibil și restul aplicației merge. Petru arată **înregistrarea video** a scenariilor 7–8 (făcută înainte, în `docs/demo/`). |
+| **Montajul de la poartă** (WiFi, placă, cititor) | Petru deschide simulatorul `/poarta` și trimite același „Andrei / intrat / Poarta 1”. Pe telefonul mamei se întâmplă exact același lucru. |
+| **Wi-Fi-ul sălii** | Aplicația rulează local cu Docker. Montajul și telefonul mamei trec pe hotspot-ul unui telefon, împreună cu laptopul. |
+| **API-ul Claude** (rețea, limită, cheie) | Traducerea, moderarea și recomandările au plasă de siguranță fără cheie (reguli simple, text fix). Asistentul arată că e indisponibil, iar restul merge. |
 | **Docker** | `uvicorn` + `npm run dev` pe același laptop (comenzile din `README.md`), aplicația pe `:5173`. |
 | **Laptopul de demo** | Al doilea laptop cu proiectul deja pornit, pe aceeași versiune din `main`. |
 | **Un pas din demo se blochează** | Cine prezintă spune „trecem mai departe” și sare la pasul următor; nu depanăm pe scenă. Datele de demo se resetează cu `docker compose down -v`. |
-| **Timpul** | Dacă rămânem fără timp, sărim pașii 3 și 8; cifrele (pasul de la 3:15) nu se sar. |
+| **Timpul** | Dacă rămânem fără timp, scurtăm pasul 3 la portofel. **Pasul 4 (poarta) nu se sare niciodată.** |
 
 **De pregătit înainte de jurizare (checklist):**
-- [ ] `docker compose up --build` merge pe laptopul de demo, `/api/health` răspunde
-- [ ] cheia `ANTHROPIC_API_KEY` în `backend/.env` pe laptopul de demo
-- [ ] înregistrarea video a asistentului (pașii 7–8) și screenshot-uri cu fiecare pas
+- [ ] `docker compose up --build` cu `DEMO_SEED=1` merge pe laptopul de demo, `/api/health` răspunde
+- [ ] `ANTHROPIC_API_KEY`, `GATE_API_KEY` și `DEMO_PASSWORD` în `backend/.env` pe laptopul de demo
+- [ ] firmware-ul ESP32 are adresa laptopului și `GATE_API_KEY` (doar local, niciodată în repo), iar numele de pe brățară e identic cu cel al lui Andrei din aplicație
+- [ ] telefonul mamei logat pe `/familie`, cu ecranul care nu se stinge
+- [ ] înregistrare video a pasului 4 cu montajul real, pentru cazul în care pică tot
 - [ ] o repetiție completă cronometrată, cu toți cei 6
-- [ ] tabelul cu cifre deschis într-un tab separat
-- [ ] **remăsurat** tabelul de la §1 pe versiunea finală din `main` (Lighthouse mobil pe `/`): fontul Anton și paginile noi adaugă câteva request-uri și KB
+- [ ] **remăsurat** tabelul de la §1 pe versiunea finală din `main`

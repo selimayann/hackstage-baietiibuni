@@ -139,7 +139,7 @@ export default function Studio() {
         </Card>
       </section>
 
-      <BroadcastPanel />
+      <BroadcastPanel canSend={user.role === 'artist'} />
     </>,
   )
 }
