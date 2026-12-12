@@ -1,0 +1,61 @@
+[
+  {
+    "slug": "arena-valuri",
+    "name": "Arena VALURI",
+    "type": "scenă",
+    "description": "Scena mare a stațiunii, în capătul de nord. Are zonă de acces general, zonă Golden Circle în fața scenei și platformă ridicată pentru persoane cu mobilitate redusă.",
+    "lat": 44.381662,
+    "lng": 28.711739,
+    "children": []
+  },
+  {
+    "slug": "promenada",
+    "name": "Promenada",
+    "type": "promenadă",
+    "description": "Aleea pietonală de pe malul mării, cu food-truck-uri, ateliere și concerte mici seara. Leagă Arena VALURI de Scena Plajei și se parcurge pe jos în aproximativ 15 minute.",
+    "lat": 44.376386,
+    "lng": 28.709335,
+    "children": [
+      "gradina-de-bere",
+      "scena-plajei"
+    ]
+  },
+  {
+    "slug": "gradina-de-bere",
+    "name": "Grădina de Bere",
+    "type": "grădină",
+    "description": "Mese lungi sub nuci și beculețe, bucătărie deschisă și muzică live de câteva ori pe săptămână. Masa se rezervă pe intervale de două ore.",
+    "lat": 44.374055,
+    "lng": 28.707619,
+    "children": []
+  },
+  {
+    "slug": "scena-plajei",
+    "name": "Scena Plajei",
+    "type": "scenă",
+    "description": "Scenă mică, direct pe nisip. Aici sunt petrecerile de la apus și nopțile de drum and bass.",
+    "lat": 44.370987,
+    "lng": 28.706417,
+    "children": []
+  },
+  {
+    "slug": "camping-pescarusul",
+    "name": "Camping Pescărușul",
+    "type": "camping",
+    "description": "Camping păzit, la câteva minute de plajă, cu dușuri calde, prize la fiecare parcelă și bucătărie comună. Poți veni cu cortul tău sau poți sta într-unul gata montat.",
+    "lat": 44.376754,
+    "lng": 28.704872,
+    "children": [
+      "terenuri-padel"
+    ]
+  },
+  {
+    "slug": "terenuri-padel",
+    "name": "Terenurile de padel",
+    "type": "sport",
+    "description": "Trei terenuri de padel cu nocturnă, lângă camping. Rachetele și mingile se pot lua de la recepția terenurilor.",
+    "lat": 44.379576,
+    "lng": 28.706417,
+    "children": []
+  }
+]
