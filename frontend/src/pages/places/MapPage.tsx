@@ -7,6 +7,7 @@ import type { Place, PlaceCategory } from '../../api/types'
 import { CrowdLegend, CrowdZones } from '../../components/festival/CrowdInfo'
 import { useLive } from '../../components/festival/useLive'
 import { CATEGORIES, GROUPS } from '../../components/places/categories'
+import { levelsKey, withLive } from '../../components/places/crowdRoute'
 import { nearestRoute, routeBetween, type Spot } from '../../components/places/route'
 import RoutePanel from '../../components/places/RoutePanel'
 import { useLoad } from '../../components/places/useLoad'
@@ -36,7 +37,7 @@ export default function MapPage() {
   const [no3d, setNo3d] = useState(false)
   // un link către un loc sau o rută (asistent, prieteni) se vede pe plan, lângă lista de locuri
   if (view === '3d' && (placeSlug || fromSlug || params.get('spre'))) setView('plan')
-  const live = useLive(getLive, 5, crowd)
+  const [short, setShort] = useState(false)
   const [query, setQuery] = useState('')
   const { data, error, loading, reload } = useLoad('places', () => getPlaces())
   const places = data ?? NO_PLACES
@@ -46,6 +47,13 @@ export default function MapPage() {
 
   // /harta?spre=scena-plajei: drumul până la zona unui prieten, din locul meu (dacă mi-l împart) sau dintr-unul ales
   const zoneSlug = goal ? null : params.get('spre')
+  // ruta ocolește mulțimea, deci are nevoie de aglomerație și când cercurile nu se văd
+  const needsCrowd = crowd || !!fromSlug || !!zoneSlug
+  const live = useLive(getLive, 5, needsCrowd)
+  const areas = useLoad(needsCrowd ? 'zone-plan' : null, () => getZones())
+  const key = levelsKey(live.data?.zones)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const routeZones = useMemo(() => withLive(areas.data, live.data?.zones), [areas.data, key])
   const zoneTrip = useLoad(zoneSlug && `zona-${zoneSlug}`, async () => {
     const [list, me] = await Promise.all([getZones(), getMyLocation().catch(() => null)]) // fără cont nu avem locul
     const spots: Spot[] = list.map((z) => ({ slug: z.slug, name: z.name, map_xy: [z.x, z.y] }))
@@ -55,13 +63,15 @@ export default function MapPage() {
   const fromMe = !fromSlug && !!zoneTrip.data?.me
 
   const route = useMemo(() => {
+    // la prim ajutor contează doar minutele
+    const options = { zones: routeZones, mode: short ? 'short' as const : goal === 'medical' ? 'fast' as const : 'calm' as const }
     const from = places.find((p) => p.slug === fromSlug)
     if (toZone) {
       const start = from ?? zoneTrip.data?.me
-      return start && routeBetween(start, toZone)
+      return start && routeBetween(start, toZone, options)
     }
-    return from && goal && from.category !== goal ? nearestRoute(from, places.filter((p) => p.category === goal)) : undefined
-  }, [places, fromSlug, goal, toZone, zoneTrip.data])
+    return from && goal && from.category !== goal ? nearestRoute(from, places.filter((p) => p.category === goal), options) : undefined
+  }, [places, fromSlug, goal, toZone, zoneTrip.data, routeZones, short])
   const selectedSlug = toZone ? undefined : (route?.to.slug ?? placeSlug)
   const selected = places.find((p) => p.slug === selectedSlug)
   const list = useRef<HTMLUListElement>(null)
@@ -80,12 +90,13 @@ export default function MapPage() {
   // Cu aglomerația pornită, toți pinii ar acoperi zonele: rămân doar cei ceruți (categorie, căutare, loc ales).
   // Pe drumul către un prieten nu e nevoie de niciunul
   // live dă nivelul, iar locul zonei pe plan și pe harta reală vine din zones.json și din reperul ei
-  const areas = useLoad(crowd ? 'zone-plan' : null, () => getZones())
-  const zones = useMemo(() => (crowd ? live.data?.zones.map((z) => {
+  // fără butonul de aglomerație se văd doar zonele care au schimbat drumul
+  const avoided = useMemo(() => route && [...route.avoided, ...route.crossed].map((z) => z.name), [route])
+  const zones = useMemo(() => (crowd || avoided?.length ? live.data?.zones.filter((z) => crowd || avoided?.includes(z.name)).map((z) => {
     const { x, y, size } = areas.data?.find((a) => a.slug === z.slug) ?? {}
     const place = places.find((p) => p.slug === ZONE_PLACE[z.slug])
     return { ...z, x, y, size, ...(place && { lat: place.lat, lng: place.lng }) }
-  }) : undefined), [crowd, live.data, areas.data, places])
+  }) : undefined), [crowd, live.data, areas.data, places, avoided])
   const pins = useMemo(
     () => (toZone ? NO_PLACES : crowd && !group && !query ? visible.filter((p) => p.slug === selectedSlug) : visible),
     [toZone, crowd, group, query, visible, selectedSlug],
@@ -150,9 +161,9 @@ export default function MapPage() {
       )}
 
       {view !== '3d' && <>
-      {goal && data && <RoutePanel goal={goal} places={places} from={route?.from.slug ?? ''} route={route} onFrom={(slug) => routeFrom(slug, goal)} />}
+      {goal && data && <RoutePanel goal={goal} places={places} from={route?.from.slug ?? ''} route={route} short={short} onShort={setShort} onFrom={(slug) => routeFrom(slug, goal)} />}
       {toZone && data && (
-        <RoutePanel goal={toZone} places={places} from={fromMe ? '' : (route?.from.slug ?? '')} fromMe={fromMe} route={route} onFrom={(slug) => routeFrom(slug, toZone.slug)} onClose={() => select(null)} />
+        <RoutePanel goal={toZone} places={places} from={fromMe ? '' : (route?.from.slug ?? '')} fromMe={fromMe} route={route} short={short} onShort={setShort} onFrom={(slug) => routeFrom(slug, toZone.slug)} onClose={() => select(null)} />
       )}
       {zoneSlug && zoneTrip.error !== undefined && <ErrorState className="mt-4" error={zoneTrip.error} onRetry={zoneTrip.reload} />}
       {zoneTrip.data && !toZone && (

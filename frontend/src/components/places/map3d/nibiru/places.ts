@@ -83,8 +83,10 @@ const zone = (slug: string, x: number, y: number, r: number, level: CrowdSpot['l
 /** Dreptunghiul din fața unei scene, în pixeli din plan: jumătatea lățimii și distanțele de la scenă. */
 const front = (x: number, y: number, ry: number, half: number, from: number, to: number): [number, number][] =>
   [[-half, from], [half, from], [half * 1.15, to], [-half * 1.15, to]].map(([a, b]) => [x + a * Math.cos(ry) + b * Math.sin(ry), y - a * Math.sin(ry) + b * Math.cos(ry)])
-/** Zonele de aglomerație ale NIBIRU. Nivelurile sunt de exemplu, până le leagă backendul de date live. */
+/** Zona de pe hartă → zona din /live. Celelalte nu au senzor simulat: rămân „Liber”. */
+export const LIVE_ZONE: Record<string, string> = { arena: 'fata-scenei', central: 'scena-plajei', berarie: 'curtea-cu-nuci', promenada: 'faleza', 'poarta-vest': 'intrarea-nord' }
+/** Zonele de aglomerație ale NIBIRU. Nivelul de aici spune câți oameni desenăm; culoarea vine din /live. */
 export const NIBIRU_ZONES: CrowdSpot[] = [
   zone('arena', 743, 910, 70, 'crowded', front(743, 1052, PI, 66, 52, 208)), zone('central', 1094, 488, 60, 'crowded', front(1150, 380, -0.62, 78, 36, 150)), zone('berarie', 254, 428, 52, 'crowded', front(254, 440, PI, 50, -36, 62)), zone('food-corner', 1030, 630, 62, 'ok'),
-  zone('fashion-street', 790, 556, 70, 'ok'), zone('promenada', 560, 408, 60, 'ok'), zone('hype-play', 985, 905, 60, 'ok'), zone('poarta-sud', 1215, 1150, 34, 'ok'),
+  zone('fashion-street', 790, 556, 70, 'ok'), zone('promenada', 560, 408, 60, 'ok'), zone('hype-play', 985, 905, 60, 'ok'), zone('poarta-sud', 1215, 1150, 34, 'ok'), zone('poarta-vest', 160, 320, 34, 'ok'),
 ]

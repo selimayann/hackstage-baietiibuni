@@ -3,6 +3,7 @@ import { Flag } from 'lucide-react'
 import type { CrowdLevel } from '../../api/types'
 import { LEVELS } from '../festival/levels'
 import { cn } from '../ui'
+import { withLive } from './crowdRoute'
 import MapScroller from './MapScroller'
 import PlanetArt from './PlanetArt'
 import PlanImage from './PlanImage'
@@ -54,7 +55,7 @@ export default function ZoneMap({ zones, people = [], meetingPoint, selected, on
   }
   const from = spot(route?.from)
   const to = spot(route?.to)
-  const path = from && to ? routeBetween(from, to, festival) : undefined
+  const path = from && to ? routeBetween(from, to, { alleys: festival, zones: festival ? withLive(zones) : [] }) : undefined
 
   // Pe telefon desenul e mai lat decât ecranul: pornește de la rută, de la zona aleasă sau de la primul om
   const first = people.find((p) => p.zone)?.zone
