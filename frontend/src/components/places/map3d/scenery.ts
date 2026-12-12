@@ -19,8 +19,10 @@ export interface World {
   water?: { color: Hex; geometry: () => THREE.BufferGeometry }
   /** pământ pe care poate sta un om */
   dry: (x: number, z: number) => boolean
-  /** unde se uită camera la deschidere și cât de lat cuprinde; implicit toată placa */
-  view?: { x: number; z: number; half: number }
+  /** unde se uită camera la deschidere, cât de lat cuprinde și din ce parte (radiani, 0 = dinspre sud); implicit toată placa */
+  view?: { x: number; z: number; half: number; turn?: number }
+  /** festivalul care ține locul: sigla lui apare unde era un partener, iar artiștii lui pe ecrane */
+  brand?: { logo: string; keep: string[]; acts: string[]; stands: Hex[] }
 }
 const HALF = 500 * S
 const TOP = Z(-20)

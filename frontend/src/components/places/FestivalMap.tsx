@@ -4,10 +4,11 @@ import { EMPHASIS, LEVELS } from '../festival/levels'
 import { cn } from '../ui'
 import { CATEGORIES, MINOR, type MapPlace } from './categories'
 import { hasLogo, logoStyle } from './map3d/nibiru/logos'
+import { BEACH_NAMED, BEACH_OVERVIEW } from './map3d/beach/places'
 import MapPin from './MapPin'
 import MapScroller from './MapScroller'
 import PlanImage from './PlanImage'
-import type { Route } from './route'
+import type { Route, SiteName } from './route'
 import RouteLine from './RouteLine'
 import { routeFocus, startsAbove } from './routeLabels'
 
@@ -28,19 +29,23 @@ interface Props {
   zones?: (CrowdZone & { x?: number; y?: number; size?: number })[]
   /** ruta până la un punct de apă, de prim ajutor sau până la zona unui prieten */
   route?: Route
+  site?: SiteName
 }
 
+const SITES = { valuri: { named: NAMED, overview: OVERVIEW }, 'beach-please': { named: BEACH_NAMED, overview: BEACH_OVERVIEW } }
+
 /** Pe telefon desenul e mai lat decât ecranul și se derulează, ca pinii să rămână ușor de atins. */
-export default function FestivalMap({ places, filtered = false, selectedSlug, onSelect, zones, route }: Props) {
+export default function FestivalMap({ places, filtered = false, selectedSlug, onSelect, zones, route, site = 'valuri' }: Props) {
+  const { named, overview } = SITES[site]
   const [zoom, setZoom] = useState(1)
   const target = places.find((p) => p.slug === selectedSlug)
-  const pins = places.filter((p) => filtered || zoom > 1 || p.slug === selectedSlug || OVERVIEW.includes(p.slug))
+  const pins = places.filter((p) => filtered || zoom > 1 || p.slug === selectedSlug || overview.includes(p.slug))
 
   // Locul ales din listă sau ruta ajunge în centru; fără ele, harta pornește de la festival, nu de la parcări
   const middle = route && ([routeFocus(route), (route.line[0][1] + route.line[route.line.length - 1][1]) / 12.8] as [number, number])
   return (
     <MapScroller label="Planul festivalului" focus={middle ?? target?.map_xy ?? 55} minWidth="min-w-[760px]" reveal={route} zoom={zoom} onZoom={setZoom}>
-      <PlanImage />
+      <PlanImage site={site} />
       {zones && (
         <svg viewBox="0 0 1000 640" aria-hidden className="absolute inset-0 size-full">
           {zones.map((z) => {
@@ -100,8 +105,8 @@ export default function FestivalMap({ places, filtered = false, selectedSlug, on
             color={color}
             icon={icon}
             at={p.map_xy}
-            small={MINOR.includes(p.category) || !OVERVIEW.includes(p.slug)}
-            named={!zones && !route && NAMED.includes(p.slug)}
+            small={MINOR.includes(p.category) || !overview.includes(p.slug)}
+            named={!zones && !route && named.includes(p.slug)}
             chosen={chosen}
             note={chosen && route ? `${route.minutes} min` : undefined}
             labelBelow={chosen ? !!route && startsAbove(route) : p.slug === 'curtea-cu-nuci'}

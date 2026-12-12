@@ -69,3 +69,6 @@ export const withLive = (areas: { slug: string; name: string; x: number; y: numb
   })
 /** Se schimbă doar când se schimbă nivelurile, ca ruta să nu se refacă la fiecare citire. */
 export const levelsKey = (live: CrowdZone[] = []) => live.map((z) => `${z.slug}:${z.level}:${z.trend}`).join()
+/** Nivelurile din /live, trecute pe zonele altui festival: `from` spune de la ce zonă ia fiecare. Restul sunt libere. */
+export const borrowed = (live: CrowdZone[], from: Record<string, string>): CrowdZone[] =>
+  Object.entries(from).flatMap(([slug, real]) => { const z = live.find((l) => l.slug === real); return z ? [{ ...z, slug }] : [] })

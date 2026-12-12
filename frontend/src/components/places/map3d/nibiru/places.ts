@@ -81,7 +81,7 @@ export function nibiruSpots(planets: Planet[]): Spot3D[] {
 
 const zone = (slug: string, x: number, y: number, r: number, level: CrowdSpot['level'], area?: [number, number][]): CrowdSpot => ({ slug, x: (x - OX) / 10, y: (y - OY) / 6.4, size: r / 10, level, area: area?.map(([a, b]) => [a - OX, b - OY]) })
 /** Dreptunghiul din fața unei scene, în pixeli din plan: jumătatea lățimii și distanțele de la scenă. */
-const front = (x: number, y: number, ry: number, half: number, from: number, to: number): [number, number][] =>
+export const front = (x: number, y: number, ry: number, half: number, from: number, to: number): [number, number][] =>
   [[-half, from], [half, from], [half * 1.15, to], [-half * 1.15, to]].map(([a, b]) => [x + a * Math.cos(ry) + b * Math.sin(ry), y - a * Math.sin(ry) + b * Math.cos(ry)])
 /** Zona de pe hartă → zona din /live. Celelalte nu au senzor simulat: rămân „Liber”. */
 export const LIVE_ZONE: Record<string, string> = { arena: 'fata-scenei', central: 'scena-plajei', berarie: 'curtea-cu-nuci', promenada: 'faleza', 'poarta-vest': 'intrarea-nord' }

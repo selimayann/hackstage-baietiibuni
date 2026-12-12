@@ -3,6 +3,7 @@
 import type { PlaceCategory, Planet, Zone } from '../../../api/types'
 import type { Curve } from '../route'
 import type { ModelName } from './models'
+import { beachSpots } from './beach/places'
 import { nibiruSpots } from './nibiru/places'
 
 export type TreeKind = 'round' | 'palm' | 'pine' | 'snowPine' | 'bare'
@@ -58,6 +59,13 @@ export const THEMES: Record<string, PlanetTheme> = {
     trees: { kinds: ['round'], colors: ['#3f9a58'], count: 0 },
     night: ['#04020f', '#1d0b38'], day: ['#5cb8f0', '#e6f4ff'],
     bottom: 640, particles: { color: '#ffc6e0', count: 110, fall: -0.5 }, paths: { alleys: [] },
+  },
+  // tot la Costinești, pe același teren (beach/world.ts), în culorile festivalului
+  'beach-please': {
+    accent: '#3dff5a', accent2: '#d21fd6', roof: '#7a1fc8', ground: '#5aa75f', patch: '#69b56a', earth: '#4a3a58', path: '#f4e6c8',
+    trees: { kinds: ['round'], colors: ['#3f9a58'], count: 0 },
+    night: ['#05020c', '#2a0b3e'], day: ['#5cb8f0', '#e6f4ff'],
+    bottom: 640, particles: { color: '#a8ffb4', count: 110, fall: -0.5 }, paths: { alleys: [] },
   },
   zenit: {
     accent: '#ff9a3d', accent2: '#ffd84a', roof: '#c9683a', ground: '#82839a', patch: '#4f8f62', earth: '#4d4a5c', path: '#b9b4c4',
@@ -144,6 +152,7 @@ const EXTRAS: Record<string, Extra[]> = {
 /** Toate locurile unei planete, gata de desenat. */
 export function spotsFor(planet: string, zones: Zone[], planets: Planet[]): Spot3D[] {
   if (planet === 'valuri') return nibiruSpots(planets)
+  if (planet === 'beach-please') return beachSpots()
   const big = zones.filter((z) => z.planet === planet && ZONES[z.slug]).map((z) => ({ slug: z.slug, name: z.name, x: z.x * 10, y: z.y * 6.4, major: true, ...ZONES[z.slug] }))
   const small = (EXTRAS[planet] ?? []).map(([name, category, x, y, model, scale], i) => ({ slug: `${planet}-loc-${i}`, name, category, x, y, model: model ?? BY_CATEGORY[category], scale: scale ?? 1.25, major: !!model && model !== 'bus' }))
   return [...big, ...small]

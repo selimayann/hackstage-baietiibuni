@@ -75,6 +75,8 @@ export class Kit {
     ;(glow ? this.shiny : this.lit).push(g)
   }
 
+  /** vezi World.brand */
+  brand?: { logo: string; keep: string[]; acts: string[]; stands: Hex[] }
   private surface: Surface = 'plain'
   /** pe telefon: mai puține fețe la formele rotunde */
   lite = false
@@ -148,7 +150,7 @@ export class Kit {
     this.beams.push({ matrix: this.base.clone().multiply(new THREE.Matrix4().setPosition(x, y, z)), color, length, phase, width })
   }
   screen(w: number, h: number, x: number, y: number, z: number, ry = 0, show?: string[]) {
-    this.screens.push({ matrix: this.base.clone().multiply(new THREE.Matrix4().makeRotationY(ry).setPosition(x, y + h / 2, z)), w, h, show })
+    this.screens.push({ matrix: this.base.clone().multiply(new THREE.Matrix4().makeRotationY(ry).setPosition(x, y + h / 2, z)), w, h, show: show && (this.brand?.acts ?? show) })
   }
   lamp(x: number, y: number, z: number, color: Hex, power: number, reach: number) {
     this.lamps.push({ at: new THREE.Vector3(x, y, z).applyMatrix4(this.base), color, power, reach })
@@ -160,7 +162,7 @@ export class Kit {
     this.planets.push({ ...p, at: new THREE.Vector3(x, y, z).applyMatrix4(this.base), r: r * this.base.getMaxScaleOnAxis() })
   }
   logo(slug: string, size: number, x: number, y: number, z: number, ry = 0) {
-    this.logos.push({ matrix: this.base.clone().multiply(new THREE.Matrix4().makeRotationY(ry).setPosition(x, y + size / 2, z)), size, slug })
+    this.logos.push({ matrix: this.base.clone().multiply(new THREE.Matrix4().makeRotationY(ry).setPosition(x, y + size / 2, z)), size, slug: this.brand && !this.brand.keep.includes(slug) ? this.brand.logo : slug })
   }
   sign(text: string, w: number, h: number, x: number, y: number, z: number, back: Hex, ink: Hex = '#ffffff', ry = 0) {
     this.signs.push({ matrix: this.base.clone().multiply(new THREE.Matrix4().makeRotationY(ry).setPosition(x, y + h / 2, z)), w, h, text, back, ink })

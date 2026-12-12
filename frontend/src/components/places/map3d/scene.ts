@@ -26,12 +26,13 @@ const RING: Record<CrowdLevel, string> = { ok: '#3ddc84', busy: '#ffc53d', crowd
 /** Unde nu încap oameni într-un loc: [dx, dz, rază]. Restul clădirilor ocupă cam jumătate din raza lor. */
 const SOLID: Partial<Record<ModelName, [number, number, number]>> = {
   mainStage: [0, -4, 20], bowl: [0, -15, 17], garden: [0, 0, 0], camping: [0, 0, 0], umbrellas: [0, 0, 0], lanterns: [0, 0, 0], lightsCourt: [0, 0, 3], yoga: [0, 0, 0], terrace: [0, 0, 14], sledding: [0, -3, 17],
- exhibit: [0, 0, 5], namedStand: [0, 0, 4.4], museum: [0, 0, 0], campingField: [0, 0, 0], rides: [0, 0, 18], parkingNorth: [0, 0, 43], parkingSouth: [0, 0, 43],
+ exhibit: [0, 0, 5], namedStand: [0, 0, 4.4], museum: [0, 0, 0], campingField: [0, 0, 0], rides: [0, 0, 18], parkingNorth: [0, 0, 43], parkingSouth: [0, 0, 43], bpCamping: [0, 0, 0], bpVip: [0, 0, 15], chillZone: [0, 0, 0], helipad: [0, 0, 12],
 }
 /** Scenele ocupă forme mai complicate decât un cerc; coordonate locale, scena se uită spre +z. */
 const STAGES: Partial<Record<ModelName, (x: number, z: number) => boolean>> = {
   arena: (x, z) => (Math.abs(x) < 53 && z < 13.5) || (Math.abs(x) < 5.8 && z < 31.5) || (Math.abs(x) < 6 && Math.abs(z - 45) < 4.5) || (Math.abs(Math.abs(x) - 21) < 3 && Math.abs(z - 37) < 3),
   centralStage: (x, z) => Math.abs(x) < 41 && z < 10.5,
+  bpMain: (x, z) => (Math.abs(x) < 54 && z < 12) || (Math.abs(x) < 4 && z < 38) || Math.hypot(x, z - 40) < 7.5 || (Math.abs(x) < 6.5 && Math.abs(z - 54.6) < 4.5) || (Math.abs(Math.abs(x) - 21.5) < 3 && Math.abs(z - 46) < 3),
   // mesele rămân libere, doar scena și remorcile sunt ocupate
   beerGarden: (x, z) => z > 11 || Math.abs(x) > 13,
 }
@@ -156,6 +157,7 @@ export class FestivalScene {
     // ---------- planeta
     const kit = new Kit()
     kit.lite = few
+    kit.brand = o.world.brand
     const walks = (this.walks = o.world.ground(kit, o.spots, few))
     for (const s of o.spots) {
       kit.at(X(s.x), 0, Z(s.y), s.ry ?? 0, s.scale ?? 1, () => (s.model === 'namedStand' ? drawStand(kit, s.name, s.category, s.slug) : MODELS[s.model](kit, o.theme)))
@@ -445,11 +447,11 @@ export class FestivalScene {
 
   private home() {
     const { plate } = this.o.world
-    const view = this.o.world.view ?? { x: 0, z: (plate.top + plate.bottom) / 2 + 2, half: plate.half }
+    const view: NonNullable<World['view']> = this.o.world.view ?? { x: 0, z: (plate.top + plate.bottom) / 2 + 2, half: plate.half }
     const target = new THREE.Vector3(view.x, 0, view.z)
     // pe telefon nu încape toată insula: pornim mai aproape, iar omul o plimbă cu degetul
     const wide = (view.half / 120) * (this.camera.aspect > 1 ? 372 / Math.min(1.7, this.camera.aspect) : 265)
-    return { target, eye: target.clone().add(new THREE.Vector3(0, 0.6, 0.8).setLength(wide)) }
+    return { target, eye: target.clone().add(new THREE.Vector3(0, 0.6, 0.8).setLength(wide).applyAxisAngle(new THREE.Vector3(0, 1, 0), view.turn ?? 0)) }
   }
 
   private fly(to: THREE.Vector3, eyeTo: THREE.Vector3, time: number) {
@@ -512,7 +514,7 @@ export class FestivalScene {
   private age = 0
 
   private stageOf(slug: string) {
-    return this.o.spots.find((s) => s.slug === slug || s.model === { arena: 'arena', central: 'centralStage', berarie: 'beerGarden' }[slug]) ?? this.o.spots[0]
+    return this.o.spots.find((s) => s.slug === slug || s.slug === slug.replace(/^beach-please-/, 'bp-') || s.model === { arena: 'arena', central: 'centralStage', berarie: 'beerGarden' }[slug]) ?? this.o.spots[0]
   }
   /** Aleile rămân libere: publicul nu stă pe drumul de trecere. */
   private onLane(x: number, z: number) {
@@ -685,19 +687,27 @@ export class FestivalScene {
   /** Siglele partenerilor: un singur mesh, o singură imagine. */
   private addLogos(kit: Kit) {
     if (!kit.logos.length) return
-    const map = new THREE.TextureLoader().load(atlas.url)
-    map.colorSpace = THREE.SRGBColorSpace
-    map.anisotropy = 8
-    const boards = kit.logos.map((l) => {
-      const g = new THREE.PlaneGeometry(l.size, l.size)
-      const [col, row] = cellOf(l.slug)
-      const uv = g.attributes.uv as THREE.BufferAttribute
-      for (let i = 0; i < 4; i++) uv.setXY(i, (col + 0.01 + uv.getX(i) * 0.98) / atlas.cols, 1 - (row + 0.99 - uv.getY(i) * 0.98) / atlas.rows)
-      return g.applyMatrix4(l.matrix)
-    })
-    this.scene.add(new THREE.Mesh(mergeGeometries(boards), new THREE.MeshBasicMaterial({ map })))
-    boards.forEach((g) => g.dispose())
-    this.cleanup.push(() => map.dispose())
+    const main = kit.brand?.logo
+    // sigla festivalului are imaginea ei, transparentă și lată 4:3; partenerii stau toți într-un atlas
+    for (const own of [true, false]) {
+      const logos = kit.logos.filter((l) => (l.slug === main) === own)
+      if (!logos.length) continue
+      const map = new THREE.TextureLoader().load(own ? `/planets/${main}.webp` : atlas.url)
+      map.colorSpace = THREE.SRGBColorSpace
+      map.anisotropy = 8
+      const boards = logos.map((l) => {
+        const g = new THREE.PlaneGeometry(l.size, l.size * (own ? 0.753 : 1))
+        if (!own) {
+          const [col, row] = cellOf(l.slug)
+          const uv = g.attributes.uv as THREE.BufferAttribute
+          for (let i = 0; i < 4; i++) uv.setXY(i, (col + 0.01 + uv.getX(i) * 0.98) / atlas.cols, 1 - (row + 0.99 - uv.getY(i) * 0.98) / atlas.rows)
+        }
+        return g.applyMatrix4(l.matrix)
+      })
+      this.scene.add(new THREE.Mesh(mergeGeometries(boards), new THREE.MeshBasicMaterial({ map, alphaTest: own ? 0.4 : 0 })))
+      boards.forEach((g) => g.dispose())
+      this.cleanup.push(() => map.dispose())
+    }
   }
 
   private addCopies(kit: Kit) {

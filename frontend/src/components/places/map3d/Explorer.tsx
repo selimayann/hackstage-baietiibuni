@@ -13,10 +13,23 @@ import { levelsKey, withLive, type Trip } from '../crowdRoute'
 import { useLoad } from '../useLoad'
 import Map3D from './Map3D'
 import { hasLogo, logoStyle } from './nibiru/logos'
+import { BEACH_LIVE, beachLive, BEACH_ZONES, beachPlanZones } from './beach/places'
 import { LIVE_ZONE, NIBIRU_ZONES } from './nibiru/places'
 import { spotsFor, THEMES } from './planets'
+import type { CrowdSpot } from './scene'
+
+/** Festivalurile de la Costinești: zonele lor și de unde iau aglomerația simulată. */
+const SITES: Record<string, { zones: CrowdSpot[]; live: Record<string, string>; hint: string } | undefined> = {
+  valuri: { zones: NIBIRU_ZONES, live: LIVE_ZONE, hint: 'Caută: KFC, parcare…' },
+  'beach-please': { zones: BEACH_ZONES, live: BEACH_LIVE, hint: 'Caută: tacos, VIP…' },
+}
+
+const ORDER = Object.keys(THEMES)
 
 interface Props {
+  /** planeta de pe hartă și schimbarea ei */
+  planet: string
+  onPlanet: (slug: string) => void
   className?: string
   /** colțuri rotunjite. Sunt desenate peste hartă: decuparea cu border-radius înjumătățește cadrele în Firefox */
   rounded?: boolean
@@ -26,8 +39,8 @@ interface Props {
   debug?: boolean
 }
 
-export default function Explorer({ className, rounded, onBroken, debug = false }: Props) {
-  const [planet, setPlanet] = useState(() => { const p = new URLSearchParams(location.search).get('planeta'); return p && THEMES[p] ? p : 'valuri' })
+export default function Explorer({ planet, onPlanet, className, rounded, onBroken, debug = false }: Props) {
+  const site = SITES[planet]
   const [selected, setSelected] = useState<string | null>(null)
   const [trip, setTrip] = useState<Trip<unknown> | null>(null)
   const [short, setShort] = useState(false)
@@ -43,18 +56,21 @@ export default function Explorer({ className, rounded, onBroken, debug = false }
 
   const spots = useMemo(() => (data ? spotsFor(planet, data.zones, data.galaxy.planets) : []), [data, planet])
   // nivelurile se citesc des, dar harta și drumul se refac doar când se schimbă ceva
-  const live = useLive(getLive, 5, planet === 'valuri')
+  const live = useLive(getLive, 5, !!site)
   const key = levelsKey(live.data?.zones)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const now = useMemo(() => live.data?.zones ?? [], [key])
-  const crowd = useMemo(() => (planet === 'valuri'
-    ? NIBIRU_ZONES.map((z) => {
-      const real = now.find((n) => n.slug === LIVE_ZONE[z.slug])?.level ?? 'ok'
+  const crowd = useMemo(() => (site
+    ? site.zones.map((z) => {
+      const real = now.find((n) => n.slug === site.live[z.slug])?.level ?? 'ok'
       // în fața scenelor rămâne publicul desenat de la început; când zona se umple, vin și mai mulți
       return { ...z, level: level ?? real, fill: level ?? (LEVEL_IDS.indexOf(real) > LEVEL_IDS.indexOf(z.level) ? real : z.level) }
     })
-    : data?.zones.filter((z) => z.planet === planet).map((z) => ({ ...z, level: level ?? z.level }))), [data, planet, level, now])
-  const routeZones = useMemo(() => (planet === 'valuri' ? withLive(data?.zones.filter((z) => z.planet === planet), now) : []), [data, planet, now])
+    : data?.zones.filter((z) => z.planet === planet).map((z) => ({ ...z, level: level ?? z.level }))), [data, planet, site, level, now])
+  const routeZones = useMemo(() => {
+    if (planet === 'valuri') return withLive(data?.zones.filter((z) => z.planet === planet), now)
+    return planet === 'beach-please' ? withLive(beachPlanZones(), beachLive(now)) : []
+  }, [data, planet, now])
   const categories = GROUPS.find((g) => g.id === group)?.categories
   const spot = spots.find((s) => s.slug === selected)
   const start = spots.find((s) => s.slug === from)
@@ -62,7 +78,7 @@ export default function Explorer({ className, rounded, onBroken, debug = false }
   const plain = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
   const found = query.trim().length > 1 ? spots.filter((s) => plain(s.name).includes(plain(query.trim()))).slice(0, 6) : []
   const go = (slug: string) => {
-    setPlanet(slug)
+    onPlanet(slug)
     setSelected(null)
     setFrom(null)
   }
@@ -83,16 +99,16 @@ export default function Explorer({ className, rounded, onBroken, debug = false }
       {data && <Map3D planet={planet} spots={spots} shown={(s) => !categories || categories.includes(s.category)} selected={selected} onSelect={setSelected} crowd={crowd} rings={rings} from={from} routeZones={routeZones} mode={short ? 'short' : spot?.category === 'medical' ? 'fast' : 'calm'} onRoute={setTrip} onStats={debug ? setStats : undefined} onBroken={onBroken} className="size-full" />}
       <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-2 p-3 [&>*]:pointer-events-auto">
         <nav aria-label="Planete" className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
-          {data?.galaxy.planets.filter((p) => THEMES[p.slug]).map((p) => <button key={p.slug} type="button" aria-pressed={p.slug === planet} onClick={() => go(p.slug)} className={chip}>{p.name} · {p.city}</button>)}
+          {data?.galaxy.planets.filter((p) => THEMES[p.slug]).sort((a, b) => ORDER.indexOf(a.slug) - ORDER.indexOf(b.slug)).map((p) => <button key={p.slug} type="button" aria-pressed={p.slug === planet} onClick={() => go(p.slug)} className={chip}>{p.name} · {p.city}</button>)}
         </nav>
         <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
           {GROUPS.map((g) => <button key={g.id} type="button" aria-pressed={group === g.id} onClick={() => setGroup(group === g.id ? null : g.id)} className={chip}>{g.label}</button>)}
         </div>
         <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
-          <label className={chip}><span className="sr-only">Caută un loc</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={planet === 'valuri' ? 'Caută: KFC, parcare…' : 'Caută un loc'} className="w-40 select-text bg-transparent outline-none placeholder:text-muted" /></label>
+          <label className={chip}><span className="sr-only">Caută un loc</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={site?.hint ?? 'Caută un loc'} className="w-40 select-text bg-transparent outline-none placeholder:text-muted" /></label>
           {document.fullscreenEnabled && <button type="button" aria-label={full ? 'Ieși din ecran complet' : 'Ecran complet'} title={full ? 'Ieși din ecran complet' : 'Ecran complet'} onClick={() => void (full ? document.exitFullscreen() : box.current?.requestFullscreen())} className={chip}>{full ? <Minimize aria-hidden className="size-4" /> : <Maximize aria-hidden className="size-4" />}</button>}
           <button type="button" aria-pressed={rings} onClick={() => setRings(!rings)} className={chip}>Aglomerație</button>
-          {rings && planet === 'valuri' && !debug && <span className="shrink-0 self-center text-xs text-white/80">date simulate</span>}
+          {rings && site && !debug && <span className="shrink-0 self-center text-xs text-white/80">date simulate</span>}
           {rings && debug && LEVEL_IDS.map((l) => <button key={l} type="button" aria-pressed={level === l} onClick={() => setLevel(level === l ? null : l)} className={chip}>{LEVELS[l].label}</button>)}
         </div>
         {found.length > 0 && (
@@ -123,7 +139,7 @@ export default function Explorer({ className, rounded, onBroken, debug = false }
           <button type="button" onClick={() => setFrom(spot.slug)} className="mt-3 rounded-full bg-primary px-3 py-1.5 font-semibold text-on-primary">Pornesc de aici</button>
         </aside>
       )}
-      {planet === 'valuri' && <p className="pointer-events-none absolute right-18 bottom-3 rounded-full bg-canvas/60 px-2 text-xs text-white/80">© contribuitorii OpenStreetMap</p>}
+      {site && <p className="pointer-events-none absolute right-18 bottom-3 rounded-full bg-canvas/60 px-2 text-xs text-white/80">© contribuitorii OpenStreetMap</p>}
       {rounded && !full && ['top left', 'top right', 'bottom left', 'bottom right'].map((c) => {
         const [y, x] = c.split(' ')
         return <span key={c} aria-hidden className="pointer-events-none absolute size-6" style={{ [y]: 0, [x]: 0, background: `radial-gradient(circle at ${x === 'left' ? 'right' : 'left'} ${y === 'top' ? 'bottom' : 'top'}, transparent 23.5px, var(--color-canvas) 24px)` }} />
