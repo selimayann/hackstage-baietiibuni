@@ -38,7 +38,7 @@ POST_KINDS = ("news", "sneak_peek", "listening_party", "behind_scenes", "merch_d
 # punctele pentru prima urmărire a unui artist (points.FOLLOW); vezi follow()
 FOLLOW_POINTS = True  # testul lui Ayan verifică și soldul cu ele (#145)
 _DATA_FILE = Path(__file__).resolve().parent.parent / "data" / "community.json"
-_RESORT = {"city": "Stațiunea VALURI", "country": "România"}
+_RESORT = {"city": "Costinești", "country": "România"}  # unde e festivalul NIBIRU (#214)
 
 # ------------------------------------------------------------------ date de pornire
 
@@ -312,7 +312,7 @@ def tour(artist: str | None = None, date_from: str | None = None, date_to: str |
         for slug in e["artists"]:
             if artist and slug != artist:
                 continue
-            lat, lng = coords.get(e["location_slug"], (44.37, 28.71))
+            lat, lng = coords.get(e["location_slug"], (43.9645, 28.6435))  # Costinești (#214)
             out.append({
                 "id": f"wavez-{e['slug']}-{slug}", "artist_slug": slug, "artist_name": core.artists[slug]["name"],
                 **_RESORT, "venue": e["location_name"], "date": e["starts_at"], "lat": lat, "lng": lng,
