@@ -73,7 +73,7 @@ export default function Calendar() {
   const navBtn = 'grid h-12 w-12 place-items-center rounded-full border border-line-strong hover:bg-white hover:text-canvas'
 
   return (
-    <div className="wz min-h-full bg-canvas text-ink">
+    <div className="min-h-full bg-canvas text-ink">
       <section className="mx-auto max-w-5xl px-4 py-12">
         <header className="mb-10 flex flex-wrap items-end justify-between gap-6">
           <div>

@@ -60,7 +60,7 @@ function EventView({ event, demo }: { event: EventDetailT; demo: boolean }) {
   }
 
   return (
-    <div className="wz bg-canvas text-ink">
+    <div className="bg-canvas text-ink">
      <div className="px-2 pt-[4.5rem] sm:px-4">
       <div className="relative isolate flex min-h-[62vh] items-end overflow-hidden rounded-[1.75rem] ring-1 ring-white/10 sm:rounded-[2.25rem]">
         <img src={event.poster_url || eventPhoto(event.slug, event.tags).lg} srcSet={event.poster_url ? undefined : eventPhoto(event.slug, event.tags).srcSet} sizes="100vw" alt="" fetchPriority="high" className="v-kenburns absolute inset-0 -z-10 h-full w-full object-cover" />

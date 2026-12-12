@@ -52,7 +52,7 @@ export default function Home() {
   }, [data])
 
   return (
-    <div className="wz bg-canvas text-ink">
+    <div className="bg-canvas text-ink">
       {/* HERO: un card mare, rotunjit, cu fotografie și lumină de seară */}
       <section className="relative z-10 px-2 pt-[4.5rem] sm:px-4">
        <div className="relative isolate flex min-h-[86vh] items-end overflow-hidden rounded-[1.75rem] ring-1 ring-white/10 sm:rounded-[2.25rem]">

@@ -56,7 +56,7 @@ export default function ArtistPage() {
   const hubless = !!h && h.tiers.length === 0 && h.posts.length === 0 && !isOwner
 
   return (
-    <div className="wz min-h-full bg-canvas text-ink">
+    <div className="min-h-full bg-canvas text-ink">
       <section className="mx-auto max-w-6xl px-4 py-12">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <Link to="/evenimente" className="flex items-center gap-1 text-sm text-muted hover:text-ink">

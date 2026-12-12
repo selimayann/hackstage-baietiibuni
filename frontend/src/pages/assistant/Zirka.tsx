@@ -89,7 +89,7 @@ export default function Zirka() {
   const last = [...messages].reverse().find((m) => m.role === 'assistant')
 
   return (
-    <div className="wz hud-bg min-h-full text-ink">
+    <div className="hud-bg min-h-full text-ink">
       <section className="mx-auto flex max-w-3xl flex-col items-center px-4 py-10 text-center">
         <p className="hud-label">WAVEZ · asistentul tău</p>
         <h1 className="mt-1 text-5xl font-extrabold tracking-tight">Zirka</h1>

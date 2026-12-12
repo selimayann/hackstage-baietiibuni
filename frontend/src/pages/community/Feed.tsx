@@ -21,7 +21,7 @@ export default function Feed() {
   const posts = feed.data ?? []
 
   return (
-    <div className="wz min-h-full bg-canvas text-ink">
+    <div className="min-h-full bg-canvas text-ink">
       <section className="mx-auto max-w-3xl px-4 py-12">
         <p className="text-xs font-bold uppercase tracking-[0.3em] text-price">Comunitate</p>
         <h1 className="text-5xl font-extrabold leading-none tracking-tight sm:text-7xl">De la artiștii tăi</h1>

@@ -49,7 +49,7 @@ export default function Planets() {
   }
 
   return (
-    <div className="wz hud-bg min-h-full text-ink">
+    <div className="hud-bg min-h-full text-ink">
       <section className="mx-auto max-w-6xl px-4 py-10">
         <p className="hud-label">WAVEZ · galaxia Talaz</p>
         <h1 className="mt-1 text-5xl font-extrabold leading-none tracking-tight sm:text-6xl">Alege planeta</h1>
