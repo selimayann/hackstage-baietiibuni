@@ -145,7 +145,7 @@ export default function AssistantWidget() {
     const content = text.trim()
     if (!content || disabledReason) return
     if (busy) {
-      setInput(content) // Aphelios încă răspunde: întrebarea venită de pe altă pagină așteaptă în câmp, nu se pierde
+      setInput(content) // Helios încă răspunde: întrebarea venită de pe altă pagină așteaptă în câmp, nu se pierde
       return
     }
     const next: Turn[] = [...turns.filter((t) => !t.error), { role: 'user', content }]
@@ -467,7 +467,7 @@ const STATUS: Record<ZirkaOrbState, string> = {
 
 const CHIP_DOTS = ['bg-pop-lime', 'bg-pop-cyan', 'bg-pop-coral', 'bg-pop-pink']
 
-/** Avatarul mic de lângă mesajele lui Aphelios: aceeași picătură, fără animație. */
+/** Avatarul mic de lângă mesajele lui Helios: aceeași picătură, fără animație. */
 function MiniOrb({ error = false }: { error?: boolean }) {
   return (
     <span

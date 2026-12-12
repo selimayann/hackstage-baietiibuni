@@ -1,4 +1,4 @@
-"""Owner: Ayan. WAVEZ 2: locația între prieteni și familie, codurile Bluetooth, reducerile de la Aphelios, planetele."""
+"""Owner: Ayan. WAVEZ 2: locația între prieteni și familie, codurile Bluetooth, reducerile de la Helios, planetele."""
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -402,7 +402,7 @@ def test_plata_la_stand_gaseste_omul_dupa_cipul_bratarii(client, monkeypatch):
     assert wallet.band_pay("apa-plata")["reason"] == "Brățară necunoscută"       # nici cip, nici nume
 
 
-# ------------------------------------------------ reducerile de la Aphelios
+# ------------------------------------------------ reducerile de la Helios
 
 
 def cart_with(c, qty=1):

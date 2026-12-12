@@ -74,7 +74,7 @@ def coupon_discount(code: str | None, subtotal_base: float, total_qty: int) -> f
         return 0.0
     if code in COUPONS:
         percent = COUPONS[code]["percent"]
-    else:  # reducere personală de la Aphelios (app/core/discounts.py)
+    else:  # reducere personală de la Helios (app/core/discounts.py)
         from app.core import discounts
 
         percent = discounts.percent_of(code)

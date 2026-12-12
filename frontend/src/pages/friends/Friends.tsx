@@ -105,7 +105,7 @@ export default function Friends() {
   }, [status?.sharing, startWatch])
   useEffect(() => () => watch.current?.(), [])
 
-  // omul căutat (?om=, de exemplu din „arată-mi-l pe hartă” de la Aphelios): îi alegem zona pe radar
+  // omul căutat (?om=, de exemplu din „arată-mi-l pe hartă” de la Helios): îi alegem zona pe radar
   const focusZone = people.find((x) => String(x.user_id) === focusId)?.place?.zone ?? null
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- o singură dată, când apare omul căutat
