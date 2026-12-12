@@ -2,6 +2,7 @@
 // Unități: 1 ≈ 4 pixeli din desenul de 1000 × 640.
 import * as THREE from 'three'
 import type { Hex, Kit } from './kit'
+import { NIBIRU_MODELS } from './nibiru/models'
 
 export interface Look {
   accent: Hex
@@ -411,6 +412,8 @@ const rink: Model = (k) => {
 export const MODELS = {
   mainStage, shellStage, stand: stand(), cafe, shop, toilets, medical, water, gate, info, camping, garden, padel, ferris, cinema, amphitheatre,
   club, bar, arcade, surf, volley, yoga, parking, bus, umbrellas, bigTent, hall, lanterns, bowl, terrace, lightsCourt, bridge, dock, sledding, rink,
+  /** căsuța cu firmă: motorul o desenează cu numele locului */
+  namedStand: stand(), ...NIBIRU_MODELS,
 } satisfies Record<string, Model>
 export type ModelName = keyof typeof MODELS
 
@@ -418,4 +421,6 @@ export type ModelName = keyof typeof MODELS
 export const RADIUS: Partial<Record<ModelName, number>> = {
   mainStage: 22, shellStage: 14, camping: 17, garden: 14, padel: 16, ferris: 9, cinema: 8, amphitheatre: 11, parking: 12, volley: 8, bigTent: 13,
   hall: 14, lanterns: 14, bowl: 41, terrace: 15, lightsCourt: 14, bridge: 18, dock: 12, sledding: 20, rink: 14, umbrellas: 10, club: 7, bus: 7, gate: 8, yoga: 6,
+  namedStand: 3.8, arena: 34, centralStage: 26, beerGarden: 20, spaceTheater: 15, foolHall: 12, lidlStore: 14, hypePlay: 22, umbrellaRink: 10, rides: 19, museum: 30,
+  balloon: 11, domes: 16, hospital: 14, toiletBlock: 8, entrance: 10, ziplineNorth: 4, ziplineSouth: 4, basket: 9, wreck: 18, station: 8, campingField: 42, promoTruck: 6, vip: 9,
 }

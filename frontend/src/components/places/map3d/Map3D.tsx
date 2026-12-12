@@ -3,9 +3,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { House, Minus, Moon, Plus, RotateCw, Sun } from 'lucide-react'
 import { cn } from '../../ui'
 import { CATEGORIES, MINOR } from '../categories'
-import type { Point } from '../route'
 import { THEMES, type Spot3D } from './planets'
+import { nibiruWorld } from './nibiru/world'
 import { FestivalScene, type CrowdSpot } from './scene'
+import { themeWorld } from './scenery'
 import './map3d.css'
 
 interface Props {
@@ -18,16 +19,21 @@ interface Props {
   crowd?: CrowdSpot[]
   /** cercurile colorate ale zonelor */
   rings?: boolean
-  route?: Point[]
+  /** locul de plecare: de la el până la cel ales se desenează drumul */
+  from?: string | null
+  /** minutele drumului desenat */
+  onRoute?: (minutes: number | null) => void
   onStats?: (stats: FestivalScene['stats']) => void
   className?: string
 }
 
 /** Cât de sus stă pinul deasupra clădirii. */
-const HEIGHT: Partial<Record<Spot3D['model'], number>> = { mainStage: 29, bowl: 25, ferris: 28, bigTent: 13, hall: 14, sledding: 15, shellStage: 14, lightsCourt: 11, cinema: 10, gate: 11, terrace: 9, bridge: 11, lanterns: 7, club: 9, arcade: 9 }
+const HEIGHT: Partial<Record<Spot3D['model'], number>> = { mainStage: 29, bowl: 25, ferris: 28, bigTent: 13, hall: 14, sledding: 15, shellStage: 14, lightsCourt: 11, cinema: 10, arena: 33, centralStage: 24, beerGarden: 15, spaceTheater: 16, foolHall: 13, lidlStore: 11, hypePlay: 14, rides: 14, museum: 17, balloon: 30, wreck: 12, campingField: 9, entrance: 15, ziplineNorth: 26, ziplineSouth: 26, umbrellaRink: 10, hospital: 10, namedStand: 8, vip: 10, gate: 11, terrace: 9, bridge: 11, lanterns: 7, club: 9, arcade: 9 }
+/** Un om face cam 75 m pe minut; o unitate din hartă are aproximativ 2 m. */
+const UNITS_PER_MINUTE = 36
 const rank = (s: Spot3D) => (s.major ? 0 : MINOR.includes(s.category) ? 2 : 1)
 
-export default function Map3D({ planet, spots, shown = () => true, selected, onSelect, crowd, rings = false, route, onStats, className }: Props) {
+export default function Map3D({ planet, spots, shown = () => true, selected, onSelect, crowd, rings = false, from, onRoute, onStats, className }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const pins = useRef(new Map<string, HTMLButtonElement>())
   const [scene, setScene] = useState<FestivalScene | null>(null)
@@ -56,12 +62,14 @@ export default function Map3D({ planet, spots, shown = () => true, selected, onS
         el.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -100%)`
         if (!sorting) continue
         const chosen = s === first
-        const named = chosen || s.major || at.far < 105
+        const named = chosen || s.major || at.far < 92
         const half = named ? Math.min(90, s.name.length * 3.7 + 22) : 17
         const box: [number, number, number, number] = [at.x - half, at.y - (named ? 44 : 36), at.x + half, at.y]
-        const limit = s.major ? Infinity : MINOR.includes(s.category) ? 240 : 330
+        const limit = s.major ? Infinity : (MINOR.includes(s.category) ? 260 : s.model === 'namedStand' ? 190 : 330) * engine.size
         const free = chosen || taken.every((b) => box[0] > b[2] || box[2] < b[0] || box[1] > b[3] || box[3] < b[1])
-        const visible = at.on && (chosen || (shown(s) && at.far < limit && free))
+        // de aproape, standurile au deja numele pe firmă
+        const signed = s.model === 'namedStand' && at.far < 75
+        const visible = at.on && (chosen || (shown(s) && at.far < limit && free && !signed))
         if (visible) taken.push(box)
         el.dataset.on = String(visible)
         el.dataset.named = String(named)
@@ -70,7 +78,7 @@ export default function Map3D({ planet, spots, shown = () => true, selected, onS
     }
     try {
       engine = new FestivalScene(canvas.current, {
-        theme, spots, night: true, still: matchMedia('(prefers-reduced-motion: reduce)').matches,
+        theme, spots, world: planet === 'valuri' ? nibiruWorld : themeWorld(theme), night: true, still: matchMedia('(prefers-reduced-motion: reduce)').matches,
         onPick: (slug) => now.current.onSelect(slug),
         onFrame: place,
       })
@@ -91,11 +99,9 @@ export default function Map3D({ planet, spots, shown = () => true, selected, onS
   useEffect(() => scene?.setNight(night), [scene, night])
   useEffect(() => scene?.setCrowd(crowd ?? [], rings), [scene, crowd, rings])
   useEffect(() => {
-    const spot = spots.find((s) => s.slug === selected)
-    scene?.setFocus(spot, route)
-    if (route) scene?.flyToRoute(route)
-    else if (spot) scene?.flyTo(spot)
-  }, [scene, spots, selected, route])
+    const length = scene?.setFocus(spots.find((s) => s.slug === selected), spots.find((s) => s.slug === from))
+    onRoute?.(length ? Math.max(1, Math.round(length / UNITS_PER_MINUTE)) : null)
+  }, [scene, spots, selected, from, onRoute])
 
   if (broken) return <p role="alert" className="rounded-2xl bg-warning-soft p-4 text-warning">Telefonul sau browserul tău nu poate desena harta 3D.</p>
   return (

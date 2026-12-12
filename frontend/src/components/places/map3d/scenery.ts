@@ -9,20 +9,42 @@ import type { Curve } from '../route'
 export const S = 0.24
 export const X = (px: number) => (px - 500) * S
 export const Z = (px: number) => (px - 320) * S
-export const HALF = 500 * S
+/** Placa unei planete: jumătate din lățime, marginile de sus și de jos, colțul. */
+export interface Plate { half: number; top: number; bottom: number; corner: number }
+export interface Walk { line: THREE.Vector2[]; length: number }
+/** Tot ce trebuie să știe motorul despre un teren. */
+export interface World {
+  plate: Plate
+  ground: (k: Kit, spots: Spot3D[], few: boolean) => Walk[]
+  water?: { color: Hex; geometry: () => THREE.BufferGeometry }
+  /** pământ pe care poate sta un om */
+  dry: (x: number, z: number) => boolean
+}
+const HALF = 500 * S
 const TOP = Z(-20)
 const CORNER = 18
 
-/** Marginea rotunjită a plăcii la un x dat: [sus, jos]. */
-function edge(x: number, bottom: number): [number, number] {
-  const over = Math.max(0, Math.abs(x) - (HALF - CORNER))
-  const cut = CORNER - Math.sqrt(Math.max(0, CORNER ** 2 - over ** 2))
-  return [TOP + cut, bottom - cut]
+const cut = (over: number, corner: number) => corner - Math.sqrt(Math.max(0, corner ** 2 - Math.max(0, over) ** 2))
+/** Cât de lată e jumătatea plăcii la un z dat. */
+export const edgeX = (z: number, p: Plate) => p.half - cut(Math.max(p.top + p.corner - z, z - (p.bottom - p.corner)), p.corner)
+const edge = (x: number, bottom: number): [number, number] => {
+  const c = cut(Math.abs(x) - (HALF - CORNER), CORNER)
+  return [TOP + c, bottom - c]
 }
-export const inside = (x: number, z: number, bottom: number, margin = 0) => {
-  if (Math.abs(x) > HALF - margin) return false
-  const [a, b] = edge(x, bottom)
-  return z > a + margin && z < b - margin
+export const inside = (x: number, z: number, p: Plate, margin = 0) => z > p.top + margin && z < p.bottom - margin && Math.abs(x) < edgeX(z, p) - margin
+export const plateOutline = (p: Plate): [number, number][] => {
+  const rows = Array.from({ length: 81 }, (_, i) => p.top + (i / 80) * (p.bottom - p.top))
+  return [...rows.map((z): [number, number] => [-edgeX(z, p), z]), ...rows.toReversed().map((z): [number, number] => [edgeX(z, p), z])]
+}
+/** Stânca de sub placă, din ce în ce mai îngustă. */
+export function rocks(k: Kit, p: Plate, earth: Hex) {
+  const rand = seeded(7)
+  const mid = (p.top + p.bottom) / 2
+  ;[0.93, 0.78, 0.55, 0.3].forEach((s, i) => {
+    const c = new THREE.Color(earth).multiplyScalar(1.25 - i * 0.12)
+    const rock = plateOutline(p).filter((_, n) => n % 5 === 0).map(([x, z]): [number, number] => [x * s * (0.94 + rand() * 0.12), mid + (z - mid) * s * (0.92 + rand() * 0.16)])
+    k.flat(rock, `#${c.getHexString()}`, -7 - [5, 13, 24, 37][i], [5, 8, 11, 13][i])
+  })
 }
 
 const XS = Array.from({ length: 81 }, (_, i) => -HALF + (i / 80) * HALF * 2)
@@ -41,7 +63,7 @@ export function sample(c: Curve, steps = 14): THREE.Vector2[] {
   return out
 }
 
-function ribbon(line: THREE.Vector2[], width: number): [number, number][] {
+export function ribbon(line: THREE.Vector2[], width: number): [number, number][] {
   const sides = line.map((p, i) => {
     const t = line[Math.min(i + 1, line.length - 1)].clone().sub(line[Math.max(i - 1, 0)]).normalize().multiplyScalar(width / 2)
     return [[p.x - t.y, p.y + t.x], [p.x + t.y, p.y - t.x]] as [[number, number], [number, number]]
@@ -49,7 +71,7 @@ function ribbon(line: THREE.Vector2[], width: number): [number, number][] {
   return [...sides.map((s) => s[0]), ...sides.toReversed().map((s) => s[1])]
 }
 
-function tree(k: Kit, kind: TreeKind, c: Hex, r: () => number) {
+export function tree(k: Kit, kind: TreeKind, c: Hex, r: () => number) {
   const trunk = '#6f4a30'
   if (kind === 'round') {
     k.cyl(0.25, 0.4, 2.2, trunk, 0, 0, 0, 5)
@@ -74,10 +96,8 @@ function tree(k: Kit, kind: TreeKind, c: Hex, r: () => number) {
   }
 }
 
-export interface Walk { line: THREE.Vector2[]; length: number }
-
 /** Desenează terenul și întoarce aleile, pentru oamenii care se plimbă. */
-export function buildGround(k: Kit, t: PlanetTheme, spots: Spot3D[], few: boolean): Walk[] {
+function buildGround(k: Kit, t: PlanetTheme, spots: Spot3D[], few: boolean): Walk[] {
   const bottom = Z(t.bottom)
   const rand = seeded(7)
   const top = (x: number) => edge(x, bottom)[0]
@@ -88,19 +108,13 @@ export function buildGround(k: Kit, t: PlanetTheme, spots: Spot3D[], few: boolea
   k.flat(band(top, end), t.earth, -7, 4)
   k.flat(band(top, shore), t.ground, -3, 3)
   if (t.water?.far) k.flat(band((x) => Math.min(end(x) - 0.02, Z(t.water!.far! + 6 * Math.sin(x / 14))), end), t.ground, -3, 3)
-  const mid = (TOP + bottom) / 2
-  ;[0.93, 0.78, 0.55, 0.3].forEach((s, i) => {
-    const h = [5, 8, 11, 13][i]
-    const y = -7 - [5, 13, 24, 37][i]
-    const c = new THREE.Color(t.earth).multiplyScalar(1.25 - i * 0.12)
-    const rock = band(top, end).filter((_, n) => n % 5 === 0).map(([x, z]): [number, number] => [x * s * (0.94 + rand() * 0.12), mid + (z - mid) * s * (0.92 + rand() * 0.16)])
-    k.flat(rock, `#${c.getHexString()}`, y, h)
-  })
+  const plate: Plate = { half: HALF, top: TOP, bottom, corner: CORNER }
+  rocks(k, plate, t.earth)
 
   // pete de iarbă și plaja
   for (let i = 0; i < 16; i++) {
     const [x, z, r] = [(rand() - 0.5) * 210, TOP + 14 + rand() * (shore(0) - TOP - 34), 7 + rand() * 11]
-    if (inside(x, z, bottom, r + 2) && z + r < shore(x) - 2) k.disc(r, t.patch, x, 0.03 + i * 0.002, z)
+    if (inside(x, z, plate, r + 2) && z + r < shore(x) - 2) k.disc(r, t.patch, x, 0.03 + i * 0.002, z)
   }
   if (t.water?.sand) {
     const [color, from] = t.water.sand
@@ -111,7 +125,7 @@ export function buildGround(k: Kit, t: PlanetTheme, spots: Spot3D[], few: boolea
   // drumuri și alei; capetele care ies de pe placă se taie
   const walks: Walk[] = []
   const draw = (c: Curve, width: number, color: Hex, y: number) => {
-    const line = sample(c).filter((p) => inside(p.x, p.y, bottom, 1) && p.y < shore(p.x) - 1)
+    const line = sample(c).filter((p) => inside(p.x, p.y, plate, 1) && p.y < shore(p.x) - 1)
     if (line.length < 3) return
     k.flat(ribbon(line, width + 1), '#8d8372', y - 0.02)
     k.flat(ribbon(line, width), color, y)
@@ -148,7 +162,7 @@ export function buildGround(k: Kit, t: PlanetTheme, spots: Spot3D[], few: boolea
   }
 
   const blocked = (x: number, z: number, r: number) =>
-    !inside(x, z, bottom, r + 1) || z + r > shore(x) - 2 ||
+    !inside(x, z, plate, r + 1) || z + r > shore(x) - 2 ||
     spots.some((s) => Math.hypot(X(s.x) - x, Z(s.y) - z) < (RADIUS[s.model] ?? 5) * (s.scale ?? 1) + r) ||
     walks.some((w) => w.line.some((p) => Math.hypot(p.x - x, p.y - z) < 3.4 + r)) ||
     (t.paths.plaza && Math.hypot(X(t.paths.plaza[0]) - x, Z(t.paths.plaza[1]) - z) < 10 + r)
@@ -188,35 +202,6 @@ export function buildGround(k: Kit, t: PlanetTheme, spots: Spot3D[], few: boolea
       k.cyl(0.01, r, h, '#7f97b5', x, -0.2, z, 6, { ry })
       k.cyl(0.01, r * 0.56, h * 0.56, '#ffffff', x, h * 0.45, z, 6, { ry })
     }
-  } else if (t.scenery === 'coast') {
-    // farul de pe dig și bărcile
-    const [fx, fz] = [X(955), Z(628)]
-    for (let i = 0; i < 12; i++) k.ball(2.2 + rand(), '#7b8199', fx + (rand() - 0.5) * 3, -0.8, Z(560) + i * 1.6, 0)
-    k.cyl(4.4, 5.2, 3, '#8d93aa', fx, -2, fz, 9)
-    for (let i = 0; i < 5; i++) k.cyl(1.9 - i * 0.14, 2.04 - i * 0.14, 2.6, i % 2 ? '#f8fafc' : '#ff5a5f', fx, 1 + i * 2.6, fz, 12)
-    k.cyl(1.7, 1.7, 0.4, '#2b3150', fx, 14, fz, 12)
-    k.cyl(1, 1, 1.7, '#fff0b8', fx, 14.4, fz, 10, { glow: true })
-    k.cyl(0.05, 1.5, 1.3, '#ff5a5f', fx, 16.1, fz, 12)
-    k.light(fx, 15.2, fz, '#ffe9a0', 34)
-    k.beam(fx, 15.2, fz, '#ffe9a0', 40, 5)
-    for (const [bx, bz, c] of [[300, 630, '#ffd84a'], [560, 655, '#ff6fae'], [760, 630, '#f8fafc'], [130, 655, '#5ad8f2']] as const) {
-      k.at(X(bx), -0.9, Z(bz), rand() * 2, 1.2, () => {
-        k.box(2, 1, 5, '#f8fafc')
-        k.box(1.4, 0.8, 2, '#9a6a3c', 0, 0.7, -1)
-        k.cyl(0.1, 0.1, 7, '#9a6a3c', 0, 1, 0.6, 5)
-        k.geo(new THREE.ConeGeometry(1.9, 5.4, 3).scale(1, 1, 0.12), c, 0.2, 4.7, 0.7, { ry: Math.PI / 2 })
-      })
-    }
-    // umbrele pe plajă
-    for (let i = 0; i < 60; i++) {
-      const x = (rand() - 0.5) * 2 * HALF
-      const z = Z(485 + rand() * 60)
-      if (!free(x, z, 1.8)) continue
-      const c = ['#ff7a59', '#ffd84a', '#5ad8f2', '#ff6fae', '#f8fafc'][i % 5]
-      k.cyl(0.08, 0.08, 2.4, '#f8fafc', x, 0, z, 4)
-      k.cyl(0.05, 1.6, 0.8, c, x, 2.1, z, 8)
-      k.box(0.9, 0.12, 2, c, x + 1.1, 0.1, z)
-    }
   }
 
   const sandFrom = t.water?.sand ? Z(t.water.sand[1]) : Infinity
@@ -237,8 +222,7 @@ export function buildGround(k: Kit, t: PlanetTheme, spots: Spot3D[], few: boolea
 }
 
 /** Suprafața apei: o plasă care urmează malul și colțurile plăcii, cu fustă pe margini. Valurile se mișcă în shader. */
-export function waterGeometry(t: PlanetTheme): THREE.BufferGeometry | null {
-  if (!t.water) return null
+function waterGeometry(t: PlanetTheme, shoreAt: (x: number) => number): THREE.BufferGeometry {
   const bottom = Z(t.bottom)
   const [nx, nz] = [90, 14]
   const at: number[] = []
@@ -247,7 +231,7 @@ export function waterGeometry(t: PlanetTheme): THREE.BufferGeometry | null {
     for (let i = -1; i <= nx + 1; i++) {
       const x = -HALF + (THREE.MathUtils.clamp(i, 0, nx) / nx) * HALF * 2
       const end = edge(x, bottom)[1]
-      const from = Math.min(end - 0.1, Z(t.water.shore(x / S + 500)) - 2)
+      const from = Math.min(end - 0.1, Z(shoreAt(x / S + 500)) - 2)
       const skirt = i < 0 || i > nx || j > nz
       at.push(x * 0.9995, skirt ? -5 : -0.95, from + (Math.min(j, nz) / nz) * (end - from) - 0.05)
       if (j <= nz && i <= nx) {
@@ -261,4 +245,16 @@ export function waterGeometry(t: PlanetTheme): THREE.BufferGeometry | null {
   g.setIndex(index)
   g.computeVertexNormals()
   return g
+}
+
+/** Terenul generat din temă, pentru planetele fără plan propriu. */
+export function themeWorld(t: PlanetTheme): World {
+  const plate = { half: HALF, top: TOP, bottom: Z(t.bottom), corner: CORNER }
+  const { water } = t
+  return {
+    plate,
+    ground: (k, spots, few) => buildGround(k, t, spots, few),
+    water: water && { color: water.color, geometry: () => waterGeometry(t, water.shore) },
+    dry: (x, z) => inside(x, z, plate, 2) && !(water && z > Z(water.shore(x / S + 500)) - 1.5),
+  }
 }

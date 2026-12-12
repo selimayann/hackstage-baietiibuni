@@ -1,9 +1,9 @@
 // Owner: Onete. Ce are fiecare planetă pe harta 3D: pământul, cerul, pomii și locurile.
 // Coordonatele sunt cele din desenul 2D (1000 × 640), ca places.json, zones.json și rutele să se potrivească fără conversii.
 import type { PlaceCategory, Zone } from '../../../api/types'
-import type { MapPlace } from '../categories'
-import { ALLEYS, PROMENADE, ROAD, type Curve } from '../route'
+import type { Curve } from '../route'
 import type { ModelName } from './models'
+import { nibiruSpots } from './nibiru/places'
 
 export type TreeKind = 'round' | 'palm' | 'pine' | 'snowPine' | 'bare'
 /** Un loc de pe harta 3D. `x`, `y` sunt în pixeli din desen. */
@@ -20,6 +20,7 @@ export interface Spot3D {
   major?: boolean
   description?: string | null
   open_hours?: string | null
+  program?: { when: string; what: string }[]
 }
 
 export interface PlanetTheme {
@@ -38,23 +39,21 @@ export interface PlanetTheme {
   water?: { color: string; shore: (x: number) => number; far?: number; sand?: [string, number] }
   bottom: number
   particles?: { color: string; count: number; fall: number }
-  scenery?: 'city' | 'hills' | 'alps' | 'coast' | 'dunes'
+  scenery?: 'city' | 'hills' | 'alps' | 'dunes'
   paths: { road?: Curve[]; alleys: Curve[]; plaza?: [number, number] }
 }
 
-const PI = Math.PI
 /** Alei curbate din piața din mijloc până la fiecare loc. */
 const spokes = (cx: number, cy: number, ends: [number, number][]): Curve[] =>
   ends.map(([x, y]) => [[cx, cy], [cx + (x - cx) * 0.3, cy + (y - cy) * 0.1], [cx + (x - cx) * 0.7, cy + (y - cy) * 0.75], [x, y]])
 
 export const THEMES: Record<string, PlanetTheme> = {
+  // NIBIRU are terenul lui (nibiru/world.ts); de aici se iau doar culorile și cerul
   valuri: {
-    accent: '#22d3ee', accent2: '#ff6fae', roof: '#ff7a59', ground: '#4f9a5f', patch: '#63b06c', earth: '#7a5a44', path: '#e6d3a8',
-    trees: { kinds: ['round', 'round', 'palm', 'pine'], colors: ['#3f9a58', '#57b26a', '#2f8050'], count: 150 },
-    night: ['#080b22', '#3a2a66'], day: ['#4fb3ee', '#d9f2ff'],
-    water: { color: '#178aa8', shore: (x) => 560 + 9 * Math.sin(x / 88), sand: ['#f0cf94', 428] },
-    bottom: 715, scenery: 'coast', particles: { color: '#ffe9a8', count: 90, fall: -0.5 },
-    paths: { road: [ROAD], alleys: [PROMENADE, ...ALLEYS] },
+    accent: '#ff4fa3', accent2: '#8b5cf6', roof: '#ff7a59', ground: '#5aa75f', patch: '#69b56a', earth: '#6b5a70', path: '#f4e6c8',
+    trees: { kinds: ['round'], colors: ['#3f9a58'], count: 0 },
+    night: ['#0c0724', '#4a1f6e'], day: ['#5cb8f0', '#e6f4ff'],
+    bottom: 640, particles: { color: '#ffc6e0', count: 110, fall: -0.5 }, paths: { alleys: [] },
   },
   zenit: {
     accent: '#ff9a3d', accent2: '#ffd84a', roof: '#c9683a', ground: '#82839a', patch: '#4f8f62', earth: '#4d4a5c', path: '#b9b4c4',
@@ -87,35 +86,7 @@ export const THEMES: Record<string, PlanetTheme> = {
   },
 }
 
-/** Cum arată locurile NIBIRU (places.json). Cele fără rând aici primesc clădirea categoriei lor. */
-const PLACES: Record<string, Partial<Spot3D>> = {
-  'scena-dunelor': { model: 'mainStage', scale: 0.85, major: true },
-  'scena-plajei': { model: 'shellStage', scale: 0.85, major: true, y: 462 },
-  'faleza-valurilor': { model: 'umbrellas', scale: 0.85, major: true, y: 448 },
-  'curtea-cu-nuci': { model: 'garden', scale: 0.8, major: true },
-  'camping-pescarusul': { model: 'camping', scale: 0.82, major: true },
-  'terenuri-padel': { model: 'padel', scale: 0.8, major: true },
-  'intrarea-nord': { major: true },
-  'intrarea-golden-circle': { scale: 0.6, ry: PI / 2, x: 968 },
-  'intrarea-faleza': { scale: 0.6, ry: 0 },
-  'intrarea-plaja-sud': { scale: 0.65, ry: PI / 2 },
-  'receptia-campingului': { scale: 0.6, ry: PI / 2 },
-  'terasa-trei-scoici': { y: 416, scale: 0.9 },
-  'placinte-la-nisip': { y: 440, scale: 0.9 },
-  'punct-medical-faleza': { y: 282 },
-  'roata-orizont': { model: 'ferris', major: true, x: 692, y: 244, scale: 0.85 },
-  'cinema-sub-stele': { model: 'cinema', scale: 0.9 },
-  'sala-de-jocuri-pixel': { model: 'arcade' },
-  'amfiteatrul-mic': { model: 'amphitheatre', scale: 0.6 },
-  'scoala-de-surf-creasta': { model: 'surf' },
-  'yoga-la-rasarit': { model: 'yoga' },
-  'teren-de-volei-pe-plaja': { model: 'volley' },
-  'barul-contracurent': { model: 'bar' },
-  'clubul-geamandura': { model: 'club' },
-  'parcarea-camp': { model: 'parking', scale: 0.8, y: 42 },
-  'statia-de-autocar': { model: 'bus', y: 78 },
-}
-
+/** Clădirea fiecărei categorii, pe planetele fără plan propriu. */
 const BY_CATEGORY: Record<PlaceCategory, ModelName> = {
   evenimente: 'shellStage', mancare: 'stand', cafea: 'cafe', nightlife: 'bar', entertainment: 'arcade', activitati: 'yoga', shopping: 'shop',
   water: 'water', toalete: 'toilets', medical: 'medical', intrari: 'gate', info: 'info',
@@ -167,14 +138,8 @@ const EXTRAS: Record<string, Extra[]> = {
 }
 
 /** Toate locurile unei planete, gata de desenat. */
-export function spotsFor(planet: string, places: MapPlace[], zones: Zone[]): Spot3D[] {
-  if (planet === 'valuri') {
-    return places.flatMap((p) => {
-      if (!p.map_xy) return []
-      const at = { x: p.map_xy[0] * 10, y: p.map_xy[1] * 6.4 }
-      return [{ slug: p.slug, name: p.name, category: p.category, description: p.description, open_hours: p.open_hours, model: BY_CATEGORY[p.category], ...at, ...PLACES[p.slug] }]
-    })
-  }
+export function spotsFor(planet: string, zones: Zone[]): Spot3D[] {
+  if (planet === 'valuri') return nibiruSpots()
   const big = zones.filter((z) => z.planet === planet && ZONES[z.slug]).map((z) => ({ slug: z.slug, name: z.name, x: z.x * 10, y: z.y * 6.4, major: true, ...ZONES[z.slug] }))
   const small = (EXTRAS[planet] ?? []).map(([name, category, x, y, model, scale], i) => ({ slug: `${planet}-loc-${i}`, name, category, x, y, model: model ?? BY_CATEGORY[category], scale: scale ?? 1.25, major: !!model && model !== 'bus' }))
   return [...big, ...small]

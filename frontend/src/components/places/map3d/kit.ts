@@ -23,8 +23,12 @@ export class Kit {
   beams: { matrix: THREE.Matrix4; color: Hex; length: number; phase: number }[] = []
   /** ecranele LED animate */
   screens: { matrix: THREE.Matrix4; w: number; h: number }[] = []
+  /** firme cu text: se desenează toate într-o singură textură */
+  signs: { matrix: THREE.Matrix4; w: number; h: number; text: string; back: Hex; ink: Hex }[] = []
+  /** cabine care merg pe cablu, dus-întors */
+  riders: { from: THREE.Vector3; to: THREE.Vector3; speed: number; color: Hex }[] = []
   /** părți care se învârt în jurul axei Z locale */
-  wheels: { matrix: THREE.Matrix4; kit: Kit; speed: number }[] = []
+  wheels: { matrix: THREE.Matrix4; kit: Kit; speed: number; axis: 'x' | 'y' | 'z'; swing: number }[] = []
 
   /** Tot ce se adaugă în `draw` e mutat la (x, y, z), rotit și scalat. */
   at(x: number, y: number, z: number, ry: number, scale: number, draw: () => void) {
@@ -82,10 +86,17 @@ export class Kit {
   screen(w: number, h: number, x: number, y: number, z: number, ry = 0) {
     this.screens.push({ matrix: this.base.clone().multiply(new THREE.Matrix4().makeRotationY(ry).setPosition(x, y + h / 2, z)), w, h })
   }
-  wheel(x: number, y: number, z: number, speed: number, draw: (k: Kit) => void) {
+  sign(text: string, w: number, h: number, x: number, y: number, z: number, back: Hex, ink: Hex = '#ffffff', ry = 0) {
+    this.signs.push({ matrix: this.base.clone().multiply(new THREE.Matrix4().makeRotationY(ry).setPosition(x, y + h / 2, z)), w, h, text, back, ink })
+  }
+  rider(from: [number, number, number], to: [number, number, number], speed: number, color: Hex) {
+    this.riders.push({ from: new THREE.Vector3(...from).applyMatrix4(this.base), to: new THREE.Vector3(...to).applyMatrix4(this.base), speed, color })
+  }
+  /** `swing`: se leagănă până la unghiul ăsta, în loc să se învârtă. */
+  wheel(x: number, y: number, z: number, speed: number, draw: (k: Kit) => void, axis: 'x' | 'y' | 'z' = 'z', swing = 0) {
     const kit = new Kit()
     draw(kit)
-    this.wheels.push({ matrix: this.base.clone().multiply(new THREE.Matrix4().setPosition(x, y, z)), kit, speed })
+    this.wheels.push({ matrix: this.base.clone().multiply(new THREE.Matrix4().setPosition(x, y, z)), kit, speed, axis, swing })
   }
 
   /** Lipește tot. După asta trusa e goală. */
