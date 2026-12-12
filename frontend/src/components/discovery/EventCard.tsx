@@ -3,7 +3,7 @@ import { MapPin } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { EventSummary } from '../../api/types'
 import { formatDate, formatRon, formatTime, isMultiDay } from './format'
-import PosterArt from './PosterArt'
+import { eventPhoto } from './photos'
 
 export default function EventCard({ event, className = '' }: { event: EventSummary; compact?: boolean; className?: string }) {
   const multiDay = isMultiDay(event.starts_at, event.ends_at)
@@ -11,12 +11,9 @@ export default function EventCard({ event, className = '' }: { event: EventSumma
   return (
     <article className={`group relative flex flex-col overflow-hidden rounded-3xl bg-canvas text-ink shadow-lg ring-1 ring-line transition duration-300 hover:-translate-y-1 hover:shadow-2xl focus-within:ring-2 focus-within:ring-primary ${className}`}>
       <div className="relative aspect-[4/5] overflow-hidden">
-        {event.poster_url ? (
-          <img src={event.poster_url} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
-        ) : (
-          <PosterArt seed={event.slug} className="h-full w-full transition duration-500 group-hover:scale-105" />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/30 to-transparent" />
+        <img src={event.poster_url || eventPhoto(event.slug, event.tags)} alt="" loading="lazy" decoding="async"
+          className="h-full w-full object-cover saturate-[1.1] transition duration-700 group-hover:scale-105" />
+        <div className="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/40 to-canvas/10" />
 
         <div className="absolute left-4 top-4 rounded-2xl bg-white px-3 py-2 text-center leading-none text-on-primary shadow">
           <span className="block text-2xl font-black tabular-nums">{start.getDate()}</span>

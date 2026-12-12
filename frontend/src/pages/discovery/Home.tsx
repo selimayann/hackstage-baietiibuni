@@ -1,16 +1,17 @@
 // Owner: Robert. Task: docs/team/robert.md (5). Pagina de acasă, în stil de festival (temă închisă la culoare).
-import { ArrowRight, CalendarDays, MapPin, Sparkles, Ticket } from 'lucide-react'
-import { useMemo } from 'react'
+import { ArrowRight, ArrowUpRight, CalendarDays, Sparkles, Ticket } from 'lucide-react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import type { EventSummary } from '../../api/types'
 import { BRAND } from '../../brand'
 import EventCard from '../../components/discovery/EventCard'
-import { formatDate, formatRon, toDayKey } from '../../components/discovery/format'
-import Reveal from '../../components/discovery/Reveal'
+import { eventDays, formatDate, formatRon, toDayKey } from '../../components/discovery/format'
 import HScroller from '../../components/discovery/HScroller'
-import PosterArt from '../../components/discovery/PosterArt'
+import { PHOTOS, locationPhoto } from '../../components/discovery/photos'
+import Reveal from '../../components/discovery/Reveal'
 import SearchBar from '../../components/discovery/SearchBar'
 import { DemoNotice, ErrorView, Loading } from '../../components/discovery/StateViews'
-import { useEvents } from '../../components/discovery/useCatalog'
+import { useEvent, useEvents } from '../../components/discovery/useCatalog'
 
 /** Deschide asistentul lui Petru cu un mesaj pregătit. Widget-ul ascultă evenimentul `assistant:open`. */
 const askAssistant = (prompt: string) => window.dispatchEvent(new CustomEvent('assistant:open', { detail: { prompt } }))
@@ -18,50 +19,53 @@ const askAssistant = (prompt: string) => window.dispatchEvent(new CustomEvent('a
 const PROMPTS = ['Planifică-mi un weekend cu buget de 600 RON', 'Ce concerte sunt sâmbătă seara?', 'Ce am voie să aduc la festival?']
 
 export default function Home() {
-  const { data, loading, error, demo } = useEvents({ from: toDayKey(new Date()) })
+  const [today] = useState(() => toDayKey(new Date()))
+  const { data, loading, error, demo } = useEvents({ from: today })
 
   const hero = useMemo(() => (data ?? []).find((e) => e.is_featured) ?? data?.[0], [data])
+  const { data: heroDetail } = useEvent(hero?.slug)
   const upcoming = useMemo(() => (data ?? []).slice(0, 10), [data])
   const locations = useMemo(() => {
     const m = new Map<string, { name: string; count: number }>()
     for (const e of data ?? []) m.set(e.location_slug, { name: e.location_name, count: (m.get(e.location_slug)?.count ?? 0) + 1 })
     return [...m]
   }, [data])
+  const stages = useMemo(() => new Set((heroDetail?.happenings ?? []).map((h) => h.stage).filter(Boolean)).size, [heroDetail])
 
   return (
     <div className="bg-canvas text-ink">
-      {/* HERO pe tot ecranul */}
-      <section className="relative isolate z-10 flex min-h-[88vh] items-end">
-        <div className="absolute inset-0 -z-10 overflow-hidden"><PosterArt seed={hero?.slug ?? 'valuri'} sunX={74} animated className="v-kenburns h-full w-full" /></div>
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-canvas via-canvas/30 via-30% to-transparent" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-canvas/85 via-canvas/20 via-45% to-transparent" />
-        <div className="mx-auto w-full max-w-7xl px-4 pb-16 pt-32">
-          <p className="mb-8 text-sm font-bold uppercase tracking-[0.3em] text-price">{BRAND.tagline}</p>
-          <h1 className="v-rise max-w-5xl text-6xl font-black uppercase leading-[0.88] tracking-tighter sm:text-8xl lg:text-9xl">
-            <span>Vara începe</span>
-            <span>la {BRAND.name}</span>
-          </h1>
-          {hero && (
-            <p className="v-fade-in mt-6 max-w-xl text-lg text-muted">
-              Urmează <strong className="text-ink">{hero.title}</strong>, {formatDate(hero.starts_at, { day: 'numeric', month: 'long' })}. Prețul afișat e prețul final, cu toate comisioanele.
-            </p>
-          )}
-          <div className="v-fade-in-late mt-8 flex flex-wrap items-center gap-3">
-            <Link to={hero ? `/eveniment/${hero.slug}?bilete=1` : '/evenimente'}
-              className="flex items-center gap-2 rounded-full bg-primary px-7 py-4 text-base font-black uppercase tracking-wide text-on-primary hover:bg-primary-hover">
-              <Ticket size={20} aria-hidden="true" /> Cumpără bilet
-            </Link>
-            <Link to="/calendar" className="flex items-center gap-2 rounded-full border border-line-strong px-6 py-4 font-bold uppercase tracking-wide hover:bg-white hover:text-canvas">
-              <CalendarDays size={18} aria-hidden="true" /> Calendar
-            </Link>
+      {/* HERO pe tot ecranul, cu fotografie */}
+      <section className="relative isolate z-10 flex min-h-[92vh] items-end">
+        <div className="absolute inset-0 -z-10 overflow-hidden">
+          <img src={PHOTOS.crowdLights} alt="" fetchPriority="high" className="v-kenburns h-full w-full object-cover" />
+        </div>
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-canvas via-canvas/55 via-35% to-canvas/20" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-canvas/80 via-canvas/25 via-50% to-transparent" />
+        <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 pb-14 pt-32 lg:grid-cols-[1fr_auto] lg:items-end">
+          <div>
+            <p className="v-fade-in mb-6 text-sm font-bold uppercase tracking-[0.3em] text-price">{BRAND.tagline}</p>
+            <h1 className="v-rise max-w-5xl text-6xl font-black uppercase leading-[0.88] tracking-tighter sm:text-8xl lg:text-9xl">
+              <span>Vara începe</span>
+              <span>la {BRAND.name}</span>
+            </h1>
+            <div className="v-fade-in-late mt-8 flex flex-wrap items-center gap-3">
+              <Link to={hero ? `/eveniment/${hero.slug}?bilete=1` : '/evenimente'}
+                className="flex items-center gap-2 rounded-full bg-primary px-7 py-4 text-base font-black uppercase tracking-wide text-on-primary hover:bg-primary-hover">
+                <Ticket size={20} aria-hidden="true" /> Cumpără bilet
+              </Link>
+              <Link to="/calendar" className="flex items-center gap-2 rounded-full border border-ink/40 px-6 py-4 font-bold uppercase tracking-wide backdrop-blur hover:bg-ink hover:text-canvas">
+                <CalendarDays size={18} aria-hidden="true" /> Calendar
+              </Link>
+            </div>
+            <SearchBar className="v-fade-in-late mt-6 max-w-xl" />
           </div>
-          <SearchBar className="v-fade-in-late mt-8 max-w-xl" />
+          {hero && <Countdown event={hero} />}
         </div>
       </section>
 
-      {/* BANDĂ cu date și prețuri */}
+      {/* BANDĂ cu date și prețuri, care curge */}
       {upcoming.length > 0 && (
-        <section aria-label="Următoarele date" className="v-marquee-wrap overflow-hidden border-y border-line bg-primary text-on-primary">
+        <section aria-label="Următoarele date" className="v-marquee-wrap overflow-hidden bg-primary text-on-primary">
           <div className="v-marquee flex w-max">
             {[0, 1].map((copy) => (
               <ol key={copy} className="flex" aria-hidden={copy === 1 || undefined}>
@@ -83,70 +87,174 @@ export default function Home() {
         </section>
       )}
 
-      <div className="mx-auto max-w-7xl space-y-24 px-4 py-20">
+      <div className="mx-auto max-w-7xl px-4">
         <DemoNotice show={demo} />
-        {error && <ErrorView message={error} />}
+        {error && <div className="py-10"><ErrorView message={error} /></div>}
         {loading && !data && <Loading />}
+      </div>
 
-        {upcoming.length > 0 && (
-          <Reveal><section aria-labelledby="bilete">
-            <SectionHead id="bilete" kicker="Bilete" title="Alege-ți seara" to="/evenimente" link="Toate evenimentele" />
-            <HScroller label="Evenimente">
-              {upcoming.map((e) => (
-                <EventCard key={e.slug} event={e} className="w-72 shrink-0 snap-start sm:w-80" />
-              ))}
-            </HScroller>
-          </section></Reveal>
-        )}
+      {/* LINE-UP ca pe un afiș */}
+      {hero && heroDetail && heroDetail.artists.length > 0 && (
+        <Reveal><section aria-labelledby="lineup" className="mx-auto max-w-7xl px-4 pt-24 text-center">
+          <h2 id="lineup" className="text-sm font-bold uppercase tracking-[0.35em] text-price">Line-up {hero.title}</h2>
+          <p className="mt-6 text-balance font-display text-5xl uppercase leading-[1.05] tracking-tight sm:text-7xl lg:text-8xl">
+            {heroDetail.artists.map((a, i) => (
+              <Fragment key={a.slug}>
+                {i > 0 && ' '}
+                <span className={`whitespace-nowrap ${i < 2 ? '' : i < 5 ? 'text-[0.72em] text-ink/85' : 'text-[0.55em] text-ink/70'}`}>
+                  {i > 0 && <span aria-hidden="true" className="mr-3 inline-block align-middle text-[0.4em] text-price">✦</span>}
+                  <Link to={`/artist/${a.slug}`} className="transition-colors hover:text-price">{a.name}</Link>
+                </span>
+              </Fragment>
+            ))}
+          </p>
+          <Link to={`/eveniment/${hero.slug}`} className="mt-10 inline-flex items-center gap-2 border-b-2 border-primary pb-1 font-bold uppercase tracking-wide hover:text-price">
+            Vezi programul complet <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+        </section></Reveal>
+      )}
 
-        {locations.length > 0 && (
-          <Reveal><section aria-labelledby="locatii">
-            <SectionHead id="locatii" kicker="Locații" title="Unde se întâmplă" to="/harta" link="Deschide harta" />
-            <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {locations.map(([slug, l]) => (
-                <li key={slug}>
-                  <Link to={`/locatie/${slug}`} className="group relative block aspect-[3/4] overflow-hidden rounded-3xl ring-1 ring-line">
-                    <PosterArt seed={slug} className="absolute inset-0 h-full w-full transition duration-500 group-hover:scale-105" />
-                    <span className="absolute inset-0 bg-gradient-to-t from-slate-950/90 to-transparent" />
-                    <span className="absolute inset-x-0 bottom-0 p-5">
-                      <span className="flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-price"><MapPin size={13} aria-hidden="true" />{l.count} {l.count === 1 ? 'eveniment' : 'evenimente'}</span>
-                      <span className="mt-1 block text-2xl font-black uppercase leading-none">{l.name}</span>
-                      <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-muted group-hover:text-ink">Vezi mai mult <ArrowRight size={15} aria-hidden="true" /></span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section></Reveal>
-        )}
+      {/* CIFRE MARI */}
+      {hero && (
+        <Reveal><section aria-label="Pe scurt" className="mx-auto mt-24 grid max-w-7xl grid-cols-2 border-y border-line lg:grid-cols-4">
+          {([
+            [eventDays(hero.starts_at, hero.ends_at).length, 'nopți de festival'],
+            [stages || locations.length, 'scene'],
+            [heroDetail?.artists.length ?? '—', 'artiști'],
+            [data?.length ?? 0, 'evenimente în sezon'],
+          ] as const).map(([n, label], i) => (
+            <div key={label} className={`px-4 py-10 sm:px-8 ${i % 2 ? 'border-l border-line' : ''} ${i === 2 ? 'max-lg:border-t lg:border-l' : ''} ${i === 3 ? 'max-lg:border-t' : ''}`}>
+              <p className="font-display text-7xl leading-none text-price sm:text-8xl">{n}</p>
+              <p className="mt-2 text-sm font-bold uppercase tracking-widest text-muted">{label}</p>
+            </div>
+          ))}
+        </section></Reveal>
+      )}
 
-        <Reveal><section aria-labelledby="asistent" className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-sky-500 via-indigo-600 to-fuchsia-700 p-8 sm:p-12">
-          <p className="text-xs font-bold uppercase tracking-[0.3em] text-muted">Asistent AI</p>
-          <h2 id="asistent" className="mt-2 flex items-center gap-3 text-4xl font-black uppercase leading-none tracking-tight sm:text-5xl">
-            <Sparkles size={36} aria-hidden="true" /> Nu știi de unde să începi?
-          </h2>
-          <p className="mt-4 max-w-xl text-lg text-ink/85">Îți face un plan pe zile, cu evenimente, camping și buget, și îl pune direct în coș. Tu doar confirmi.</p>
-          <div className="mt-6 flex flex-wrap gap-2">
-            {PROMPTS.map((p) => (
-              <button key={p} type="button" onClick={() => askAssistant(p)} className="rounded-full bg-white/15 px-5 py-2.5 text-sm font-semibold backdrop-blur hover:bg-white hover:text-canvas">
-                {p}
-              </button>
+      {/* EVENIMENTE */}
+      {upcoming.length > 0 && (
+        <Reveal><section aria-labelledby="bilete" className="mx-auto max-w-7xl px-4 pt-24">
+          <SectionHead id="bilete" title="Alege-ți seara" to="/evenimente" link="Toate evenimentele" />
+          <HScroller label="Evenimente">
+            {upcoming.map((e) => (
+              <EventCard key={e.slug} event={e} className="w-72 shrink-0 snap-start sm:w-80" />
+            ))}
+          </HScroller>
+        </section></Reveal>
+      )}
+
+      {/* FOTO PE TOATĂ LĂȚIMEA: stațiunea */}
+      <Reveal><section aria-labelledby="statiune" className="relative isolate mt-28 overflow-hidden">
+        <img src={PHOTOS.seaSunset} alt="" loading="lazy" className="absolute inset-0 -z-10 h-full w-full object-cover" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-canvas via-canvas/70 to-canvas/0" />
+        <div className="mx-auto max-w-7xl px-4 py-28 sm:py-40">
+          <h2 id="statiune" className="max-w-2xl text-5xl font-black uppercase leading-[0.9] tracking-tighter sm:text-7xl">Ziua pe plajă, noaptea la scenă</h2>
+          <p className="mt-6 max-w-lg text-lg text-ink/85">Rămâi peste noapte la camping, rezervă o masă cu vedere la mare sau un teren de padel. Totul din același coș, cu prețul final de la început.</p>
+          <div className="mt-8 flex flex-wrap gap-x-8 gap-y-3 font-bold uppercase tracking-wide">
+            {[['/cazare', 'Cazare și camping'], ['/cazare?tip=mese', 'Mese'], ['/harta', 'Harta stațiunii']].map(([to, label]) => (
+              <Link key={to} to={to} className="group flex items-center gap-1 border-b-2 border-primary pb-1 hover:text-price">
+                {label} <ArrowUpRight size={18} aria-hidden="true" className="transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+              </Link>
             ))}
           </div>
+        </div>
+      </section></Reveal>
+
+      {/* LOCAȚII */}
+      {locations.length > 0 && (
+        <Reveal><section aria-labelledby="locatii" className="mx-auto max-w-7xl px-4 pt-28">
+          <SectionHead id="locatii" title="Unde se întâmplă" to="/harta" link="Deschide harta" />
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {locations.map(([slug, l], i) => (
+              <li key={slug} className={i % 2 ? 'lg:mt-12' : ''}>
+                <Link to={`/locatie/${slug}`} className="group relative block aspect-[3/4] overflow-hidden rounded-2xl">
+                  <img src={locationPhoto(slug)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+                  <span className="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/30 to-transparent" />
+                  <span className="absolute inset-x-0 bottom-0 p-5">
+                    <span className="block text-xs font-bold uppercase tracking-wider text-price">{l.count} {l.count === 1 ? 'eveniment' : 'evenimente'}</span>
+                    <span className="mt-1 flex items-end justify-between gap-2 text-3xl font-black uppercase leading-none">
+                      {l.name} <ArrowUpRight size={26} aria-hidden="true" className="shrink-0 transition group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-price" />
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section></Reveal>
-      </div>
+      )}
+
+      {/* ASISTENT: negru și auriu, cu o conversație de exemplu */}
+      <Reveal><section aria-labelledby="asistent" className="mx-auto grid max-w-7xl gap-10 px-4 py-28 lg:grid-cols-2 lg:items-center">
+        <div>
+          <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-[0.3em] text-price"><Sparkles size={16} aria-hidden="true" /> Asistent</p>
+          <h2 id="asistent" className="mt-3 text-5xl font-black uppercase leading-[0.9] tracking-tighter sm:text-6xl">Spune-i ce vrei. Îți face planul.</h2>
+          <p className="mt-5 max-w-md text-lg text-muted">Zile, concerte, camping și buget, puse direct în coș. Tu doar confirmi.</p>
+          <ul className="mt-8 space-y-2">
+            {PROMPTS.map((p) => (
+              <li key={p}>
+                <button type="button" onClick={() => askAssistant(p)}
+                  className="group flex w-full items-center justify-between gap-4 border-b border-line py-3 text-left text-lg font-semibold hover:border-primary hover:text-price">
+                  {p} <ArrowRight size={20} aria-hidden="true" className="shrink-0 transition group-hover:translate-x-1" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div aria-hidden="true" className="rounded-3xl border border-line bg-surface p-5 sm:p-7">
+          <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-primary px-4 py-3 font-semibold text-on-primary">Vin 3 zile la festival, am 600 RON. Ce-mi recomanzi?</p>
+          <div className="mt-4 max-w-[90%] rounded-2xl rounded-bl-md bg-raised px-4 py-3 text-ink/90">
+            <p>Un abonament de 3 zile și un loc de cort se încadrează. Îți rămân bani și pentru mâncare:</p>
+            <ul className="mt-3 space-y-1.5 text-sm">
+              <li className="flex justify-between gap-4"><span>Abonament 3 zile</span><span className="font-bold text-price">373 RON</span></li>
+              <li className="flex justify-between gap-4"><span>Parcelă de cort, 3 nopți</span><span className="font-bold text-price">≈ 180 RON</span></li>
+            </ul>
+            <p className="mt-3 text-sm text-muted">Le pun în coș?</p>
+          </div>
+        </div>
+      </section></Reveal>
     </div>
   )
 }
 
-function SectionHead({ id, kicker, title, to, link }: { id: string; kicker: string; title: string; to: string; link: string }) {
+/** Numărătoare inversă până la evenimentul principal. */
+function Countdown({ event }: { event: EventSummary }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [])
+  const left = Math.max(0, new Date(event.starts_at).getTime() - now)
+  if (left === 0) return null
+  const parts: [number, string][] = [
+    [Math.floor(left / 864e5), 'zile'],
+    [Math.floor(left / 36e5) % 24, 'ore'],
+    [Math.floor(left / 6e4) % 60, 'min'],
+    [Math.floor(left / 1e3) % 60, 'sec'],
+  ]
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <p className="text-xs font-bold uppercase tracking-[0.3em] text-price">{kicker}</p>
-        <h2 id={id} className="mt-1 text-4xl font-black uppercase leading-none tracking-tight sm:text-5xl">{title}</h2>
-      </div>
-      <Link to={to} className="flex items-center gap-1 text-sm font-bold uppercase tracking-wide text-muted hover:text-primary">{link} <ArrowRight size={16} aria-hidden="true" /></Link>
+    <Link to={`/eveniment/${event.slug}`} aria-label={`${event.title} începe în ${parts[0][0]} zile. Bilete de la ${formatRon(event.min_price)}`}
+      className="v-fade-in-late group block w-fit rounded-2xl border border-ink/20 bg-canvas/40 p-5 backdrop-blur-md hover:border-primary">
+      <p className="text-xs font-bold uppercase tracking-[0.25em] text-price">{event.title} începe în</p>
+      <p className="mt-3 flex gap-4">
+        {parts.map(([n, l]) => (
+          <span key={l} className="text-center">
+            <span className="block font-display text-5xl tabular-nums leading-none">{String(n).padStart(2, '0')}</span>
+            <span className="mt-1 block text-[11px] font-bold uppercase tracking-widest text-muted">{l}</span>
+          </span>
+        ))}
+      </p>
+      <p className="mt-4 flex items-center gap-1 text-sm font-bold uppercase tracking-wide group-hover:text-price">
+        Bilete de la {formatRon(event.min_price)} <ArrowRight size={16} aria-hidden="true" />
+      </p>
+    </Link>
+  )
+}
+
+function SectionHead({ id, title, to, link }: { id: string; title: string; to: string; link: string }) {
+  return (
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+      <h2 id={id} className="text-5xl font-black uppercase leading-none tracking-tighter sm:text-6xl">{title}</h2>
+      <Link to={to} className="flex items-center gap-1 border-b-2 border-primary pb-1 text-sm font-bold uppercase tracking-wide hover:text-price">{link} <ArrowRight size={16} aria-hidden="true" /></Link>
     </div>
   )
 }
