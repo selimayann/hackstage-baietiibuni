@@ -4,16 +4,28 @@ Codul asistentului AI (Petru): prompt-ul de sistem, tool-urile și bucla Message
 |---|---|
 | `agent.py` | `run_chat(messages, cart_id)`: bucla de tool-uri pe `claude-opus-5-5`, prompt-ul de sistem |
 | `tools.py` | definițiile tool-urilor și execuția lor (apelează `app/core/services.py` și `app/content/store.py`) |
-| `stubs.py` | date fictive folosite doar cât timp funcțiile reale ridică `NotImplementedError` |
 
 Cheia: `ANTHROPIC_API_KEY` în `backend/.env`. Fără ea, `POST /api/assistant/chat` întoarce 503 și widget-ul se dezactivează cu explicație.
 
 ## Cereri către alți membri
 
-| Către | Ce | De ce | Stare |
-|---|---|---|---|
-| Onete | `content/store.py`: `list_places`, `list_faq`, `get_regulament`, `camping_availability` | asistentul răspunde din FAQ/regulament și arată locuri reale; acum folosește stub-uri | deschis |
-| Onete | `data/bookables.json` cu sku-urile de camping (și mese, padel) | butonul „Adaugă în coș” pentru camping dă „Produsul nu există” până atunci | deschis |
-| Onete | `MapPage` citește `?loc=<slug>` și selectează pinul | butonul „Arată pe hartă” al asistentului duce la `/harta?loc=<slug>` | deschis |
-| Onete | punctele medicale cu `category: "medical"` în `places.json` | demo: „unde e cel mai apropiat punct medical?” | deschis |
-| Ayan | camping: `add_item` cu `selection` `from/to` înmulțește prețul cu nopțile | să se potrivească bugetul din plan cu coșul | rezolvat (`pricing.unit_price`) |
+| Către | Ce | Stare |
+|---|---|---|
+| Onete | `content/store.py`: `list_places`, `list_faq`, `get_regulament`, `camping_availability` | rezolvat |
+| Onete | `data/bookables.json` cu sku-urile de camping, mese, padel | rezolvat |
+| Onete | `MapPage` citește `?loc=<slug>` și selectează pinul | rezolvat |
+| Onete | punctele medicale cu `category: "medical"` | rezolvat |
+| Ayan | camping: `add_item` cu `selection` `from/to` înmulțește prețul cu nopțile | rezolvat (`pricing.unit_price`) |
+
+## Scenarii de demo (verificate cu Claude real, 2026-12-12)
+
+| Mesaj | Ce trebuie să facă |
+|---|---|
+| „Suntem 3 prieteni, 14–17 iulie, buget 1500 RON, ne place techno. Fă-ne un plan.” | plan pe zile cu evenimente reale, camping, buget cu comisioane și rest; butoane „Adaugă în coș” (~30s) |
+| apoi „Perfect, pune biletele în coș.” | adaugă direct în coș (are `cart_id`), coșul se actualizează |
+| „Am 16 ani, pot intra singur?” | da, cu acord scris; citează regulamentul; buton spre Punctul de informare |
+| „Ce am voie să aduc?” | permise și interzise, cu sursa |
+| „Unde e cel mai apropiat punct medical?” | 112 pentru urgențe, punctele medicale cu program, butoane „Arată pe hartă” |
+| „Scrie-mi o compunere despre toamnă.” | refuză politicos și spune cu ce poate ajuta |
+
+Același mesaj poate da planuri puțin diferite (de exemplu bilete de o zi sau abonament): nu vă bazați pe un text identic la demo.
