@@ -56,6 +56,9 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 
 | Data | Fișier sau parte | Ce a făcut AI-ul | Verificat |
 |---|---|---|---|
+| 2026-12-12 | `backend/app/data/{places,locations,faq,bookables}.json`, `regulament.md` | Date fictive: 43 de pini, 6 locații, 22 de întrebări, 6 produse, regulamentul | nu |
+| 2026-12-12 | `backend/app/content/store.py`, `backend/app/routers/{places,content,bookings}.py` | Citirea datelor, disponibilitatea pe nopți și pe ore, rutele API | nu |
+| 2026-12-12 | `frontend/src/pages/places/*`, `frontend/src/components/places/*` | Harta (Leaflet, OpenStreetMap), pagina locației, rezervările de camping, mese și padel, FAQ și regulament | nu |
 
 ## Denis
 
