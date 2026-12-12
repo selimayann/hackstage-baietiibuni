@@ -403,13 +403,14 @@ function Shell() {
         )}
       >
         <div className="flex h-16 items-center justify-between gap-2 px-[var(--m)]">
-          <div className="flex items-center gap-4">
+          {/* min-w-0: pe telefoanele înguste (360 px) marca și planeta cedează primele (#199). */}
+          <div className="flex min-w-0 items-center gap-2 sm:gap-4">
             <Logo compact />
             <NightClock className="hidden sm:inline" />
             <PlanetBadge />
           </div>
 
-          <div className="flex items-center gap-0.5">
+          <div className="flex shrink-0 items-center gap-0.5">
             <button
               type="button"
               onClick={() => {
@@ -419,7 +420,7 @@ function Shell() {
               aria-label="Caută"
               aria-haspopup="dialog"
               aria-keyshortcuts="/ Control+K Meta+K"
-              className="flex size-11 items-center justify-center rounded-full text-ink hover:bg-subtle"
+              className="flex size-11 items-center justify-center rounded-full text-ink hover:bg-subtle max-[379px]:hidden"
             >
               <Search aria-hidden="true" className="size-[18px]" />
             </button>
@@ -433,7 +434,7 @@ function Shell() {
               aria-expanded={menuOpen}
               aria-controls="meniu-mobil"
               data-open={menuOpen}
-              className="menu-toggle ml-1 flex h-11 items-center gap-3 rounded-full pr-1 pl-1 text-sm font-medium text-ink sm:ml-2 sm:pl-4"
+              className="menu-toggle ml-0.5 flex h-11 items-center gap-3 rounded-full pr-1 pl-1 text-sm font-medium text-ink sm:ml-2 sm:pl-4"
             >
               <span className="max-sm:sr-only">{menuOpen ? 'Închide' : 'Meniu'}</span>
               <span aria-hidden="true" className="menu-glyph">
@@ -465,6 +466,18 @@ function Shell() {
           </ul>
 
           <div className="flex flex-col gap-8 lg:pt-3">
+            {/* Sub 380 px căutarea nu mai încape în antet (#199): e aici, primul lucru din meniu. */}
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false)
+                setSearchOpenFor(here)
+              }}
+              className="flex min-h-12 items-center gap-3 rounded-full bg-subtle px-5 text-left text-muted min-[380px]:hidden"
+            >
+              <Search aria-hidden="true" className="size-5" />
+              Caută evenimente sau artiști
+            </button>
             {user ? (
               <>
                 <section aria-label="Ale tale" className="mm-item" style={{ '--i': nav.length } as CSSProperties}>
