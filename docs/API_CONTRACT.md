@@ -187,6 +187,7 @@ Camping-ul, mesele și padel-ul sunt `Product` normale, cu `sku`, definite în `
 |---|---|---|---|
 | POST | `/api/assistant/chat` | `{messages: ChatMessage[], cart_id?: string, context?: {path?: string}}` | `ChatResponse`. `context.path` e pagina deschisă (de exemplu `/eveniment/<slug>`): Helios știe despre ce eveniment sau artist e vorba; pentru un om logat care își împarte locația, știe și zona. |
 | POST | `/api/assistant/chat/stream` | la fel ca `/assistant/chat` | Server-Sent Events: `status` (text: ce caută acum), `delta` (o bucată de răspuns), `reset` (text: textul arătat se înlocuiește cu acesta, fără umplutura de dinaintea căutărilor), `done` (`ChatResponse`), `error` (`{status, detail}`). În frontend: `chatStream()` din `client.ts`. |
+| GET | `/api/assistant/nudge` | — | `{show: {id, text, prompt, to, has_ticket, starts_in, walk_minutes} \| null}`: concertul care începe în 45 de minute (întâi cele la care omul are bilet), cu minutele de mers din zona lui. „Acum” e `ASSISTANT_DEMO_NOW`, dacă e pus. Fără AI. În frontend: `getHeliosNudge()`. |
 
 `ChatResponse.actions` sunt acțiuni pe care frontend-ul le execută după ce omul confirmă:
 - `add_to_cart`

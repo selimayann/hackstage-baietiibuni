@@ -1,7 +1,9 @@
 // Helios vorbește primul: ce îi spune omului fără să fie întrebat. Folosit de bula din colț și de /zirka.
 // 1. o avertizare din /live (aglomerație, căldură), cu zona liberă cea mai apropiată;
-// 2. altfel, o întrebare potrivită paginii (pe un eveniment: „Te ajut să alegi biletul?”).
+// 2. concertul care începe în 45 de minute, cu cât ai de mers (GET /assistant/nudge);
+// 3. altfel, o întrebare potrivită paginii (pe un eveniment: „Te ajut să alegi biletul?”).
 // Fiecare vine cu întrebarea pe care o trimite când omul o apasă.
+import type { HeliosShowNudge } from '../../api/client'
 import type { LiveStatus } from '../../api/types'
 
 export interface Nudge {
@@ -27,6 +29,12 @@ export function crowdNudge(live: LiveStatus | null | undefined): Nudge | null {
   return free
     ? { id: a.id, text: `E plin la ${where}. Eu aș merge la ${free.name}, e liber acum.`, prompt: 'Unde e liber acum?', to: `/harta?place=${free.slug}`, urgent: true }
     : { id: a.id, text: `E plin la ${where}. ${a.body}`, prompt: 'Unde e liber acum?', to: `/harta?place=${a.zone_slug}`, urgent: true }
+}
+
+/** Concertul care începe curând („Smiley începe în 20 de minute, ești la 8 minute de mers”). */
+export function showNudge(show: HeliosShowNudge | null | undefined): Nudge | null {
+  if (!show) return null
+  return { id: show.id, text: show.text, prompt: show.prompt, to: show.to, urgent: show.has_ticket || show.starts_in <= 15 }
 }
 
 /** O întrebare potrivită paginii deschise, ca Helios să se ofere el. */

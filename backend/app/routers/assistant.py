@@ -9,6 +9,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from app.assistant.agent import AssistantUnavailable, chat_events, run_chat
+from app.assistant.tools import next_show
 from app.core import services
 from app.core.auth import optional_user
 
@@ -85,3 +86,10 @@ def chat_stream(req: ChatRequest, user: dict | None = Depends(optional_user)) ->
 
     return StreamingResponse(sse(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+@router.get("/assistant/nudge")
+def nudge(user: dict | None = Depends(optional_user)) -> dict:
+    """Ce îi spune Helios omului fără să fie întrebat: concertul care începe curând (cu prioritate cele la care are
+    bilet) și câte minute are de mers. `{"show": null}` dacă nu începe nimic în 45 de minute. Fără AI, deci ieftin."""
+    return {"show": next_show(user["id"] if user else None)}

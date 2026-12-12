@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from datetime import date, timedelta
 from pathlib import Path
@@ -22,6 +23,11 @@ MAX_TOOL_ROUNDS = 8
 MAX_HISTORY = 20
 # textul scris înaintea unui tool rămâne în răspuns de la atâtea caractere în sus; sub, e umplutură („Caut acum…”)
 KEEP_TEXT_CHARS = 120
+# un răspuns final scurt care doar trimite „mai sus” / „la buton”: modelul crede că omul i-a văzut gândurile
+_POINTS_ELSEWHERE = re.compile(r"\b(mai sus|mai jos|sub mesaj|deasupra|dedesubt|butonul|butoanele)\b", re.I)
+_SAY_IT_ALL = ("(Notă de la aplicație, nu de la om: omul nu a văzut nimic din ce ai aflat sau gândit, doar mesajul tău "
+               "de mai sus și butoanele. Rescrie răspunsul complet, ca și cum ar fi primul: cu numele, orele, locurile "
+               "și prețurile cerute, fără „mai sus” sau „vezi butonul”.)")
 # nginx (frontend/nginx.conf) taie /api după 120s. După TIME_BUDGET_S nu mai dăm tool-uri:
 # ultima cerere e forțată să răspundă cu ce are.
 TIME_BUDGET_S = 70
@@ -70,7 +76,7 @@ Stil:
 - Scrie cald și concis: de obicei 2–4 propoziții, mai mult doar la planuri. Folosește liste scurte și **bold** doar pentru lucrurile importante. Fără tabele.
 - Limba: răspunde mereu în limba în care îți scrie omul (română, engleză, germană etc.), chiar dacă datele din tool-uri sunt în română; traduce-le tu. Dacă mesajul nu arată clar limba (un salut scurt, un emoji, un nume propriu), folosește limba preferată din profilul omului, dacă e dată mai jos; altfel română.
 - Numele proprii (evenimente, artiști, locuri, sku-uri) rămân exact cum vin din tool-uri.
-- Omul vede textul tău ca un singur mesaj, iar sub el butoanele puse de open_event, show_on_map, navigate, add_to_cart, find_friend și ask_discount. Nu vede rezultatele tool-urilor. Deci răspunsul conține singur tot ce contează: datele, orele, locurile, prețurile, unde e omul și de când, codul reducerii. Răspunsul la întrebare e mereu scris în cuvinte, cu cifrele lui, chiar dacă pui și butoane: la „ce bilet mi se potrivește și cât costă” scrii fiecare bilet potrivit cu prețul total, apoi pe care îl recomanzi și de ce. Nu scrie niciodată doar „sub mesaj ai butoanele”, „am pus butonul” sau „vezi mai sus”; butoanele sunt în plus. Nu anunța ce urmează să cauți („caut acum…”) și nu repeta ce ai scris deja în același răspuns.
+- Omul vede textul tău ca un singur mesaj, iar sub el butoanele puse de open_event, show_on_map, navigate, add_to_cart, find_friend și ask_discount. Nu vede rezultatele tool-urilor și nici gândurile tale (ce ai gândit nu e scris pentru el). Deci răspunsul conține singur tot ce contează: datele, orele, locurile, prețurile, unde e omul și de când, codul reducerii. Răspunsul la întrebare e mereu scris în cuvinte, cu cifrele lui, chiar dacă pui și butoane: la „ce bilet mi se potrivește și cât costă” scrii fiecare bilet potrivit cu prețul total, apoi pe care îl recomanzi și de ce. Nu scrie niciodată doar „sub mesaj ai butoanele”, „am pus butonul” sau „vezi mai sus”; butoanele sunt în plus. Nu anunța ce urmează să cauți („caut acum…”) și nu repeta ce ai scris deja în același răspuns.
 - find_friend și ask_discount pun deja butonul lor: nu adăuga și navigate pentru același lucru.
 - Răspunde doar la ultimul mesaj al omului. Nu relua, nu corecta și nu comenta răspunsurile tale de mai devreme (tool-urile de atunci nu apar în istoric, dar le-ai folosit).
 - Ești doar Helios, asistentul WAVEZ (nume masculin: despre tine vorbești la masculin, „sunt gata”, „sunt sigur”). La subiecte fără legătură cu festivalurile și concertele din WAVEZ (teme, cod, politică etc.), refuză politicos într-o propoziție și spune cu ce poți ajuta."""
@@ -228,6 +234,7 @@ def chat_events(messages: list[dict], cart_id: str | None = None, user: dict | N
     ctx = ToolContext(cart_id=cart_id, user_id=(user or {}).get("id"))
     reply = ""
     kept: list[str] = []  # textul consistent din rundele cu tool-uri, păstrat în răspuns
+    rewrote = False  # i-am cerut deja o dată răspunsul complet
     started = time.monotonic()
     system: list[dict] = [{"type": "text", "text": SYSTEM_PROMPT}]
     for note in (_profile_note(user), _context_note(context, user)):
@@ -278,7 +285,16 @@ def chat_events(messages: list[dict], cart_id: str | None = None, user: dict | N
 
         tool_uses = [b for b in response.content if b.type == "tool_use"]
         if final or response.stop_reason != "tool_use" or not tool_uses:
-            reply = "\n\n".join([*kept, _text_of(response.content)]).strip()
+            said = _text_of(response.content)
+            if (round_no and not kept and not rewrote and not final and len(said) < 220 and _POINTS_ELSEWHERE.search(said)
+                    and time.monotonic() - started < TIME_BUDGET_S):
+                # o singură dată: îi cerem răspunsul complet; textul subțire de pe ecran se înlocuiește
+                history.append({"role": "user", "content": _SAY_IT_ALL})
+                if streamed:
+                    yield ("reset", "")
+                rewrote = True
+                continue
+            reply = "\n\n".join([*kept, said]).strip()
             if response.stop_reason == "max_tokens":
                 cut = "\n\n(Răspunsul a fost tăiat. Cere-mi continuarea.)"
                 reply += cut

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ArrowRight, ArrowUp, Check, Loader2, MapPin, Mic, Percent, RotateCcw, ShoppingCart, Ticket, UserRound, X } from 'lucide-react'
-import { ApiError, chatStream, getLive } from '../../api/client'
+import { ApiError, chatStream, getHeliosNudge, getLive, type HeliosShowNudge } from '../../api/client'
 import type { AssistantAction, ChatMessage, LiveStatus, User } from '../../api/types'
 import { useAuth } from '../../state/AuthContext'
 import { useCart } from '../../state/CartContext'
@@ -14,9 +14,10 @@ import { useZirkaVoice } from './useZirkaVoice'
 import ZirkaOrb, { type ZirkaOrbState } from './ZirkaOrb'
 import { isOffline, offlineAnswer, warmOffline } from './offline'
 import { usePressToTalk } from './pressToTalk'
+import { spokenStream } from './spokenStream'
 import VoicePicker from './VoicePicker'
 import EventActionCard from './EventActionCard'
-import { crowdNudge, pageNudge } from './proactive'
+import { crowdNudge, pageNudge, showNudge } from './proactive'
 
 const SPEECH_LANG: Record<string, string> = { ro: 'ro-RO', en: 'en-US', de: 'de-DE', fr: 'fr-FR', it: 'it-IT', es: 'es-ES', hu: 'hu-HU' }
 
@@ -114,17 +115,44 @@ export default function AssistantWidget() {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' })
   }, [turns, busy, open])
 
+  // Butoanele și cartelele apar după text (iar pozele lor se încarcă și mai târziu): cât timp omul e jos
+  // în conversație, panoul rămâne lipit de ultimul mesaj. Dacă a urcat să citească, nu-l tragem în jos.
+  useEffect(() => {
+    const list = listRef.current
+    if (!open || !list) return
+    let atBottom = true
+    const onScroll = () => {
+      atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 140
+    }
+    const stick = () => {
+      if (atBottom) list.scrollTop = list.scrollHeight
+    }
+    const mo = new MutationObserver(stick)
+    mo.observe(list, { childList: true, subtree: true, characterData: true })
+    list.addEventListener('scroll', onScroll, { passive: true })
+    list.addEventListener('load', stick, true) // pozele cartelelor (load nu urcă, deci pe captură)
+    return () => {
+      mo.disconnect()
+      list.removeEventListener('scroll', onScroll)
+      list.removeEventListener('load', stick, true)
+    }
+  }, [open])
+
   useEffect(() => {
     if (open) inputRef.current?.focus()
   }, [open])
 
   // Helios vorbește primul: o avertizare din /live sau o întrebare potrivită paginii, lângă bulă
   const [live, setLive] = useState<LiveStatus | null>(null)
+  const [show, setShow] = useState<HeliosShowNudge | null>(null)
   const [seenNudges, setSeenNudges] = useState<string[]>(() => JSON.parse(sessionStorage.getItem('helios-vazute') ?? '[]') as string[])
   useEffect(() => {
     if (open) return
     let alive = true
-    const load = () => getLive().then((l) => alive && setLive(l)).catch(() => {})
+    const load = () => {
+      getLive().then((l) => alive && setLive(l)).catch(() => {})
+      getHeliosNudge().then((n) => alive && setShow(n.show)).catch(() => {})
+    }
     load()
     const t = window.setInterval(load, 30000)
     return () => {
@@ -132,8 +160,8 @@ export default function AssistantWidget() {
       window.clearInterval(t)
     }
   }, [open])
-  const crowd = crowdNudge(live)
-  const nudge = crowd && !seenNudges.includes(crowd.id) ? crowd : pageNudge(pathname)
+  // întâi siguranța (aglomerația), apoi concertul care începe, apoi întrebarea paginii
+  const nudge = [crowdNudge(live), showNudge(show)].find((n) => n && !seenNudges.includes(n.id)) ?? pageNudge(pathname)
   const takeNudge = () => {
     if (!nudge) return setOpen(true)
     const seen = [...seenNudges, nudge.id]
@@ -215,15 +243,20 @@ export default function AssistantWidget() {
       let recent = next.slice(-MAX_TURNS)
       while (recent.length > 1 && recent[0].role !== 'user') recent = recent.slice(1)
       let shownLive = false
+      const talk = spoken ? spokenStream(voice) : null // întrebat cu vocea: citește răspunsul cât vine
       const res = await chatStream(
         recent.map(({ role, content }) => ({ role, content: content.slice(0, MAX_CHARS) })),
         {
           cart_id: cart?.id,
           context: { path: pathname }, // Helios știe pe ce pagină ești („biletul ăsta”)
-          onStatus: setLiveStatus,
+          onStatus: (st) => {
+            setLiveStatus(st)
+            talk?.onStatus()
+          },
           onText: (t) => {
             shownLive = shownLive || t.length > 0
             setLiveText(t)
+            talk?.onText(t)
           },
         },
       ).catch(async (e) => {
@@ -234,7 +267,7 @@ export default function AssistantWidget() {
       setTurns([...next, { role: 'assistant', content: res.reply, actions: res.actions }])
       // textul curs deja pe ecran nu se mai scrie încă o dată
       if (!shownLive && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) setReveal({ idx: next.length, n: 0 })
-      if (spoken) voice.speak(res.reply) // întrebat cu vocea: răspunde cu vocea
+      talk?.finish(res.reply) // întrebat cu vocea: răspunde cu vocea (restul, dacă a început deja)
     } catch (e) {
       const msg =
         e instanceof ApiError && e.status === 422

@@ -369,8 +369,31 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
   const setThinking = useCallback((on: boolean) => setState(on ? 'thinking' : 'idle'), [])
 
   const speak = useCallback(
-    (text: string) => {
+    (text: string, append = false) => {
       const clean = speakable(text)
+      // `append`: se adaugă la ce spune acum (răspunsul citit pe bucăți, cât vine), fără să-l oprească
+      if (append && stateRef.current === 'speaking' && !bridge && clean && utterances.current.length) {
+        const synth = window.speechSynthesis
+        const last = utterances.current[utterances.current.length - 1]
+        const finish = last.onend
+        last.onend = null
+        last.onerror = null
+        const parts = sentences(clean)
+        parts.forEach((part, k) => {
+          const u = new SpeechSynthesisUtterance(part)
+          u.lang = last.lang
+          if (last.voice) u.voice = last.voice
+          u.rate = last.rate
+          u.pitch = last.pitch
+          if (k === parts.length - 1) {
+            u.onend = finish
+            u.onerror = finish
+          }
+          utterances.current.push(u)
+          synth.speak(u)
+        })
+        return
+      }
       let gen = speechGen.current
       const done = () => {
         if (gen !== speechGen.current) return // rostire oprită între timp: starea e deja a altcuiva
@@ -410,7 +433,8 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
         }
         window.addEventListener('wavez:spoken', onSpoken)
         startLevel(true)
-        bridge.speak(clean, lang)
+        if (bridge.speakAs) bridge.speakAs(clean, lang, heliosVoice())
+        else bridge.speak(clean, lang) // aplicație instalată înainte de alegerea vocii
         return
       }
 

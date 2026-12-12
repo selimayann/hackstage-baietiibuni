@@ -32,6 +32,8 @@ export interface NativeBridge {
   listen(lang: string): void
   stopListening(): void
   speak(text: string, lang: string): void
+  /** Aplicațiile mai noi: ca `speak`, cu vocea aleasă, „m” sau „f” (#206). Lipsește în cele vechi. */
+  speakAs?(text: string, lang: string, gender: string): void
   stopSpeaking(): void
   /** JSON: `{version, ble, speech, beacon}` */
   info(): string

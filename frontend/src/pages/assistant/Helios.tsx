@@ -10,6 +10,7 @@ import { useCart } from '../../state/CartContext'
 import { chatStream, getLive } from '../../api/client'
 import { isOffline, offlineAnswer, warmOffline } from '../../components/assistant/offline'
 import { usePressToTalk } from '../../components/assistant/pressToTalk'
+import { spokenStream } from '../../components/assistant/spokenStream'
 import VoicePicker from '../../components/assistant/VoicePicker'
 import type { AssistantAction, ChatMessage, LiveStatus } from '../../api/types'
 import RichText from '../../components/assistant/RichText'
@@ -51,7 +52,7 @@ export default function Helios() {
   useEffect(() => {
     if (navigator.onLine) void warmOffline(true)
   }, [])
-  const voiceRef = useRef<{ speak: (t: string) => void; setThinking: (on: boolean) => void } | null>(null)
+  const voiceRef = useRef<{ speak: (t: string, append?: boolean) => void; setThinking: (on: boolean) => void } | null>(null)
   const { cart, applyCoupon } = useCart()
 
   const ask = useCallback(async (q: string) => {
@@ -63,7 +64,15 @@ export default function Helios() {
     setError(null)
     try {
       // ce caută acum („Caut pe hartă”), arătat sub soare; fără semnal răspunde din ce a salvat pe telefon
-      const r = await chatStream(next, { context: { path: '/zirka' }, onStatus: setLiveStatus }).catch((e) => {
+      const talk = voiceRef.current ? spokenStream(voiceRef.current) : null // citește răspunsul cât vine
+      const r = await chatStream(next, {
+        context: { path: '/zirka' },
+        onStatus: (st) => {
+          setLiveStatus(st)
+          talk?.onStatus()
+        },
+        onText: (t) => talk?.onText(t),
+      }).catch((e) => {
         if (!isOffline(e)) throw e
         return offlineAnswer(q)
       })
@@ -73,7 +82,7 @@ export default function Helios() {
       setThinking(false)
       // întâi „nu mai gândește”, apoi vorbește: altfel starea „vorbește” e suprascrisă cu „idle” (#157)
       voiceRef.current?.setThinking(false)
-      voiceRef.current?.speak(r.reply)
+      talk?.finish(r.reply)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Helios nu răspunde acum. Încearcă din nou.')
       setLiveStatus(null)
