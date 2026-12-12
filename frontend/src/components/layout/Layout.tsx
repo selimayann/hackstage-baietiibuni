@@ -100,6 +100,9 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-canvas text-ink">
+      {/* React 19 mută <meta> în <head>. */}
+      <meta name="description" content={`${BRAND.name}: ${BRAND.tagline.toLowerCase()}. Bilete cu prețul final de la început, calendar, hartă, cazare și asistent AI.`} />
+      <meta name="theme-color" content="#0a6873" />
       <a
         href="#continut"
         className="sr-only-focusable fixed top-2 left-2 z-50 rounded-full bg-primary px-4 py-3 font-semibold text-on-primary"
@@ -165,7 +168,8 @@ export default function Layout() {
         </nav>
       </header>
 
-      <main id="continut" ref={mainRef} tabIndex={-1} className="flex-1 outline-none">
+      {/* min-h-dvh: footer-ul stă sub ecran cât se încarcă datele, deci nu sare (CLS). */}
+      <main id="continut" ref={mainRef} tabIndex={-1} className="min-h-dvh flex-1 outline-none">
         <Outlet />
       </main>
 
@@ -181,6 +185,7 @@ export default function Layout() {
               <li><Link to="/biletele-mele" className="inline-flex min-h-9 items-center text-muted hover:text-ink">Biletele mele</Link></li>
               <li><Link to="/intrebari-frecvente" className="inline-flex min-h-9 items-center text-muted hover:text-ink">Întrebări frecvente</Link></li>
               <li><Link to="/harta" className="inline-flex min-h-9 items-center text-muted hover:text-ink">Harta stațiunii</Link></li>
+              <li><Link to="/cazare" className="inline-flex min-h-9 items-center text-muted hover:text-ink">Cazare și camping</Link></li>
               <li><Link to="/despre" className="inline-flex min-h-9 items-center text-muted hover:text-ink">Despre proiect</Link></li>
             </ul>
           </nav>
