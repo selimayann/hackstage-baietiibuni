@@ -172,7 +172,7 @@ export default function ListeningRoom({ post, open, onClose, onCommented }: {
         </details>
 
         <section aria-label="Chat live">
-          <h3 className="mb-2 text-sm font-black uppercase tracking-wider">Chat {phase === 'live' ? 'live' : ''}</h3>
+          <h3 className="mb-2 text-sm font-extrabold tracking-wider">Chat {phase === 'live' ? 'live' : ''}</h3>
           <Comments postId={post.id} onAdded={onCommented} pollMs={open ? 4000 : undefined} className="" />
         </section>
       </div>

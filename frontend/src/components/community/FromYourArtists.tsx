@@ -15,7 +15,7 @@ export default function FromYourArtists({ className = '' }: { className?: string
   return (
     <section aria-labelledby="de-la-artisti" className={`mx-auto max-w-7xl px-4 ${className}`}>
       <div className="mb-4 flex items-end justify-between gap-4">
-        <h2 id="de-la-artisti" className="text-3xl font-black uppercase tracking-tight sm:text-4xl">De la artiștii tăi</h2>
+        <h2 id="de-la-artisti" className="text-3xl font-extrabold tracking-tight sm:text-4xl">De la artiștii tăi</h2>
         <Link to="/comunitate" className="flex shrink-0 items-center gap-1 text-sm font-bold text-link">Toate <ArrowRight size={16} aria-hidden="true" /></Link>
       </div>
       <ul className="grid gap-4 md:grid-cols-3">

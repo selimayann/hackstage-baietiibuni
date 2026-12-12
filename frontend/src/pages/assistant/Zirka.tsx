@@ -14,6 +14,7 @@ import DiscountCard from '../../components/hud/DiscountCard'
 import HudOrb from '../../components/hud/HudOrb'
 import { ORB_LABEL, type OrbState } from '../../components/hud/orb'
 import '../../components/hud/hud.css'
+import '../../components/discovery/type.css'
 
 const SUGGESTIONS = ['Unde e Lena?', 'Cine cântă acum?', 'Unde găsesc apă?', 'Am vreo reducere la mâncare?']
 
@@ -88,10 +89,10 @@ export default function Zirka() {
   const last = [...messages].reverse().find((m) => m.role === 'assistant')
 
   return (
-    <div className="hud-bg min-h-full text-ink">
+    <div className="wz hud-bg min-h-full text-ink">
       <section className="mx-auto flex max-w-3xl flex-col items-center px-4 py-10 text-center">
         <p className="hud-label">WAVEZ · asistentul tău</p>
-        <h1 className="mt-1 text-5xl font-black uppercase tracking-tighter">Zirka</h1>
+        <h1 className="mt-1 text-5xl font-extrabold tracking-tight">Zirka</h1>
 
         <div className="mt-6"><HudOrb state={state} level={voice.level} size={260} /></div>
         <p className="hud-label mt-2" aria-live="polite">{ORB_LABEL[state]}</p>

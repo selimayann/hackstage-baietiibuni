@@ -41,7 +41,7 @@ export default function PostComposer({ artistSlug, onPosted }: { artistSlug: str
   const field = 'mt-1 w-full rounded-xl border border-line-strong bg-canvas px-3 py-2.5 text-sm font-normal'
   return (
     <form onSubmit={send} aria-labelledby="compune" className="mb-6 rounded-2xl border border-primary/40 bg-surface p-5">
-      <h3 id="compune" className="flex items-center gap-2 text-lg font-black uppercase"><PenLine size={18} aria-hidden="true" /> Postează pentru fanii tăi</h3>
+      <h3 id="compune" className="flex items-center gap-2 text-lg font-extrabold"><PenLine size={18} aria-hidden="true" /> Postează pentru fanii tăi</h3>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <label className="text-sm font-semibold">Tip
           <select value={kind} onChange={(e) => setKind(e.target.value as PostKind)} className={field}>
@@ -66,7 +66,7 @@ export default function PostComposer({ artistSlug, onPosted }: { artistSlug: str
         )}
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={busy} className="rounded-full bg-primary px-6 py-2.5 font-black uppercase tracking-wide text-on-primary hover:bg-primary-hover disabled:opacity-60">
+        <button type="submit" disabled={busy} className="rounded-full bg-primary px-6 py-2.5 font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-60">
           {busy ? 'Se publică…' : 'Publică'}
         </button>
         {msg && <p role={msg.ok ? 'status' : 'alert'} className={`text-sm ${msg.ok ? 'text-success' : 'text-danger'}`}>{msg.text}</p>}
