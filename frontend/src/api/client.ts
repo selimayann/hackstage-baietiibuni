@@ -34,6 +34,7 @@ import type {
   LocationStatus,
   Person,
   PlanetDetail,
+  Zone,
   Subscription,
   SubscriptionTier,
   TourDate,
@@ -403,6 +404,8 @@ export const setDiscountSettings = (
   p: Partial<Pick<DiscountSettings, 'enabled' | 'max_percent' | 'total' | 'valid_hours'>> & { new_round?: boolean },
 ) => api<DiscountSettings>('/organizer/discounts', put(p))
 
-// Planete (public)
+// Planete și zone (public)
+/** zonele unei planete, cu aglomerația de acum; fără planetă: VALURI (Onete) */
+export const getZones = (planet?: string) => api<Zone[]>(`/zones${qs({ planet })}`)
 export const getPlanets = () => api<Galaxy>('/planets')
 export const getPlanet = (slug: string) => api<PlanetDetail>(`/planets/${slug}`)

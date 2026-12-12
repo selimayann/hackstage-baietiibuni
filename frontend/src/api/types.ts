@@ -687,6 +687,21 @@ export interface StudioSummary {
 // WAVEZ 2 (Ayan): „găsește-ți oamenii”, reducerile de la Zirka și planetele. Contract: docs/API_CONTRACT.md.
 // =====================================================================================================
 
+/** O zonă a unei planete (Onete). `x`, `y` și `size` (raza) sunt în procente din desen. */
+export interface Zone {
+  slug: string
+  planet: string
+  name: string
+  lat: number
+  lng: number
+  radius_m: number
+  x: number
+  y: number
+  size: number
+  /** aglomerația de acum */
+  level: CrowdLevel
+}
+
 /** de unde știm locul: GPS-ul omului, ales cu mâna, auzit de alt telefon, văzut de o placă, scanat la poartă */
 export type PlaceSource = 'gps' | 'manual' | 'relay' | 'beacon' | 'gate'
 
@@ -762,7 +777,10 @@ export interface Discount {
   percent: number
   created_at: ISODate
   expires_at: ISODate
+  /** ce a spus omul când a cerut-o */
+  reason: string | null
   used: boolean
+  used_at: ISODate | null
   used_order: string | null
   expired: boolean
   /** nefolosită și neexpirată */

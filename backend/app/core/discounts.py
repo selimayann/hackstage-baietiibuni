@@ -87,7 +87,8 @@ def _out(r, now: datetime | None = None) -> dict:
     expired = now > db.utc(r["expires_at"])
     return {
         "code": r["code"], "percent": r["percent"], "created_at": _iso(r["created_at"]),
-        "expires_at": _iso(r["expires_at"]), "used": r["used_at"] is not None, "used_order": r["used_order"],
+        "expires_at": _iso(r["expires_at"]), "reason": r["reason"],
+        "used": r["used_at"] is not None, "used_at": _iso(r["used_at"]), "used_order": r["used_order"],
         "expired": expired and r["used_at"] is None, "usable": not expired and r["used_at"] is None,
     }
 

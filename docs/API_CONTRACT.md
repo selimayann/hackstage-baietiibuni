@@ -415,6 +415,7 @@ Toate întorc lista mea de grupuri (`FriendGroup[]`).
 |---|---|---|
 | GET | `/planets` | `Galaxy`: galaxia **Talaz** și planetele ei. Cele `live` sunt primele. |
 | GET | `/planets/{slug}` | `PlanetDetail`: planeta cu evenimentele ei. 404 dacă nu există. |
+| GET | `/zones?planet=` | (Onete) `Zone[]`: zonele unei planete, cu aglomerația de acum. Fără `planet`: `valuri`. O planetă fără zone întoarce `[]`. `slug` e unic pe toate planetele. |
 | GET | `/events?planet=` | Filtrul nou pe lista de evenimente. `EventSummary.planet` spune de ce planetă ține evenimentul. |
 
 - O planetă e un festival sau un concert mare: `valuri` (Constanța, `live`), `zenit` (București), `brumar` (Cluj-Napoca), `amurg` (Timișoara), `crivat` (Iași). Datele sunt în `backend/app/data/planets.json`.

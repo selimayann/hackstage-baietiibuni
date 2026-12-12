@@ -153,3 +153,10 @@ def test_un_punct_gps_cade_intr_o_singura_zona():
             if a["planet"] == b["planet"]:
                 east = (a["lng"] - b["lng"]) * 111_195 * math.cos(math.radians(a["lat"]))
                 assert math.hypot((a["lat"] - b["lat"]) * 111_195, east) >= a["radius_m"] + b["radius_m"], (a["slug"], b["slug"])
+
+
+@pytest.mark.parametrize("planet", ["zenit", "brumar", "amurg", "crivat"])
+def test_celelalte_planete_au_zonele_lor(client, planet):
+    zones = client.get(f"/api/zones?planet={planet}").json()
+    assert len(zones) >= 3 and all(z["slug"].startswith(f"{planet}-") for z in zones)
+    assert not {z["slug"] for z in zones} & {z["slug"] for z in client.get("/api/live").json()["zones"]}
