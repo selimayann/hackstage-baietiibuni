@@ -10,7 +10,8 @@ import { useCart } from '../../state/CartContext'
 import { chat } from '../../api/client'
 import type { AssistantAction, ChatMessage } from '../../api/types'
 import RichText from '../../components/assistant/RichText'
-import ZirkaOrb, { type ZirkaOrbState } from '../../components/assistant/ZirkaOrb'
+import { type ZirkaOrbState } from '../../components/assistant/ZirkaOrb'
+import GlitchPlanet from '../../components/galaxy/GlitchPlanet'
 import DiscountCard from '../../components/hud/DiscountCard'
 
 const SUGGESTIONS = ['Unde e Lena?', 'Cine cântă acum?', 'Unde găsesc apă?', 'Am vreo reducere la mâncare?']
@@ -114,7 +115,8 @@ export default function Aphelios() {
         </h1>
 
         <div className="mt-6">
-          <ZirkaOrb state={state} level={voice.level} size={290} className="size-60 sm:size-[290px]" />
+          {/* asistentul ca o planetă „glitched” (Ayan, #185) */}
+          <GlitchPlanet state={state} level={voice.level} className="size-60 sm:size-[290px]" />
         </div>
         <p
           aria-live="polite"
