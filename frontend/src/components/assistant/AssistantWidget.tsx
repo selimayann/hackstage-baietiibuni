@@ -110,6 +110,8 @@ export default function AssistantWidget() {
   function runAction(turnIdx: number, i: number, a: AssistantAction) {
     if (a.type === 'add_to_cart') return void addToCart(`${turnIdx}-${i}`, a)
     if (a.type === 'open_event') navigate(`/eveniment/${a.slug}`)
+    // CERERE către Onete: MapPage să citească `?loc=<slug>` (useSearchParams) și să selecteze/centreze pinul.
+    // Până atunci, butonul deschide doar harta.
     if (a.type === 'show_place') navigate(`/harta?loc=${encodeURIComponent(a.slug)}`)
   }
 

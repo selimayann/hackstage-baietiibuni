@@ -19,6 +19,7 @@ from typing import Any, Callable
 from app.assistant import stubs
 from app.content import store
 from app.core import services
+from app.core.errors import CoreError
 
 
 def _call(real: Callable, fallback: Callable, *args, **kwargs):
@@ -170,7 +171,9 @@ TOOLS: list[dict] = [
         "name": "add_to_cart",
         "description": (
             "Propune adăugarea unui produs în coș. Omul vede un buton „Adaugă în coș” și confirmă el. "
-            "Apelează-l o dată pentru fiecare produs din plan. Pune confirmed=true doar dacă omul a cerut "
+            "Apelează-l o dată pentru fiecare produs din plan. Pentru camping, qty = numărul de locuri de cort "
+            "(nu de nopți): nopțile vin din selection.from/to și prețul se înmulțește automat. "
+            "Pune confirmed=true doar dacă omul a cerut "
             "explicit, în ultimul mesaj, să adaugi în coș."
         ),
         "input_schema": {
@@ -255,6 +258,11 @@ def _camping_availability(ctx: ToolContext, date_from: str, date_to: str, guests
 def _get_product(sku: str) -> dict:
     product = _call(services.get_product, stubs.get_product, sku)
     if product is None:
+        # CERERE către Onete: backend/app/data/bookables.json cu produsele de camping, mese și padel.
+        # Până atunci, sku-urile de camping vin din stubs.camping_availability și le găsim doar în stub-uri.
+        # TODO(Petru): scoate fallback-ul după ce bookables.json e pe main.
+        product = stubs.get_product(sku)
+    if product is None:
         raise ToolError(f"Nu există produsul cu sku „{sku}”. Ia sku-ul din get_event sau camping_availability.")
     return product
 
@@ -305,7 +313,7 @@ def _add_to_cart(ctx: ToolContext, sku: str, qty: int, label: str, selection: di
             return {"status": "added", "cart_grand_total": ctx.cart.get("totals", {}).get("grand_total")}
         except NotImplementedError:
             pass  # coșul nu e gata: propunem acțiunea, o face frontend-ul
-        except ValueError as e:
+        except (CoreError, ValueError) as e:  # Invalid, NotFound, Conflict din app.core.errors
             raise ToolError(str(e)) from e
 
     action = {"type": "add_to_cart", "sku": sku, "qty": qty, "label": label}
