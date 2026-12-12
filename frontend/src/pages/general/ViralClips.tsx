@@ -1,8 +1,9 @@
 // Owner: Denis. Clipuri virale pe TikTok: fanul postează un clip de la festival cu #wavez și codul lui, pune aici
-// linkul și o captură a postării, iar Claude citește descrierea și views-urile. 30 de puncte la 100.000 de views.
+// linkul și o captură a postării. Descrierea, contul și views-urile vin de pe TikTok, iar Claude spune din captură
+// dacă e de la festival. 30 de puncte la 100.000 de views.
 // Organizatorul vede aici clipurile nesigure și cât a costat programul. Contract: docs/API_CONTRACT.md, „Clipuri virale”.
 import { useRef, useState } from 'react'
-import { Check, Copy, Film, ImageUp, ShieldCheck, Sparkles, X } from 'lucide-react'
+import { Check, Copy, Film, ImageUp, RefreshCw, ShieldCheck, Sparkles, X } from 'lucide-react'
 import { ApiError, decideViralClip, getMyViral, getViralQueue, refreshViralClip, submitViralClip } from '../../api/client'
 import type { ViralClip } from '../../api/types'
 import { usePoll } from '../../components/family/usePoll'
@@ -120,13 +121,15 @@ function ClipRow({ clip, onRefreshed }: { clip: ViralClip; onRefreshed: () => vo
       {clip.status === 'approved' && clip.next_points_at != null && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted">Următoarele 30 de puncte la {fmt(clip.next_points_at)} de views.</p>
-          <ScreenshotPicker
-            label="Am mai multe views"
-            busy={busy}
-            onPick={async (data) => {
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={busy}
+            icon={<RefreshCw aria-hidden="true" className="size-4" />}
+            onClick={async () => {
               setBusy(true)
               try {
-                const r = await refreshViralClip(clip.id, data)
+                const r = await refreshViralClip(clip.id)
                 toast({
                   tone: r.points_awarded ? 'success' : 'info',
                   title: r.points_awarded ? `+${r.points_awarded} puncte` : 'Încă nu ai trecut de pragul următor',
@@ -134,12 +137,14 @@ function ClipRow({ clip, onRefreshed }: { clip: ViralClip; onRefreshed: () => vo
                 })
                 onRefreshed()
               } catch (e) {
-                toast({ title: 'Nu am putut citi captura', body: message(e) })
+                toast({ title: 'Nu am putut vedea views-urile', body: message(e) })
               } finally {
                 setBusy(false)
               }
             }}
-          />
+          >
+            Verifică views-urile
+          </Button>
         </div>
       )}
     </Card>
@@ -209,7 +214,7 @@ function FanView() {
                 )}
               </div>
               <p className="text-sm text-muted" id="captura-ajutor">
-                Captura arată postarea ta: clipul, descrierea cu codul și numărul de views. PNG, JPEG sau WebP. Nu o păstrăm, citim doar cifrele.
+                O captură a postării, cu clipul la vedere. PNG, JPEG sau WebP. Nu o păstrăm: AI-ul se uită doar dacă e de la festival.
               </p>
               {error && (
                 <p role="alert" className="text-sm text-danger">
@@ -237,7 +242,7 @@ function FanView() {
           )}
           <p className="mt-6 flex gap-2 text-sm text-muted">
             <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-            Un AI verifică dacă clipul e de la festival și dacă are codul tău. Când nu e sigur, decide un organizator. Un clip se poate trimite o singură dată.
+            Descrierea, contul și views-urile le luăm direct de pe TikTok, iar un AI verifică dacă clipul e de la festival. Primești puncte de la un singur cont TikTok, legat de tine la primul clip. Când AI-ul nu e sigur, sau după primul clip din zi, decide un organizator.
           </p>
         </section>
       </div>

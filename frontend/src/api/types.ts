@@ -1066,6 +1066,10 @@ export interface ViralClip {
   next_points_at: number | null
   created_at: ISODate
   views_checked_at: ISODate | null
+  /** true dacă serverul a găsit clipul pe TikTok (descrierea, contul și views-urile vin de acolo) */
+  verified?: boolean
+  /** contul TikTok al clipului, fără @ */
+  author?: string | null
   /** doar la trimitere, recitire și decizie: punctele date acum */
   points_awarded?: number
   /** doar pentru organizator */
