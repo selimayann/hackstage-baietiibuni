@@ -462,7 +462,7 @@ function Shell() {
                             className={({ isActive }) =>
                               cn(
                                 'group flex min-h-12 items-center gap-3 rounded-2xl px-3 text-[16px] transition-colors',
-                                isActive ? 'bg-pop-coral/15 text-pop-coral' : 'text-ink hover:bg-surface',
+                                isActive ? 'bg-pop-coral text-[#140805] [&_svg]:text-[#140805]' : 'text-ink hover:shadow-[inset_0_0_0_2px_var(--color-pop-coral)]',
                               )
                             }
                           >

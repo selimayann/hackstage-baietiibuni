@@ -531,7 +531,7 @@ h3 {
   padding: 2px 18px;
   border-radius: 22px;
   color: var(--color-ink);
-  transition: background-color 0.3s var(--ease-festival), color 0.3s var(--ease-festival);
+  transition: background-color 0.3s var(--ease-festival), box-shadow 0.3s var(--ease-festival);
 }
 .mm-dot {
   width: 10px;
@@ -562,9 +562,10 @@ h3 {
     opacity 0.3s var(--ease-festival),
     transform 0.5s var(--ease-festival);
 }
-.mm-big:hover .mm-big-label,
-.mm-big:focus-visible .mm-big-label {
-  color: var(--color-pop-coral);
+.mm-big:hover,
+.mm-big:focus-visible {
+  /* la hover se colorează chenarul, textul rămâne neutru */
+  box-shadow: inset 0 0 0 2px var(--color-pop-coral);
 }
 .mm-big:hover .mm-dot,
 .mm-big:focus-visible .mm-dot {
