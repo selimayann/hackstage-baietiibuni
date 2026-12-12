@@ -110,6 +110,13 @@
     outline-offset: 2px;
     border-radius: 0.375rem;
   }
+  /* Pe fundal chihlimbariu (butoane primare, banda de pe Acasă), albastrul nu are contrast: conturul devine închis. */
+  .bg-primary :focus-visible,
+  .bg-primary:focus-visible,
+  .bg-price :focus-visible {
+    outline-color: var(--color-on-primary);
+    outline-offset: -4px;
+  }
 
   :target {
     scroll-margin-top: 5rem;
