@@ -1,15 +1,28 @@
-// Owner: Robert. Task: docs/team/robert.md (6). Artistul și evenimentele lui.
-import { ArrowLeft } from 'lucide-react'
-import { Link, useParams } from 'react-router-dom'
+// Owner: Robert. Task: docs/team/robert.md, „WAVEZ” P1 (3, 6). Pagina artistului e hub-ul lui:
+// urmărire, postări (cu lacăt pe cele în premieră), abonare, turneu, „Vreau concert aici” și evenimentele de pe WAVEZ.
+import { ArrowLeft, BellRing, Check, ExternalLink, MapPin, Plus, Sparkles, Ticket, UserCheck, UserPlus } from 'lucide-react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { followArtist, getArtistHub, getTour, unfollowArtist, voteCity } from '../../api/client'
+import type { ArtistHub, CityDemand, Post, TourDate } from '../../api/types'
+import PostCard from '../../components/community/PostCard'
+import SubscribeDialog from '../../components/community/SubscribeDialog'
+import { compact, loginLink, useLoad } from '../../components/community/useCommunity'
 import EventCard from '../../components/discovery/EventCard'
+import { formatDate } from '../../components/discovery/format'
 import PosterArt from '../../components/discovery/PosterArt'
 import SearchBar from '../../components/discovery/SearchBar'
 import { DemoNotice, Empty, ErrorView, Loading } from '../../components/discovery/StateViews'
 import { useArtist } from '../../components/discovery/useCatalog'
+import { PageSpinner } from '../../components/ui'
+import { useAuth } from '../../state/AuthContext'
+
+const DemandMap = lazy(() => import('../../components/community/DemandMap'))
 
 export default function ArtistPage() {
   const { slug } = useParams()
   const { data: artist, loading, error, demo } = useArtist(slug)
+  const hub = useLoad<ArtistHub>(slug ? () => getArtistHub(slug) : null, [slug])
 
   if (loading) return <div className="min-h-[70vh] bg-canvas text-ink"><Loading /></div>
   if (error || !artist)
@@ -21,52 +34,246 @@ export default function ArtistPage() {
     )
 
   const upcoming = [...artist.events].sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+  const h = hub.data
 
   return (
     <div className="min-h-full bg-canvas text-ink">
-    <section className="mx-auto max-w-6xl px-4 py-12">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <Link to="/evenimente" className="flex items-center gap-1 text-sm text-muted hover:text-ink">
-          <ArrowLeft size={16} aria-hidden="true" /> Evenimente
-        </Link>
-        <SearchBar className="w-full sm:w-80" placeholder="Caută alt artist…" />
-      </div>
-      <DemoNotice show={demo} />
-
-      <header className="mb-10 flex flex-col items-start gap-6 sm:flex-row sm:items-center">
-        <div className="relative grid h-44 w-44 shrink-0 place-items-center overflow-hidden rounded-full text-6xl font-black text-ink shadow-2xl ring-4 ring-primary/60">
-          {artist.image_url ? (
-            <img src={artist.image_url} alt={artist.name} className="h-full w-full object-cover" />
-          ) : (
-            <>
-              <PosterArt seed={artist.slug} className="absolute inset-0 h-full w-full" />
-              <span className="relative" aria-hidden="true">{artist.name[0]}</span>
-            </>
-          )}
+      <section className="mx-auto max-w-6xl px-4 py-12">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <Link to="/evenimente" className="flex items-center gap-1 text-sm text-muted hover:text-ink">
+            <ArrowLeft size={16} aria-hidden="true" /> Evenimente
+          </Link>
+          <SearchBar className="w-full sm:w-80" placeholder="Caută alt artist…" />
         </div>
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.3em] text-price">Artist</p>
-          <h1 className="text-6xl font-black uppercase leading-none tracking-tighter text-ink sm:text-7xl">{artist.name}</h1>
-          {artist.genres && artist.genres.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-2">
-              {artist.genres.map((g) => (
+        <DemoNotice show={demo} />
+
+        <header className="mb-12 flex flex-col items-start gap-6 sm:flex-row sm:items-center">
+          <div className="relative grid h-44 w-44 shrink-0 place-items-center overflow-hidden rounded-full text-6xl font-black text-ink shadow-2xl ring-4 ring-primary/60">
+            {artist.image_url ? (
+              <img src={artist.image_url} alt={artist.name} className="h-full w-full object-cover" />
+            ) : (
+              <>
+                <PosterArt seed={artist.slug} className="absolute inset-0 h-full w-full" />
+                <span className="relative" aria-hidden="true">{artist.name[0]}</span>
+              </>
+            )}
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-bold uppercase tracking-[0.3em] text-price">Artist</p>
+            <h1 className="text-6xl font-black uppercase leading-none tracking-tighter text-ink sm:text-7xl">{artist.name}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {h && <span className="mr-2 text-sm text-muted"><strong className="text-ink">{compact(h.followers)}</strong> urmăritori</span>}
+              {artist.genres?.map((g) => (
                 <Link key={g} to={`/evenimente?tag=${encodeURIComponent(g)}`} className="rounded-full bg-subtle px-3 py-1 text-sm text-muted hover:bg-line-strong">{g}</Link>
               ))}
             </div>
-          )}
-          {artist.bio && <p className="mt-3 max-w-2xl text-muted">{artist.bio}</p>}
-        </div>
-      </header>
+            {artist.bio && <p className="mt-3 max-w-2xl text-muted">{artist.bio}</p>}
+            {h && <HubActions hub={h} onChange={hub.set} reload={hub.reload} />}
+          </div>
+        </header>
 
-      <h2 className="mb-6 text-4xl font-black uppercase tracking-tight text-ink">Unde îl vezi live</h2>
-      {upcoming.length === 0 ? (
-        <Empty title="Nu are evenimente anunțate deocamdată." />
-      ) : (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {upcoming.map((e) => <EventCard key={e.slug} event={e} />)}
+        {h && (h.posts.length > 0 || h.tour.some((t) => !t.event_slug) || h.demand.length > 0) && (
+          <div className="mb-16 grid gap-10 lg:grid-cols-[1fr_360px]">
+            <section aria-labelledby="postari" className="min-w-0">
+              <h2 id="postari" className="mb-4 text-4xl font-black uppercase tracking-tight">De la {artist.name}</h2>
+              {h.posts.length === 0 ? (
+                <Empty title="Nicio postare încă." />
+              ) : (
+                <div className="space-y-4">
+                  {h.posts.map((p) => (
+                    <PostCard key={p.id} post={p}
+                      onChange={(np: Post) => hub.set((d) => ({ ...d, posts: d.posts.map((x) => (x.id === np.id ? np : x)) }))}
+                      onSubscribe={h.tiers.length ? () => window.dispatchEvent(new Event('hub:subscribe')) : undefined} />
+                  ))}
+                </div>
+              )}
+            </section>
+            <aside className="min-w-0 space-y-10">
+              <Tour hub={h} />
+              <Demand hub={h} onChange={(demand) => hub.set((d) => ({ ...d, demand }))} />
+            </aside>
+          </div>
+        )}
+
+        <h2 className="mb-6 text-4xl font-black uppercase tracking-tight text-ink">Pe WAVEZ</h2>
+        {upcoming.length === 0 ? (
+          <Empty title="Nu are evenimente anunțate deocamdată." />
+        ) : (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {upcoming.map((e) => <EventCard key={e.slug} event={e} />)}
+          </div>
+        )}
+      </section>
+    </div>
+  )
+}
+
+/** Urmărește și abonează-te. */
+function HubActions({ hub, onChange, reload }: { hub: ArtistHub; onChange: (fn: (d: ArtistHub) => ArtistHub) => void; reload: () => void }) {
+  const { user } = useAuth()
+  const nav = useNavigate()
+  const { hash } = useLocation()
+  const [busy, setBusy] = useState(false)
+  // linkul #abonamente (de pe lacătul din feed) deschide direct alegerea abonamentului
+  const [subOpen, setSubOpen] = useState(() => hash === '#abonamente' && hub.tiers.length > 0 && !hub.subscribed)
+  const slug = hub.artist.slug
+
+  // lacătul de pe o postare deschide alegerea abonamentului
+  useEffect(() => {
+    const open = () => setSubOpen(true)
+    window.addEventListener('hub:subscribe', open)
+    return () => window.removeEventListener('hub:subscribe', open)
+  }, [])
+
+  const toggleFollow = async () => {
+    if (!user) return nav(loginLink())
+    setBusy(true)
+    try {
+      const r = hub.following ? await unfollowArtist(slug) : await followArtist(slug)
+      onChange((d) => ({ ...d, ...r }))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="mt-5 flex flex-wrap items-center gap-3">
+      <button type="button" onClick={toggleFollow} disabled={busy} aria-pressed={hub.following}
+        className={`flex items-center gap-2 rounded-full px-6 py-3 font-black uppercase tracking-wide disabled:opacity-60 ${hub.following ? 'border border-line-strong hover:border-danger hover:text-danger' : 'bg-ink text-canvas hover:bg-primary'}`}>
+        {hub.following ? <><UserCheck size={18} aria-hidden="true" /> Urmărești</> : <><UserPlus size={18} aria-hidden="true" /> Urmărește</>}
+      </button>
+      {hub.subscribed ? (
+        <span className="flex items-center gap-2 rounded-full bg-primary/15 px-5 py-3 font-bold text-price"><Check size={18} aria-hidden="true" /> Abonat</span>
+      ) : hub.tiers.length > 0 && (
+        <button type="button" onClick={() => setSubOpen(true)} className="flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-black uppercase tracking-wide text-on-primary hover:bg-primary-hover">
+          <Sparkles size={18} aria-hidden="true" /> Abonează-te
+        </button>
+      )}
+      {hub.following && <span className="flex items-center gap-1.5 text-sm text-muted"><BellRing size={15} aria-hidden="true" /> Îi vezi postările în <Link to="/comunitate" className="text-link underline">Comunitate</Link></span>}
+      {hub.tiers.length > 0 && (
+        <SubscribeDialog open={subOpen} onClose={() => setSubOpen(false)} artistSlug={slug} artistName={hub.artist.name} tiers={hub.tiers} onDone={reload} />
+      )}
+    </div>
+  )
+}
+
+function Tour({ hub }: { hub: ArtistHub }) {
+  const [now] = useState(() => Date.now())
+  const list = hub.tour.filter((t) => new Date(t.date).getTime() >= now).slice(0, 8)
+  if (!list.length) return null
+  return (
+    <section aria-labelledby="turneu">
+      <h2 id="turneu" className="mb-3 text-3xl font-black uppercase tracking-tight">Turneu</h2>
+      <ol className="divide-y divide-line border-y border-line">
+        {list.map((t) => (
+          <li key={t.id} className="flex items-center gap-4 py-3">
+            <span className="w-12 shrink-0 text-center leading-none">
+              <span className="block font-display text-2xl">{new Date(t.date).getDate()}</span>
+              <span className="text-[11px] font-bold uppercase text-muted">{formatDate(t.date, { month: 'short' })}</span>
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-bold">{t.city}</span>
+              <span className="flex items-center gap-1 truncate text-xs text-muted"><MapPin size={12} aria-hidden="true" />{t.venue}</span>
+            </span>
+            {t.event_slug ? (
+              <Link to={`/eveniment/${t.event_slug}`} className="flex shrink-0 items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-xs font-black uppercase text-on-primary hover:bg-primary-hover">
+                <Ticket size={13} aria-hidden="true" /> Bilet
+              </Link>
+            ) : t.ticket_url && (
+              <a href={t.ticket_url} target="_blank" rel="noopener noreferrer" className="flex shrink-0 items-center gap-1 rounded-full border border-line-strong px-3 py-1.5 text-xs font-bold uppercase hover:bg-ink hover:text-canvas">
+                Extern <ExternalLink size={12} aria-hidden="true" /><span className="sr-only">(se deschide într-o filă nouă)</span>
+              </a>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+/** „Vreau concert aici”: harta orașelor și votul. */
+function Demand({ hub, onChange }: { hub: ArtistHub; onChange: (d: CityDemand[]) => void }) {
+  const { user } = useAuth()
+  const nav = useNavigate()
+  const [busy, setBusy] = useState<string | null>(null)
+  const [msg, setMsg] = useState<string | null>(null)
+  const [showAll, setShowAll] = useState(false)
+
+  // alte orașe în care se poate vota: cele din calendarul unic, fără cele deja cerute sau cu concert anunțat
+  const all = useLoad<TourDate[]>(() => getTour(), [])
+  const options = useMemo(() => {
+    const skip = new Set([...hub.demand.map((d) => d.city), ...hub.tour.map((t) => t.city)])
+    return [...new Set((all.data ?? []).filter((t) => !t.event_slug && !skip.has(t.city)).map((t) => t.city))].sort()
+  }, [all.data, hub.demand, hub.tour])
+  const [more, setMore] = useState(false)
+
+  const vote = async (city: string) => {
+    if (!user) return nav(loginLink())
+    setBusy(city)
+    setMsg(null)
+    try {
+      onChange(await voteCity(hub.artist.slug, city))
+      setMsg(`Mulțumim! Votul tău pentru ${city} a fost numărat.`)
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : 'Votul n-a mers.')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  if (!hub.demand.length && !options.length) return null
+  const list = showAll ? hub.demand : hub.demand.slice(0, 5)
+  const max = Math.max(1, ...hub.demand.map((x) => x.votes))
+  return (
+    <section aria-labelledby="vreau">
+      <h2 id="vreau" className="text-3xl font-black uppercase tracking-tight">Vreau concert aici</h2>
+      <p className="mb-4 mt-1 text-sm text-muted">Votează orașul tău. {hub.artist.name} vede harta și știe unde e așteptat.</p>
+      <Suspense fallback={<PageSpinner label="Se încarcă harta…" />}>
+        <DemandMap demand={hub.demand} tour={hub.tour.filter((t) => !t.event_slug)} />
+      </Suspense>
+      <p className="mt-2 flex gap-4 text-xs text-muted">
+        <span className="flex items-center gap-1.5"><span className="size-3 rounded-full bg-amber-500" aria-hidden="true" /> voturi</span>
+        <span className="flex items-center gap-1.5"><span className="size-3 rounded-full bg-cyan-400" aria-hidden="true" /> concert anunțat</span>
+      </p>
+      <ul className="mt-4 space-y-2">
+        {list.map((d) => (
+          <li key={d.city} className="flex items-center gap-3">
+            <span className="min-w-0 flex-1">
+              <span className="flex justify-between text-sm"><span className="font-bold">{d.city}</span><span className="tabular-nums text-muted">{d.votes}</span></span>
+              <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-line" aria-hidden="true">
+                <span className="block h-full rounded-full bg-primary" style={{ width: `${(100 * d.votes) / max}%` }} />
+              </span>
+            </span>
+            {d.voted ? (
+              <span className="flex w-24 shrink-0 items-center justify-center gap-1 text-xs font-bold text-success"><Check size={14} aria-hidden="true" /> Ai votat</span>
+            ) : (
+              <button type="button" onClick={() => vote(d.city)} disabled={busy !== null}
+                className="min-h-10 w-24 shrink-0 rounded-full border border-line-strong px-3 text-xs font-bold uppercase hover:border-primary hover:text-price disabled:opacity-60">
+                {busy === d.city ? '…' : 'Votează'}<span className="sr-only"> {d.city}</span>
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {hub.demand.length > 5 && (
+        <button type="button" onClick={() => setShowAll((s) => !s)} className="mt-2 text-sm text-link underline">{showAll ? 'Arată mai puține' : `Toate cele ${hub.demand.length} orașe`}</button>
+      )}
+      {options.length > 0 && (
+        <div className="mt-4">
+          <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} className="mb-2 flex items-center gap-1 text-sm font-bold text-link">
+            <Plus size={14} aria-hidden="true" /> Orașul tău nu e aici?
+          </button>
+          {more && <div className="flex flex-wrap gap-2">
+            {options.map((c) => (
+              <button key={c} type="button" onClick={() => vote(c)} disabled={busy !== null}
+                className="flex min-h-10 items-center gap-1 rounded-full border border-dashed border-line-strong px-3 text-xs font-bold hover:border-primary hover:text-price">
+                <Plus size={13} aria-hidden="true" /> {c}
+              </button>
+            ))}
+          </div>}
         </div>
       )}
+      {msg && <p role="status" className="mt-3 text-sm text-muted">{msg}</p>}
     </section>
-    </div>
   )
 }
