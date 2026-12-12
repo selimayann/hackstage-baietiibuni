@@ -1,7 +1,7 @@
 // Owner: Petru. Task: docs/team/petru.md
 // Bula de chat montată în Layout, pe toate paginile.
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { ArrowRight, Bot, Check, Loader2, MapPin, Mic, MicOff, Percent, Send, ShoppingCart, Sparkles, Ticket, UserRound, X } from 'lucide-react'
 import { ApiError, chat } from '../../api/client'
 import type { AssistantAction, ChatMessage } from '../../api/types'
@@ -50,6 +50,7 @@ export default function AssistantWidget() {
   const [done, setDone] = useState<Record<string, 'loading' | 'ok' | string>>({})
   const { cart, addItem, replaceCart } = useCart()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const bubbleRef = useRef<HTMLButtonElement>(null)
@@ -157,13 +158,15 @@ export default function AssistantWidget() {
   }
 
   if (!open) {
+    // pe telefon, în coș și la checkout butonul rotund ar acoperi butoanele din dreapta jos (#139)
+    const formPage = /^\/(cos|checkout)(\/|$)/.test(pathname)
     return (
       <button
         ref={bubbleRef}
         type="button"
         onClick={() => setOpen(true)}
         aria-label={`Deschide-l pe ${ASSISTANT_NAME}, asistentul ${BRAND.name}`}
-        className="fixed right-4 bottom-[calc(var(--bottom-nav-h,0px)+1rem)] z-50 flex items-center gap-2 rounded-full bg-primary px-4 py-3 font-semibold text-on-primary shadow-card hover:bg-primary-hover focus-visible:ring-4 focus-visible:ring-focus focus-visible:outline-none"
+        className={`${formPage ? 'max-lg:hidden ' : ''}fixed right-4 bottom-[calc(var(--bottom-nav-h,0px)+1rem)] z-50 flex items-center gap-2 rounded-full bg-primary px-4 py-3 font-semibold text-on-primary shadow-card hover:bg-primary-hover focus-visible:ring-4 focus-visible:ring-focus focus-visible:outline-none`}
       >
         <Sparkles className="size-5" aria-hidden />
         <span className="hidden sm:inline">{ASSISTANT_NAME}</span>

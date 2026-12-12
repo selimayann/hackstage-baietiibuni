@@ -8,6 +8,7 @@
 //   voice.transcript  ce aude acum (provizoriu, apoi final)
 //   voice.listen() / voice.stop() / voice.speak(text) / voice.setThinking(true)
 //   voice.wake        „Hei, Zirka”: ascultare continuă cât timp ecranul e deschis (startWake / stopWake)
+//   Forma cerută de ecranul /zirka (#136): listening, speaking, interim, level (0..1 cât vorbește), listen(): boolean
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 export type ZirkaVoiceState = 'idle' | 'listening' | 'thinking' | 'speaking'
@@ -73,6 +74,9 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
   const [transcript, setTranscript] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [wake, setWake] = useState(false)
+  const [interim, setInterim] = useState('')
+  const [level, setLevel] = useState(0)
+  const levelTimer = useRef<number | null>(null)
 
   const rec = useRef<Recognition | null>(null)
   const wakeRef = useRef(false)
@@ -87,14 +91,15 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
     rec.current?.abort()
     rec.current = null
     if (canSpeak) window.speechSynthesis.cancel()
+    setInterim('')
     setState('idle')
   }, [canSpeak])
 
   const start = useCallback(
-    (continuous: boolean) => {
+    (continuous: boolean): boolean => {
       if (!Ctor) {
         setError('Browserul tău nu are recunoaștere vocală. Scrie-i lui Zirka (merge în Chrome, Edge și Safari).')
-        return
+        return false
       }
       if (canSpeak) window.speechSynthesis.cancel()
       rec.current?.abort()
@@ -122,9 +127,11 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
             }
           } else {
             setTranscript(said.trim())
+            setInterim('')
             if (said.trim()) onFinalRef.current?.(said.trim())
           }
         }
+        setInterim(interim.trim())
         if (interim) setTranscript(interim.trim())
       }
       r.onerror = (e) => {
@@ -154,14 +161,16 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
       try {
         r.start()
         setState('listening')
+        return true
       } catch {
         setError('Microfonul e deja pornit.')
+        return false
       }
     },
     [Ctor, canSpeak, lang],
   )
 
-  const listen = useCallback(() => start(false), [start])
+  const listen = useCallback((): boolean => start(false), [start])
 
   const startWake = useCallback(() => {
     wakeRef.current = true
@@ -185,8 +194,26 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
       const base = lang.slice(0, 2).toLowerCase()
       const voice = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith(base))
       if (voice) u.voice = voice
-      u.onend = () => setState(wakeRef.current ? 'listening' : 'idle')
-      u.onerror = () => setState(wakeRef.current ? 'listening' : 'idle')
+      const stopLevel = () => {
+        if (levelTimer.current !== null) window.clearInterval(levelTimer.current)
+        levelTimer.current = null
+        setLevel(0)
+      }
+      // speechSynthesis nu dă volumul: îl aproximăm din cuvinte (un puls pe fiecare) care scade lin
+      u.onboundary = () => setLevel(0.6 + Math.random() * 0.4)
+      u.onstart = () => {
+        stopLevel()
+        setLevel(0.5)
+        levelTimer.current = window.setInterval(() => setLevel((l) => Math.max(0.15, l * 0.85)), 80)
+      }
+      u.onend = () => {
+        stopLevel()
+        setState(wakeRef.current ? 'listening' : 'idle')
+      }
+      u.onerror = () => {
+        stopLevel()
+        setState(wakeRef.current ? 'listening' : 'idle')
+      }
       setState('speaking')
       synth.speak(u)
     },
@@ -198,6 +225,7 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
     () => () => {
       wakeRef.current = false
       rec.current?.abort()
+      if (levelTimer.current !== null) window.clearInterval(levelTimer.current)
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel()
     },
     [],
@@ -205,6 +233,10 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
 
   return {
     state,
+    listening: state === 'listening',
+    speaking: state === 'speaking',
+    interim,
+    level,
     transcript,
     error,
     canListen,
