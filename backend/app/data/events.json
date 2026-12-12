@@ -2,7 +2,8 @@
   "_comment": "Date 100% fictive pentru HACKSTAGE 2026. Fără nume, texte sau mărci reale (Art. 9.1). Owner: Ayan.",
   "fee_policy": {
     "issuing_percent": 6,
-    "platform_fixed": 2.5
+    "issuing_round_to": 1,
+    "platform_fixed": 3
   },
   "locations": {
     "arena-valuri": "Arena VALURI",
