@@ -89,6 +89,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `pages/friends/Friends.tsx`, `components/hud/RadarMap.tsx`, `pages/assistant/Helios.tsx` | #210, partea mea: pe radar „Aglomerat” pe zonele pline, sugestia „Întâlniți-vă la X, e liber” când un prieten e într-o zonă plină (cu „Ne întâlnim acolo”), iar Helios spune primul avertizarea, cu zona liberă și „Vezi pe hartă” | da |
 | 2026-12-12 | `data/community.json`, `community/store.py`, `components/discovery/mockData.ts` | #214: numele reale ale locurilor (NIBIRU Arena, NIBIRU Central Stage, Promenada NIBIRU, Berăria NIBIRU) și Costinești ca locație de rezervă | da |
 | 2026-12-12 | `components/galaxy/PlanetHero.tsx`, `components/discovery/TicketTierCard.tsx` | #218: butoanele și eticheta de pe Acasă fără majuscule; pe pagina evenimentului, stocul rămas real („Mai sunt 60 de bilete”, „Ultimele bilete”, procentul când serverul trimite capacitatea) | da |
+| 2026-12-12 | `assistant/agent.py`, `assistant/tools.py`, `components/assistant/AssistantWidget.tsx`, `pages/gate/GateSimulator.tsx` | Helios: prompt-ul la zi (NIBIRU în Costinești, date de demo, numele reale ale locurilor, apa de la baruri, nu „gratuită”) | da |
 
 ## Alex
 

@@ -94,7 +94,7 @@ TOOLS: list[dict] = [
     {
         "name": "search_events",
         "description": (
-            "Caută evenimente în calendarul VALURI. Întoarce EventSummary[] (slug, titlu, date, locație, tag-uri, "
+            "Caută evenimente în calendarul WAVEZ (NIBIRU și celelalte planete). Întoarce EventSummary[] (slug, titlu, date, locație, tag-uri, "
             "min_price = cel mai mic preț total cu comisioane). Toți parametrii sunt opționali; fără parametri "
             "întoarce tot calendarul. Folosește-l înainte să recomanzi orice eveniment."
         ),
@@ -141,7 +141,7 @@ TOOLS: list[dict] = [
         "name": "find_places",
         "description": (
             "Pinii de pe hartă (Place: slug, name, category, lat, lng, description, open_hours). "
-            "Categorii: toalete, intrari, medical, water (apă potabilă gratuită), mancare, cafea, shopping, nightlife, entertainment, activitati, evenimente, info."
+            "Categorii: toalete, intrari, medical, water (unde găsești apă: barurile cu apă rece), mancare, cafea, shopping, nightlife, entertainment, activitati, evenimente, info."
         ),
         "input_schema": {
             "type": "object",
