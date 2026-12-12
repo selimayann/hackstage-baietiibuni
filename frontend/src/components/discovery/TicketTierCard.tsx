@@ -51,10 +51,9 @@ export default function TicketTierCard({ product, qty, onQty }: { product: Produ
       )}
 
       {product.wave?.next_price && product.wave.next_starts_at && !product.sold_out && (
-        <p className="mt-3 flex items-center gap-1.5 rounded-lg bg-primary/10 px-3 py-2 text-sm text-warning">
-          <TrendingUp size={15} aria-hidden="true" />
-          Prețul de bază crește la <strong>{formatRon(product.wave.next_price)}</strong> {relativeDays(product.wave.next_starts_at)}
-          <span className="text-warning">({formatDate(product.wave.next_starts_at)})</span>
+        <p className="mt-3 rounded-lg bg-primary/10 px-3 py-2 text-sm leading-snug text-warning">
+          <TrendingUp size={15} aria-hidden="true" className="mr-1.5 inline-block align-[-2px]" />
+          Prețul de bază crește la <strong>{formatRon(product.wave.next_price)}</strong> {relativeDays(product.wave.next_starts_at)} ({formatDate(product.wave.next_starts_at)})
         </p>
       )}
 

@@ -26,10 +26,10 @@ export default function EventCard({ event, className = '' }: { event: EventSumma
         <div className="absolute inset-x-0 bottom-0 p-5">
           <div className="mb-2 flex flex-wrap gap-1.5">
             {event.tags.slice(0, 3).map((t) => (
-              <span key={t} className="rounded-full border border-line-strong px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-ink/90">{t}</span>
+              <span key={t} className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-ink/90 backdrop-blur">{t}</span>
             ))}
           </div>
-          <h3 className="text-2xl font-black uppercase leading-[0.95] tracking-tight">
+          <h3 className="text-xl font-extrabold leading-tight tracking-tight">
             <Link to={`/eveniment/${event.slug}`} className="after:absolute after:inset-0 focus:outline-none">
               {event.title}
             </Link>
