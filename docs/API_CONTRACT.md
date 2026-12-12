@@ -344,7 +344,7 @@ Content-Type: application/json
 ### Puncte la standuri și vouchere din puncte (server: Denis în locul lui Ayan; pagini: Alex)
 
 - **Puncte la standuri:** fiecare plată la stand, cu portofelul sau brățara, dă 1 punct la 10 lei plătiți, ca la comenzile online. La standurile din zonele libere (nivel `ok` acum) punctele se înmulțesc cu 1,5, ca să împrăștie mulțimea.
-- **Cât valorează punctele:** 3000 de lei cheltuiți înseamnă 300 de puncte, adică cam 50 de lei în recompense. O recompensă costă 6 puncte la 1 leu din prețul ei: apa de 8 lei costă 48 de puncte. Răspunsul plății are `points_earned`.
+- **Cât valorează punctele:** 3000 de lei cheltuiți înseamnă 300 de puncte, adică cam 50 de lei în recompense. O recompensă costă 6 puncte la 1 leu din prețul ei: apa de 8 lei costă 48 de puncte. Răspunsul plății are `points_earned` și `points_quiet` (`true` dacă punctele au fost înmulțite pentru zona liberă). Regulile (`lei_per_point`, `quiet_multiplier`, `voucher_days`, `points_per_leu_of_reward`) sunt publice în `GET /me/points` → `rules`.
 - **Vouchere:** o recompensă cu `vendor` (în `GET /rewards`) e un voucher. După `POST /rewards/{id}/redeem` devine un voucher personal, care se aplică singur la următoarea plată la standul acela. Răspunsul plății are `voucher` (titlul) și `saved` (lei).
   - **Feluri:** `free_sku` dă o bucată gratuită; `percent` + `max_lei` dă o reducere cu plafon.
   - **Valabilitate:** expiră în 7 zile.

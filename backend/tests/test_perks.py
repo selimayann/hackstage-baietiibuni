@@ -15,10 +15,11 @@ def test_platile_la_stand_dau_puncte_si_de_1_5_ori_mai_multe_in_zona_libera(monk
     fan.post("/api/wallet/topup", json={"amount": 200})
     before = points.balance(user["id"])
     r = fan.post("/api/wallet/pay", json={"sku": "burger", "qty": 1}).json()        # 38 lei → 3 puncte
-    assert r["points_earned"] == 3 and points.balance(user["id"]) == before + 3
+    assert r["points_earned"] == 3 and r["points_quiet"] is False and points.balance(user["id"]) == before + 3
     monkeypatch.setattr(perks, "quiet_stand", lambda stand: True)
     r = fan.post("/api/wallet/pay", json={"sku": "burger", "qty": 1}).json()          # 3,8 × 1,5 = 5,7 → 5
-    assert r["points_earned"] == 5
+    assert r["points_earned"] == 5 and r["points_quiet"] is True
+    assert fan.get("/api/me/points").json()["rules"]["quiet_multiplier"] == 1.5
     assert "×1,5" in points.summary(user["id"])["history"][0]["description"]
     assert fan.post("/api/wallet/pay", json={"sku": "apa-plata", "qty": 1}).json()["points_earned"] == 1   # 0,8 × 1,5 = 1,2
 

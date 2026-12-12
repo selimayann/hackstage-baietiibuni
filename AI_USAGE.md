@@ -254,3 +254,4 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | #242: organizatorul nu mai vede funcțiile de fan (meniu, coș, subsol, pagina Familie) | Claude Code a schimbat meniul pe rol și pagina Familie | `npm run build`, verificat local ca organizator și ca fan |
 | 2026-12-12 | Punctele valorează 50 de lei la 3000 de lei cheltuiți (1 punct la 10 lei, recompensele la 6 puncte pe leu), ×1,5 în zonele libere | Claude Code a schimbat regulile, prețurile recompenselor și testele | `pytest` (142), `npm run build` |
 | 2026-12-12 | #245 „Trimite ofertă” pe tabloul live; #235 zonele aglomerate roșii și pulsând pe hartă, fără să o acopere; #174 și #48 verificate și închise | Claude Code a scris schimbările și comentariile | `npm run build` |
+| 2026-12-12 | #247: regulile punctelor publice în `GET /me/points` și `points_quiet` în răspunsul plății | Claude Code a scris schimbarea, tipurile și testele | `pytest` (142), `npm run build` |

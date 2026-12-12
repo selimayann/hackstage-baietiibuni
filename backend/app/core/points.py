@@ -141,11 +141,18 @@ def summary(user_id: int) -> dict:
     return {
         "balance": bal, "lifetime": life, "level": level, "next_level_at": nxt,
         "referral_code": referral_code(user_id),
+        "rules": _perks_rules(),
         "history": [{
             "id": str(r["id"]), "reason": r["reason"], "amount": r["amount"], "description": r["description"],
             "at": db.utc(r["created_at"]).isoformat(timespec="seconds"),
         } for r in rows],
     }
+
+
+def _perks_rules() -> dict:
+    from app.core import perks
+
+    return perks.rules()
 
 
 def claim_referral(user: dict, code: str) -> dict:
