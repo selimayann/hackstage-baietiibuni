@@ -40,7 +40,11 @@ VOICES: dict[str, tuple[str, str]] = {
     "tr": ("tr-TR-AhmetNeural", "tr-TR-EmelNeural"),
 }
 
-_pending: dict[str, tuple[float, str, str]] = {}          # id → (când, text, vocea)
+_pending: dict[str, list] = {}                            # id → [când, text, vocea, de câte ori a fost cerut]
+MAX_USES = 3  # browserul poate cere sunetul de câteva ori (reîncercare, derulare); mai mult nu, ca GET-ul
+              # să nu ocolească limita de cereri a POST-ului și să nu genereze voce la nesfârșit
+UPSTREAM_MAX = 8  # câte propoziții se generează deodată, pe tot serverul
+_upstream: asyncio.Semaphore | None = None
 _ready: OrderedDict[tuple[str, str], bytes] = OrderedDict()  # (text, vocea) → MP3, pentru frazele scurte
 READY_MAX = 40
 READY_MAX_CHARS = 120
@@ -63,14 +67,18 @@ def prepare(text: str, lang: str | None, gender: str | None) -> str | None:
     for k in [k for k, (at, _, _) in _pending.items() if now - at > KEEP_SECONDS]:
         del _pending[k]
     key = secrets.token_urlsafe(12)
-    _pending[key] = (now, text, voice)
+    _pending[key] = [now, text, voice, 0]
     return key
 
 
 def lookup(key: str) -> tuple[str, str] | None:
     item = _pending.get(key)
     if not item or time.monotonic() - item[0] > KEEP_SECONDS:
+        _pending.pop(key, None)
         return None
+    item[3] += 1
+    if item[3] >= MAX_USES:
+        _pending.pop(key, None)
     return item[1], item[2]
 
 
@@ -119,10 +127,13 @@ async def _synth(text: str, voice: str) -> bytes:
 async def stream(text: str, voice: str):
     """MP3-ul, propoziție cu propoziție: toate se generează în paralel (câte 4), iar fiecare pleacă imediat ce e
     gata și îi vine rândul. Prima propoziție se aude după ~1,5 s, oricât de lung ar fi răspunsul."""
+    global _upstream
+    if _upstream is None:  # creat în bucla serverului (pregătirea de la pornire rulează în altă buclă, fără el)
+        _upstream = asyncio.Semaphore(UPSTREAM_MAX)
     gate = asyncio.Semaphore(4)
 
     async def one(part: str) -> bytes:
-        async with gate:
+        async with gate, _upstream:
             return await _synth(part, voice)
 
     tasks = [asyncio.ensure_future(one(p)) for p in _sentences(text)]
