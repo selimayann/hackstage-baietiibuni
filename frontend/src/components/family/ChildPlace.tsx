@@ -34,7 +34,7 @@ export default function ChildPlace({ child, person, unavailable }: { child: Fami
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-subtle p-4">
       <MapPin aria-hidden="true" className="size-5 shrink-0 text-primary" />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-[calc(100%-2rem)] sm:basis-0">
         <p className="text-xs font-bold tracking-[0.15em] text-muted uppercase">Ultimul loc</p>
         {p ? (
           <p className="mt-1 text-lg font-bold text-ink">
@@ -52,7 +52,7 @@ export default function ChildPlace({ child, person, unavailable }: { child: Fami
         )}
         {p && <p className="text-sm text-muted">{p.label ?? SOURCE[p.source]}</p>}
       </div>
-      <Link to="/prieteni" className="link inline-flex min-h-11 items-center text-sm font-semibold">
+      <Link to="/prieteni" className="link ml-8 inline-flex min-h-11 items-center text-sm font-semibold sm:ml-0">
         Vezi pe hartă
       </Link>
     </div>

@@ -34,6 +34,7 @@ import { Button, PageSpinner, cn } from '../ui'
 import { Toaster, toast } from '../ui/Toast'
 import AssistantWidget from '../assistant/AssistantWidget'
 import NotificationBell from './NotificationBell'
+import PlanetBadge from './PlanetBadge'
 import { OfflineBanner, registerServiceWorker } from './offline'
 import { NotificationsProvider } from './notifications'
 import PageErrorBoundary from './PageErrorBoundary'
@@ -238,11 +239,12 @@ function useCartToast() {
   }, [itemCount, cartId, loading, location.pathname])
 }
 
-function Logo() {
+function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <Link to="/" className="flex min-h-11 items-center gap-2 rounded-lg" aria-label={`${BRAND.name}, acasă`}>
-      <img src={BRAND.logo} alt="" width={36} height={36} className="size-9" />
-      <span className="font-[family-name:var(--font-display)] text-2xl tracking-tight uppercase">{BRAND.name}</span>
+      <img src={BRAND.logo} alt="" width={36} height={36} className="size-9 shrink-0" />
+      {/* Sub 420 px antetul e plin (căutare, clopoțel, cont, coș, meniu, planeta): rămâne doar sigla. Numele e în aria-label. */}
+      <span className={cn('font-[family-name:var(--font-display)] text-2xl tracking-tight uppercase', compact && 'max-[419px]:hidden')}>{BRAND.name}</span>
     </Link>
   )
 }
@@ -385,7 +387,11 @@ function Shell() {
         )}
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-2">
-          <Logo />
+          <div className="flex items-center gap-1 sm:gap-2">
+            <Logo compact />
+            {/* Planeta aleasă pe /planete (#137): pe telefon doar punctul colorat. */}
+            <PlanetBadge />
+          </div>
 
           <nav aria-label="Navigare principală" className="hidden lg:block">
             <ul className="flex items-center gap-1">
