@@ -82,6 +82,9 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `frontend/src/components/assistant/AssistantWidget.tsx`, `backend/app/assistant/agent.py`, `docs/demo/asistent-pasii-7-8.md` | Widget pe tema de festival (tokenii lui Denis), deschidere din Acasă (`assistant:open`), sugestiile din pitch, prompt care caută și în descrierile locurilor, transcrierea pașilor 7–8 | da (testat cu Claude real) |
 | 2026-12-12 | `backend/app/assistant/{tools,agent}.py`, `docs/demo/asistent-pasii-7-8.md` | Ziua săptămânii calculată în Python (câmpuri `*_zi` și calendarul sezonului în prompt), regula de vârstă pentru tot planul (#14, #39), transcrierea refăcută | da (testat cu Claude real) |
 | 2026-12-12 | `hardware/CHANGELOG.md`, `hardware/ROADMAP.md`, secțiunea „Hardware FanWave” din `CLAUDE.md` | Scrise cu Claude Code din documentația hardware a lui Petru. `hardware/README.md`, firmware-ul și SQL-ul sunt copiate exact, fără modificări | da |
+| 2026-12-12 | `hardware/` (WAVEZ) | Numele WAVEZ în documente și în textele de pe plăci, nota despre backend-ul nostru în locul Supabase, fără festivalul real; scris cu Claude Code | da (sketch-ul ATmega compilat și testat pe PC și pe placă) |
+| 2026-12-12 | `frontend/src/pages/gate/*` | Simulatorul de poartă (aceeași cerere ca ESP32, cheia doar în sessionStorage) și „Brățara mea”; scris cu Claude Code | da (`npm run build`) |
+| 2026-12-12 | `assistant/agent.py`, `assistant/tools.py`, `routers/assistant.py` | Asistentul răspunde în limba omului (și pornește de la `User.language` pentru omul logat), regulile pentru minori și tool-ul `whats_on`; scris cu Claude Code | da (pytest + Claude real în engleză și germană) |
 
 ## Onete
 

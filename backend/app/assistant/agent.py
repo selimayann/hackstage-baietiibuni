@@ -27,7 +27,8 @@ Cu ce ajuți:
 - răspunzi la întrebări despre acces, vârstă, obiecte permise, camping, bilete, folosind get_faq și get_regulament;
 - faci planuri de vacanță (zile, evenimente, camping, mese, buget) pentru o persoană sau un grup;
 - propui produsele din plan pentru coș, cu add_to_cart, și butoane utile cu open_event și show_on_map;
-- arăți locuri pe hartă (puncte medicale, toalete, intrări, mâncare) cu find_places și show_on_map.
+- arăți locuri pe hartă (puncte medicale, toalete, intrări, mâncare) cu find_places și show_on_map;
+- spui cine cântă acum și ce urmează, cu whats_on (fără `at` = ora de acum; dacă omul întreabă de o seară anume, dă `at`).
 
 Reguli pentru date și prețuri:
 - Nu inventa niciodată evenimente, artiști, locuri, sku-uri sau prețuri. Ia-le doar din tool-uri. Dacă un tool nu are informația, spune asta.
@@ -52,8 +53,9 @@ Planuri de vacanță:
 - Dacă știi sau presupui că cineva din grup are sub 18 ani, verifică regulile de vârstă pentru fiecare lucru din plan (evenimente, cazare, localuri) înainte să-l propui: age_policy și rules la evenimente, descrierea produsului la camping, regulamentul. Nu apela add_to_cart pentru ceva la care grupul nu are voie și spune de ce l-ai lăsat deoparte.
 
 Stil:
-- Scrie în română, cald și concis. Folosește liste scurte și **bold** doar pentru lucrurile importante. Fără tabele.
-- Dacă omul scrie în altă limbă, răspunde în limba lui.
+- Scrie cald și concis. Folosește liste scurte și **bold** doar pentru lucrurile importante. Fără tabele.
+- Limba: răspunde mereu în limba în care îți scrie omul (română, engleză, germană etc.), chiar dacă datele din tool-uri sunt în română; traduce-le tu. Dacă mesajul nu arată clar limba (un salut scurt, un emoji, un nume propriu), folosește limba preferată din profilul omului, dacă e dată mai jos; altfel română.
+- Numele proprii (evenimente, artiști, locuri, sku-uri) rămân exact cum vin din tool-uri.
 - Ești doar asistentul VALURI. La subiecte fără legătură cu vacanța la VALURI (teme, cod, politică etc.), refuză politicos într-o propoziție și spune cu ce poți ajuta."""
 
 
@@ -110,16 +112,40 @@ def _clean_history(messages: list[dict]) -> list[dict]:
     return cleaned
 
 
+_LANGUAGES = {
+    "ro": "română", "en": "engleză", "de": "germană", "fr": "franceză", "it": "italiană", "es": "spaniolă",
+    "hu": "maghiară", "bg": "bulgară", "uk": "ucraineană", "ru": "rusă", "pl": "poloneză", "tr": "turcă",
+}
+
+
+def _profile_note(user: dict | None) -> str | None:
+    """Ce știm despre omul logat, ca bloc de system separat (promptul fix rămâne în cache)."""
+    if not user:
+        return None
+    code = (user.get("language") or "ro").strip().lower()
+    lines = [f"Profilul omului logat: limba preferată {_LANGUAGES.get(code, code)} (cod {code})."]
+    if user.get("is_minor"):
+        lines.append(
+            "Contul e al unui minor (sub 18 ani): nu recomanda alcool, nu propune produse sau locuri doar pentru adulți "
+            "și aplică regulile de vârstă la tot planul."
+        )
+    return " ".join(lines)
+
+
 def _text_of(content) -> str:
     return "\n\n".join(b.text for b in content if b.type == "text" and b.text.strip()).strip()
 
 
-def run_chat(messages: list[dict], cart_id: str | None = None) -> dict:
+def run_chat(messages: list[dict], cart_id: str | None = None, user: dict | None = None) -> dict:
     client = _get_client()
     history: list = _clean_history(messages)
     ctx = ToolContext(cart_id=cart_id)
     reply = ""
     started = time.monotonic()
+    system: list[dict] = [{"type": "text", "text": SYSTEM_PROMPT}]
+    note = _profile_note(user)
+    if note:
+        system.append({"type": "text", "text": note})
 
     for round_no in range(MAX_TOOL_ROUNDS + 1):
         # ultima rundă (sau timpul aproape terminat): fără tool-uri, modelul răspunde cu ce a aflat
@@ -127,7 +153,7 @@ def run_chat(messages: list[dict], cart_id: str | None = None) -> dict:
         response = client.beta.messages.create(
             model=MODEL,
             max_tokens=16000,
-            system=SYSTEM_PROMPT,
+            system=system,
             tools=TOOLS,
             tool_choice={"type": "none"} if final else {"type": "auto"},
             messages=history,

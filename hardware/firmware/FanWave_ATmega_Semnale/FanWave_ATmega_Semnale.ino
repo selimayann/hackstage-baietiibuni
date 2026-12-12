@@ -1,5 +1,5 @@
 /*
-  FanWave - ATmega328P = stalpul din fata (LASER + LED-uri + BUZZER)
+  WAVEZ - ATmega328P = stalpul din fata (LASER + LED-uri + BUZZER)
   -----------------------------------------------------------------
   Asculta mesajele trimise de UNO pe fir si da semnalele:
     "WAIT"      -> LED verde clipeste (asteapta scanarea)
@@ -64,7 +64,7 @@ void setup() {
   digitalWrite(LED_GREEN, HIGH); delay(300); digitalWrite(LED_GREEN, LOW);
   digitalWrite(LED_RED, HIGH);   delay(300); digitalWrite(LED_RED, LOW);
   buzzer(true); delay(100); buzzer(false);
-  Serial.println(F("=== FanWave ATmega - semnale. Astept mesaje de la UNO ==="));
+  Serial.println(F("=== WAVEZ ATmega - semnale. Astept mesaje de la UNO ==="));
 }
 
 void loop() {
