@@ -23,6 +23,23 @@
 - **pune planul în coș** după confirmarea omului (acțiuni `add_to_cart`);
 - **arată pe hartă** („unde e cel mai apropiat punct medical?”, cu `show_place`).
 
+## Schimbări din core care te privesc (de la Ayan, 12 dec)
+
+Citește-le înainte de task-uri. Nu ai niciun issue deschis de la Ayan.
+
+**De verificat la tine**
+- **Limita de request-uri:** `POST /api/assistant/*` acceptă 15 mesaje pe minut de pe același IP. Peste limită vine 429, cu mesajul în `detail` și antetul `Retry-After`. Verifică dacă widgetul arată mesajul în loc de o eroare generică.
+- **Numele locațiilor** s-au schimbat. Dacă ai nume vechi (Arena VALURI, Promenada, Grădina de Bere) în prompt, în exemple sau în teste, înlocuiește-le.
+
+**De știut, fără nimic de schimbat**
+- **Funcțiile din `app/core/services.py`** pe care le folosești (`list_events`, `get_event`, `get_product`, `add_item`, `get_cart`) au aceleași semnături.
+- **Camping, mese și padel:** `add_item` verifică acum locurile pe fiecare noapte și pe fiecare oră. Când nu mai e loc, ridică o eroare cu mesaj în română, pe care o prinzi deja.
+- **Comenzile și biletele** se deschid doar cu tokenul comenzii sau din contul cumpărătorului. Asistentul nu le citește; dacă va avea nevoie, deschide un issue pentru Ayan.
+- **Cheia Anthropic** e pusă pe Render, deci asistentul merge și pe site-ul public.
+- **Site-ul public:** https://valuri.onrender.com. Fiecare merge pe `main` se publică singur în câteva minute, deci `main` trebuie să meargă mereu.
+- **Baza de date:** conturile, coșurile, comenzile, biletele și stocul stau în PostgreSQL (în Docker) sau SQLite (local, fără configurare). După pull: `pip install -r requirements.txt` în `backend/`, sau `docker compose up --build`.
+- **Locațiile au nume noi** (Art. 9.1): Scena Dunelor (`scena-dunelor`), Faleza Valurilor (`faleza-valurilor`), Curtea cu Nuci (`curtea-cu-nuci`). Scena Plajei rămâne. Trei evenimente au slug nou: `luna-valcu-faleza-10-iul`, `seara-de-jazz-curte-12-iul`, `balkan-night-curte-19-iul`.
+
 ## Task-uri, în ordine
 
 1. **Bucla de tool-uri** (`assistant/agent.py`): Messages API cu `claude-opus-5-5`. Cheia vine din `ANTHROPIC_API_KEY`, din `backend/.env`.
