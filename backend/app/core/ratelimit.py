@@ -5,6 +5,7 @@ Protejează login-ul și codurile OTP de ghicit, iar asistentul AI de consum (fi
 from __future__ import annotations
 
 import os
+import re
 import threading
 import time
 from collections import defaultdict, deque
@@ -12,8 +13,9 @@ from collections import defaultdict, deque
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
-# (prefix de cale, metode, request-uri, fereastră în secunde). Prima regulă care se potrivește câștigă.
-RULES: list[tuple[str, tuple[str, ...], int, int]] = [
+# (cale, metode, request-uri, fereastră în secunde). Prima regulă care se potrivește câștigă.
+# Calea e un prefix, sau un tipar re.compile(...) pentru rutele cu id la mijloc.
+RULES: list[tuple[str | re.Pattern, tuple[str, ...], int, int]] = [
     ("/api/auth/login", ("POST",), 10, 60),
     ("/api/auth/register", ("POST",), 5, 60),
     ("/api/auth/verify", ("POST",), 10, 60),
@@ -24,6 +26,11 @@ RULES: list[tuple[str, tuple[str, ...], int, int]] = [
     ("/api/studio/broadcast", ("POST",), 5, 60),
     ("/api/studio/insights", ("GET",), 10, 60),
     ("/api/moderation/check", ("POST",), 30, 60),
+    # comunitatea (Robert): comentariile, clipurile și postările artistului trec prin moderarea AI (#91)
+    (re.compile(r"^/api/posts/[^/]+/comments/?$"), ("POST",), 20, 60),
+    ("/api/clips", ("POST",), 10, 60),
+    (re.compile(r"^/api/artists/[^/]+/posts/?$"), ("POST",), 10, 60),  # anunță toți urmăritorii
+    ("/api/artists/", ("POST",), 30, 60),                               # urmărire și vot
     ("/api/family/join", ("POST",), 10, 60),      # codul de familie are 6 caractere: nu-l lăsăm ghicit
     ("/api/referral/claim", ("POST",), 10, 60),
     ("/api/resale", ("POST", "DELETE"), 20, 60),   # anunțuri și cumpărări din revânzare
@@ -59,6 +66,10 @@ def client_ip(request: Request) -> str:
     return request.client.host if request.client else "necunoscut"
 
 
+def _matches(pattern: str | re.Pattern, path: str) -> bool:
+    return path.startswith(pattern) if isinstance(pattern, str) else bool(pattern.match(path))
+
+
 def reset() -> None:
     with _lock:
         _hits.clear()
@@ -69,13 +80,14 @@ def check(request: Request) -> JSONResponse | None:
     if not enabled() or request.url.path == "/api/health":
         return None
     path, method = request.url.path, request.method
-    rule = next((r for r in RULES if path.startswith(r[0]) and method in r[1]), None)
+    rule = next((r for r in RULES if method in r[1] and _matches(r[0], path)), None)
     if not rule:
         return None
-    prefix, _, limit, window = rule
+    pattern, _, limit, window = rule
+    bucket = pattern if isinstance(pattern, str) else pattern.pattern  # un contor pe regulă, nu pe postare
     now = time.monotonic()
     with _lock:
-        q = _hits[(client_ip(request), prefix)]
+        q = _hits[(client_ip(request), bucket)]
         while q and now - q[0] >= window:
             q.popleft()
         if len(q) >= limit:
