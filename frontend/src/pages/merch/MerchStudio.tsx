@@ -1,5 +1,5 @@
-// Owner: Ayan. „Merch de la fani” (/merch): fanul își face tricoul sau hanoracul cu artistul preferat, din poza lui.
-// Claude găsește artistul în poză și propune stilul; „Stil AI” (OpenAI, opțional) redesenează decupajul;
+// Owner: Alex (#270, preluat de la Ayan). „Merch de la fani” (/merch): fanul își face tricoul sau hanoracul cu artistul
+// preferat, dintr-un moment din live-ul NIBIRU. Claude găsește artistul în cadru și propune stilul; „Stil AI” (OpenAI, opțional) redesenează decupajul;
 // efectele, textul și tricoul 3D sunt în browser. Ce publică fanul apare în galerie după acordul artistului.
 import '@fontsource/anton/400.css'
 import { useEffect, useState } from 'react'
@@ -42,7 +42,7 @@ export default function MerchStudio() {
       <PageHeader
         eyebrow="Merch de la fani"
         title="Poartă-ți artistul pe tricou"
-        description="Pune o poză de la concert. AI-ul îl găsește pe artist, decupează poza și îi pune efecte; tu adaugi textul și vezi tricoul în 3D. Dacă îți iese ceva bun, îl publici și îl pot lua și alții."
+        description="Alege un moment din live: artistul pe scenă, artificiile, publicul. AI-ul decupează artistul și îi pune efecte; tu adaugi textul și vezi tricoul în 3D. Dacă îți iese ceva bun, îl publici, iar după ce artistul îl aprobă îl pot lua și alții."
       />
       {error ? <ErrorState error={error} onRetry={() => { setError(null); getMerchOptions().then(setOptions, setError) }} />
         : !options ? <PageSpinner /> : (
