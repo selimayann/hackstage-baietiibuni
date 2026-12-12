@@ -209,6 +209,10 @@ export interface HeliosShowNudge {
   walk_minutes: number | null
 }
 
+/** Vocea naturală a lui Helios (pe server): adresa de unde vine MP3-ul; `url: null` = citește browserul. */
+export const prepareVoice = (text: string, voice: 'm' | 'f', lang: string) =>
+  api<{ url: string | null }>('/assistant/tts', post({ text: text.slice(0, 1500), voice, lang }))
+
 /** Unde e omul în aplicație, trimis lui Helios (pagina deschisă). */
 export interface ChatContext {
   path?: string

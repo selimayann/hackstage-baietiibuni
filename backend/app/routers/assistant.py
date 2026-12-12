@@ -9,6 +9,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from app.assistant.agent import AssistantUnavailable, chat_events, run_chat
+from app.assistant import voice
 from app.assistant.tools import next_show
 from app.core import services
 from app.core.auth import optional_user
@@ -93,3 +94,41 @@ def nudge(user: dict | None = Depends(optional_user)) -> dict:
     """Ce îi spune Helios omului fără să fie întrebat: concertul care începe curând (cu prioritate cele la care are
     bilet) și câte minute are de mers. `{"show": null}` dacă nu începe nimic în 45 de minute. Fără AI, deci ieftin."""
     return {"show": next_show(user["id"] if user else None)}
+
+
+class TtsRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=1500)
+    voice: Literal["m", "f"] = "m"
+    lang: str | None = Field(default="ro", max_length=10)
+
+
+@router.post("/assistant/tts")
+def tts_prepare(req: TtsRequest) -> dict:
+    """Vocea naturală a lui Helios: întoarce `url`, de unde vine MP3-ul cât se generează (GET). `url: null` dacă
+    limba n-are voce pe server (frontend-ul citește atunci cu vocea browserului). POST, ca să intre în limita
+    de cereri a asistentului."""
+    key = voice.prepare(req.text, req.lang, req.voice)
+    return {"url": f"/api/assistant/tts/{key}" if key else None}
+
+
+@router.get("/assistant/tts/{key}")
+async def tts_audio(key: str) -> StreamingResponse:
+    item = voice.lookup(key)
+    if not item:
+        raise HTTPException(404, "Fraza a expirat. Întreabă-l din nou pe Helios.")
+    chunks = voice.stream(*item)
+    try:
+        first = await anext(chunks)  # dacă serviciul de voce nu răspunde, aflăm înainte să trimitem ceva
+    except Exception as e:  # edge-tts e neoficial: orice eroare înseamnă „citește cu vocea browserului”
+        log.warning("Vocea de pe server n-a mers: %s", e)
+        raise HTTPException(502, "Vocea nu e disponibilă acum.") from e
+
+    async def body():
+        yield first
+        try:
+            async for c in chunks:
+                yield c
+        except Exception as e:  # s-a rupt la jumătate: browserul citește ce a primit
+            log.warning("Vocea de pe server s-a întrerupt: %s", e)
+
+    return StreamingResponse(body(), media_type="audio/mpeg", headers={"Cache-Control": "no-store"})

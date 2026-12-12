@@ -123,11 +123,11 @@ export default function Helios() {
     onRelease: voice.release,
   })
 
-  // dacă browserul nu anunță finalul vocii (Chrome, la texte lungi), nu lăsăm sfera blocată pe „vorbește”
+  // dacă vocea nu anunță finalul (Chrome, la texte lungi), nu lăsăm sfera blocată pe „vorbește”; vocea de pe server pornește după 1–4 s
   const lastReply = [...messages].reverse().find((m) => m.role === 'assistant')?.content ?? ''
   useEffect(() => {
     if (!voice.speaking) return
-    const t = window.setTimeout(() => voice.stop(), 6000 + lastReply.length * 90)
+    const t = window.setTimeout(() => voice.stop(), 12000 + lastReply.length * 90)
     return () => window.clearTimeout(t)
   }, [voice, voice.speaking, lastReply])
   const send = (e: FormEvent) => {
