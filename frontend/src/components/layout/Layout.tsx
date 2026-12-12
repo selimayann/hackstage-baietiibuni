@@ -82,7 +82,8 @@ function bottomNav(user: User | null): NavItem[] {
   if (!user) return [home, events, PUBLIC_NAV[2], PUBLIC_NAV[3], { to: '/autentificare', label: 'Cont', icon: UserRound }]
   const role = roleNav(user)
   if (role) return [home, role, events, PUBLIC_NAV[2], { to: '/cont', label: 'Cont', icon: UserRound }]
-  return [home, events, TICKETS, WALLET, FAMILY]
+  // Fanul: comunitatea e jumătate din poveste (#115). Familia rămâne în meniul complet.
+  return [home, events, PUBLIC_NAV[2], TICKETS, WALLET]
 }
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
