@@ -78,6 +78,8 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `frontend/src/components/wallet/{RewardsList.tsx,useChildren.ts}`, `frontend/src/pages/wallet/{Rewards,WalletPage}.tsx` | WAVEZ P2 (7, 10): lista de recompense cu „Ia recompensa” și motivul când nu se poate; selectorul „Pentru cine alimentezi” pentru părinți (Claude Code) | da (testat în browser cu `ioana` și `mama`) |
 | 2026-12-12 | `frontend/src/pages/wallet/{Resale,Presale,WalletPage}.tsx`, `frontend/src/components/wallet/{ResaleTicket.tsx,marketDemo.ts}`, `frontend/src/pages/checkout/{TicketView,Checkout,CartPage}.tsx` | WAVEZ P2 (8, 9): revânzarea (anunțuri cu prețul de la casă, „Cumpără”, „Revinde biletul” din pagina biletului, plafonat la prețul de la casă) și presale (stare, motivul accesului, link din erorile 403 din coș și checkout), pe date de probă până apar rutele; fix lățime pe mobil în portofel (Claude Code) | da (testat în browser, desktop și 390 px) |
 | 2026-12-12 | `frontend/src/components/wallet/PointsHistory.tsx`, `frontend/src/pages/wallet/Rewards.tsx` | WAVEZ P3 (11): istoricul punctelor, cu filtre după sens (câștigate, cheltuite) și după tip, plus totalul filtrat (Claude Code) | da (testat în browser cu `ioana`, desktop și 390 px) |
+| 2026-12-12 | `frontend/src/components/wallet/{useWallet.ts,useChildren.ts,RewardsList.tsx}`, `frontend/src/pages/wallet/{WalletPage,Rewards}.tsx` | Teste de performanță pe paginile mele (bundle, cereri, CLS, 3G simulat); cererile din portofel și puncte pornesc acum în paralel (Claude Code) | da (măsurat înainte și după pe build-ul de producție) |
+| 2026-12-12 | `frontend/src/pages/checkout/{CartPage,MyTickets,TicketView}.tsx`, `frontend/src/components/checkout/familyTickets.ts`, `frontend/src/pages/wallet/Presale.tsx`, `frontend/src/components/wallet/ResaleTicket.tsx` | Issue #95 (grupul Transport în coș) și #89 (biletele primite de la familie, presale-ul plin), plus potrivirea anunțului după `ticket_code`; compatibile cu PR-ul #87 înainte de merge (Claude Code) | da (testat pe backend-ul din PR-ul #87: `mama`, `andrei`, `lena`, `ioana`) |
 
 ## Petru
 
@@ -103,6 +105,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `assistant/tools.py`, `.env.example` | `ASSISTANT_DEMO_NOW`: „acum” fix în sezon pentru pasul 3 din PITCH; scris cu Claude Code | da (Claude real: „Who's playing now?” → Echo Delta) |
 | 2026-12-12 | `assistant/tools.py`, `assistant/agent.py` | Fix #74: tool-ul `crowd_status` (harta live, date simulate) și categoria `water` la `find_places`; scris cu Claude Code | da (Claude real: aglomerație în engleză, apă în română) |
 | 2026-12-12 | `pages/studio/Studio.tsx` | Fix #85: h1 ascuns vizual în stările fără studio (fără cont, alt rol, eroare); scris cu Claude Code | da (`npm run build`) |
+| 2026-12-12 | `assistant/tools.py`, `assistant/agent.py` | Fix #96: tool-urile `bus_trips` și `list_lodging`, cursele de noapte în ziua următoare; fix #92: contul omului la `add_item` (presale); scris cu Claude Code | da (pytest; Claude real: dus, bilete și întors în coș) |
 
 ## Onete
 

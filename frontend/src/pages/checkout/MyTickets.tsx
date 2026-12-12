@@ -1,11 +1,12 @@
 // Owner: Alex. Task: docs/team/alex.md
 // Biletele din comenzile plasate în acest browser (numerele de comandă stau în localStorage), grupate pe eveniment.
-import { Ticket as TicketIcon } from 'lucide-react'
+import { HeartHandshake, Ticket as TicketIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError, getMyOrders, getOrder } from '../../api/client'
 import type { Order, Ticket } from '../../api/types'
 import TicketCard from '../../components/checkout/TicketCard'
+import { fetchFamilyTickets } from '../../components/checkout/familyTickets'
 import { forgetOrder, savedOrders } from '../../components/checkout/orders'
 import { Button, EmptyState, ErrorState, PageSpinner } from '../../components/ui'
 import WalletSummaryCard from '../../components/wallet/WalletSummaryCard'
@@ -40,6 +41,8 @@ export default function MyTickets() {
   const { user, loading: authLoading } = useAuth()
   const [orders, setOrders] = useState<Order[] | null>(null)
   const [failed, setFailed] = useState(0)
+  /** biletele date de un părinte (#89); le gestionează părintele, deci `can_manage` e false */
+  const [fromFamily, setFromFamily] = useState<Ticket[]>([])
   const userId = user?.id ?? null
 
   useEffect(() => {
@@ -48,17 +51,20 @@ export default function MyTickets() {
     ;(async () => {
       // Cu cont: comenzile contului, plus cele de vizitator de pe acest dispozitiv care nu sunt deja acolo.
       let mine: Order[] = []
+      let family: Ticket[] = []
       let bad = 0
       if (userId !== null) {
-        try {
-          mine = await getMyOrders()
-        } catch {
-          bad++
-        }
+        const [orders, given] = await Promise.allSettled([getMyOrders(), fetchFamilyTickets()])
+        if (orders.status === 'fulfilled') mine = orders.value
+        else bad++
+        if (given.status === 'fulfilled') family = given.value
       }
       const saved = await loadSaved(new Set(mine.map((o) => o.number)))
       if (!alive) return
       setOrders([...mine, ...saved.ok])
+      // un bilet care e deja într-o comandă a contului nu apare de două ori
+      const own = new Set([...mine, ...saved.ok].flatMap((o) => o.tickets.map((t) => t.code)))
+      setFromFamily(family.filter((t) => !own.has(t.code)))
       setFailed(bad + saved.bad)
     })()
     return () => {
@@ -69,7 +75,7 @@ export default function MyTickets() {
   if (!orders) return <PageSpinner label="Încărcăm biletele…" />
 
   const groups = groupByEvent(orders)
-  const total = groups.reduce((n, g) => n + g.tickets.length, 0)
+  const total = groups.reduce((n, g) => n + g.tickets.length, 0) + fromFamily.length
 
   return (
     <section className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
@@ -111,6 +117,20 @@ export default function MyTickets() {
         />
       ) : (
         <div className="space-y-8">
+          {fromFamily.length > 0 && (
+            <section aria-labelledby="mt-family">
+              <h2 id="mt-family" className="mb-1 flex items-center gap-2 text-2xl text-ink">
+                <HeartHandshake className="size-6 text-primary" aria-hidden /> Primite de la familie{' '}
+                <span className="font-sans text-base text-muted">({fromFamily.length})</span>
+              </h2>
+              <p className="mb-3 text-sm text-muted">Biletele pe care ți le-a dat un părinte. Le arăți la intrare ca pe ale tale; doar el le poate schimba.</p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {fromFamily.map((t) => (
+                  <TicketCard key={t.code} ticket={t} />
+                ))}
+              </div>
+            </section>
+          )}
           {groups.map((g) => (
             <section key={g.title} aria-labelledby={`mt-${g.title}`}>
               <h2 id={`mt-${g.title}`} className="mb-3 text-2xl text-ink">
@@ -130,7 +150,7 @@ export default function MyTickets() {
               </div>
             </section>
           ))}
-          <p className="text-xs text-muted">Comenzi: {orders.map((o) => o.number).join(', ')}</p>
+          {orders.length > 0 && <p className="text-xs text-muted">Comenzi: {orders.map((o) => o.number).join(', ')}</p>}
         </div>
       )}
     </section>

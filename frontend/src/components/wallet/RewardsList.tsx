@@ -23,11 +23,13 @@ type Props = {
   /** false = punctele vin din datele de probă, deci nu încercăm să cheltuim pe server */
   live: boolean
   onRedeemed: (p: PointsSummary) => void
+  /** lista cerută deja de pagină, în paralel cu punctele; `undefined` = o cerem aici */
+  initial?: Reward[] | null
 }
 
-export default function RewardsList({ points, live, onRedeemed }: Props) {
-  const [rewards, setRewards] = useState<Reward[] | null>(null)
-  const [failed, setFailed] = useState(false)
+export default function RewardsList({ points, live, onRedeemed, initial }: Props) {
+  const [rewards, setRewards] = useState<Reward[] | null>(initial ?? null)
+  const [failed, setFailed] = useState(initial === null)
   const [pick, setPick] = useState<Reward | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -43,7 +45,9 @@ export default function RewardsList({ points, live, onRedeemed }: Props) {
   }, [])
 
   useEffect(() => {
-    void load()
+    if (initial === undefined) void load()
+    // `initial` vine o singură dată, la montare
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load])
 
   const redeem = async () => {
