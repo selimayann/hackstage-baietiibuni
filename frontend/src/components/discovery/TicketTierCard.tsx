@@ -10,7 +10,7 @@ export default function TicketTierCard({ product, qty, onQty }: { product: Produ
   const id = useId()
   const lowStock = !product.sold_out && product.stock > 0 && product.stock <= 20
   const maxQty = Math.min(10, product.stock)
-  const accent = product.highlight_color ?? '#0f172a'
+  const accent = product.highlight_color ?? '#111111'
 
   return (
     <article

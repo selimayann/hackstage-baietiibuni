@@ -23,8 +23,8 @@ export function describedBy(ids: ReturnType<typeof useFieldIds>, hint?: string, 
 }
 
 export const controlClasses =
-  'w-full min-h-11 rounded-field bg-surface px-4 text-ink ring-1 ring-line-strong ring-inset placeholder:text-muted ' +
-  'focus:ring-2 focus:ring-focus focus:outline-none aria-invalid:ring-danger disabled:opacity-60 [&>option]:bg-raised'
+  'w-full min-h-11 rounded-xl bg-surface px-4 text-ink ring-1 ring-line ring-inset placeholder:text-faint hover:ring-line-strong ' +
+  'focus:ring-2 focus:ring-focus focus:outline-none aria-invalid:ring-danger disabled:opacity-60 [&>option]:bg-raised transition-shadow'
 
 export function FieldShell({
   ids,
@@ -37,7 +37,7 @@ export function FieldShell({
 }: FieldProps & { ids: ReturnType<typeof useFieldIds>; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={ids.fieldId} className={hideLabel ? 'sr-only' : 'text-sm font-medium text-ink'}>
+      <label htmlFor={ids.fieldId} className={hideLabel ? 'sr-only' : 'text-[13px] font-medium text-muted'}>
         {label}
         {required && (
           <span className="text-danger" aria-hidden="true">

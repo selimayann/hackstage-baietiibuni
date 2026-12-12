@@ -171,7 +171,7 @@ export default function Account() {
           <h2 id="profil" className="text-xl text-ink">
             Datele mele
           </h2>
-          <form onSubmit={onSave} noValidate className="mt-3 space-y-4 rounded-3xl bg-surface p-5 ring-1 ring-line ring-inset">
+          <form onSubmit={onSave} noValidate className="mt-3 space-y-4 rounded-3xl bg-surface p-5">
             <Field label="Prenume" name="first_name" autoComplete="given-name" value={form.first_name} onChange={(e) => setForm((f) => ({ ...f, first_name: e.target.value }))} />
             <Field label="Nume" name="last_name" autoComplete="family-name" value={form.last_name} onChange={(e) => setForm((f) => ({ ...f, last_name: e.target.value }))} />
             <Field label="Telefon" type="tel" name="phone" autoComplete="tel" inputMode="tel" value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))} hint="Îl folosim ca să completăm mai repede comanda." />

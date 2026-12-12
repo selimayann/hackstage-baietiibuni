@@ -1,0 +1,78 @@
+/* Owner: Petru. Mișcarea lui Zirka: sfera cu valuri, butonul care face cercuri pe apă, panoul care se ridică.
+   Fiecare animație are variantă statică (prefers-reduced-motion). */
+
+/* sfera */
+.zirka-orb { overflow: visible; }
+.zirka-orb-halo { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.zirka-orb[data-state='listening'] .zirka-orb-halo { animation: zirka-ripple 1.4s ease-out infinite; }
+.zirka-orb[data-state='thinking'] .zirka-orb-halo { opacity: 0.7; stroke-dasharray: 18 12; animation: zirka-spin 2.2s linear infinite; }
+.zirka-orb-blink { transform-box: fill-box; transform-origin: center; animation: zirka-blink 4.6s ease-in-out infinite; }
+.zirka-orb-eyes { transition: transform 300ms ease-out; }
+.zirka-orb[data-state='thinking'] .zirka-orb-eyes { transform: translateY(-1px); }
+
+@keyframes zirka-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes zirka-spin { to { transform: rotate(360deg); } }
+@keyframes zirka-ripple { 0% { opacity: 0.8; transform: scale(0.96); } 100% { opacity: 0; transform: scale(1.28); } }
+
+/* butonul plutitor: cercuri pe apă din când în când */
+.zirka-launcher { transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.zirka-launcher:hover { transform: translateY(-3px) rotate(-4deg); }
+.zirka-launcher:active { transform: scale(0.94); }
+.zirka-launcher::before,
+.zirka-launcher::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid var(--color-wave);
+  opacity: 0;
+  pointer-events: none;
+  animation: zirka-launcher-ring 4.5s ease-out infinite;
+}
+.zirka-launcher::after { animation-delay: 0.5s; }
+@keyframes zirka-launcher-ring {
+  0% { opacity: 0.7; transform: scale(1); }
+  30%, 100% { opacity: 0; transform: scale(1.55); }
+}
+.zirka-hint { animation: zirka-hint-in 500ms 1.2s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes zirka-hint-in { from { opacity: 0; transform: translateX(10px) scale(0.9); } }
+
+/* panoul: se ridică din buton (desktop) sau de jos (telefon) */
+.zirka-panel { animation: zirka-panel-in 320ms cubic-bezier(0.22, 1.2, 0.36, 1) both; transform-origin: bottom right; }
+.zirka-panel[data-closing='true'] { animation: zirka-panel-out 180ms ease-in both; }
+@keyframes zirka-panel-in { from { opacity: 0; transform: translateY(24px) scale(0.94); } }
+@keyframes zirka-panel-out { to { opacity: 0; transform: translateY(24px) scale(0.96); } }
+@media (max-width: 639px) {
+  .zirka-panel { transform-origin: bottom center; animation-name: zirka-sheet-in; }
+  .zirka-panel[data-closing='true'] { animation-name: zirka-sheet-out; }
+  @keyframes zirka-sheet-in { from { transform: translateY(100%); } }
+  @keyframes zirka-sheet-out { to { transform: translateY(100%); } }
+}
+.zirka-backdrop { animation: zirka-fade 240ms ease-out both; }
+.zirka-backdrop[data-closing='true'] { animation: zirka-fade 180ms ease-in reverse both; }
+@keyframes zirka-fade { from { opacity: 0; } }
+
+/* mesajele apar cu un mic salt */
+.zirka-msg { animation: zirka-msg-in 280ms cubic-bezier(0.22, 1.2, 0.36, 1) both; }
+@keyframes zirka-msg-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+
+/* „se gândește”: trei bule care fac val */
+.zirka-dots span { display: inline-block; width: 7px; height: 7px; border-radius: 9999px; animation: zirka-bob 1s ease-in-out infinite; }
+.zirka-dots span:nth-child(2) { animation-delay: 0.15s; }
+.zirka-dots span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes zirka-bob { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+
+/* sugestiile: se ridică puțin la hover */
+.zirka-chip { transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 150ms; }
+.zirka-chip:hover { transform: translateY(-2px); }
+
+/* barele de volum de pe microfon */
+.zirka-bars span { display: block; width: 3px; border-radius: 9999px; background: currentColor; transition: height 90ms linear; }
+
+@media (prefers-reduced-motion: reduce) {
+  .zirka-orb-halo, .zirka-orb-blink, .zirka-launcher::before, .zirka-launcher::after, .zirka-hint,
+  .zirka-panel, .zirka-backdrop, .zirka-msg, .zirka-dots span { animation: none !important; }
+  .zirka-orb[data-state='listening'] .zirka-orb-halo { opacity: 0.6; }
+  .zirka-launcher, .zirka-chip, .zirka-orb-eyes, .zirka-bars span { transition: none; }
+  .zirka-launcher:hover, .zirka-chip:hover { transform: none; }
+}

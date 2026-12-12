@@ -1,11 +1,11 @@
 /* Owner: Denis. Tailwind v4 și tokenii de design ai brandului fictiv VALURI: festival pe litoral, temă închisă. */
 
-/* Anton (OFL, Google Fonts), găzduit de noi prin @fontsource: zero request-uri către terți.
+/* Fonturile sunt găzduite de noi prin @fontsource: zero request-uri către terți.
    latin-ext acoperă ă, ș, ț; unicode-range face ca browserul să descarce doar ce folosește pagina. */
-@import "@fontsource/anton/latin-400.css";
-@import "@fontsource/anton/latin-ext-400.css";
-/* Inter (OFL), variabil, găzduit de noi: textul și titlurile din tot site-ul (#176). */
+/* WAVEZ, stilul nou: negru adevărat, plat, minimalist. Inter (OFL), găzduit de noi, cu ă, ș, ț. */
 @import "@fontsource-variable/inter/wght.css";
+/* Titlurile: Bricolage Grotesque (OFL): jucăușă, dar ușor de citit. Doar ea și Inter. */
+@import "@fontsource-variable/bricolage-grotesque/wght.css";
 @import "tailwindcss";
 
 /*
@@ -19,62 +19,73 @@
   Toate perechile text/fundal de mai sus trec WCAG 2.2 AA (≥ 4.5:1) pe slate-950.
 */
 @theme {
-  --color-canvas: #020617; /* slate-950 */
-  --color-surface: rgb(255 255 255 / 0.05);
-  --color-subtle: rgb(255 255 255 / 0.1);
-  --color-ink: #ffffff;
-  --color-muted: rgb(255 255 255 / 0.7);
-  --color-line: rgb(255 255 255 / 0.1);
-  --color-line-strong: rgb(255 255 255 / 0.2);
-  /* Fundal opac pentru meniuri și dialoguri (peste conținut). */
-  --color-raised: #0f172a; /* slate-900 */
+  /* WAVEZ, „ora de pe plajă”: noaptea la mare. Fundalul e cerul de după apus, nu negru de ecran.
+     O singură culoare de acțiune (verdele fosforescent al brățării) și cyanul valului pe date live. */
+  --color-canvas: #07080a;
+  --color-surface: #101317;
+  --color-subtle: #181c21;
+  --color-ink: #f3f1ea;
+  --color-muted: #a9aca8;
+  --color-faint: #82867f;
+  --color-line: #1d2126;
+  --color-line-strong: #3a4048;
+  --color-raised: #13171b;
 
-  --color-primary: #fbbf24; /* amber-400 */
-  --color-primary-hover: #fcd34d; /* amber-300 */
-  --color-on-primary: #020617;
-  /* „accent” rămâne sinonim cu primary, pentru codul scris deja cu bg-accent. */
-  --color-accent: #fbbf24;
-  --color-accent-hover: #fcd34d;
-  --color-on-accent: #020617;
+  --color-primary: #d6ff3d;
+  --color-primary-hover: #e4ff7a;
+  --color-on-primary: #0a0c05;
+  --color-accent: #d6ff3d;
+  --color-accent-hover: #e4ff7a;
+  --color-on-accent: #0a0c05;
 
-  --color-price: #fcd34d; /* amber-300 */
-  /* Paleta (#176): o culoare principală (auriu: acțiunea și prețul), una secundară (cyan: linkuri, focus, live),
-     restul neutre. Culorile aprinse (success, warning, danger) doar pentru stări. */
-  --color-secondary: #22d3ee; /* cyan-400 */
-  --color-link: #38bdf8; /* sky-400 */
-  --color-link-hover: #7dd3fc; /* sky-300 */
+  --color-wave: #5ad8f2;
+  --color-price: #f3f1ea;
+  --color-link: #5ad8f2;
+  --color-link-hover: #9ae8f8;
 
-  --color-success: #4ade80;
-  --color-success-soft: rgb(74 222 128 / 0.12);
-  --color-warning: #fcd34d;
-  --color-warning-soft: rgb(252 211 77 / 0.12);
-  --color-danger: #f87171;
-  --color-danger-soft: rgb(248 113 113 / 0.12);
+  --color-success: #d6ff3d;
+  --color-success-soft: #1c2210;
+  --color-warning: #f2b84b;
+  --color-warning-soft: #2a2213;
+  --color-danger: #ff6a7d;
+  --color-danger-soft: #2c171c;
 
-  --color-focus: #38bdf8; /* sky-400 */
+  --color-focus: #5ad8f2;
 
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  /* Titluri: condensat și gros. Fallback-ul condensat de sistem ține layout-ul stabil până se încarcă fontul. */
-  --font-display: "Anton", "Arial Narrow", "Helvetica Neue Condensed", Impact, sans-serif;
+  /* Culorile de festival, pentru plăci și etichete (nu pentru text lung). */
+  --color-pop-lime: #d6ff3d;
+  --color-pop-cyan: #5ad8f2;
+  --color-pop-coral: #ff7a59;
+  --color-pop-pink: #ff6fae;
+  --color-pop-sun: #ffd84a;
 
-  /* Colțuri (#176), trei trepte: rounded-field (câmpuri, chip-uri), rounded-card (carduri, dialoguri),
-     rounded-media (poze mari). Butoanele sunt pastilă: rounded-full. */
-  --radius-field: 0.75rem; /* 12px */
-  --radius-card: 1.25rem; /* 20px */
-  --radius-media: 1.5rem; /* 24px */
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", "Inter Variable", ui-sans-serif, sans-serif;
 
-  /* Spațiere (#176): scara Tailwind (4px: 1 2 3 4 6 8 12 20 = 4…80px) plus distanța dintre secțiuni (py-section). */
-  --spacing-section: clamp(3.5rem, 7vw, 5rem);
-  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 10px 30px rgb(0 0 0 / 0.35);
+  --radius-card: 28px;
+  --radius-3xl: 28px;
+  --radius-2xl: 20px;
+  --shadow-card: none;
+
+  --text-5xl: clamp(2.25rem, 4.6vw, 3.5rem);
+  --text-5xl--line-height: 1.02;
+  --text-6xl: clamp(2.6rem, 6vw, 4.5rem);
+  --text-6xl--line-height: 1;
+  --text-7xl: clamp(3rem, 7.5vw, 6rem);
+  --text-7xl--line-height: 0.96;
+  --text-8xl: clamp(3.25rem, 9.5vw, 8rem);
+  --text-8xl--line-height: 0.92;
+  --text-9xl: clamp(3.5rem, 12vw, 11rem);
+  --text-9xl--line-height: 0.88;
 
   --animate-spin-slow: spin 1.2s linear infinite;
-  --ease-festival: cubic-bezier(0.2, 0.7, 0.2, 1);
-  /* Mișcare (#176): o curbă fără săritură și trei durate: 120 ms apăsare, 200 ms hover, 400 ms apariții. */
-  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-festival: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 :root {
   color-scheme: dark;
+  /* Marginea paginii: aceeași peste tot, de la telefon la ecran mare. */
+  --m: clamp(18px, 3.2vw, 48px);
 }
 
 @layer base {
@@ -89,29 +100,39 @@
     min-height: 100dvh;
   }
 
-  /* Titlurile: Inter gros, litere mari și mici, strânse (#176). Spațierea scade cu mărimea.
-     Anton (`font-display`) rămâne doar pentru momentele de afiș: logo, cifre mari, numărătoare, line-up. */
-  html {
-    font-feature-settings: "cv11", "ss01", "ss03";
+  /* Stilul nou: vezi mai jos. */
+  body {
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
   }
+  /* Titluri: Unbounded, litere mici, strânse. Spun ceva, nu etichetează. */
   h1,
-  h2 {
-    font-family: var(--font-sans);
-    font-weight: 800;
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 700;
     text-transform: none;
     letter-spacing: -0.035em;
-    /* 1.08: căciula de pe Î și virgula de sub Ș, Ț nu ating rândul vecin. */
-    line-height: 1.08;
-    font-synthesis: none;
+    line-height: 1.02;
     text-wrap: balance;
   }
   h2 {
     letter-spacing: -0.03em;
   }
   h3 {
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    text-wrap: balance;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+  }
+  /* Codul vechi pune încă font-black / font-extrabold pe titluri: în stilul nou, 600 e plafonul. */
+  .font-black,
+  .font-extrabold {
+    font-weight: 600;
+  }
+  /* Cifrele care se schimbă (prețuri, solduri, numărători) nu mai sar. */
+  .tabular-nums,
+  [class*="text-price"] {
+    font-variant-numeric: tabular-nums;
   }
   p {
     text-wrap: pretty;
@@ -195,11 +216,9 @@
     }
   }
   /* Fundal decorativ: apus pe mare (auriu sus, adânc jos). Text alb pe el. */
+  /* Fostul „apus pe mare”: acum câmp plat, un pas peste negru (fără gradient). */
   .bg-waves {
-    background-image:
-      radial-gradient(60% 70% at 80% 10%, rgb(251 191 36 / 0.35), transparent 60%),
-      radial-gradient(70% 60% at 10% 100%, rgb(56 189 248 / 0.25), transparent 60%),
-      linear-gradient(180deg, #0f172a, #020617);
+    background-color: var(--color-surface);
   }
   /* Link de text: sky-400, subliniat (nu doar culoarea diferențiază, WCAG 1.4.1). */
   .link {
@@ -244,9 +263,7 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     padding-top: 4.5rem;
-    background:
-      radial-gradient(70% 45% at 100% 0%, rgb(251 191 36 / 0.18), transparent 70%),
-      var(--color-canvas);
+    background: var(--color-canvas);
     clip-path: circle(0 at var(--origin));
     visibility: hidden;
     transition:
@@ -296,7 +313,8 @@
 /* ---------- WAVEZ: bara de jos de pe telefon, panouri, mesaje scurte ---------- */
 :root {
   /* Înălțimea barei de jos (lg:hidden). Pe desktop e 0. Folosește-o ca să nu ascunzi nimic sub bară. */
-  --bottom-nav-h: calc(3.5rem + env(safe-area-inset-bottom));
+  /* Fără bară de jos: navigarea e doar meniul principal. Variabila rămâne pentru paginile care o folosesc. */
+  --bottom-nav-h: env(safe-area-inset-bottom);
 }
 @media (width >= 64rem) {
   :root {
@@ -338,8 +356,8 @@
 
 /* Cardul copilului, când starea de la poartă se schimbă: un halou chihlimbariu, o dată. */
 @keyframes status-flash {
-  0% { box-shadow: 0 0 0 0 rgb(251 191 36 / 0.7); }
-  100% { box-shadow: 0 0 0 18px rgb(251 191 36 / 0); }
+  0% { box-shadow: 0 0 0 0 rgb(76 211 240 / 0.6); }
+  100% { box-shadow: 0 0 0 18px rgb(76 211 240 / 0); }
 }
 .status-flash {
   animation: status-flash 1.2s var(--ease-festival) 2;
@@ -353,4 +371,244 @@
 }
 .page-enter {
   animation: page-enter 220ms var(--ease-festival);
+}
+
+/* ---------- Stilul nou: greutăți ----------
+   În afara oricărui @layer, ca să bată utilitarele vechi din pagini. Unbounded stă la 500, Inter la 600. */
+h1,
+h2,
+h3 {
+  font-weight: 700;
+}
+.font-black,
+.font-extrabold,
+.font-bold {
+  font-weight: 600;
+}
+
+/* ---------- Antetul și meniul mare ---------- */
+.menu-toggle {
+  background: var(--color-subtle);
+  transition: background-color 0.3s var(--ease-festival);
+}
+.menu-toggle:hover {
+  background: var(--color-line-strong);
+}
+.menu-toggle[data-open="true"] {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.menu-glyph {
+  position: relative;
+  display: inline-block;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--color-canvas);
+}
+.menu-toggle[data-open="true"] .menu-glyph {
+  background: var(--color-on-primary);
+}
+.menu-glyph span {
+  position: absolute;
+  left: 11px;
+  width: 14px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: var(--color-ink);
+  transition: transform 0.45s var(--ease-festival);
+}
+.menu-toggle[data-open="true"] .menu-glyph span {
+  background: var(--color-primary);
+}
+.menu-glyph span:nth-child(1) { top: 15px; }
+.menu-glyph span:nth-child(2) { top: 20px; }
+.menu-toggle[data-open="true"] .menu-glyph span:nth-child(1) { transform: translateY(2.5px) rotate(45deg); }
+.menu-toggle[data-open="true"] .menu-glyph span:nth-child(2) { transform: translateY(-2.5px) rotate(-45deg); }
+
+.mobile-menu {
+  --origin: calc(100% - 3rem) 2rem;
+  padding-top: 4rem;
+  overflow-x: clip;
+  max-width: 100vw;
+}
+.mm-link {
+  color: var(--color-ink);
+  transition: color 0.3s var(--ease-festival);
+}
+.mm-link > span:first-child {
+  display: inline-block;
+  transition: transform 0.5s var(--ease-festival);
+}
+.mm-link:hover > span:first-child {
+  transform: translateX(0.35em);
+}
+.mm-link:hover,
+.mm-link.is-active {
+  color: var(--color-primary);
+}
+
+
+/* Bara de jos: punctul de sub locul în care ești. */
+.tab {
+  position: relative;
+}
+.tab.is-active::after {
+  content: "";
+  position: absolute;
+  bottom: 6px;
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-primary);
+}
+
+/* ---------- Scenele de pe Acasă ---------- */
+.scene-img {
+  transform: scale(1.06);
+  animation: scene-drift 18s ease-in-out infinite alternate;
+}
+@keyframes scene-drift {
+  to {
+    transform: scale(1.14) translate3d(-1.5%, -1%, 0);
+  }
+}
+.rise {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.9s var(--ease-festival),
+    transform 1.1s var(--ease-festival);
+  transition-delay: calc(var(--d, 0) * 80ms);
+}
+.rise.is-in {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    opacity: 1;
+    transform: none;
+  }
+  .scene-img {
+    animation: none;
+  }
+}
+@keyframes live-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.live-dot {
+  animation: live-pulse 1.6s ease-in-out infinite;
+}
+
+/* Cardul de eveniment ca bilet: două decupaje rotunde unde se rupe cotorul. */
+.ticket-stub::before,
+.ticket-stub::after {
+  content: "";
+  position: absolute;
+  top: -11px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--color-canvas);
+}
+.ticket-stub::before {
+  left: -11px;
+}
+.ticket-stub::after {
+  right: -11px;
+}
+
+/* ---------- Meniul: rândurile mari ---------- */
+.mm-big {
+  display: flex;
+  align-items: baseline;
+  gap: 1.25rem;
+  padding: 0.15rem 0;
+  color: var(--color-ink);
+}
+.mm-big-label {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(2.5rem, 6.5vw, 5rem);
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  transition:
+    color 0.3s var(--ease-festival),
+    transform 0.5s var(--ease-festival);
+}
+.mm-big-hint {
+  font-size: 15px;
+  color: var(--color-muted);
+  opacity: 0;
+  transform: translateX(-8px);
+  transition:
+    opacity 0.3s var(--ease-festival),
+    transform 0.5s var(--ease-festival);
+}
+.mm-big:hover .mm-big-label,
+.mm-big:focus-visible .mm-big-label {
+  color: var(--color-primary);
+  transform: translateX(0.25em);
+}
+.mm-big:hover .mm-big-hint,
+.mm-big:focus-visible .mm-big-hint {
+  opacity: 1;
+  transform: none;
+}
+.mm-big.is-active .mm-big-label {
+  color: var(--color-primary);
+}
+@media (hover: none), (width < 64rem) {
+  .mm-big-hint {
+    display: none;
+  }
+}
+
+/* ---------- Plăcile (scurtăturile de pe Acasă) ---------- */
+.tile {
+  display: flex;
+  flex-direction: column;
+  border-radius: 24px;
+  background: var(--color-surface);
+  padding: 1rem;
+  color: var(--color-ink);
+  transition:
+    background-color 0.3s var(--ease-festival),
+    transform 0.3s var(--ease-festival);
+}
+.tile:hover {
+  background: var(--color-subtle);
+}
+.tile:active {
+  transform: scale(0.97);
+}
+.tile-icon {
+  display: inline-flex;
+  width: 2.75rem;
+  height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--color-subtle);
+  color: var(--color-primary);
+  margin-bottom: 0.9rem;
+  transition:
+    background-color 0.3s var(--ease-festival),
+    color 0.3s var(--ease-festival);
+}
+.tile:hover .tile-icon {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.tile-sm {
+  min-height: 7.5rem;
+  border-radius: 22px;
+  padding: 0.85rem;
+}
+.tile-sm .tile-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-bottom: 0.75rem;
 }

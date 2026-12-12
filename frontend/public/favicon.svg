@@ -1,6 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="WAVEZ">
-  <title>WAVEZ</title>
-  <rect width="64" height="64" rx="16" fill="#0f172a"/>
-  <path d="M11 17l9.5 25 11.5-19 11.5 19L53 17" fill="none" stroke="#fbbf24" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M10 52c5.5 0 5.5-4.5 11-4.5s5.5 4.5 11 4.5 5.5-4.5 11-4.5 5.5 4.5 11 4.5" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="none">
+  <!-- WAVEZ: un val, două creste. Cyanul e singura nuanță a mărcii (stilul nou). -->
+  <rect width="36" height="36" rx="10" fill="#111111"/>
+  <path d="M7 21.5c2.6 0 2.6-5 5.2-5s2.6 5 5.2 5 2.6-5 5.2-5 2.6 5 5.4 5" stroke="#4cd3f0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

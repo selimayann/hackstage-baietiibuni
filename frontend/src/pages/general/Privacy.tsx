@@ -42,7 +42,7 @@ export default function Privacy() {
   return (
     <div>
       <section className="bg-waves text-white">
-        <div className="container-page py-section">
+        <div className="mx-auto max-w-[1680px] px-[var(--m)] py-16 sm:py-20">
           <Badge tone="accent">Confidențialitate</Badge>
           <h1 className="mt-4 max-w-3xl text-4xl font-extrabold sm:text-5xl">Locul tău e al tău</h1>
           <p className="mt-4 max-w-2xl text-lg text-muted">
@@ -52,7 +52,7 @@ export default function Privacy() {
         </div>
       </section>
 
-      <section className="container-page py-section" aria-labelledby="promisiuni">
+      <section className="mx-auto max-w-[1680px] px-[var(--m)] py-12" aria-labelledby="promisiuni">
         <h2 id="promisiuni" className="text-2xl font-bold">
           Șase promisiuni
         </h2>
@@ -67,7 +67,7 @@ export default function Privacy() {
         </ul>
       </section>
 
-      <section className="container-page py-section" aria-labelledby="minori">
+      <section className="mx-auto max-w-[1680px] px-[var(--m)] py-12" aria-labelledby="minori">
         <div className="grid gap-6 lg:grid-cols-2">
           <Card padding="lg">
             <HeartHandshake aria-hidden="true" className="size-6 text-primary" />
@@ -99,7 +99,7 @@ export default function Privacy() {
         </div>
       </section>
 
-      <section className="container-page pb-16" aria-labelledby="simulat">
+      <section className="mx-auto max-w-[1680px] px-[var(--m)] pb-16" aria-labelledby="simulat">
         <Card padding="lg" className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
           <ShieldCheck aria-hidden="true" className="size-8 shrink-0 text-success" />
           <div className="flex-1">
