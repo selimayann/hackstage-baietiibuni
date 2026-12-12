@@ -3,6 +3,7 @@
 // folosesc DOAR useCart(); nu țin coșul în altă parte.
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import * as apiClient from '../api/client'
+import { useAuth } from './AuthContext'
 import type { Cart, Selection } from '../api/types'
 
 const STORAGE_KEY = 'cart_id'
@@ -43,6 +44,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return c
   }, [cart, replaceCart])
 
+  const refresh = useCallback(async () => {
+    const id = localStorage.getItem(STORAGE_KEY)
+    if (!id) return
+    try {
+      replaceCart(await apiClient.getCart(id))
+    } catch (e) {
+      // 404 = coșul a expirat sau e al altui cont: pornim cu unul gol. Fără semnal, îl păstrăm pe cel de pe ecran.
+      if ((e as { status?: number }).status === 404) replaceCart(null)
+    }
+  }, [replaceCart])
+
   const run = useCallback(
     async (fn: () => Promise<Cart>) => {
       setLoading(true)
@@ -53,27 +65,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
         return c
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Eroare necunoscută')
+        if ((e as { status?: number }).status === 404) void refresh() // coșul a expirat sau nu mai e al acestui cont
         throw e
       } finally {
         setLoading(false)
       }
     },
-    [replaceCart],
+    [replaceCart, refresh],
   )
 
-  const refresh = useCallback(async () => {
-    const id = localStorage.getItem(STORAGE_KEY)
-    if (!id) return
-    try {
-      replaceCart(await apiClient.getCart(id))
-    } catch {
-      replaceCart(null)
-    }
-  }, [replaceCart])
-
+  // Coșul unui cont răspunde doar acelui cont. La intrarea în cont, coșul de vizitator devine al contului;
+  // la ieșire sau la alt cont, serverul răspunde 404 și pornim cu un coș gol.
+  const { user } = useAuth()
+  const userId = user?.id ?? null
   useEffect(() => {
     void refresh()
-  }, [refresh])
+  }, [refresh, userId])
 
   const value: CartState = {
     cart,

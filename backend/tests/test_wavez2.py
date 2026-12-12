@@ -5,7 +5,7 @@ import pytest
 
 from fastapi.testclient import TestClient
 
-from app.core import demo, discounts, location, points
+from app.core import demo, discounts, location, points, services
 from app.main import app
 from tests.conftest import pay
 from tests.test_wavez import account, link, with_role, years_ago
@@ -332,14 +332,14 @@ def test_codul_personal_merge_doar_in_cosul_lui_si_o_singura_data(client):
     c, _ = account()
     other, _ = account()
     d = c.post("/api/me/discounts/ask", json={}).json()["discount"]
+    assert client.post(f"/api/cart/{cart_with(client)}/coupon", json={"code": d["code"]}).status_code == 400   # fără cont
+    assert other.post(f"/api/cart/{cart_with(other)}/coupon", json={"code": d["code"]}).status_code == 400     # alt cont
     cart = cart_with(c)
     base = c.get(f"/api/cart/{cart}").json()["totals"]
-    assert client.post(f"/api/cart/{cart}/coupon", json={"code": d["code"]}).status_code == 400   # fără cont
-    assert other.post(f"/api/cart/{cart}/coupon", json={"code": d["code"]}).status_code == 400    # alt cont
     assert c.post(f"/api/cart/{cart}/coupon", json={"code": "ZIRKA-NUEXIS"}).status_code == 400
     tot = c.post(f"/api/cart/{cart}/coupon", json={"code": d["code"].lower()}).json()["totals"]
     assert tot["discount"] == pytest.approx(base["subtotal_base"] * d["percent"] / 100, abs=0.01)
-    assert pay(other, cart).status_code == 400                # alt cont nu poate plăti cu reducerea mea
+    assert pay(other, cart).status_code == 404                # coșul meu nu răspunde altui cont
     order = pay(c, cart)
     assert order.status_code == 200, order.text
     assert order.json()["totals"]["discount"] == tot["discount"]
@@ -348,6 +348,18 @@ def test_codul_personal_merge_doar_in_cosul_lui_si_o_singura_data(client):
     cart2 = cart_with(c)
     assert c.post(f"/api/cart/{cart2}/coupon", json={"code": d["code"]}).status_code == 400
     assert "folosită" in c.post(f"/api/cart/{cart2}/coupon", json={"code": d["code"]}).json()["detail"]
+
+
+def test_reducerea_pusa_de_un_vizitator_nu_se_plateste_cu_alt_cont(client):
+    """Codul personal se verifică din nou la plată, chiar dacă a ajuns într-un coș pe altă cale."""
+    c, _ = account()
+    other, _ = account()
+    d = c.post("/api/me/discounts/ask", json={}).json()["discount"]
+    cart = cart_with(client)                                   # coș de vizitator
+    services.store.carts[cart]["coupon"] = d["code"]
+    assert pay(client, cart).status_code == 400                # vizitatorul nu poate plăti cu reducerea mea
+    assert pay(other, cart).status_code == 400                 # nici alt cont (care a luat între timp coșul)
+    assert c.get("/api/me/discounts").json()[0]["usable"] is True
 
 
 def test_reducerea_expirata_iese_singura_din_cos(client, monkeypatch):
