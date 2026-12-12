@@ -42,7 +42,8 @@ export default function Family() {
   const { user, loading } = useAuth()
   const family = usePoll(user ? getFamily : null, 5000, REFRESH_ON)
   // Ultimul loc al copiilor (WAVEZ 2). Doar pentru părinte; copilul își vede locul în „Prietenii”.
-  const people = usePoll(user && !user.is_minor ? getPeople : null, 15000, REFRESH_ON)
+  // La 4 s (#169): placa de zonă nu trimite notificare, deci locul vine doar din cerere; poarta vine pe loc, prin SSE.
+  const people = usePoll(user && !user.is_minor ? getPeople : null, 4000, REFRESH_ON)
   const [inviteOpen, setInviteOpen] = useState(false)
   const [inviteKey, setInviteKey] = useState(0)
   const [removing, setRemoving] = useState<FamilyMember | null>(null)
