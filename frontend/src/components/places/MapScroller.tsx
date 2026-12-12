@@ -76,7 +76,7 @@ function Arrow({ label, disabled, onClick, children }: { label: string; disabled
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="grid size-11 place-items-center rounded-full bg-canvas/85 text-ink ring-1 ring-line-strong ring-inset disabled:opacity-40"
+      className="grid size-11 place-items-center rounded-full bg-canvas text-ink ring-1 ring-line-strong ring-inset disabled:opacity-40"
     >
       {children}
     </button>

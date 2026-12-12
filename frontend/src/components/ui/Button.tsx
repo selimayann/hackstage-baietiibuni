@@ -8,23 +8,23 @@ export type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'ghost' | 'dang
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-full font-bold uppercase tracking-wide transition-colors ' +
+  'inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.97] ' +
   'disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 select-none'
 
 const variants: Record<ButtonVariant, string> = {
   primary: 'bg-primary text-on-primary hover:bg-primary-hover',
-  /** Sinonim pentru primary (auriu), păstrat pentru codul existent. */
+  /** Sinonim pentru primary (alb, prin inversare), păstrat pentru codul existent. */
   accent: 'bg-accent text-on-accent hover:bg-accent-hover',
-  secondary: 'bg-surface text-ink ring-1 ring-line-strong ring-inset hover:bg-subtle',
+  secondary: 'bg-transparent text-ink ring-1 ring-line-strong ring-inset hover:bg-subtle',
   ghost: 'text-ink hover:bg-subtle',
-  danger: 'bg-danger text-canvas hover:opacity-90',
+  danger: 'bg-danger-soft text-danger hover:bg-danger hover:text-canvas',
 }
 
 // Toate mărimile au minim 44px înălțime sau 24px cu spațiu (WCAG 2.5.8 țintă minimă).
 const sizes: Record<ButtonSize, string> = {
-  sm: 'min-h-9 px-4 text-xs',
+  sm: 'min-h-9 px-4 text-[13px]',
   md: 'min-h-11 px-5 text-sm',
-  lg: 'min-h-12 px-6 text-base',
+  lg: 'min-h-12 px-6 text-[15px]',
 }
 
 export function buttonClasses(variant: ButtonVariant = 'primary', size: ButtonSize = 'md', extra?: string) {

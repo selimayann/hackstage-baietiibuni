@@ -47,8 +47,8 @@ export default function Events() {
     <div className="min-h-full bg-canvas text-ink">
     <section className="mx-auto max-w-7xl px-4 py-12">
       <header className="mb-6">
-        <p className="text-xs font-bold uppercase tracking-[0.3em] text-price">Bilete</p>
-        <h1 className="mt-1 text-6xl font-black uppercase leading-none tracking-tighter sm:text-7xl">Evenimente</h1>
+        <p className="text-xs font-bold text-price">Bilete</p>
+        <h1 className="mt-1 text-6xl font-black leading-none tracking-tighter sm:text-7xl">Evenimente</h1>
         <p className="mt-3 text-lg text-muted">Toate prețurile includ comisioanele. Ce vezi e ce plătești.</p>
       </header>
 

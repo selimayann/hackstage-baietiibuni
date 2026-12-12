@@ -20,10 +20,10 @@ export default function PageHeader({ title, eyebrow, description, actions, tone 
     <header className={cn('flex flex-wrap items-end justify-between gap-4', className)}>
       <div className="min-w-0">
         {eyebrow && (
-          <p className={cn('text-sm font-bold tracking-[0.3em] uppercase', tone === 'hud' ? 'text-cyan-300' : 'text-price')}>{eyebrow}</p>
+          <p className="text-sm font-medium text-faint">{eyebrow}</p>
         )}
-        <h1 className={cn('text-4xl text-balance text-ink sm:text-5xl', !!eyebrow && 'mt-2')}>{title}</h1>
-        {description && <div className="mt-2 max-w-xl text-muted">{description}</div>}
+        <h1 className={cn('text-3xl text-balance text-ink sm:text-[40px]', !!eyebrow && 'mt-1')}>{title}</h1>
+        {description && <div className="mt-2 max-w-xl text-[15px] text-muted">{description}</div>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>

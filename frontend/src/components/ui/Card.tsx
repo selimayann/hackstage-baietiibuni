@@ -1,4 +1,4 @@
-// Owner: Denis. Panou cu fundal, bordură și umbră discretă.
+// Owner: Denis. Panou: un pas de luminozitate peste negru, fără chenar și fără umbră (stilul nou).
 import type { HTMLAttributes } from 'react'
 import { cn } from './cn'
 
@@ -9,15 +9,15 @@ type Props = HTMLAttributes<HTMLElement> & {
   as?: 'div' | 'article' | 'section' | 'li'
 }
 
-const pad = { none: '', sm: 'p-3', md: 'p-5', lg: 'p-7' }
+const pad = { none: '', sm: 'p-3.5', md: 'p-[22px]', lg: 'p-7' }
 
 export default function Card({ interactive, padding = 'md', as: Tag = 'div', className, ...rest }: Props) {
   const El = Tag as 'div'
   return (
     <El
       className={cn(
-        'rounded-3xl bg-surface text-ink ring-1 ring-line ring-inset shadow-[var(--shadow-card)]',
-        interactive && 'transition hover:-translate-y-0.5 hover:ring-line-strong focus-within:-translate-y-0.5',
+        'rounded-[20px] bg-surface text-ink',
+        interactive && 'transition-colors duration-150 hover:bg-subtle focus-within:bg-subtle',
         pad[padding],
         className,
       )}

@@ -28,7 +28,7 @@ export default function HubArtists({ title = 'Artiștii de pe WAVEZ', intro, cla
   if (!hubs.data?.length) return null
   return (
     <section aria-labelledby="artisti-wavez" className={className}>
-      <h2 id="artisti-wavez" className="text-3xl font-black uppercase tracking-tight sm:text-4xl">{title}</h2>
+      <h2 id="artisti-wavez" className="text-3xl font-black tracking-tight sm:text-4xl">{title}</h2>
       {intro && <p className="mt-1 text-muted">{intro}</p>}
       <ul className={`mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 ${narrow ? '' : 'lg:grid-cols-4'}`}>
         {hubs.data.map((h) => (
@@ -69,7 +69,7 @@ function ArtistCard({ hub, onChange, onReload }: { hub: ArtistHub; onChange: (h:
           <PosterArt seed={a.slug} className="absolute inset-0 h-full w-full" /><span className="relative">{a.name[0]}</span>
         </span>
         <span className="min-w-0">
-          <span className="block truncate text-lg font-black uppercase group-hover:text-price">{a.name}</span>
+          <span className="block truncate text-lg font-black group-hover:text-price">{a.name}</span>
           <span className="block text-sm text-muted">{compact(hub.followers)} urmăritori</span>
         </span>
       </Link>
@@ -78,7 +78,7 @@ function ArtistCard({ hub, onChange, onReload }: { hub: ArtistHub; onChange: (h:
       </p>
       <div className="mt-auto flex flex-wrap gap-2 pt-4">
         <button type="button" onClick={follow} disabled={busy} aria-pressed={hub.following}
-          className={`flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-black uppercase tracking-wide disabled:opacity-60 ${hub.following ? 'border border-line-strong' : 'bg-ink text-canvas hover:bg-primary'}`}>
+          className={`flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-black disabled:opacity-60 ${hub.following ? 'border border-line-strong' : 'bg-ink text-canvas hover:bg-primary'}`}>
           {hub.following ? <><UserCheck size={15} aria-hidden="true" /> Urmărești</> : <><UserPlus size={15} aria-hidden="true" /> Urmărește</>}
           <span className="sr-only"> pe {a.name}</span>
         </button>
@@ -88,7 +88,7 @@ function ArtistCard({ hub, onChange, onReload }: { hub: ArtistHub; onChange: (h:
           </Link>
         ) : (
           <button type="button" onClick={() => (user ? setSub(true) : nav(loginLink()))}
-            className="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-primary px-3 text-xs font-black uppercase tracking-wide text-on-primary hover:bg-primary-hover">
+            className="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-primary px-3 text-xs font-black text-on-primary hover:bg-primary-hover">
             <Sparkles size={15} aria-hidden="true" /> Abonează-te<span className="sr-only"> la {a.name}</span>
           </button>
         )}

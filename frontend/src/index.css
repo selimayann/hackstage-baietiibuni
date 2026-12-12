@@ -1,9 +1,9 @@
 /* Owner: Denis. Tailwind v4 și tokenii de design ai brandului fictiv VALURI: festival pe litoral, temă închisă. */
 
-/* Anton (OFL, Google Fonts), găzduit de noi prin @fontsource: zero request-uri către terți.
+/* Fonturile sunt găzduite de noi prin @fontsource: zero request-uri către terți.
    latin-ext acoperă ă, ș, ț; unicode-range face ca browserul să descarce doar ce folosește pagina. */
-@import "@fontsource/anton/latin-400.css";
-@import "@fontsource/anton/latin-ext-400.css";
+/* WAVEZ, stilul nou: negru adevărat, plat, minimalist. Inter (OFL), găzduit de noi, cu ă, ș, ț. */
+@import "@fontsource-variable/inter/wght.css";
 @import "tailwindcss";
 
 /*
@@ -17,43 +17,59 @@
   Toate perechile text/fundal de mai sus trec WCAG 2.2 AA (≥ 4.5:1) pe slate-950.
 */
 @theme {
-  --color-canvas: #020617; /* slate-950 */
-  --color-surface: rgb(255 255 255 / 0.05);
-  --color-subtle: rgb(255 255 255 / 0.1);
+  /* Elevația e doar un pas de luminozitate: #000 pagina, #111 cardul, #1c1c1c zona discretă, #2a2a2a panoul din card.
+     Fără umbre și fără chenare pe carduri. Culoarea (cyanul „valului”) stă pe date, nu pe butoane sau navigare. */
+  --color-canvas: #000000;
+  --color-surface: #111111;
+  --color-subtle: #1c1c1c;
   --color-ink: #ffffff;
-  --color-muted: rgb(255 255 255 / 0.7);
-  --color-line: rgb(255 255 255 / 0.1);
-  --color-line-strong: rgb(255 255 255 / 0.2);
-  /* Fundal opac pentru meniuri și dialoguri (peste conținut). */
-  --color-raised: #0f172a; /* slate-900 */
+  --color-muted: #b4b4b4;
+  --color-faint: #949494;
+  --color-line: #1a1a1a;
+  --color-line-strong: #444444;
+  --color-raised: #161616;
 
-  --color-primary: #fbbf24; /* amber-400 */
-  --color-primary-hover: #fcd34d; /* amber-300 */
-  --color-on-primary: #020617;
-  /* „accent” rămâne sinonim cu primary, pentru codul scris deja cu bg-accent. */
-  --color-accent: #fbbf24;
-  --color-accent-hover: #fcd34d;
-  --color-on-accent: #020617;
+  /* Acțiunea principală e prin inversare: pastilă albă cu text negru. */
+  --color-primary: #ffffff;
+  --color-primary-hover: #e6e6e6;
+  --color-on-primary: #000000;
+  --color-accent: #ffffff;
+  --color-accent-hover: #e6e6e6;
+  --color-on-accent: #000000;
 
-  --color-price: #fcd34d; /* amber-300 */
-  --color-link: #38bdf8; /* sky-400 */
-  --color-link-hover: #7dd3fc; /* sky-300 */
+  /* Singura nuanță: cyanul valului, pe date (prețuri, linkuri, starea live). */
+  --color-wave: #4cd3f0;
+  --color-price: #ffffff;
+  --color-link: #4cd3f0;
+  --color-link-hover: #8fe4f6;
 
-  --color-success: #4ade80;
-  --color-success-soft: rgb(74 222 128 / 0.12);
-  --color-warning: #fcd34d;
-  --color-warning-soft: rgb(252 211 77 / 0.12);
-  --color-danger: #f87171;
-  --color-danger-soft: rgb(248 113 113 / 0.12);
+  --color-success: #b7ec5a;
+  --color-success-soft: #1d2410;
+  --color-warning: #e5a93b;
+  --color-warning-soft: #2b2414;
+  --color-danger: #e5566f;
+  --color-danger-soft: #2c1a20;
 
-  --color-focus: #38bdf8; /* sky-400 */
+  --color-focus: #4cd3f0;
 
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  /* Titluri: condensat și gros. Fallback-ul condensat de sistem ține layout-ul stabil până se încarcă fontul. */
-  --font-display: "Anton", "Arial Narrow", "Helvetica Neue Condensed", Impact, sans-serif;
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
 
-  --radius-card: 1.5rem; /* rounded-3xl */
-  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 10px 30px rgb(0 0 0 / 0.35);
+  --radius-card: 20px;
+  /* Titlurile mari, mai mici decât înainte: aplicație, nu afiș. */
+  --text-5xl: 2.5rem;
+  --text-5xl--line-height: 1.08;
+  --text-6xl: 3rem;
+  --text-6xl--line-height: 1.05;
+  --text-7xl: 3.5rem;
+  --text-7xl--line-height: 1.04;
+  --text-8xl: 4.25rem;
+  --text-8xl--line-height: 1.02;
+  --text-9xl: 5.25rem;
+  --text-9xl--line-height: 1;
+  --radius-3xl: 20px;
+  --radius-2xl: 16px;
+  --shadow-card: none;
 
   --animate-spin-slow: spin 1.2s linear infinite;
   --ease-festival: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -75,23 +91,35 @@
     min-height: 100dvh;
   }
 
-  /* Titlurile mari: Anton, majuscule, litere strânse. h3+ rămân în fontul de text, bold. */
+  /* Stilul nou: vezi mai jos. */
+  body {
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* Titluri: Inter semibold, litere strânse, fără majuscule. Nimic peste 600. */
   h1,
-  h2 {
+  h2,
+  h3 {
     font-family: var(--font-display);
-    font-weight: 400; /* Anton are o singură greutate, deja „black” */
-    text-transform: uppercase;
-    letter-spacing: -0.01em;
-    /* 1.1, nu mai puțin: căciula de pe Î și virgula de sub Ș, Ț nu se lovesc de rândul vecin. */
-    line-height: 1.1;
-    /* Anton are o singură greutate: fără bold fals chiar dacă se pune font-black pe titlu. */
-    font-synthesis: none;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: -0.025em;
+    line-height: 1.12;
     text-wrap: balance;
   }
-  h3 {
-    font-weight: 800;
-    letter-spacing: -0.01em;
-    text-wrap: balance;
+  h1 {
+    letter-spacing: -0.035em;
+  }
+  /* Codul vechi pune încă font-black / font-extrabold pe titluri: în stilul nou, 600 e plafonul. */
+  .font-black,
+  .font-extrabold {
+    font-weight: 600;
+  }
+  /* Cifrele care se schimbă (prețuri, solduri, numărători) nu mai sar. */
+  .tabular-nums,
+  [class*="text-price"] {
+    font-variant-numeric: tabular-nums;
   }
   p {
     text-wrap: pretty;
@@ -136,11 +164,9 @@
 
 @layer components {
   /* Fundal decorativ: apus pe mare (auriu sus, adânc jos). Text alb pe el. */
+  /* Fostul „apus pe mare”: acum câmp plat, un pas peste negru (fără gradient). */
   .bg-waves {
-    background-image:
-      radial-gradient(60% 70% at 80% 10%, rgb(251 191 36 / 0.35), transparent 60%),
-      radial-gradient(70% 60% at 10% 100%, rgb(56 189 248 / 0.25), transparent 60%),
-      linear-gradient(180deg, #0f172a, #020617);
+    background-color: var(--color-surface);
   }
   /* Link de text: sky-400, subliniat (nu doar culoarea diferențiază, WCAG 1.4.1). */
   .link {
@@ -185,9 +211,7 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     padding-top: 4.5rem;
-    background:
-      radial-gradient(70% 45% at 100% 0%, rgb(251 191 36 / 0.18), transparent 70%),
-      var(--color-canvas);
+    background: var(--color-canvas);
     clip-path: circle(0 at var(--origin));
     visibility: hidden;
     transition:
@@ -279,8 +303,8 @@
 
 /* Cardul copilului, când starea de la poartă se schimbă: un halou chihlimbariu, o dată. */
 @keyframes status-flash {
-  0% { box-shadow: 0 0 0 0 rgb(251 191 36 / 0.7); }
-  100% { box-shadow: 0 0 0 18px rgb(251 191 36 / 0); }
+  0% { box-shadow: 0 0 0 0 rgb(76 211 240 / 0.6); }
+  100% { box-shadow: 0 0 0 18px rgb(76 211 240 / 0); }
 }
 .status-flash {
   animation: status-flash 1.2s var(--ease-festival) 2;
@@ -294,4 +318,16 @@
 }
 .page-enter {
   animation: page-enter 220ms var(--ease-festival);
+}
+
+/* ---------- Stilul nou: plafonul de greutate ----------
+   În afara oricărui @layer, ca să bată utilitarele vechi (font-black, font-extrabold, font-bold) din pagini:
+   Inter merge până la 600, titlurile la 600, nimic mai gros. */
+h1,
+h2,
+h3,
+.font-black,
+.font-extrabold,
+.font-bold {
+  font-weight: 600;
 }

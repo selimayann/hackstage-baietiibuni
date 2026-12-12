@@ -24,7 +24,7 @@ export default function RoutePanel({ goal, places, from, fromMe, route, onFrom, 
     .map((p) => ({ value: p.slug, label: p.name }))
     .sort((a, b) => a.label.localeCompare(b.label, 'ro'))
   return (
-    <div className="mt-4 grid items-end gap-x-6 gap-y-3 rounded-3xl bg-surface p-4 ring-1 ring-line ring-inset sm:grid-cols-[18rem_1fr]">
+    <div className="mt-4 grid items-end gap-x-6 gap-y-3 rounded-3xl bg-surface p-4 sm:grid-cols-[18rem_1fr]">
       <Select label="Lângă ce loc ești?" placeholder="Alege un loc" options={options} value={from} onChange={(e) => onFrom(e.target.value)} />
       <div aria-live="polite">
         {route ? (

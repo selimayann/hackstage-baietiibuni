@@ -153,7 +153,7 @@ export default function Rewards() {
       {demo && <DemoNotice />}
 
       <div className="bg-waves mb-6 rounded-3xl p-6 ring-1 ring-inset ring-line-strong sm:p-8">
-        <p className="text-sm font-semibold uppercase tracking-widest text-primary">Punctele tale</p>
+        <p className="text-sm font-semibold text-primary">Punctele tale</p>
         <p className="mb-6 mt-1 flex items-baseline gap-2 text-ink">
           <span className="text-5xl font-extrabold tabular-nums sm:text-6xl">{fmt(points.balance)}</span>
           <span className="text-muted">puncte</span>
@@ -186,7 +186,7 @@ export default function Rewards() {
             </h2>
             <p className="mb-4 text-sm text-muted">Dă-i codul tău. Când îl folosește, primiți amândoi câte 150 de puncte.</p>
             <div className="flex items-center gap-2 rounded-2xl bg-raised p-2 pl-4 ring-1 ring-inset ring-line-strong">
-              <span className="flex-1 font-mono text-xl font-bold tracking-widest text-ink">{points.referral_code}</span>
+              <span className="flex-1 font-mono text-xl font-bold text-ink">{points.referral_code}</span>
               <Button variant="secondary" size="sm" onClick={copy} icon={copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}>
                 {copied ? 'Copiat' : 'Copiază'}
               </Button>
@@ -203,7 +203,7 @@ export default function Rewards() {
             <p className="mb-4 text-sm text-muted">Merge o singură dată pe cont.</p>
             <form onSubmit={onClaim} noValidate className="flex items-start gap-2">
               <div className="min-w-0 flex-1">
-                <Input label="Codul prietenului" hideLabel value={code} onChange={(e) => setCode(e.target.value)} placeholder="ex. ANA-4F9" autoComplete="off" error={codeError} className="uppercase placeholder:normal-case" />
+                <Input label="Codul prietenului" hideLabel value={code} onChange={(e) => setCode(e.target.value)} placeholder="ex. ANA-4F9" autoComplete="off" error={codeError} className=" placeholder:normal-case" />
               </div>
               <Button type="submit" loading={busy} disabled={!code.trim()}>
                 Folosește

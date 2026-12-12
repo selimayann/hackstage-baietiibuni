@@ -28,7 +28,7 @@ export default function SearchDialog({ open, onClose }: { open: boolean; onClose
       <div ref={box} className="min-h-[28rem]">
         <SearchBar />
         <nav aria-label="Scurtături" className="mt-8">
-          <h3 className="text-xs font-bold tracking-[0.2em] text-muted uppercase">Sau mergi direct la</h3>
+          <h3 className="text-xs font-bold text-muted ">Sau mergi direct la</h3>
           <ul className="mt-3 flex flex-wrap gap-2">
             {QUICK.map((q) => (
               <li key={q.to}>

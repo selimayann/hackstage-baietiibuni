@@ -57,12 +57,12 @@ export default function Clips({ artistSlug, artistName, events }: { artistSlug: 
     <section aria-labelledby={`${id}-h`} className="mb-16">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id={`${id}-h`} className="text-4xl font-black uppercase tracking-tight">Clipuri de la show</h2>
+          <h2 id={`${id}-h`} className="text-4xl font-black tracking-tight">Clipuri de la show</h2>
           <p className="mt-1 text-sm text-muted">Filmate de fani la concertele lui {artistName}.</p>
         </div>
         {user ? (
           <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
-            className="flex items-center gap-2 rounded-full border border-line-strong px-5 py-2.5 text-sm font-bold uppercase tracking-wide hover:border-primary hover:text-price">
+            className="flex items-center gap-2 rounded-full border border-line-strong px-5 py-2.5 text-sm font-bold hover:border-primary hover:text-price">
             <Plus size={16} aria-hidden="true" /> Trimite un clip
           </button>
         ) : (
@@ -87,7 +87,7 @@ export default function Clips({ artistSlug, artistName, events }: { artistSlug: 
             </label>
           )}
           <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-            <button type="submit" disabled={busy} className="rounded-full bg-primary px-6 py-2.5 font-black uppercase tracking-wide text-on-primary hover:bg-primary-hover disabled:opacity-60">
+            <button type="submit" disabled={busy} className="rounded-full bg-primary px-6 py-2.5 font-black text-on-primary hover:bg-primary-hover disabled:opacity-60">
               {busy ? 'Se verifică…' : 'Trimite'}
             </button>
             <span className="text-xs text-muted">Doar un link, nu urcăm fișiere. Clipul e verificat automat înainte să apară.</span>
@@ -132,7 +132,7 @@ export default function Clips({ artistSlug, artistName, events }: { artistSlug: 
             <SnippetPlayer track={{ title: preview.title, duration_s: 30 }} />
           ) : (
             <a href={preview.url} target="_blank" rel="noopener noreferrer nofollow ugc"
-              className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-black uppercase tracking-wide text-on-primary hover:bg-primary-hover">
+              className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-black text-on-primary hover:bg-primary-hover">
               Deschide clipul pe {host(preview.url)} <ExternalLink size={16} aria-hidden="true" /><span className="sr-only">(se deschide într-o filă nouă)</span>
             </a>
           )}

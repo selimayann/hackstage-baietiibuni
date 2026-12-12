@@ -47,7 +47,7 @@ export default function Planets() {
     <div className="hud-bg min-h-full text-ink">
       <section className="mx-auto max-w-6xl px-4 py-10">
         <p className="hud-label">WAVEZ · galaxia Talaz</p>
-        <h1 className="mt-1 text-5xl font-black uppercase leading-none tracking-tighter sm:text-6xl">Alege planeta</h1>
+        <h1 className="mt-1 text-5xl font-black leading-none tracking-tighter sm:text-6xl">Alege planeta</h1>
         <p className="mt-3 max-w-2xl text-muted">{galaxy?.tagline ?? 'Fiecare festival sau concert mare din țară e o planetă, cu programul, harta și oamenii ei.'} Alegi una și WAVEZ se mută pe ea.</p>
         {error && <p role="alert" className="mt-3 text-danger">{error}</p>}
 
@@ -70,7 +70,7 @@ export default function Planets() {
                     onClick={() => setFocus(p.slug)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setFocus(p.slug))}
                     className="cursor-pointer outline-none [&:focus-visible>circle]:stroke-[#fde047]">
                     {current === p.slug && <circle className="hud-glow" cx={x} cy={y} r={size + 10} fill={p.color} opacity={0.25} />}
-                    <circle cx={x} cy={y} r={size} fill={p.color} fillOpacity={live(p) ? 0.9 : 0.45} strokeDasharray={live(p) ? undefined : '3 3'} stroke={on ? '#fde047' : '#020617'} strokeWidth={on ? 3 : 1.5} />
+                    <circle cx={x} cy={y} r={size} fill={p.color} fillOpacity={live(p) ? 0.9 : 0.45} strokeDasharray={live(p) ? undefined : '3 3'} stroke={on ? '#fde047' : '#000000'} strokeWidth={on ? 3 : 1.5} />
                     <circle cx={x - size * 0.3} cy={y - size * 0.3} r={size * 0.35} fill="#fff" opacity={0.25} aria-hidden="true" />
                     <text x={x} y={y + size + 15} textAnchor="middle" fill="#e2e8f0" fontSize={current === p.slug ? 16 : 14} fontWeight="900" letterSpacing="1.5">{p.name}</text>
                     {current === p.slug && <text x={x} y={y + size + 28} textAnchor="middle" fill="#67e8f9" fontSize="9" fontWeight="700">EȘTI AICI</text>}
@@ -91,7 +91,7 @@ export default function Planets() {
               {current === sel.slug ? (
                 <p className="mt-5 flex items-center gap-2 font-bold text-[#67e8f9]"><Check size={18} aria-hidden="true" /> Ești pe planeta asta</p>
               ) : (
-                <button type="button" onClick={() => go(sel.slug)} className="mt-5 flex items-center gap-2 rounded-full px-6 py-3 font-black uppercase text-[#020617]" style={{ background: sel.color }}>
+                <button type="button" onClick={() => go(sel.slug)} className="mt-5 flex items-center gap-2 rounded-full px-6 py-3 font-black text-[#000000]" style={{ background: sel.color }}>
                   Mergi pe {sel.name} <ArrowRight size={18} aria-hidden="true" />
                 </button>
               )}

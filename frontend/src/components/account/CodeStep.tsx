@@ -75,7 +75,7 @@ export default function CodeStep({ email, demoCode, onDone, onBack }: Props) {
             <FlaskConical size={16} aria-hidden /> Demo: nu trimitem emailuri reale
           </p>
           <p className="mt-1">
-            Codul tău este <strong className="font-mono text-base tracking-widest">{demo}</strong>.{' '}
+            Codul tău este <strong className="font-mono text-base ">{demo}</strong>.{' '}
             <button type="button" onClick={() => setCode(demo)} className="link font-medium">
               Completează-l
             </button>
@@ -98,7 +98,7 @@ export default function CodeStep({ email, demoCode, onDone, onBack }: Props) {
           aria-invalid={error ? true : undefined}
           autoFocus
           placeholder="000000"
-          className={`${inputClass} text-center font-mono text-2xl tracking-[0.4em]`}
+          className={`${inputClass} text-center font-mono text-2xl `}
         />
         <p className="mt-1.5 text-xs text-muted">Codul e valabil 10 minute.</p>
       </div>

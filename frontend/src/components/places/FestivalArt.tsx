@@ -55,14 +55,14 @@ export default function FestivalArt() {
       {/* Scena Dunelor */}
       <g transform="translate(860 320)">
         {[-50, -25, 25, 50].map((a) => <path key={a} d="M-9 -110 H9 L3 -20 H-3Z" fill="url(#fm-beam)" transform={`rotate(${a} 0 -20)`} />)}
-        <path d="M-68 34 V-22 L0 -56 L68 -22 V34Z" fill="#0f172a" stroke="#fbbf24" strokeWidth="4" strokeLinejoin="round" />
+        <path d="M-68 34 V-22 L0 -56 L68 -22 V34Z" fill="#111111" stroke="#fbbf24" strokeWidth="4" strokeLinejoin="round" />
         <path d="M-50 22 V-14 L0 -38 L50 -14 V22Z" fill="#7c3aed" /><circle cy="-2" r="13" fill="#fcd34d" />
         <path d="M-78 34 H78 V44 H-78Z" fill="#334155" />
         <path d="M-84 34 V-6 H-72 V34Z M72 34 V-6 H84 V34Z" fill="#475569" />
       </g>
       {/* Scena Plajei */}
       <g transform="translate(185 455)">
-        <path d="M-54 30 Q0 -78 54 30Z" fill="#0f172a" stroke="#38bdf8" strokeWidth="4" />
+        <path d="M-54 30 Q0 -78 54 30Z" fill="#111111" stroke="#38bdf8" strokeWidth="4" />
         <path d="M-36 28 Q0 -44 36 28Z" fill="#0e7490" /><path d="M-22 14 q11 -12 22 0 t22 0" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
         <path d="M-62 28 H62 V37 H-62Z" fill="#7c5a2b" />
       </g>
@@ -79,7 +79,7 @@ export default function FestivalArt() {
         {[[-38, '#fb7185'], [38, '#38bdf8']].map(([x, c]) => (
           <g key={x} transform={`translate(${x} 0)`}>
             <rect x="-22" y="-8" width="44" height="32" rx="3" fill="#f8fafc" /><path d="M-26 -8 L-20 -26 H20 L26 -8Z" fill={c as string} />
-            <path d="M-9 -8 L-7 -26 M9 -8 L7 -26" stroke="#fff" strokeWidth="6" /><rect x="-15" y="0" width="30" height="11" fill="#0f172a" />
+            <path d="M-9 -8 L-7 -26 M9 -8 L7 -26" stroke="#fff" strokeWidth="6" /><rect x="-15" y="0" width="30" height="11" fill="#111111" />
           </g>
         ))}
         <path d="M0 24 V-40" stroke="#e2e8f0" strokeWidth="3" /><path d="M0 -40 L22 -32 L0 -24Z" fill="#fbbf24" />
@@ -88,7 +88,7 @@ export default function FestivalArt() {
       <g transform="translate(335 145)">
         <ellipse cy="10" rx="84" ry="42" fill="#2f6b45" />
         {[[-52, 4, '#fb923c'], [-12, -16, '#38bdf8'], [32, -6, '#f472b6'], [-22, 28, '#fbbf24'], [26, 30, '#a78bfa']].map(([x, y, c]) => (
-          <g key={x} transform={`translate(${x} ${y})`}><path d="M-19 12 L0 -17 L19 12Z" fill={c as string} /><path d="M-6 12 L0 -5 L6 12Z" fill="#0f172a" /></g>
+          <g key={x} transform={`translate(${x} ${y})`}><path d="M-19 12 L0 -17 L19 12Z" fill={c as string} /><path d="M-6 12 L0 -5 L6 12Z" fill="#111111" /></g>
         ))}
       </g>
       {/* Terenurile de padel */}

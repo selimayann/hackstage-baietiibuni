@@ -53,7 +53,7 @@ export default function SnippetPlayer({ track }: { track: Track }) {
           </span>
           <span>0:{String(Math.floor(playing ? pos : track.duration_s)).padStart(2, '0')}</span>
         </div>
-        <p className="mt-1 text-[11px] text-muted">Fragment demonstrativ, generat în browser.</p>
+        <p className="mt-1 text-xs text-muted">Fragment demonstrativ, generat în browser.</p>
       </div>
     </div>
   )

@@ -127,7 +127,7 @@ export default function BroadcastPanel({ canSend }: { canSend: boolean }) {
                 ...Object.entries(b.translations).filter(([, t]) => t !== b.text),
               ].map(([lang, t]) => (
                 <div key={lang} className="flex flex-col gap-0.5">
-                  <dt className="text-xs font-semibold uppercase tracking-wide text-muted">
+                  <dt className="text-xs font-semibold text-muted">
                     {LANG[lang] ?? lang}
                   </dt>
                   <dd className="whitespace-pre-line text-ink">{t}</dd>

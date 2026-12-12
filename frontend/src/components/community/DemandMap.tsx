@@ -29,7 +29,7 @@ export default function DemandMap({ demand, tour }: { demand: CityDemand[]; tour
       ))}
       {demand.map((d) => (
         <CircleMarker key={d.city} center={[d.lat, d.lng]} radius={8 + 22 * Math.sqrt(d.votes / max)}
-          pathOptions={{ color: d.voted ? '#020617' : '#b45309', fillColor: '#f59e0b', fillOpacity: d.voted ? 0.75 : 0.5, weight: d.voted ? 3 : 1 }}>
+          pathOptions={{ color: d.voted ? '#000000' : '#b45309', fillColor: '#f59e0b', fillOpacity: d.voted ? 0.75 : 0.5, weight: d.voted ? 3 : 1 }}>
           <Tooltip>{d.city}: {d.votes} voturi{d.voted ? ' (și al tău)' : ''}</Tooltip>
         </CircleMarker>
       ))}

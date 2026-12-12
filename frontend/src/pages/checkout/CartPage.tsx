@@ -155,7 +155,7 @@ function CouponBox() {
       )}
       <form onSubmit={onSubmit} noValidate className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <Input label="Ai un cod de reducere?" value={code} onChange={(e) => setCode(e.target.value)} placeholder="ex. VARA10" autoComplete="off" error={err} className="uppercase placeholder:normal-case" />
+          <Input label="Ai un cod de reducere?" value={code} onChange={(e) => setCode(e.target.value)} placeholder="ex. VARA10" autoComplete="off" error={err} className=" placeholder:normal-case" />
         </div>
         <Button type="submit" variant="secondary" disabled={loading || !code.trim()} className="mt-7">
           Aplică

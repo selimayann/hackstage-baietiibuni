@@ -76,15 +76,15 @@ export default function Calendar() {
       <section className="mx-auto max-w-5xl px-4 py-12">
         <header className="mb-10 flex flex-wrap items-end justify-between gap-6">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.3em] text-price">Program</p>
-            <h1 className="mt-1 text-6xl font-black uppercase leading-none tracking-tighter sm:text-7xl">Calendar</h1>
+            <p className="text-xs font-bold text-price">Program</p>
+            <h1 className="mt-1 text-6xl font-black leading-none tracking-tighter sm:text-7xl">Calendar</h1>
             <p className="mt-3 text-lg text-muted" aria-live="polite">
               {formatDate(`${from}T12:00:00`, { day: 'numeric', month: 'long' })} – {formatDate(`${to}T12:00:00`, { day: 'numeric', month: 'long', year: 'numeric' })}
             </p>
           </div>
           <nav className="flex items-center gap-2" aria-label="Navigare între săptămâni">
             <button type="button" onClick={() => goWeek(addDays(monday, -7))} className={navBtn} aria-label="Săptămâna anterioară"><ChevronLeft size={20} /></button>
-            <button type="button" onClick={() => goWeek(new Date())} className="rounded-full border border-line-strong px-5 py-3 text-sm font-bold uppercase tracking-wide hover:bg-white hover:text-canvas">Azi</button>
+            <button type="button" onClick={() => goWeek(new Date())} className="rounded-full border border-line-strong px-5 py-3 text-sm font-bold hover:bg-white hover:text-canvas">Azi</button>
             <button type="button" onClick={() => goWeek(addDays(monday, 7))} className={navBtn} aria-label="Săptămâna următoare"><ChevronRight size={20} /></button>
           </nav>
         </header>
@@ -92,7 +92,7 @@ export default function Calendar() {
         <div role="group" aria-label="Ce concerte arăt" className="mb-8 flex flex-wrap items-center gap-2">
           {[[false, 'Toate concertele'], [true, 'Doar artiștii mei']].map(([on, label]) => (
             <button key={String(on)} type="button" aria-pressed={onlyMine === on} onClick={() => setMine(on as boolean)}
-              className={`rounded-full px-5 py-2.5 text-sm font-bold uppercase tracking-wide ${onlyMine === on ? 'bg-ink text-canvas' : 'border border-line-strong hover:border-ink'}`}>
+              className={`rounded-full px-5 py-2.5 text-sm font-bold ${onlyMine === on ? 'bg-ink text-canvas' : 'border border-line-strong hover:border-ink'}`}>
               {label}
             </button>
           ))}
@@ -113,7 +113,7 @@ export default function Calendar() {
           <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-line bg-surface p-6">
             <span className="text-lg text-muted">{onlyMine ? 'Artiștii tăi nu au concerte în săptămâna asta.' : 'Nu sunt evenimente în săptămâna asta.'}</span>
             {nextEvent && (
-              <button type="button" onClick={() => goWeek(new Date(nextEvent.starts_at))} className="rounded-full bg-primary px-5 py-3 text-sm font-black uppercase tracking-wide text-on-primary hover:bg-primary-hover">
+              <button type="button" onClick={() => goWeek(new Date(nextEvent.starts_at))} className="rounded-full bg-primary px-5 py-3 text-sm font-black text-on-primary hover:bg-primary-hover">
                 Următorul: {nextEvent.title}, {formatDate(nextEvent.starts_at)}
               </button>
             )}
@@ -131,9 +131,9 @@ export default function Calendar() {
                 <li key={key}>
                   <h2 className="mb-4 flex items-baseline gap-4 border-b border-line-strong pb-3">
                     <span className={`text-5xl font-black tabular-nums leading-none ${isToday ? 'text-price' : ''}`}>{d.getDate()}</span>
-                    <span className="text-xl font-black uppercase tracking-tight">{d.toLocaleDateString('ro-RO', { weekday: 'long' })}</span>
-                    <span className="text-sm uppercase tracking-wider text-muted">{d.toLocaleDateString('ro-RO', { month: 'long' })}</span>
-                    {isToday && <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-black uppercase text-on-primary">azi</span>}
+                    <span className="text-xl font-black tracking-tight">{d.toLocaleDateString('ro-RO', { weekday: 'long' })}</span>
+                    <span className="text-sm text-muted">{d.toLocaleDateString('ro-RO', { month: 'long' })}</span>
+                    {isToday && <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-black text-on-primary">azi</span>}
                   </h2>
                   <ul className="space-y-3">
                     {list.map((r) => r.kind === 'event' ? <CalendarRow key={r.event.slug} event={r.event} day={key} /> : <TourRow key={r.tour.id} t={r.tour} />)}
@@ -159,8 +159,8 @@ function TourRow({ t }: { t: TourDate }) {
           <Globe2 size={30} className="text-link" />
         </span>
         <span className="min-w-0">
-          <span className="block text-xs font-bold uppercase tracking-wider text-link">În turneu · {t.city}, {t.country}</span>
-          <span className="block text-xl font-black uppercase leading-tight tracking-tight group-hover:text-primary">{t.artist_name}</span>
+          <span className="block text-xs font-bold text-link">În turneu · {t.city}, {t.country}</span>
+          <span className="block text-xl font-black leading-tight tracking-tight group-hover:text-primary">{t.artist_name}</span>
           <span className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
             <span className="flex items-center gap-1"><Clock size={14} aria-hidden="true" />{formatTime(t.date)}</span>
             <span className="flex items-center gap-1"><MapPin size={14} aria-hidden="true" />{t.venue}</span>
@@ -172,7 +172,7 @@ function TourRow({ t }: { t: TourDate }) {
       </Link>
       {t.ticket_url && (
         <a href={t.ticket_url} target="_blank" rel="noopener noreferrer"
-          className="flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-line-strong px-5 py-2.5 text-sm font-bold uppercase tracking-wide hover:bg-white hover:text-canvas">
+          className="flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-line-strong px-5 py-2.5 text-sm font-bold hover:bg-white hover:text-canvas">
           Bilete la organizator <ExternalLink size={14} aria-hidden="true" /><span className="sr-only">(se deschide într-o filă nouă)</span>
         </a>
       )}
@@ -189,7 +189,7 @@ function CalendarRow({ event: e, day }: { event: EventSummary; day: string }) {
           {e.poster_url ? <img src={e.poster_url} alt="" className="h-full w-full object-cover" /> : <PosterArt seed={e.slug} className="h-full w-full" />}
         </span>
         <span className="min-w-0">
-          <span className="block text-xl font-black uppercase leading-tight tracking-tight group-hover:text-primary">{e.title}</span>
+          <span className="block text-xl font-black leading-tight tracking-tight group-hover:text-primary">{e.title}</span>
           <span className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
             <span className="flex items-center gap-1"><Clock size={14} aria-hidden="true" />{continues ? 'continuă' : `${formatTime(e.starts_at)} – ${formatTime(e.ends_at)}`}</span>
             <span className="flex items-center gap-1"><MapPin size={14} aria-hidden="true" />{e.location_name}</span>
@@ -198,8 +198,8 @@ function CalendarRow({ event: e, day }: { event: EventSummary; day: string }) {
         </span>
       </Link>
       <div className="flex shrink-0 flex-wrap gap-2 sm:flex-col lg:flex-row">
-        <Link to={`/eveniment/${e.slug}?bilete=1`} className="whitespace-nowrap rounded-full bg-primary px-5 py-2.5 text-center text-sm font-black uppercase tracking-wide text-on-primary hover:bg-primary-hover">Ia bilet</Link>
-        <Link to={`/eveniment/${e.slug}`} className="whitespace-nowrap rounded-full border border-line-strong px-5 py-2.5 text-center text-sm font-bold uppercase tracking-wide hover:bg-white hover:text-canvas">Află mai multe</Link>
+        <Link to={`/eveniment/${e.slug}?bilete=1`} className="whitespace-nowrap rounded-full bg-primary px-5 py-2.5 text-center text-sm font-black text-on-primary hover:bg-primary-hover">Ia bilet</Link>
+        <Link to={`/eveniment/${e.slug}`} className="whitespace-nowrap rounded-full border border-line-strong px-5 py-2.5 text-center text-sm font-bold hover:bg-white hover:text-canvas">Află mai multe</Link>
         <Link to="/cazare?tip=mese" className="flex items-center justify-center gap-1 whitespace-nowrap rounded-full px-3 py-2.5 text-sm font-semibold text-muted hover:text-ink">
           <Utensils size={14} aria-hidden="true" /> Rezervă masă
         </Link>

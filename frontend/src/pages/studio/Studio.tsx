@@ -44,7 +44,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <Card padding="sm" className="flex flex-col gap-1 px-5">
       <span className="text-sm text-muted">{label}</span>
-      <span className="font-display text-4xl tracking-wide text-ink tabular-nums">
+      <span className="font-display text-4xl text-ink tabular-nums">
         {value}
       </span>
     </Card>
@@ -127,7 +127,7 @@ export default function Studio() {
   return shell(
     <>
       <header className="flex flex-col gap-2">
-        <h1 className="font-display text-4xl uppercase tracking-wide text-ink">
+        <h1 className="font-display text-4xl text-ink">
           Studioul tău
         </h1>
         <p className="text-muted">

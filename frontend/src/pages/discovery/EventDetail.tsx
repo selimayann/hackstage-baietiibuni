@@ -61,16 +61,15 @@ function EventView({ event, demo }: { event: EventDetailT; demo: boolean }) {
     <div className="bg-canvas text-ink">
       <div className="relative isolate flex min-h-[70vh] items-end overflow-hidden">
         <img src={event.poster_url || eventPhoto(event.slug, event.tags).lg} srcSet={event.poster_url ? undefined : eventPhoto(event.slug, event.tags).srcSet} sizes="100vw" alt="" fetchPriority="high" className="v-kenburns absolute inset-0 -z-10 h-full w-full object-cover" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-canvas via-canvas/60 to-canvas/20" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-canvas/70 to-transparent" />
+        <div className="absolute inset-0 -z-10 bg-black/45" />
         <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pb-10 pt-6 text-ink sm:pt-10">
           <Link to="/evenimente" className="flex w-fit items-center gap-1 text-sm text-muted hover:text-ink">
             <ArrowLeft size={16} aria-hidden="true" /> Toate evenimentele
           </Link>
           <div className="mt-auto flex flex-wrap gap-2 pt-24">
-            {event.tags.map((t) => <span key={t} className="rounded-full border border-line-strong px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide backdrop-blur">{t}</span>)}
+            {event.tags.map((t) => <span key={t} className="rounded-full border border-line-strong px-2.5 py-0.5 text-xs font-semibold ">{t}</span>)}
           </div>
-          <h1 className="v-rise max-w-4xl text-5xl font-black uppercase leading-[0.9] tracking-tighter sm:text-7xl"><span>{event.title}</span></h1>
+          <h1 className="v-rise max-w-4xl text-5xl font-black leading-[0.9] tracking-tighter sm:text-7xl"><span>{event.title}</span></h1>
           <p className="v-fade-in max-w-2xl text-lg text-ink/85">{event.short_description}</p>
           <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
             <span className="flex items-center gap-1.5"><CalendarDays size={16} aria-hidden="true" />{formatDate(event.starts_at, { weekday: 'long', day: 'numeric', month: 'long' })}{isMultiDay(event.starts_at, event.ends_at) && ` – ${formatDate(event.ends_at, { weekday: 'long', day: 'numeric', month: 'long' })}`}</span>
@@ -79,10 +78,10 @@ function EventView({ event, demo }: { event: EventDetailT; demo: boolean }) {
           </div>
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <button type="button" disabled={allSoldOut} onClick={() => ticketsRef.current?.scrollIntoView({ behavior: 'smooth' })}
-              className="flex items-center gap-2 rounded-full bg-primary px-7 py-4 font-black uppercase tracking-wide text-on-primary shadow hover:bg-primary-hover disabled:opacity-60">
+              className="flex items-center gap-2 rounded-full bg-primary px-7 py-4 font-black text-on-primary shadow hover:bg-primary-hover disabled:opacity-60">
               <Ticket size={18} aria-hidden="true" /> {allSoldOut ? 'Sold out' : `Bilete de la ${formatRon(minPrice)}`}
             </button>
-            <button type="button" onClick={share} className="flex items-center gap-2 rounded-full border border-line-strong px-5 py-4 text-sm font-bold uppercase tracking-wide hover:bg-white hover:text-canvas">
+            <button type="button" onClick={share} className="flex items-center gap-2 rounded-full border border-line-strong px-5 py-4 text-sm font-bold hover:bg-white hover:text-canvas">
               <Share2 size={16} aria-hidden="true" /> {shared ? 'Link copiat!' : 'Distribuie'}
             </button>
           </div>
@@ -93,7 +92,7 @@ function EventView({ event, demo }: { event: EventDetailT; demo: boolean }) {
         <div className="min-w-0 space-y-10">
           <DemoNotice show={demo} />
           <section aria-labelledby="despre">
-            <h2 id="despre" className="mb-3 text-3xl font-black uppercase tracking-tight text-ink">Despre eveniment</h2>
+            <h2 id="despre" className="mb-3 text-3xl font-black tracking-tight text-ink">Despre eveniment</h2>
             <div className="space-y-3 leading-relaxed text-muted">
               {toParagraphs(event.description).map((t, i) => <p key={i}>{t}</p>)}
             </div>
@@ -101,16 +100,16 @@ function EventView({ event, demo }: { event: EventDetailT; demo: boolean }) {
 
           {event.artists.length > 0 && (
             <section aria-labelledby="artisti">
-              <h2 id="artisti" className="mb-4 text-3xl font-black uppercase tracking-tight text-ink">Artiști</h2>
-              <p className="font-display text-4xl uppercase leading-[1.1] tracking-tight sm:text-5xl">
+              <h2 id="artisti" className="mb-4 text-3xl font-black tracking-tight text-ink">Artiști</h2>
+              <p className="font-display text-4xl leading-[1.1] tracking-tight sm:text-5xl">
                 {event.artists.map((a, i) => (
                   <Fragment key={a.slug}>
                     {i > 0 && ' '}
                     <span className="whitespace-nowrap">
-                      {i > 0 && <span aria-hidden="true" className="mr-2.5 inline-block align-middle text-[0.45em] text-price">✦</span>}
+                      {i > 0 && <span aria-hidden="true" className="mr-2.5 inline-block size-[0.16em] rounded-full bg-wave align-middle" />}
                       <Link to={`/artist/${a.slug}`} className="group mr-2.5 inline-flex items-baseline gap-2 hover:text-price">
                         {a.name}
-                        {a.genres?.[0] && <span className="font-sans text-xs font-bold tracking-widest text-muted group-hover:text-price">{a.genres[0]}</span>}
+                        {a.genres?.[0] && <span className="font-sans text-xs font-bold text-muted group-hover:text-price">{a.genres[0]}</span>}
                       </Link>
                     </span>
                   </Fragment>
@@ -121,13 +120,13 @@ function EventView({ event, demo }: { event: EventDetailT; demo: boolean }) {
 
           {event.happenings.length > 0 && (
             <section aria-labelledby="program">
-              <h2 id="program" className="mb-3 text-3xl font-black uppercase tracking-tight text-ink">Program</h2>
+              <h2 id="program" className="mb-3 text-3xl font-black tracking-tight text-ink">Program</h2>
               <Program event={event} />
             </section>
           )}
 
           <section ref={ticketsRef} id="bilete" aria-labelledby="bilete-h" className="scroll-mt-4">
-            <h2 id="bilete-h" className="mb-1 text-3xl font-black uppercase tracking-tight text-ink">Bilete</h2>
+            <h2 id="bilete-h" className="mb-1 text-3xl font-black tracking-tight text-ink">Bilete</h2>
             <p className="mb-4 text-sm text-muted">Prețurile includ toate comisioanele. Apasă „Ce include prețul” ca să vezi defalcarea.</p>
             <TicketSelector event={event} />
           </section>
@@ -174,15 +173,15 @@ function Program({ event }: { event: EventDetailT }) {
     <div className="space-y-8">
       {byDay.map(([day, list]) => (
         <div key={day}>
-          {byDay.length > 1 && <h3 className="mb-3 font-display text-2xl uppercase tracking-tight text-price">{day}</h3>}
+          {byDay.length > 1 && <h3 className="mb-3 font-display text-2xl tracking-tight text-price">{day}</h3>}
           <ol className="relative ml-2 border-l-2 border-line">
             {list.map((h) => (
               <li key={h.title + h.starts_at} className="group relative pb-5 pl-6 last:pb-0">
                 <span aria-hidden="true" className="absolute -left-[7px] top-1.5 size-3 rounded-full border-2 border-canvas bg-line-strong transition group-hover:scale-125 group-hover:bg-primary" />
                 <p className="font-mono text-sm tabular-nums text-muted">{formatTime(h.starts_at)} – {formatTime(h.ends_at)}</p>
                 <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="text-xl font-black uppercase tracking-tight text-ink">{h.title}</span>
-                  {h.stage && <span className="rounded-full border border-line-strong px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-muted">{h.stage}</span>}
+                  <span className="text-xl font-black tracking-tight text-ink">{h.title}</span>
+                  {h.stage && <span className="rounded-full border border-line-strong px-2 py-0.5 text-xs font-bold text-muted">{h.stage}</span>}
                 </p>
               </li>
             ))}
@@ -259,7 +258,7 @@ function TicketSelector({ event }: { event: EventDetailT }) {
           <div className="rounded-2xl border border-dashed border-line-strong p-6 text-center">
             <Tent className="mx-auto mb-2 text-muted" size={28} aria-hidden="true" />
             <p className="text-muted">Corturi și căsuțe, cu disponibilitate pe nopți, în același coș cu biletele.</p>
-            <Link to="/cazare" className="mt-3 inline-block rounded-full bg-primary px-5 py-2.5 text-sm font-black uppercase text-on-primary hover:bg-primary-hover">Vezi opțiunile de camping</Link>
+            <Link to="/cazare" className="mt-3 inline-block rounded-full bg-primary px-5 py-2.5 text-sm font-black text-on-primary hover:bg-primary-hover">Vezi opțiunile de camping</Link>
           </div>
         ) : (
           <>
@@ -286,7 +285,7 @@ function TicketSelector({ event }: { event: EventDetailT }) {
       </div>
 
       {count > 0 && (
-        <div className="sticky bottom-0 z-20 -mx-4 mt-6 border-t border-line bg-raised/95 px-4 py-4 shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.6)] backdrop-blur sm:mx-0 sm:rounded-2xl sm:border">
+        <div className="sticky bottom-0 z-20 -mx-4 mt-6 border-t border-line bg-raised px-4 py-4 shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.6)] sm:mx-0 sm:rounded-2xl sm:border">
           <details className="mb-3 text-sm">
             <summary className="cursor-pointer text-muted">
               {count} {count === 1 ? 'bilet' : 'bilete'}{needsDay && ` · ${formatDayLong(`${day}T12:00:00`)}`} · vezi defalcarea
@@ -306,7 +305,7 @@ function TicketSelector({ event }: { event: EventDetailT }) {
               <p className="text-xs text-success">total final, fără taxe surpriză în coș</p>
             </div>
             <button type="button" onClick={add} disabled={busy || blocked} aria-describedby={blocked ? 'presale-motiv' : undefined}
-              className="flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-black uppercase tracking-wide text-on-primary shadow hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60">
+              className="flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-black text-on-primary shadow hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60">
               <ShoppingCart size={18} aria-hidden="true" /> {busy ? 'Se adaugă…' : 'Adaugă în coș'}
             </button>
           </div>

@@ -61,7 +61,7 @@ export default function RadarMap({ zones, dots, meetingZone, selected, focus, on
             className="cursor-pointer outline-none [&:focus-visible>circle:first-child]:stroke-[#fde047]">
             <circle cx={p.x} cy={p.y} r={p.r} fill={color} fillOpacity={0.1} stroke={isSel ? '#fde047' : color} strokeOpacity={isSel ? 1 : 0.55} strokeWidth={isSel ? 2.5 : 1.2} />
             <text x={p.x} y={p.y + p.r + 13} textAnchor="middle" fill="#e2e8f0" fontSize="11" fontWeight="700">{z.name}</text>
-            {isMeet && <path d={star(p.x, p.y - p.r, 9, 4)} fill="#fde047" stroke="#020617" strokeWidth="1.2" aria-hidden="true" />}
+            {isMeet && <path d={star(p.x, p.y - p.r, 9, 4)} fill="#fde047" stroke="#000000" strokeWidth="1.2" aria-hidden="true" />}
             {here.map((x, i) => {
               const a = (i / Math.max(1, here.length)) * Math.PI * 2 - Math.PI / 2
               const d = here.length === 1 ? 0 : Math.min(15, p.r - 8)

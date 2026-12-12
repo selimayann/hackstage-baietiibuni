@@ -143,7 +143,7 @@ export default function About() {
               </div>
               <h3 className="text-lg font-semibold">{p.title}</h3>
               <p className="text-sm text-muted">{p.text}</p>
-              <p className="mt-auto text-xs font-semibold tracking-wide text-primary uppercase">{p.criteria}</p>
+              <p className="mt-auto text-xs font-semibold text-primary ">{p.criteria}</p>
             </Card>
           ))}
         </ul>
@@ -174,7 +174,7 @@ export default function About() {
           </p>
           <ul className="mt-6 grid gap-3 text-sm sm:grid-cols-2">
             {PHOTO_CREDITS.map((c) => (
-              <li key={c.file} className="rounded-2xl p-4 ring-1 ring-line ring-inset">
+              <li key={c.file} className="rounded-2xl p-4">
                 <p className="font-semibold text-ink">
                   {c.source.href ? (
                     <a href={c.source.href} className="link break-words" rel="noopener noreferrer">

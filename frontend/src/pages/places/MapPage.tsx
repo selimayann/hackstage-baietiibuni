@@ -255,7 +255,7 @@ function Filter(props: { active: boolean; onClick: () => void; children: React.R
 
 function SelectedPlace({ place, onClose, onRoute }: { place: Place; onClose: () => void; onRoute: (to: PlaceCategory) => void }) {
   return (
-    <div className="rounded-3xl bg-surface p-5 ring-1 ring-line ring-inset">
+    <div className="rounded-3xl bg-surface p-5">
       <h2 className="text-lg font-bold">{place.name}</h2>
       {place.description && <p className="mt-1">{place.description}</p>}
       {place.open_hours && <p className="mt-1 text-sm text-muted">Program: {place.open_hours}</p>}

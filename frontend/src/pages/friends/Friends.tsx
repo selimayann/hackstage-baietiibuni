@@ -120,9 +120,9 @@ export default function Friends() {
       <div className="hud-bg min-h-[70vh] px-4 py-16 text-ink">
         <div className="hud-panel mx-auto max-w-lg p-8 text-center">
           <Users className="mx-auto mb-3 text-[#67e8f9]" size={32} aria-hidden="true" />
-          <h1 className="text-3xl font-black uppercase">Găsește-ți oamenii</h1>
+          <h1 className="text-3xl font-black ">Găsește-ți oamenii</h1>
           <p className="mt-2 text-muted">Intră în cont ca să-ți vezi prietenii și familia pe harta festivalului.</p>
-          <Link to="/autentificare?next=%2Fprieteni" className="mt-5 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-black uppercase text-on-primary hover:bg-primary-hover">
+          <Link to="/autentificare?next=%2Fprieteni" className="mt-5 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-black text-on-primary hover:bg-primary-hover">
             <LogIn size={18} aria-hidden="true" /> Intră în cont
           </Link>
         </div>
@@ -160,7 +160,7 @@ export default function Friends() {
     <div className="hud-bg min-h-full text-ink">
       <section className="mx-auto max-w-6xl px-4 py-10">
         <p className="hud-label">WAVEZ · găsește-ți oamenii</p>
-        <h1 className="mt-1 text-5xl font-black uppercase leading-none tracking-tighter sm:text-6xl">Prietenii tăi</h1>
+        <h1 className="mt-1 text-5xl font-black leading-none tracking-tighter sm:text-6xl">Prietenii tăi</h1>
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
           {online && !stale ? (
             <span className="flex items-center gap-1.5 text-[#67e8f9]"><Radio size={15} aria-hidden="true" /> Conectat · se actualizează la 10 secunde</span>
@@ -186,7 +186,7 @@ export default function Friends() {
             </div>
             {selected && (
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                <button type="button" onClick={imHere} className="flex items-center gap-2 rounded-full bg-[#22d3ee] px-5 py-2.5 text-sm font-black uppercase text-[#020617] hover:bg-[#67e8f9]">
+                <button type="button" onClick={imHere} className="flex items-center gap-2 rounded-full bg-[#22d3ee] px-5 py-2.5 text-sm font-black text-[#000000] hover:bg-[#67e8f9]">
                   <MapPin size={16} aria-hidden="true" /> Sunt aici: {zoneName(selected)}
                 </button>
                 {group && (
@@ -312,7 +312,7 @@ function GroupPanel({ groups, active, onActive, meetingZone, meetingNote, onGrou
         <div role="tablist" aria-label="Grupul afișat" className="mt-2 flex flex-wrap gap-1.5">
           {groups.map((g) => (
             <button key={g.id} type="button" role="tab" aria-selected={g.id === active?.id} onClick={() => onActive(g.id)}
-              className={`min-h-9 rounded-full px-3 text-xs font-bold ${g.id === active?.id ? 'bg-[#22d3ee] text-[#020617]' : 'border border-line-strong text-muted'}`}>{g.name}</button>
+              className={`min-h-9 rounded-full px-3 text-xs font-bold ${g.id === active?.id ? 'bg-[#22d3ee] text-[#000000]' : 'border border-line-strong text-muted'}`}>{g.name}</button>
           ))}
         </div>
       )}
@@ -321,7 +321,7 @@ function GroupPanel({ groups, active, onActive, meetingZone, meetingNote, onGrou
           <p className="mt-2 text-lg font-black">{active.name}</p>
           <p className="mt-1 text-sm text-muted">{active.members.map((m) => (m.me ? 'tu' : m.first_name)).join(', ')}</p>
           <p className="mt-2 flex items-center gap-2 text-sm text-muted">
-            Cod: <code className="rounded bg-[#030712] px-2 py-0.5 font-bold tracking-widest text-[#67e8f9]">{active.code}</code>
+            Cod: <code className="rounded bg-[#030712] px-2 py-0.5 font-bold text-[#67e8f9]">{active.code}</code>
             <button type="button" onClick={() => { void navigator.clipboard?.writeText(active.code); toast({ title: 'Codul e copiat' }) }} className="grid size-9 place-items-center rounded-full hover:bg-subtle">
               <Copy size={15} aria-hidden="true" /><span className="sr-only">Copiază codul</span>
             </button>
@@ -346,8 +346,8 @@ function GroupPanel({ groups, active, onActive, meetingZone, meetingNote, onGrou
             <label htmlFor="cod-grup" className="text-sm font-semibold">Intră cu un cod</label>
             <div className="mt-1 flex gap-2">
               <input id="cod-grup" value={code} onChange={(e) => setCode(e.target.value)} maxLength={6} placeholder="ABC123" required autoComplete="off"
-                className={`${field} uppercase tracking-widest`} aria-invalid={!!err} aria-describedby={err ? 'cod-err' : undefined} />
-              <button type="submit" className="rounded-full bg-[#22d3ee] px-4 text-sm font-black uppercase text-[#020617]">Intră</button>
+                className={`${field} `} aria-invalid={!!err} aria-describedby={err ? 'cod-err' : undefined} />
+              <button type="submit" className="rounded-full bg-[#22d3ee] px-4 text-sm font-black text-[#000000]">Intră</button>
             </div>
           </form>
           <form onSubmit={create}>
@@ -389,8 +389,8 @@ function PeopleList({ people, stale, focus, now }: { people: Person[]; stale: bo
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-2 font-bold">
                   {p.first_name}
-                  {p.relation === 'family' && <span className="rounded-full bg-[#fb7185]/15 px-2 py-0.5 text-[10px] font-black uppercase text-[#fda4af]">{p.family_role === 'child' ? 'copil' : 'familie'}</span>}
-                  {live(p) && <span className="text-[10px] font-black uppercase text-[#67e8f9]">live</span>}
+                  {p.relation === 'family' && <span className="rounded-full bg-[#fb7185]/15 px-2 py-0.5 text-xs font-black text-[#fda4af]">{p.family_role === 'child' ? 'copil' : 'familie'}</span>}
+                  {live(p) && <span className="text-xs font-black text-[#67e8f9]">live</span>}
                 </span>
                 <span className="block text-sm text-muted">
                   {pl ? <>{pl.zone_name ?? 'în afara zonelor'} · {seenAgo(pl.seen_at, now)} · {SOURCE_LABEL[pl.source]}{pl.label ? ` · ${pl.label}` : ''}</> : p.sharing ? 'Loc necunoscut' : 'Nu își împarte locația'}

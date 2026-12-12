@@ -103,8 +103,8 @@ function bottomNav(user: User | null): NavItem[] {
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
-    'flex min-h-11 items-center rounded-full px-3 text-sm font-semibold uppercase tracking-wide transition-colors',
-    isActive ? 'text-primary' : 'text-muted hover:text-ink',
+    'flex min-h-11 items-center px-3 text-sm font-medium transition-colors',
+    isActive ? 'text-ink' : 'text-[#bbbbbb] hover:text-ink',
   )
 
 function CartLink() {
@@ -191,7 +191,7 @@ function AccountMenu() {
             <span className="block font-bold text-ink">
               {user.first_name} {user.last_name}
             </span>
-            <span className="text-xs font-semibold tracking-wide text-muted uppercase">
+            <span className="text-xs font-semibold text-muted ">
               {ROLE_LABEL[user.role] ?? 'Fan'}
               {user.is_minor && ' · sub 18 ani'}
             </span>
@@ -244,7 +244,7 @@ function Logo({ compact = false }: { compact?: boolean }) {
     <Link to="/" className="flex min-h-11 items-center gap-2 rounded-lg" aria-label={`${BRAND.name}, acasă`}>
       <img src={BRAND.logo} alt="" width={36} height={36} className="size-9 shrink-0" />
       {/* Sub 420 px antetul e plin (căutare, clopoțel, cont, coș, meniu, planeta): rămâne doar sigla. Numele e în aria-label. */}
-      <span className={cn('font-[family-name:var(--font-display)] text-2xl tracking-tight uppercase', compact && 'max-[419px]:hidden')}>{BRAND.name}</span>
+      <span className={cn('text-[17px] font-semibold tracking-[-0.02em]', compact && 'max-[419px]:hidden')}>{BRAND.name}</span>
     </Link>
   )
 }
@@ -364,7 +364,7 @@ function Shell() {
         name="description"
         content={`${BRAND.name}: ${BRAND.tagline.toLowerCase()}. Fani, artiști, părinți și organizatori: bilete, portofel de festival, comunitate și notificări.`}
       />
-      <meta name="theme-color" content="#020617" />
+      <meta name="theme-color" content="#000000" />
       <link rel="manifest" href="/manifest.webmanifest" />
       <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
@@ -382,11 +382,11 @@ function Shell() {
           // Pe Acasă header-ul e fixed (nu ocupă loc), ca banner-ul să urce sub el.
           isHome ? 'fixed inset-x-0' : 'sticky',
           overlay
-            ? 'border-b border-transparent bg-gradient-to-b from-canvas/80 to-transparent'
-            : 'border-b border-line bg-canvas/90 backdrop-blur supports-[backdrop-filter]:bg-canvas/75',
+            ? 'border-b border-transparent bg-canvas'
+            : 'border-b border-line bg-canvas',
         )}
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-2">
+        <div className="mx-auto flex h-14 max-w-[1208px] items-center justify-between gap-2 px-4">
           <div className="flex items-center gap-0.5 sm:gap-2">
             <Logo compact />
             {/* Planeta aleasă pe /planete (#137): pe telefon doar punctul colorat. */}
@@ -424,7 +424,7 @@ function Shell() {
             <CartLink />
             {/* Ascuns pe telefon (e în meniu). Învelit, pentru că inline-flex din Button ar bate `hidden`. */}
             <span className="ml-1 hidden sm:block">
-              <Button to="/evenimente">Cumpără bilet</Button>
+              <Button to="/evenimente" size="sm">Cumpără bilet</Button>
             </span>
             <button
               ref={burgerRef}
@@ -447,7 +447,7 @@ function Shell() {
       </header>
 
       {/* Meniul de pe telefon: panou pe tot ecranul, dezvăluit în cerc din colțul butonului.
-          E în afara header-ului, pentru că backdrop-blur de pe header ar închide `fixed` în header. */}
+          E în afara header-ului, pentru că  de pe header ar închide `fixed` în header. */}
       <nav id="meniu-mobil" aria-label="Navigare principală" data-open={menuOpen} className="mobile-menu lg:hidden">
         <ul className="mx-auto flex max-w-7xl flex-col gap-2 px-6 pt-6 pb-10">
           {mobileNav.map((n, i) => (
@@ -457,7 +457,7 @@ function Shell() {
                 to={n.to}
                 className={({ isActive }) =>
                   cn(
-                    'block py-1 font-[family-name:var(--font-display)] text-4xl uppercase leading-[1.15] transition-colors sm:text-5xl',
+                    'block py-1 font-[family-name:var(--font-display)] text-4xl  leading-[1.15] transition-colors sm:text-5xl',
                     isActive ? 'text-primary' : 'text-ink hover:text-primary',
                   )
                 }
@@ -540,7 +540,7 @@ function Shell() {
       </footer>
 
       {/* Bara de jos de pe telefon: destinațiile folosite cel mai des, după rol. */}
-      <nav aria-label="Navigare rapidă" inert={menuOpen} className="bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-line bg-canvas/95 backdrop-blur lg:hidden">
+      <nav aria-label="Navigare rapidă" inert={menuOpen} className="bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-line bg-canvas lg:hidden">
         <ul className="mx-auto grid max-w-lg grid-cols-5">
           {tabs.map((t) => (
             <li key={t.to}>

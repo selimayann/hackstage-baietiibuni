@@ -58,22 +58,21 @@ export default function Home() {
         <div className="absolute inset-0 -z-10 overflow-hidden">
           <img src={PHOTOS.crowdLights.lg} srcSet={PHOTOS.crowdLights.srcSet} sizes="100vw" width={1920} height={1280} alt="" fetchPriority="high" className="v-kenburns h-full w-full object-cover" />
         </div>
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-canvas via-canvas/55 via-35% to-canvas/20" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-canvas/80 via-canvas/25 via-50% to-transparent" />
+        <div className="absolute inset-0 -z-10 bg-black/45" />
         <div className="v-lights -z-10" aria-hidden="true"><span /><span /><span /></div>
         <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 pb-14 pt-32 lg:grid-cols-[1fr_auto] lg:items-end">
           <div>
-            <p className="v-fade-in mb-6 text-sm font-bold uppercase tracking-[0.3em] text-price">{BRAND.tagline}</p>
-            <h1 className="v-rise max-w-5xl text-6xl font-black uppercase leading-[0.88] tracking-tighter sm:text-8xl lg:text-9xl">
+            <p className="v-fade-in mb-6 text-sm font-bold text-price">{BRAND.tagline}</p>
+            <h1 className="v-rise max-w-5xl text-6xl font-black leading-[0.88] tracking-tighter sm:text-8xl lg:text-9xl">
               <span>Vara începe</span>
               <span>la {BRAND.name}</span>
             </h1>
             <div className="v-fade-in-late mt-8 flex flex-wrap items-center gap-3">
               <Link to={hero ? `/eveniment/${hero.slug}?bilete=1` : '/evenimente'}
-                className="flex items-center gap-2 rounded-full bg-primary px-7 py-4 text-base font-black uppercase tracking-wide text-on-primary hover:bg-primary-hover">
+                className="flex items-center gap-2 rounded-full bg-primary px-7 py-4 text-base font-black text-on-primary hover:bg-primary-hover">
                 <Ticket size={20} aria-hidden="true" /> Cumpără bilet
               </Link>
-              <Link to="/calendar" className="flex items-center gap-2 rounded-full border border-ink/40 px-6 py-4 font-bold uppercase tracking-wide backdrop-blur hover:bg-ink hover:text-canvas">
+              <Link to="/calendar" className="flex items-center gap-2 rounded-full border border-ink/40 px-6 py-4 font-bold hover:bg-ink hover:text-canvas">
                 <CalendarDays size={18} aria-hidden="true" /> Calendar
               </Link>
             </div>
@@ -95,8 +94,8 @@ export default function Home() {
                     <Link to={`/eveniment/${e.slug}`} tabIndex={copy === 1 ? -1 : undefined} className="flex items-center gap-4 px-6 py-4 hover:bg-primary-hover">
                       <span className="text-3xl font-black tabular-nums leading-none">{new Date(e.starts_at).getDate()}</span>
                       <span className="leading-tight">
-                        <span className="block text-[11px] font-bold uppercase tracking-wider">{formatDate(e.starts_at, { weekday: 'short', month: 'short' })}</span>
-                        <span className="block max-w-56 truncate font-black uppercase">{e.title}</span>
+                        <span className="block text-xs font-bold ">{formatDate(e.starts_at, { weekday: 'short', month: 'short' })}</span>
+                        <span className="block max-w-56 truncate font-black ">{e.title}</span>
                         <span className="block text-xs">de la {formatRon(e.min_price)}</span>
                       </span>
                     </Link>
@@ -127,19 +126,19 @@ export default function Home() {
       {/* LINE-UP ca pe un afiș */}
       {hero && heroDetail && heroDetail.artists.length > 0 && (
         <Reveal><section aria-labelledby="lineup" className="mx-auto max-w-7xl px-4 pt-24 text-center">
-          <h2 id="lineup" className="text-sm font-bold uppercase tracking-[0.35em] text-price">Line-up {hero.title}</h2>
-          <p className="mt-6 text-balance font-display text-5xl uppercase leading-[1.05] tracking-tight sm:text-7xl lg:text-8xl">
+          <h2 id="lineup" className="text-sm font-bold text-price">Line-up {hero.title}</h2>
+          <p className="mt-6 text-balance font-display text-5xl leading-[1.05] tracking-tight sm:text-7xl lg:text-8xl">
             {heroDetail.artists.map((a, i) => (
               <Fragment key={a.slug}>
                 {i > 0 && ' '}
                 <span className={`whitespace-nowrap ${i < 2 ? '' : i < 5 ? 'text-[0.72em] text-ink/85' : 'text-[0.55em] text-ink/70'}`}>
-                  {i > 0 && <span aria-hidden="true" className="mr-3 inline-block align-middle text-[0.4em] text-price">✦</span>}
+                  {i > 0 && <span aria-hidden="true" className="mr-3 inline-block size-[0.16em] rounded-full bg-wave align-middle" />}
                   <Link to={`/artist/${a.slug}`} className="transition-colors hover:text-price">{a.name}</Link>
                 </span>
               </Fragment>
             ))}
           </p>
-          <Link to={`/eveniment/${hero.slug}`} className="mt-10 inline-flex items-center gap-2 border-b-2 border-primary pb-1 font-bold uppercase tracking-wide hover:text-price">
+          <Link to={`/eveniment/${hero.slug}`} className="mt-10 inline-flex items-center gap-2 border-b-2 border-primary pb-1 font-bold hover:text-price">
             Vezi programul complet <ArrowRight size={18} aria-hidden="true" />
           </Link>
         </section></Reveal>
@@ -156,7 +155,7 @@ export default function Home() {
           ] as const).map(([n, label], i) => (
             <div key={label} className={`border-line px-4 py-10 sm:px-8 ${i % 2 ? 'border-l border-line' : ''} ${i === 2 ? 'max-lg:border-t lg:border-l' : ''} ${i === 3 ? 'max-lg:border-t' : ''}`}>
               <p className="font-display text-7xl leading-none text-price sm:text-8xl">{n}</p>
-              <p className="mt-2 text-sm font-bold uppercase tracking-widest text-muted">{label}</p>
+              <p className="mt-2 text-sm font-bold text-muted">{label}</p>
             </div>
           ))}
         </section></Reveal>
@@ -177,11 +176,11 @@ export default function Home() {
       {/* FOTO PE TOATĂ LĂȚIMEA: stațiunea */}
       <Reveal><section aria-labelledby="statiune" className="relative isolate mt-28 overflow-hidden">
         <img src={PHOTOS.seaSunset.lg} srcSet={PHOTOS.seaSunset.srcSet} sizes="100vw" alt="" loading="lazy" className="absolute inset-0 -z-10 h-full w-full object-cover" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-canvas via-canvas/70 to-canvas/0" />
+        <div className="absolute inset-0 -z-10 bg-black/45" />
         <div className="mx-auto max-w-7xl px-4 py-28 sm:py-40">
-          <h2 id="statiune" className="max-w-2xl text-5xl font-black uppercase leading-[0.9] tracking-tighter sm:text-7xl">Ziua pe plajă, noaptea la scenă</h2>
+          <h2 id="statiune" className="max-w-2xl text-5xl font-black leading-[0.9] tracking-tighter sm:text-7xl">Ziua pe plajă, noaptea la scenă</h2>
           <p className="mt-6 max-w-lg text-lg text-ink/85">Rămâi peste noapte la camping, rezervă o masă cu vedere la mare sau un teren de padel. Totul din același coș, cu prețul final de la început.</p>
-          <div className="mt-8 flex flex-wrap gap-x-8 gap-y-3 font-bold uppercase tracking-wide">
+          <div className="mt-8 flex flex-wrap gap-x-8 gap-y-3 font-bold ">
             {[['/cazare', 'Cazare și camping'], ['/cazare?tip=mese', 'Mese'], ['/harta', 'Harta stațiunii']].map(([to, label]) => (
               <Link key={to} to={to} className="group flex items-center gap-1 border-b-2 border-primary pb-1 hover:text-price">
                 {label} <ArrowUpRight size={18} aria-hidden="true" className="transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
@@ -200,10 +199,10 @@ export default function Home() {
               <li key={slug} className={i % 2 ? 'lg:mt-12' : ''}>
                 <Link to={`/locatie/${slug}`} className="group relative block aspect-[3/4] overflow-hidden rounded-2xl">
                   <img src={locationPhoto(slug).sm} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" />
-                  <span className="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/30 to-transparent" />
+                  <span className="absolute inset-0 bg-black/45" />
                   <span className="absolute inset-x-0 bottom-0 p-5">
-                    <span className="block text-xs font-bold uppercase tracking-wider text-price">{l.count} {l.count === 1 ? 'eveniment' : 'evenimente'}</span>
-                    <span className="mt-1 flex items-end justify-between gap-2 text-3xl font-black uppercase leading-none">
+                    <span className="block text-xs font-bold text-price">{l.count} {l.count === 1 ? 'eveniment' : 'evenimente'}</span>
+                    <span className="mt-1 flex items-end justify-between gap-2 text-3xl font-black leading-none">
                       {l.name} <ArrowUpRight size={26} aria-hidden="true" className="shrink-0 transition group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-price" />
                     </span>
                   </span>
@@ -219,8 +218,8 @@ export default function Home() {
       {/* ASISTENT: negru și auriu, cu o conversație de exemplu */}
       <Reveal><section aria-labelledby="asistent" className="mx-auto grid max-w-7xl gap-10 px-4 py-28 lg:grid-cols-2 lg:items-center">
         <div>
-          <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-[0.3em] text-price"><Sparkles size={16} aria-hidden="true" /> Asistent</p>
-          <h2 id="asistent" className="mt-3 text-5xl font-black uppercase leading-[0.9] tracking-tighter sm:text-6xl">Spune-i ce vrei. Îți face planul.</h2>
+          <p className="flex items-center gap-2 text-sm font-bold text-price"><Sparkles size={16} aria-hidden="true" /> Asistent</p>
+          <h2 id="asistent" className="mt-3 text-5xl font-black leading-[0.9] tracking-tighter sm:text-6xl">Spune-i ce vrei. Îți face planul.</h2>
           <p className="mt-5 max-w-md text-lg text-muted">Zile, concerte, camping și buget, puse direct în coș. Tu doar confirmi.</p>
           <ul className="mt-8 space-y-2">
             {PROMPTS.map((p) => (
@@ -271,18 +270,18 @@ function Countdown({ event, detail }: { event: EventSummary; detail: EventDetail
   ]
   return (
     <Link to={`/eveniment/${event.slug}`}
-      className="v-fade-in-late group block w-fit rounded-2xl border border-ink/20 bg-canvas/40 p-5 backdrop-blur-md hover:border-primary">
-      <p className={`mb-3 flex h-4 items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-success ${wave ? '' : 'invisible'}`}><span className="v-ping" aria-hidden="true" />{wave?.current ?? 'Valul'} · în vânzare acum</p>
-      <p className="text-xs font-bold uppercase tracking-[0.25em] text-price">{event.title} începe în</p>
+      className="v-fade-in-late group block w-fit rounded-2xl border border-ink/20 bg-canvas/40 p-5 hover:border-primary">
+      <p className={`mb-3 flex h-4 items-center gap-2 text-xs font-bold text-success ${wave ? '' : 'invisible'}`}><span className="v-ping" aria-hidden="true" />{wave?.current ?? 'Valul'} · în vânzare acum</p>
+      <p className="text-xs font-bold text-price">{event.title} începe în</p>
       <p className="mt-3 flex gap-4">
         {parts.map(([n, l]) => (
           <span key={l} className="text-center">
             <span className="block font-display text-5xl tabular-nums leading-none">{String(n).padStart(2, '0')}</span>
-            <span className="mt-1 block text-[11px] font-bold uppercase tracking-widest text-muted">{l}</span>
+            <span className="mt-1 block text-xs font-bold text-muted">{l}</span>
           </span>
         ))}
       </p>
-      <p className="mt-4 flex items-center gap-1 text-sm font-bold uppercase tracking-wide group-hover:text-price">
+      <p className="mt-4 flex items-center gap-1 text-sm font-bold group-hover:text-price">
         Bilete de la {formatRon(event.min_price)} <ArrowRight size={16} aria-hidden="true" />
       </p>
       <p className={`mt-1 h-4 text-xs text-muted ${Number.isFinite(monthly) ? '' : 'invisible'}`}>{Number.isFinite(monthly) && <>sau în rate, de la ≈ {formatRon(Math.ceil(monthly))}/lună</>}</p>
@@ -293,8 +292,8 @@ function Countdown({ event, detail }: { event: EventSummary; detail: EventDetail
 function SectionHead({ id, title, to, link }: { id: string; title: string; to: string; link: string }) {
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <h2 id={id} className="text-5xl font-black uppercase leading-none tracking-tighter sm:text-6xl">{title}</h2>
-      <Link to={to} className="flex items-center gap-1 border-b-2 border-primary pb-1 text-sm font-bold uppercase tracking-wide hover:text-price">{link} <ArrowRight size={16} aria-hidden="true" /></Link>
+      <h2 id={id} className="text-5xl font-black leading-none tracking-tighter sm:text-6xl">{title}</h2>
+      <Link to={to} className="flex items-center gap-1 border-b-2 border-primary pb-1 text-sm font-bold hover:text-price">{link} <ArrowRight size={16} aria-hidden="true" /></Link>
     </div>
   )
 }

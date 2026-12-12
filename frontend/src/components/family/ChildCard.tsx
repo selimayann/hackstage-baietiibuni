@@ -113,7 +113,7 @@ export default function ChildCard({
 
       <div className="mt-6 grid gap-3 sm:grid-cols-[1fr_auto]">
       <div className="rounded-2xl bg-subtle p-4">
-        <p className="text-xs font-bold tracking-[0.15em] text-muted uppercase">Ultima trecere pe la poartă</p>
+        <p className="text-xs font-bold text-muted ">Ultima trecere pe la poartă</p>
         {last ? (
           <p className="mt-1 text-lg font-bold text-ink">
             {EVENT_LABEL[last.event]} · {last.gate} ·{' '}
@@ -127,7 +127,7 @@ export default function ChildCard({
       </div>
       {child.wallet_balance !== undefined && (
         <div className="rounded-2xl bg-subtle p-4 sm:min-w-44">
-          <p className="text-xs font-bold tracking-[0.15em] text-muted uppercase">În portofel</p>
+          <p className="text-xs font-bold text-muted ">În portofel</p>
           <p className="mt-1 text-lg font-bold text-price tabular-nums">{formatRON(child.wallet_balance)}</p>
         </div>
       )}

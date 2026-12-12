@@ -40,7 +40,7 @@ export default function PostCard({ post, onChange, onSubscribe, showArtist = fal
 
   return (
     <article id={`postare-${post.id}`} className={`scroll-mt-24 rounded-2xl border bg-surface p-5 transition-colors ${highlight ? 'border-primary ring-2 ring-primary/40' : 'border-line'}`} aria-labelledby={`post-${post.id}`}>
-      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold uppercase tracking-wider">
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold ">
         <span className={post.kind === 'sneak_peek' || post.kind === 'merch_drop' ? 'text-price' : post.kind === 'listening_party' ? 'text-link' : 'text-muted'}>{POST_KIND[post.kind] ?? post.kind}</span>
         {post.early_access_until && new Date(post.early_access_until).getTime() > now && (
           <span className="rounded-full bg-primary/15 px-2 py-0.5 text-price">În premieră pentru abonați</span>
@@ -64,9 +64,9 @@ export default function PostCard({ post, onChange, onSubscribe, showArtist = fal
             <div>
               <p className="flex items-center justify-center gap-2 font-bold"><Lock size={16} aria-hidden="true" /> Doar pentru abonați{post.early_access_until && `, încă ${fromNow(post.early_access_until).replace('în ', '')}`}</p>
               {onSubscribe ? (
-                <button type="button" onClick={onSubscribe} className="mt-3 rounded-full bg-primary px-5 py-2 text-sm font-black uppercase tracking-wide text-on-primary hover:bg-primary-hover">Abonează-te ca să-l vezi</button>
+                <button type="button" onClick={onSubscribe} className="mt-3 rounded-full bg-primary px-5 py-2 text-sm font-black text-on-primary hover:bg-primary-hover">Abonează-te ca să-l vezi</button>
               ) : (
-                <Link to={`/artist/${post.artist_slug}#abonamente`} className="mt-3 inline-block rounded-full bg-primary px-5 py-2 text-sm font-black uppercase tracking-wide text-on-primary hover:bg-primary-hover">Abonează-te ca să-l vezi</Link>
+                <Link to={`/artist/${post.artist_slug}#abonamente`} className="mt-3 inline-block rounded-full bg-primary px-5 py-2 text-sm font-black text-on-primary hover:bg-primary-hover">Abonează-te ca să-l vezi</Link>
               )}
             </div>
           </div>
@@ -137,7 +137,7 @@ function PartyClock({ post, onCommented }: { post: PartyPost; onCommented: () =>
         )}
       </div>
       <button type="button" onClick={() => setOpen(true)}
-        className={`mt-3 flex w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-black uppercase tracking-wide sm:w-auto ${live ? 'bg-primary text-on-primary hover:bg-primary-hover' : 'border border-line-strong hover:border-ink'}`}>
+        className={`mt-3 flex w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-black sm:w-auto ${live ? 'bg-primary text-on-primary hover:bg-primary-hover' : 'border border-line-strong hover:border-ink'}`}>
         <Headphones size={16} aria-hidden="true" />
         {live ? 'Intră în cameră' : phase === 'waiting' ? 'Intră în sala de așteptare' : 'Ascultă reluarea'}
       </button>

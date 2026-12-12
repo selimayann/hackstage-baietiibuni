@@ -25,7 +25,7 @@ export default function SeasonBar({ events, now }: { events: EventSummary[]; now
   return (
     <section aria-labelledby="sezon" className="mx-auto max-w-7xl px-4 pt-20">
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <h2 id="sezon" className="text-sm font-bold uppercase tracking-[0.3em] text-price">Sezonul {new Date(start).getFullYear()}</h2>
+        <h2 id="sezon" className="text-sm font-bold text-price">Sezonul {new Date(start).getFullYear()}</h2>
         <p className="text-sm text-muted">
           {formatDate(new Date(start).toISOString(), { day: 'numeric', month: 'long' })} – {formatDate(new Date(end).toISOString(), { day: 'numeric', month: 'long' })}
           {before && <> · <strong className="text-ink">mai sunt {daysLeft} zile</strong></>}
@@ -36,7 +36,7 @@ export default function SeasonBar({ events, now }: { events: EventSummary[]; now
         <div className="absolute inset-x-0 top-6 h-1 rounded-full bg-line" />
         {!before && <div className="v-fill absolute left-0 top-6 h-1 rounded-full bg-primary" style={{ width: `${here}%` }} />}
         {months.map((mo) => (
-          <span key={mo.t} className="absolute top-9 text-xs font-bold uppercase tracking-wider text-muted" style={{ left: `${pos(mo.t)}%` }}>
+          <span key={mo.t} className="absolute top-9 text-xs font-bold text-muted" style={{ left: `${pos(mo.t)}%` }}>
             <span aria-hidden="true" className="absolute -top-4 left-0 h-3 w-px bg-line-strong" />
             {mo.label}
           </span>
@@ -48,8 +48,8 @@ export default function SeasonBar({ events, now }: { events: EventSummary[]; now
               style={{ left: `${pos(new Date(e.starts_at).getTime())}%` }} />
           ))}
         </div>
-        <Link to="/calendar" className="absolute -bottom-6 right-0 text-xs font-bold uppercase tracking-wider text-muted hover:text-price">Vezi calendarul →</Link>
-        <span className="absolute -top-5 -translate-x-1/2 whitespace-nowrap text-xs font-bold uppercase tracking-wider text-price" style={{ left: `max(3.5rem, ${here}%)` }}>
+        <Link to="/calendar" className="absolute -bottom-6 right-0 text-xs font-bold text-muted hover:text-price">Vezi calendarul →</Link>
+        <span className="absolute -top-5 -translate-x-1/2 whitespace-nowrap text-xs font-bold text-price" style={{ left: `max(3.5rem, ${here}%)` }}>
           <span className="v-ping mr-1.5 align-middle text-price" aria-hidden="true" />Tu ești aici
         </span>
       </div>

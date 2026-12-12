@@ -68,7 +68,7 @@ export default function FestivalMap({ all, places, selectedSlug, onSelect, zones
           >
             {/* Cu aglomerația pornită, numele vine din eticheta zonei */}
             {!(zones && p.slug !== 'terenuri-padel') && (
-              <span className="translate-y-3/5 rounded-full bg-canvas/85 px-2.5 py-0.5 font-display text-sm tracking-wide whitespace-nowrap uppercase group-hover:text-primary group-aria-pressed:bg-primary group-aria-pressed:text-on-primary">
+              <span className="translate-y-3/5 rounded-full bg-canvas px-2.5 py-0.5 font-display text-sm whitespace-nowrap group-hover:text-primary group-aria-pressed:bg-primary group-aria-pressed:text-on-primary">
                 {p.name}
               </span>
             )}

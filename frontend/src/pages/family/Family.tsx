@@ -18,7 +18,7 @@ import { useAuth } from '../../state/AuthContext'
 /** Ce vede părintele și ce nu (P1.5, regula nouă din docs/WAVEZ2.md). Același sens pentru părinte și pentru copil. */
 function PrivacyNote({ minor }: { minor: boolean }) {
   return (
-    <aside aria-label="Ce vede părintele" className="flex gap-3 rounded-3xl bg-surface p-5 ring-1 ring-line">
+    <aside aria-label="Ce vede părintele" className="flex gap-3 rounded-3xl bg-surface p-5">
       <EyeOff aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-link" />
       <div className="text-sm">
         <p className="font-bold text-ink">
@@ -165,7 +165,7 @@ export default function Family() {
         <PrivacyNote minor={minor} />
 
         {!minor && (
-          <details className="rounded-3xl bg-surface p-5 ring-1 ring-line">
+          <details className="rounded-3xl bg-surface p-5">
             <summary className="cursor-pointer font-semibold text-ink">Ai sub 18 ani și ai primit un cod de la un părinte?</summary>
             <div className="mt-4">
               <JoinFamily onJoined={family.reload} />

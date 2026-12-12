@@ -16,7 +16,7 @@ const TINTS: Record<string, [string, string]> = {
 const TREES = [[60, 70], [150, 40], [930, 80], [860, 40], [70, 560], [160, 600], [920, 560], [500, 40], [480, 605], [40, 320], [960, 330], [330, 60], [680, 600], [700, 50], [300, 590]]
 
 export default function PlanetArt({ zones }: { zones: Spot[] }) {
-  const [top, bottom] = TINTS[zones[0]?.planet] ?? ['#0f172a', '#1e3a5f']
+  const [top, bottom] = TINTS[zones[0]?.planet] ?? ['#111111', '#1e3a5f']
   const at = (z: Spot) => [z.x * 10, z.y * 6.4]
   return (
     <svg viewBox="0 0 1000 640" aria-hidden className="absolute inset-0 size-full">

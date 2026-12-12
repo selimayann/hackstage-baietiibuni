@@ -116,7 +116,7 @@ export default function ZoneMap({ zones, people = [], meetingPoint, selected, on
                   <Flag aria-hidden className="size-3.5" /> Ne vedem aici
                 </span>
               )}
-              <span className="rounded-full bg-canvas/85 px-2.5 py-0.5 text-center text-xs font-semibold whitespace-nowrap text-ink group-hover:text-primary group-aria-pressed:bg-primary group-aria-pressed:text-on-primary">
+              <span className="rounded-full bg-canvas px-2.5 py-0.5 text-center text-xs font-semibold whitespace-nowrap text-ink group-hover:text-primary group-aria-pressed:bg-primary group-aria-pressed:text-on-primary">
                 {z.name}{level && ` · ${level}`}
               </span>
             </Tag>

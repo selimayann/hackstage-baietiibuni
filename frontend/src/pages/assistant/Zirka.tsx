@@ -74,7 +74,7 @@ export default function Zirka() {
     <div className="hud-bg min-h-full text-ink">
       <section className="mx-auto flex max-w-3xl flex-col items-center px-4 py-10 text-center">
         <p className="hud-label">WAVEZ · asistentul tău</p>
-        <h1 className="mt-1 text-5xl font-black uppercase tracking-tighter">Zirka</h1>
+        <h1 className="mt-1 text-5xl font-black tracking-tighter">Zirka</h1>
 
         <div className="mt-6"><HudOrb state={state} level={voice.level} size={260} /></div>
         <p className="hud-label mt-2" aria-live="polite">{ORB_LABEL[state]}</p>
@@ -114,7 +114,7 @@ export default function Zirka() {
             <Keyboard size={20} aria-hidden="true" /><span className="sr-only">Scrie în loc să vorbești</span>
           </button>
           <button type="button" onClick={mic} disabled={thinking}
-            className={`grid size-20 place-items-center rounded-full shadow-[0_0_40px_-8px_#22d3ee] transition-colors disabled:opacity-60 ${voice.listening || voice.speaking ? 'bg-danger text-white' : 'bg-[#22d3ee] text-[#020617] hover:bg-[#67e8f9]'}`}>
+            className={`grid size-20 place-items-center rounded-full transition-colors disabled:opacity-60 ${voice.listening || voice.speaking ? 'bg-danger text-white' : 'bg-[#22d3ee] text-[#000000] hover:bg-[#67e8f9]'}`}>
             {voice.listening || voice.speaking ? <Square size={28} aria-hidden="true" /> : <Mic size={32} aria-hidden="true" />}
             <span className="sr-only">{voice.listening ? 'Oprește ascultarea' : voice.speaking ? 'Oprește vocea' : 'Vorbește cu Zirka'}</span>
           </button>

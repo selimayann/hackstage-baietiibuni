@@ -42,7 +42,7 @@ export default function GivenTickets({ child, version }: { child: FamilyMember; 
   if (!tickets || tickets.length === 0) return null
   return (
     <section className="mt-4 rounded-2xl bg-subtle p-4" aria-labelledby={`bilete-${child.user_id}`}>
-      <h4 id={`bilete-${child.user_id}`} className="text-xs font-bold tracking-[0.15em] text-muted uppercase">
+      <h4 id={`bilete-${child.user_id}`} className="text-xs font-bold text-muted ">
         Bilete date lui {child.first_name}
       </h4>
       <ul className="mt-2 flex flex-col gap-2">

@@ -48,7 +48,7 @@ export default function SubscribeDialog({ open, onClose, artistSlug, artistName,
         <div className="flex flex-wrap items-center justify-end gap-3">
           <button type="button" onClick={onClose} className="rounded-full px-5 py-2.5 font-semibold text-muted hover:text-ink">Renunță</button>
           <button type="button" onClick={confirm} disabled={busy || !tier}
-            className="rounded-full bg-primary px-6 py-2.5 font-black uppercase tracking-wide text-on-primary hover:bg-primary-hover disabled:opacity-60">
+            className="rounded-full bg-primary px-6 py-2.5 font-black text-on-primary hover:bg-primary-hover disabled:opacity-60">
             {busy ? 'Se abonează…' : user ? 'Confirmă abonarea' : 'Intră în cont ca să te abonezi'}
           </button>
         </div>
@@ -61,7 +61,7 @@ export default function SubscribeDialog({ open, onClose, artistSlug, artistName,
               <span className="flex items-start justify-between gap-3">
                 <span className="flex items-center gap-3">
                   <input type="radio" name="tier" value={t.id} checked={tier === t.id} onChange={() => setTier(t.id)} className="size-4 accent-primary" />
-                  <span className="text-lg font-black uppercase">{t.name}</span>
+                  <span className="text-lg font-black ">{t.name}</span>
                 </span>
                 <span className="text-right"><span className="font-black text-price">{formatRon(t.price_month)}</span><span className="block text-xs text-muted">pe lună</span></span>
               </span>
