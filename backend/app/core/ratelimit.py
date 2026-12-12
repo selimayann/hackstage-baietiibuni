@@ -48,6 +48,11 @@ RULES: list[tuple[str | re.Pattern, tuple[str, ...], int, int]] = [
     ("/api/resale", ("POST", "DELETE"), 20, 60),   # anunțuri și cumpărări din revânzare
     ("/rest/v1/gate_events", ("POST",), 120, 60),  # poarta (ESP32) trimite de pe un singur IP
     ("/api/checkout", ("POST",), 20, 60),
+    # merch (Ayan): analiza pozei apelează Claude cu o imagine; designurile și comenzile scriu în baza de date
+    ("/api/merch/analyze", ("POST",), 6, 60),
+    ("/api/merch/stylize", ("POST",), 3, 60),   # OpenAI, cea mai scumpă cerere
+    ("/api/merch/designs", ("POST", "DELETE"), 20, 60),
+    ("/api/merch/orders", ("POST",), 15, 60),
     ("/api/", ("GET", "POST", "PATCH", "PUT", "DELETE"), 600, 60),
 ]
 

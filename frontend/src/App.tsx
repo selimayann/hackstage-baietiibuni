@@ -49,6 +49,8 @@ const Aphelios = lazy(() => import('./pages/assistant/Aphelios'))
 const Discounts = lazy(() => import('./pages/wallet/Discounts'))
 const OrganizerDiscounts = lazy(() => import('./pages/wallet/OrganizerDiscounts'))
 const Privacy = lazy(() => import('./pages/general/Privacy'))
+const ClipStudio = lazy(() => import('./pages/clipstudio/ClipStudio'))
+const MerchStudio = lazy(() => import('./pages/merch/MerchStudio'))
 
 const About = lazy(() => import('./pages/general/About'))
 const NotFound = lazy(() => import('./pages/general/NotFound'))
@@ -107,6 +109,8 @@ export default function App() {
             <Route path="reduceri" element={page(<Discounts />)} />
             <Route path="organizator/reduceri" element={page(<OrganizerDiscounts />)} />
             <Route path="confidentialitate" element={page(<Privacy />)} />
+            <Route path="studio-clip" element={page(<ClipStudio />)} />
+            <Route path="merch" element={page(<MerchStudio />)} />
 
             <Route path="despre" element={page(<About />)} />
             <Route path="*" element={page(<NotFound />)} />

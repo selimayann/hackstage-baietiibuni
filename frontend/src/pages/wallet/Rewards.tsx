@@ -1,6 +1,6 @@
 // Owner: Alex. Task: docs/team/alex.md, secțiunea „WAVEZ” (P1: 6, P2: 7, P3: 11). Contract: docs/API_CONTRACT.md, „Puncte, recompense și abonamente”.
 // Puncte și recompense: soldul de puncte, cum câștigi puncte, codul de recomandare. Fără niveluri afișate (cerut de Alex, 12 dec.).
-import { Check, Copy, DoorOpen, Film, Gift, Heart, MapPin, ShoppingBag, Sparkles, Users, type LucideIcon } from 'lucide-react'
+import { Check, Copy, DoorOpen, Film, Gift, Heart, MapPin, ShoppingBag, Sparkles, Users, Wand2, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { claimReferral, getPoints, getRewards } from '../../api/client'
 import type { PointsSummary, Reward } from '../../api/types'
@@ -18,6 +18,7 @@ const EARN: { icon: LucideIcon; label: string; points: string }[] = [
   { icon: Users, label: 'Aduci un prieten cu codul tău', points: '+150' },
   { icon: Heart, label: 'Te abonezi la un artist', points: '+200' },
   { icon: Film, label: 'Îți e aprobat un clip de la concert', points: '+50' },
+  { icon: Wand2, label: 'Postezi pe TikTok un edit făcut în Studioul de clipuri', points: 'până la +400' },
   { icon: MapPin, label: 'Votezi „Vreau concert aici”', points: '+10' },
   { icon: ShoppingBag, label: 'Plătești o comandă', points: '1 la 10 lei' },
 ]
@@ -134,6 +135,10 @@ export default function Rewards() {
               </li>
             ))}
           </ul>
+          {/* Studioul de clipuri (Ayan): puncte după câte vizualizări strânge editul */}
+          <Button to="/studio-clip" variant="secondary" size="sm" className="mt-5" icon={<Wand2 className="size-4" aria-hidden />}>
+            Fă un edit din clipul tău
+          </Button>
         </Card>
 
         <div className="space-y-6">

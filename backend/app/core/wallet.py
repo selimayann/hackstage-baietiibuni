@@ -105,6 +105,18 @@ def pay(user: dict, sku: str, qty: int = 1, vendor: str | None = None) -> dict:
     if item["adults_only"] and user["is_minor"]:   # părintele află, oriunde ar fi încercat copilul să plătească
         family.payment_refused(user, "adult", item["name"], total, vendor)
         raise Forbidden("Produsul e doar pentru adulți, iar contul tău e de minor.")
+    charge(user, total, f"{qty} × {item['name']}", vendor or item["vendor"], what=item["name"])
+    return wallet(user)
+
+
+def charge(user: dict, total: float, description: str, vendor: str | None = None, what: str | None = None) -> None:
+    """Scade `total` din portofel (plată SIMULATĂ), cu aceleași reguli ca la standuri: soldul trebuie să ajungă,
+    iar la un copil legat se ține limita de cheltuit pe zi pusă de părinte. Folosit și de merch."""
+    from app.core import family
+
+    total = round(float(total), 2)
+    if total <= 0:
+        raise Invalid("Suma de plată trebuie să fie pozitivă.")
     limit = family.daily_limit(user["id"])   # pusă de părinte; fără ea, None
     over: float | None = None
     with _lock, store.engine.begin() as conn:
@@ -116,12 +128,11 @@ def pay(user: dict, sku: str, qty: int = 1, vendor: str | None = None) -> dict:
             if spent + total > limit:
                 over = max(0.0, limit - spent)
         if over is None:
-            _add(conn, user["id"], "purchase", -total, f"{qty} × {item['name']}", vendor or item["vendor"])
+            _add(conn, user["id"], "purchase", -total, description, vendor)
     if over is not None:
-        family.payment_refused(user, "limit", item["name"], total, vendor)
+        family.payment_refused(user, "limit", what or description, total, vendor)
         left = f"Azi mai poți cheltui {_lei(over)}." if over > 0 else "Azi nu mai poți cheltui."
         raise LimitReached(f"Ai atins limita de {_lei(limit)} pe zi pusă de părinte. {left}")
-    return wallet(user)
 
 
 def _band_owner(rfid_uid: str | None, fan_name: str | None) -> dict | None:

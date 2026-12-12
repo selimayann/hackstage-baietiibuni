@@ -5,7 +5,8 @@ Pentru celelalte module:
     from app.core import points
     points.award(user_id, "vote", points.VOTE, "Ai votat pentru Cluj")
 
-Cum se câștigă: intrare la festival, prieten adus, clip aprobat, abonare, vot „Vreau concert aici”, comandă plătită.
+Cum se câștigă: intrare la festival, prieten adus, clip aprobat, abonare, vot „Vreau concert aici”, comandă plătită,
+design de merch cumpărat de altcineva.
 Nivelul ține de punctele strânse în total (`lifetime`), nu de sold: nu cobori când iei o recompensă.
 """
 from __future__ import annotations
@@ -25,7 +26,7 @@ from app.core import db, docstore, notifications
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
 from app.core.store import store
 
-REASONS = ("attendance", "referral", "clip", "purchase", "subscription", "vote", "reward", "follow", "comment")
+REASONS = ("attendance", "referral", "clip", "purchase", "subscription", "vote", "reward", "follow", "comment", "merch")
 _ALIASES = {"demand_vote": "vote", "city_vote": "vote", "order": "purchase"}  # nume folosite de celelalte module
 ATTENDANCE = 100
 REFERRAL = 150
