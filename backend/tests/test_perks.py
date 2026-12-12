@@ -65,3 +65,26 @@ def test_voucherul_din_puncte_se_aplica_singur_o_singura_data_si_organizatorul_v
     assert e["stand_revenue"] > 0 and 0 < e["given_back_percent"] < 100
     assert e["points_spent"] >= 228 and e["rules"]["lei_per_point"] == 10
     assert fan.get("/api/organizer/points").status_code == 403
+
+
+def test_merch_semnat_se_ia_cu_puncte_plus_bani_si_punctele_nu_trec_de_marja():
+    from app.core import wallet
+
+    fan, user = account()
+    points.award(user["id"], "reward", 5000, "test")
+    r = {x["id"]: x for x in fan.get("/api/rewards").json()}["hanorac-oscar"]
+    assert r["price_lei"] == 450 and r["min_cash_lei"] == 190 and r["max_points"] == 1560  # (450 - 190) × 6
+    # fără bani în portofel nu merge: restul de 190 de lei acoperă costul hanoracului
+    assert fan.post("/api/rewards/hanorac-oscar/redeem").status_code == 409
+    fan.post("/api/wallet/topup", json={"amount": 300})
+    before = points.balance(user["id"])
+    s = fan.post("/api/rewards/hanorac-oscar/redeem").json()
+    assert s["paid"] == {"points": 1560, "lei": 190.0}
+    assert points.balance(user["id"]) == before - 1560 and wallet.balance(user["id"]) == 110
+    # cu mai puține puncte, restul e mai mare: 600 de puncte = 100 de lei, deci 150 - 100 = 50 de lei
+    s = fan.post("/api/rewards/tricou-bp/redeem", json={"points": 600}).json()
+    assert s["paid"] == {"points": 570, "lei": 55.0}  # plafonul marjei: (150 - 55) × 6 = 570
+    assert fan.post("/api/rewards/bucket-hat-bp/redeem", json={"points": 120}).status_code == 409  # 55 lei < 70
+    fan.post("/api/wallet/topup", json={"amount": 100})
+    s = fan.post("/api/rewards/bucket-hat-bp/redeem", json={"points": 120}).json()
+    assert s["paid"] == {"points": 120, "lei": 70.0}

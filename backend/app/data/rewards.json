@@ -1,5 +1,5 @@
 {
-  "_comment": "Owner: Ayan. Recompensele pe puncte. Totul e FICTIV. `stock` lipsă înseamnă nelimitat. o recompensă cu `vendor` e un voucher care se aplică singur la plata la standul acela (core/perks.py): `free_sku` = o bucată gratuită, `percent` + `max_lei` = reducere cu plafon. Fără alcool.",
+  "_comment": "Owner: Ayan. Recompensele pe puncte. Totul e FICTIV. `stock` lipsă înseamnă nelimitat. o recompensă cu `vendor` e un voucher care se aplică singur la plata la standul acela (core/perks.py): `free_sku` = o bucată gratuită, `percent` + `max_lei` = reducere cu plafon. Fără alcool. Merch cu `price_lei` (prețul la stand) și `cost_lei` (cât ne costă, intern): se ia cu puncte plus bani din portofel. Punctele acoperă cel mult `price_lei - cost_lei` (marja), deci banii acoperă mereu costul și festivalul nu iese în pierdere (6 puncte = 1 leu, ca în core/perks.py). Merch-ul semnat și cel Beach, Please! sunt exemple de demo.",
   "rewards": [
     {
       "id": "apa-gratuita",
@@ -9,6 +9,28 @@
       "kind": "discount",
       "vendor": "Limonăria",
       "free_sku": "apa-plata",
+      "valid_days": 7,
+      "subscribers_only": false
+    },
+    {
+      "id": "inghetata-gratuita",
+      "title": "Înghețată din partea casei",
+      "description": "O înghețată la Bucătăria de pe plajă.",
+      "cost": 72,
+      "kind": "discount",
+      "vendor": "Bucătăria de pe plajă",
+      "free_sku": "inghetata",
+      "valid_days": 7,
+      "subscribers_only": false
+    },
+    {
+      "id": "cafea-gratuita",
+      "title": "Cafea rece din partea casei",
+      "description": "O cafea rece la Limonăria.",
+      "cost": 84,
+      "kind": "discount",
+      "vendor": "Limonăria",
+      "free_sku": "cafea-rece",
       "valid_days": 7,
       "subscribers_only": false
     },
@@ -57,6 +79,108 @@
       "max_lei": 20,
       "valid_days": 7,
       "subscribers_only": false
+    },
+    {
+      "id": "wrap-gratuit",
+      "title": "Wrap vegetal din partea casei",
+      "description": "Un wrap vegetal la Bucătăria de pe plajă.",
+      "cost": 174,
+      "kind": "discount",
+      "vendor": "Bucătăria de pe plajă",
+      "free_sku": "wrap-vegetal",
+      "valid_days": 7,
+      "subscribers_only": false
+    },
+    {
+      "id": "burger-gratuit",
+      "title": "Burger din partea casei",
+      "description": "Un burger la Bucătăria de pe plajă. Se aplică singur la plată.",
+      "cost": 228,
+      "kind": "discount",
+      "vendor": "Bucătăria de pe plajă",
+      "free_sku": "burger",
+      "valid_days": 7,
+      "subscribers_only": false
+    },
+    {
+      "id": "hanorac-oscar",
+      "title": "Hanorac semnat de OSCAR",
+      "description": "Hanoracul de turneu, semnat pe mânecă. Exemplu demo.",
+      "kind": "merch",
+      "price_lei": 450,
+      "cost_lei": 190,
+      "stock": 15,
+      "subscribers_only": false,
+      "cost": 1560
+    },
+    {
+      "id": "tricou-inna",
+      "title": "Tricou semnat de INNA",
+      "description": "Tricou alb, semnat cu marker textil. Exemplu demo.",
+      "kind": "merch",
+      "price_lei": 250,
+      "cost_lei": 95,
+      "stock": 20,
+      "subscribers_only": false,
+      "artist_slug": "meduza",
+      "cost": 930
+    },
+    {
+      "id": "vinil-theo-rose",
+      "title": "Vinil semnat de Theo Rose",
+      "description": "Albumul pe vinil, semnat pe copertă. Exemplu demo.",
+      "kind": "merch",
+      "price_lei": 220,
+      "cost_lei": 110,
+      "stock": 10,
+      "subscribers_only": false,
+      "artist_slug": "corali",
+      "cost": 660
+    },
+    {
+      "id": "sapca-alex-velea",
+      "title": "Șapcă semnată de Alex Velea",
+      "description": "Șapcă brodată, semnată pe cozoroc. Exemplu demo.",
+      "kind": "merch",
+      "price_lei": 160,
+      "cost_lei": 60,
+      "stock": 20,
+      "subscribers_only": false,
+      "artist_slug": "tudor-ancora",
+      "cost": 600
+    },
+    {
+      "id": "tricou-bp",
+      "title": "Tricou Beach, Please! 2027",
+      "description": "Tricoul oficial al ediției, la Standul de merch. Exemplu demo.",
+      "kind": "merch",
+      "price_lei": 150,
+      "cost_lei": 55,
+      "stock": 200,
+      "subscribers_only": false,
+      "cost": 570
+    },
+    {
+      "id": "prosop-bp",
+      "title": "Prosop de plajă Beach, Please!",
+      "description": "Prosop mare, pentru plaja din Costinești. Exemplu demo.",
+      "kind": "merch",
+      "price_lei": 120,
+      "cost_lei": 42,
+      "stock": 150,
+      "subscribers_only": false,
+      "cost": 468
+    },
+    {
+      "id": "bucket-hat-bp",
+      "title": "Bucket hat Beach, Please!",
+      "description": "Pălăria de soare a festivalului. Exemplu demo.",
+      "kind": "merch",
+      "price_lei": 90,
+      "cost_lei": 30,
+      "stock": 150,
+      "subscribers_only": false,
+      "cost": 360
     },
     {
       "id": "tricou-editie-limitata",
