@@ -387,9 +387,9 @@ export interface Wallet {
 /** Răspunsul scurt pentru ecranul standului, la plata cu brățara. Un refuz vine tot cu 200. */
 export interface BandPayResult {
   ok: boolean
-  /** prenumele omului; null pentru o brățară necunoscută */
+  /** prenumele omului; null la orice refuz */
   name: string | null
-  /** soldul rămas */
+  /** soldul rămas; null la orice refuz */
   balance: number | null
   /** cât s-a plătit; null la refuz */
   total: number | null
