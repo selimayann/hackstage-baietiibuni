@@ -78,10 +78,17 @@ const sunbather = (k: Kit) => { k.box(0.5, 0.22, 0.95, '#ffffff', 0, 0.56, -0.1)
 const swimmer = (k: Kit) => { k.geo(new THREE.TorusGeometry(0.75, 0.26, 6, 14).rotateX(Math.PI / 2), '#ffffff', 0, 0.2, 0); k.cyl(0.3, 0.3, 0.6, '#e8b890', 0, 0.1, 0, 6); k.ball(0.28, '#e8b890', 0, 0.95, 0, 0) }
 
 /** Clădiri mai lungi decât cercul lor din RADIUS: aici nu cresc copaci. */
-const BLOCKS: [number, number, number, number][] = [[858, 626, 974, 734], [884, 742, 1004, 818], [183, 386, 329, 516], [350, 484, 418, 528], [934, 838, 1076, 1036], [545, 1010, 940, 1146], [1186, 570, 1242, 632], [988, 340, 1024, 376], [1120, 928, 1160, 966]]
+const BLOCKS: [number, number, number, number][] = [[858, 626, 974, 734], [884, 742, 1004, 818], [183, 386, 329, 516], [350, 484, 418, 528], [934, 838, 1076, 1036], [545, 1010, 940, 1146], [1186, 570, 1242, 632], [988, 340, 1024, 376], [1120, 928, 1160, 966],
+  // pensiunile și piscinele lor
+  ...Array.from({ length: 12 }, (_, i): [number, number, number, number] => [104 + i * 92, 1242 + (i % 2) * 8, 156 + i * 92 + (i % 3 === 1 ? 32 : 0), 1282 + (i % 2) * 8])]
 
-/** Acoperiș în patru ape. */
-const roof = (r: number) => { const g = new THREE.ConeGeometry(r, 2.2, 4).toNonIndexed(); g.deleteAttribute('normal'); return g }
+/** Acoperiș în patru ape peste un dreptunghi de w × d, cu coama pe lung (w ≥ d). Baza e la y = 0. */
+const roof = (w: number, d: number, h: number) => {
+  const [x, z, c] = [w / 2, d / 2, (w - d) / 2]
+  const [a, b, e, f] = [[-x, 0, -z], [x, 0, -z], [x, 0, z], [-x, 0, z]] // colțurile streșinii
+  const [l, r] = [[-c, h, 0], [c, h, 0]] // capetele coamei
+  return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([f, e, r, f, r, l, b, a, l, b, l, r, e, b, r, a, f, l, a, b, e, a, e, f].flat(), 3))
+}
 
 const within = (x: number, z: number, poly: THREE.Vector2[]) => {
   let on = false
@@ -231,7 +238,9 @@ function ground(k: Kit, spots: Spot3D[], few: boolean): Walk[] {
     const [x, z] = [wx(130 + i * 92), wz(1262 + (i % 2) * 8)]
     const [w, d, h] = [10 + rand() * 2, 7.6, 6 + (i % 3) * 2]
     k.rbox(w, h, d, ['#f6efe2', '#f3d9c4', '#dfe6ee', '#fbe7b8'][i % 4], x, 0, z, 0.25, { kind: 'house' })
-    k.geo(roof(w * 0.76).scale(1, 1.2, 0.78), ['#c25a3c', '#a8473a', '#8a4a5a'][i % 3], x, h + 1.3, z, { ry: Math.PI / 4 })
+    k.box(w + 1, 0.25, d + 1, '#f6f3fa', x, h, z) // streașina
+    k.geo(roof(w + 1.4, d + 1.4, 2.7), ['#c25a3c', '#a8473a', '#8a4a5a'][i % 3], x, h + 0.25, z)
+    k.box(0.9, 1.9, 0.9, '#d9c7b4', x + w * 0.24, h + 1, z + 1.5) // hornul
     for (let y = 2.6; y < h - 1; y += 2) { k.box(w * 0.8, 0.14, 1.1, '#f6f3fa', x, y, z - d / 2 - 0.5); k.box(w * 0.8, 0.6, 0.08, '#cfd3e2', x, y + 0.1, z - d / 2 - 1) }
     k.box(1.4, 2, 0.1, '#8a5a34', x, 0, z - d / 2 - 0.05)
     if (i % 3 === 1) { k.rbox(6, 0.3, 4, '#f6f3fa', x + 9.6, 0.1, z + 2, 0.1); k.box(5.2, 0.1, 3.2, '#5ad8f2', x + 9.6, 0.4, z + 2, { kind: 'gloss' }) }

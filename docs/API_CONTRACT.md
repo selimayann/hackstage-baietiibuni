@@ -167,10 +167,10 @@ Checkout-ul **nu procesează plăți**. `payment_method` poate fi:
 
 | Slug | Nume |
 |---|---|
-| `scena-dunelor` | Scena Dunelor |
-| `faleza-valurilor` | Faleza Valurilor |
-| `curtea-cu-nuci` | Curtea cu Nuci |
-| `scena-plajei` | Scena Plajei |
+| `scena-dunelor` | NIBIRU Arena |
+| `faleza-valurilor` | Promenada NIBIRU |
+| `curtea-cu-nuci` | Berăria NIBIRU by Ursus |
+| `scena-plajei` | NIBIRU Central Stage |
 | `arena-zenit` | Arena Zenit, București (planeta `zenit`) |
 | `parcul-brumar` | Parcul Brumar, Cluj-Napoca (planeta `brumar`) |
 

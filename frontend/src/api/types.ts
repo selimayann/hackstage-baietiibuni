@@ -724,7 +724,7 @@ export interface LastPlace {
   /** slug-ul zonei (`GET /zones`), sau null dacă punctul e în afara zonelor */
   zone: string | null
   zone_name: string | null
-  /** gata de pus într-o propoziție: „de la Scena Plajei” */
+  /** gata de pus într-o propoziție: „din fața scenei Central Stage” */
   where: string | null
   /** planeta zonei */
   planet: string | null

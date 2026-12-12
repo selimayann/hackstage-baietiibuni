@@ -20,7 +20,7 @@ export const PARKS: [number, number][] = [[-250, 478], [-250, 135]]
 /** Planetele din aplicație, ca exponate: apeși pe una și vezi festivalul ei. */
 function exhibits(planets: Planet[]): Spot3D[] {
   const free = EXHIBITS.map((_, i) => i).filter((i) => !Object.values(SEATS).includes(i))
-  return planets.flatMap((p): Spot3D[] => {
+  return planets.filter((p) => p.slug !== 'beach-please').flatMap((p): Spot3D[] => { // Beach, Please! e doar în galaxia din site
     const seat = SEATS[p.slug] ?? free.shift()
     if (seat === undefined) return []
     const [x, y, r] = EXHIBITS[seat]

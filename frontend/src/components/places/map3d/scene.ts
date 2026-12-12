@@ -741,14 +741,6 @@ export class FestivalScene {
         ring.rotation.set(-1.25, 0.25, 0)
         group.add(ring)
       }
-      if (p.logo) { // sigla festivalului plutește în fața planetei, mereu spre cameră
-        const map = new THREE.TextureLoader().load(p.logo)
-        map.colorSpace = THREE.SRGBColorSpace
-        const logo = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false }))
-        logo.scale.setScalar(p.r * 1.5)
-        this.moving.push(() => logo.position.copy(this.camera.position).sub(p.at).setLength(p.r * 1.12))
-        group.add(logo)
-      }
       for (let i = 0; i < p.moons; i++) {
         const orbit = new THREE.Group()
         orbit.rotation.set(0.35 - i * 0.3, i * 2.1 + p.seed, 0)
