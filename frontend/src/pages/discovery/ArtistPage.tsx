@@ -159,6 +159,8 @@ function HubActions({ hub, onChange, reload }: { hub: ArtistHub; onChange: (fn: 
     setBusy(true)
     try {
       const r = hub.following ? await unfollowArtist(slug) : await followArtist(slug)
+      const pts = (r as { points_awarded?: number }).points_awarded ?? 0
+      if (pts > 0) toast({ title: `+${pts} puncte`, body: 'Pentru că urmărești un artist nou.', action: { to: '/puncte', label: 'Vezi punctele' }, tone: 'success' })
       onChange((d) => ({ ...d, ...r }))
     } finally {
       setBusy(false)

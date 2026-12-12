@@ -1,27 +1,21 @@
 // Owner: Robert. Task: docs/team/robert.md, „WAVEZ 2” (3, 4). /zirka: ecranul asistentului cu voce.
 // Sfera arată starea (ascultă, gândește, vorbește), tot ce se spune apare și scris, iar butonul mare pornește microfonul.
-// Răspunsurile vin din asistentul lui Petru (chat). Vocea: varianta din browser (components/hud/useVoice) până dă Petru hook-ul lui.
+// Răspunsurile vin din asistentul lui Petru (chat), iar vocea din hook-ul lui (useZirkaVoice, cu „Hei, Zirka”).
+// Acțiunile din răspuns: navigate (o pagină), locate (omul pe /prieteni), discount (cardul de reducere).
 import { Keyboard, Mic, Send, Square } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { useZirkaVoice } from '../../components/assistant/useZirkaVoice'
+import { useCart } from '../../state/CartContext'
 import { chat } from '../../api/client'
 import type { AssistantAction, ChatMessage } from '../../api/types'
 import RichText from '../../components/assistant/RichText'
-import DiscountCard, { type DiscountOffer } from '../../components/hud/DiscountCard'
+import DiscountCard from '../../components/hud/DiscountCard'
 import HudOrb from '../../components/hud/HudOrb'
 import { ORB_LABEL, type OrbState } from '../../components/hud/orb'
 import '../../components/hud/hud.css'
-import { useVoice } from '../../components/hud/useVoice'
 
 const SUGGESTIONS = ['Unde e Lena?', 'Cine cântă acum?', 'Unde găsesc apă?', 'Am vreo reducere la mâncare?']
-
-/** Acțiunea de reducere (WAVEZ 2) nu e încă în tipurile din contract: o recunoaștem după formă. */
-function discountOf(a: unknown): DiscountOffer | null {
-  const x = a as Partial<DiscountOffer> & { type?: string }
-  return x?.type === 'discount' && typeof x.code === 'string' && typeof x.percent === 'number' && typeof x.valid_until === 'string'
-    ? { code: x.code, percent: x.percent, valid_until: x.valid_until, label: x.label }
-    : null
-}
 
 export default function Zirka() {
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -31,13 +25,15 @@ export default function Zirka() {
   const [typing, setTyping] = useState(false)
   const [text, setText] = useState('')
   const logRef = useRef<HTMLDivElement>(null)
-  const voiceRef = useRef<{ speak: (t: string) => void } | null>(null)
+  const voiceRef = useRef<{ speak: (t: string) => void; setThinking: (on: boolean) => void } | null>(null)
+  const { cart, applyCoupon } = useCart()
 
   const ask = useCallback(async (q: string) => {
     if (!q.trim()) return
     const next: ChatMessage[] = [...messages, { role: 'user', content: q.trim() }]
     setMessages(next)
     setThinking(true)
+    voiceRef.current?.setThinking(true)
     setError(null)
     try {
       const r = await chat(next)
@@ -48,10 +44,11 @@ export default function Zirka() {
       setError(e instanceof Error ? e.message : 'Zirka nu răspunde acum. Încearcă din nou.')
     } finally {
       setThinking(false)
+      voiceRef.current?.setThinking(false)
     }
   }, [messages])
 
-  const voice = useVoice({ onFinal: ask })
+  const voice = useZirkaVoice({ onFinal: ask })
   useEffect(() => {
     voiceRef.current = voice
   }, [voice])
@@ -61,6 +58,7 @@ export default function Zirka() {
   }, [messages, voice.interim])
 
   const state: OrbState = voice.listening ? 'listening' : thinking ? 'thinking' : voice.speaking ? 'speaking' : 'idle'
+  const voiceError = voice.error
   const mic = () => {
     if (voice.listening || voice.speaking) return voice.stop()
     if (!voice.listen()) setTyping(true)
@@ -70,7 +68,6 @@ export default function Zirka() {
     void ask(text)
     setText('')
   }
-  const offers = actions.map(discountOf).filter((d): d is DiscountOffer => !!d)
   const last = [...messages].reverse().find((m) => m.role === 'assistant')
 
   return (
@@ -96,15 +93,18 @@ export default function Zirka() {
           ))}
           {voice.interim && voice.listening && <p className="text-right text-sm italic text-muted">{voice.interim}…</p>}
         </div>
-        {error && <p role="alert" className="mt-3 rounded-xl bg-danger-soft px-4 py-2 text-sm text-danger">{error}</p>}
+        {(error || voiceError) && <p role="alert" className="mt-3 rounded-xl bg-danger-soft px-4 py-2 text-sm text-danger">{error ?? voiceError}</p>}
 
-        {offers.map((o) => <DiscountCard key={o.code} offer={o} />)}
-        {actions.filter((a) => a.type === 'open_event' || a.type === 'show_place').length > 0 && (
+        {actions.map((a) => a.type === 'discount' && (
+          <DiscountCard key={a.code} offer={{ code: a.code, percent: a.percent, expires_at: a.expires_at, label: a.label }}
+            onApply={cart && cart.items.length > 0 ? () => applyCoupon(a.code) : undefined} />
+        ))}
+        {actions.some((a) => a.type !== 'discount' && a.type !== 'add_to_cart') && (
           <div className="mt-3 flex flex-wrap justify-center gap-2">
-            {actions.map((a, i) =>
-              a.type === 'open_event' ? <Link key={i} to={`/eveniment/${a.slug}`} className="rounded-full border border-[#22d3ee]/50 px-4 py-2 text-sm font-bold text-[#67e8f9]">{a.label}</Link>
-                : a.type === 'show_place' ? <Link key={i} to={`/harta?loc=${a.slug}`} className="rounded-full border border-[#22d3ee]/50 px-4 py-2 text-sm font-bold text-[#67e8f9]">{a.label}</Link> : null,
-            )}
+            {actions.map((a, i) => {
+              const to = a.type === 'navigate' ? a.path : a.type === 'locate' ? `/prieteni?om=${a.user_id}` : a.type === 'open_event' ? `/eveniment/${a.slug}` : a.type === 'show_place' ? `/harta?loc=${a.slug}` : null
+              return to && <Link key={i} to={to} className="flex min-h-11 items-center rounded-full border border-[#22d3ee]/50 px-4 text-sm font-bold text-[#67e8f9] hover:bg-[#22d3ee]/10">{a.label}</Link>
+            })}
           </div>
         )}
 

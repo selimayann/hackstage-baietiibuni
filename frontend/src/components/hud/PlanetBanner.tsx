@@ -3,7 +3,9 @@
 import { Orbit } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { PLANET_EVENT, choosePlanet, chosenPlanet, getPlanets, type Planet } from './people'
+import { getPlanets } from '../../api/client'
+import type { Planet } from '../../api/types'
+import { PLANET_EVENT, choosePlanet, chosenPlanet } from './people'
 
 export default function PlanetBanner({ className = '' }: { className?: string }) {
   const [slug, setSlug] = useState(chosenPlanet)
@@ -14,14 +16,17 @@ export default function PlanetBanner({ className = '' }: { className?: string })
     return () => window.removeEventListener(PLANET_EVENT, on)
   }, [])
   useEffect(() => {
-    void getPlanets().then((l) => setPlanet(l.find((p) => p.slug === slug) ?? null))
+    getPlanets().then((g) => setPlanet(g.planets.find((p) => p.slug === slug) ?? null)).catch(() => setPlanet(null))
   }, [slug])
   if (!planet || planet.slug === 'valuri') return null
   return (
     <div className={`mx-auto max-w-7xl px-4 ${className}`}>
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border p-4" style={{ borderColor: planet.color }}>
         <Orbit size={20} aria-hidden="true" style={{ color: planet.color }} />
-        <p className="flex-1 text-sm"><strong style={{ color: planet.color }}>Ești pe planeta {planet.name}</strong> ({planet.city}). Programul ei apare în curând; până atunci vezi VALURI.</p>
+        <p className="flex-1 text-sm">
+          <strong style={{ color: planet.color }}>Ești pe planeta {planet.name}</strong> ({planet.city}).{' '}
+          {planet.events_count > 0 ? <Link to={`/evenimente?planet=${planet.slug}`} className="font-bold text-link underline">Vezi programul ei</Link> : 'Programul ei se anunță în curând.'}
+        </p>
         <button type="button" onClick={() => { choosePlanet('valuri'); setSlug('valuri') }} className="text-sm font-bold text-link underline">Înapoi pe VALURI</button>
         <Link to="/planete" className="text-sm font-bold text-link underline">Alte planete</Link>
       </div>

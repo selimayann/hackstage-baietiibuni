@@ -6,7 +6,7 @@ import EventCard from '../../components/discovery/EventCard'
 import { DemoNotice, Empty, ErrorView, Loading } from '../../components/discovery/StateViews'
 import { useDebounced, useEvents } from '../../components/discovery/useCatalog'
 
-const FIELDS = ['q', 'location', 'tag', 'from', 'to'] as const
+const FIELDS = ['q', 'location', 'tag', 'from', 'to', 'planet'] as const
 
 export default function Events() {
   const [params, setParams] = useSearchParams()
@@ -29,7 +29,7 @@ export default function Events() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dq])
 
-  const filters = { q: get('q'), location: get('location'), tag: get('tag'), from: get('from'), to: get('to') }
+  const filters = { q: get('q'), location: get('location'), tag: get('tag'), from: get('from'), to: get('to'), planet: get('planet') }
   const { data, loading, error, demo } = useEvents(filters)
   const all = useEvents()
 

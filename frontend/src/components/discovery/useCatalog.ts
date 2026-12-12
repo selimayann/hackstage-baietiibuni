@@ -46,6 +46,8 @@ export interface EventFilters {
   to?: string
   location?: string
   tag?: string
+  /** WAVEZ 2: evenimentele unei planete (valuri, zenit, …) */
+  planet?: string
 }
 
 const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
@@ -60,6 +62,7 @@ export function filterLocal(list: EventSummary[], f: EventFilters): EventSummary
     }
     if (f.location && e.location_slug !== f.location) return false
     if (f.tag && !e.tags.includes(f.tag)) return false
+    if (f.planet && (e.planet ?? 'valuri') !== f.planet) return false
     if (f.from && toDayKey(new Date(e.ends_at)) < f.from) return false
     if (f.to && toDayKey(new Date(e.starts_at)) > f.to) return false
     return true
@@ -72,7 +75,7 @@ export function useEvents(f: EventFilters = {}) {
   return useAsync(
     () => getEvents(f).then((l) => [...l].sort(byStart)),
     () => filterLocal(MOCK_SUMMARIES, f).sort(byStart),
-    [f.q, f.from, f.to, f.location, f.tag],
+    [f.q, f.from, f.to, f.location, f.tag, f.planet],
   )
 }
 

@@ -6,6 +6,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { followArtist, unfollowArtist } from '../../api/client'
 import type { ArtistHub } from '../../api/types'
 import { useAuth } from '../../state/AuthContext'
+import { toast } from '../ui/Toast'
 import PosterArt from '../discovery/PosterArt'
 import SubscribeDialog from './SubscribeDialog'
 import { useHubs } from './hubs'
@@ -53,6 +54,8 @@ function ArtistCard({ hub, onChange, onReload }: { hub: ArtistHub; onChange: (h:
     setBusy(true)
     try {
       const r = hub.following ? await unfollowArtist(a.slug) : await followArtist(a.slug)
+      const pts = (r as { points_awarded?: number }).points_awarded ?? 0
+      if (pts > 0) toast({ title: `+${pts} puncte`, body: 'Pentru că urmărești un artist nou.', action: { to: '/puncte', label: 'Vezi punctele' }, tone: 'success' })
       onChange({ ...hub, ...r })
     } finally {
       setBusy(false)
