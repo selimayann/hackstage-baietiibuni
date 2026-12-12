@@ -4,6 +4,7 @@ import { Suspense, useEffect, useRef, useState, type CSSProperties } from 'react
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   ArrowLeftRight,
+  ArrowRight,
   AudioLines,
   BadgePercent,
   Bell,
@@ -13,7 +14,6 @@ import {
   Star,
   Gauge,
   HeartHandshake,
-  Home,
   MessagesSquare,
   Orbit,
   Radar,
@@ -66,9 +66,9 @@ const PUBLIC_NAV: NavItem[] = [
 const TICKETS: NavItem = { to: '/biletele-mele', label: 'Bilete', icon: Ticket }
 const WALLET: NavItem = { to: '/portofel', label: 'Portofel', icon: Wallet }
 const FAMILY: NavItem = { to: '/familie', label: 'Familie', icon: HeartHandshake }
-// WAVEZ 2: găsește-ți oamenii (harta-radar) și Zirka, asistentul cu voce.
+// WAVEZ 2: găsește-ți oamenii (harta-radar) și Aphelios (fost Zirka), asistentul cu voce; ruta rămâne /zirka.
 const FRIENDS: NavItem = { to: '/prieteni', label: 'Prietenii', icon: Radar }
-const ZIRKA: NavItem = { to: '/zirka', label: 'Zirka', icon: AudioLines }
+const ZIRKA: NavItem = { to: '/zirka', label: 'Aphelios', icon: AudioLines }
 const PERSONAL_NAV: NavItem[] = [
   FRIENDS,
   ZIRKA,
@@ -90,22 +90,40 @@ function roleNav(user: User | null): NavItem | null {
 }
 
 /** Bara de jos de pe telefon: cele 5 destinații folosite cel mai des, după rol. */
-function bottomNav(user: User | null): NavItem[] {
-  const home = { to: '/', label: 'Acasă', icon: Home }
-  const events = { to: '/evenimente', label: 'Evenimente', icon: Sparkles }
-  if (!user) return [home, events, PUBLIC_NAV[2], PUBLIC_NAV[3], { to: '/autentificare', label: 'Cont', icon: UserRound }]
-  const role = roleNav(user)
-  if (role) return [home, role, events, PUBLIC_NAV[2], { to: '/cont', label: 'Cont', icon: UserRound }]
-  // Fanul: comunitatea (#115) și prietenii (WAVEZ 2) sunt cele două povești din demo. Evenimentele sunt pe Acasă,
-  // Familia și restul rămân în meniul complet.
-  return [home, PUBLIC_NAV[2], FRIENDS, TICKETS, WALLET]
+/** O propoziție pentru fiecare loc din meniu: la ce-ți folosește, spusă ca de la om la om. */
+const HINTS: Record<string, string> = {
+  '/evenimente': 'Tot ce cântă vara asta',
+  '/calendar': 'Seară de seară',
+  '/comunitate': 'Postări de la artiști',
+  '/harta': 'Scene, apă, toalete',
+  '/planete': 'Alte festivaluri',
+  '/prieteni': 'Unde sunt ai tăi',
+  '/zirka': 'Asistentul cu voce',
+  '/biletele-mele': 'Codul de la poartă',
+  '/portofel': 'Banii de pe brățară',
+  '/familie': 'A intrat copilul?',
+  '/reduceri': 'Reducerile tale',
+  '/puncte': 'Premii din puncte',
+  '/presale': 'Bilete înaintea tuturor',
+  '/revanzare': 'La preț corect',
+  '/studio': 'Fanii tăi',
+  '/organizator': 'În timp real',
 }
 
-const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-  cn(
-    'press flex min-h-11 items-center rounded-full px-3.5 text-[0.9375rem] font-medium hover:bg-subtle',
-    isActive ? 'text-primary' : 'text-muted hover:text-ink',
+
+/** Ora de acum, ca pe un ceas de mână: festivalul se trăiește pe ore, nu pe pagini. */
+function NightClock({ className }: { className?: string }) {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 15000)
+    return () => window.clearInterval(id)
+  }, [])
+  return (
+    <time dateTime={now.toISOString()} className={cn('text-[13px] text-faint tabular-nums', className)}>
+      {now.toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })}
+    </time>
   )
+}
 
 function CartLink() {
   const { itemCount } = useCart()
@@ -191,7 +209,7 @@ function AccountMenu() {
             <span className="block font-bold text-ink">
               {user.first_name} {user.last_name}
             </span>
-            <span className="text-sm font-medium text-muted">
+            <span className="text-xs font-semibold text-muted ">
               {ROLE_LABEL[user.role] ?? 'Fan'}
               {user.is_minor && ' · sub 18 ani'}
             </span>
@@ -242,23 +260,13 @@ function useCartToast() {
 function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <Link to="/" className="flex min-h-11 items-center gap-2 rounded-lg" aria-label={`${BRAND.name}, acasă`}>
-      <img src={BRAND.logo} alt="" width={44} height={44} className="size-9 shrink-0 lg:size-11" />
-      {/* Sub 420 px antetul e plin (căutare, clopoțel, cont, coș, meniu, planeta): rămâne doar sigla. Numele e în aria-label. */}
-      <span className={cn('font-[family-name:var(--font-display)] text-2xl tracking-tight uppercase lg:text-3xl', compact && 'max-[419px]:hidden')}>{BRAND.name}</span>
+      <span aria-hidden="true" className={cn('font-display text-[22px] leading-none tracking-[-0.06em] lowercase', compact && 'max-[359px]:text-lg')}>
+        wavez
+      </span>
     </Link>
   )
 }
 
-/** true după ce pagina a fost derulată puțin (header-ul devine opac). */
-function useScrolled(threshold = 16) {
-  const [scrolled, setScrolled] = useState(() => typeof window !== 'undefined' && window.scrollY > threshold)
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > threshold)
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [threshold])
-  return scrolled
-}
 
 export default function Layout() {
   return (
@@ -280,7 +288,6 @@ function Shell() {
   }, [user])
   const nav = [...PUBLIC_NAV, ...(roleNav(user) ? [roleNav(user)!] : [])]
   const mobileNav = [...PUBLIC_NAV, ...(user ? PERSONAL_NAV : []), ...(roleNav(user) ? [roleNav(user)!] : [])]
-  const tabs = bottomNav(user)
   useCartToast()
   // Meniul e deschis doar pentru pagina pe care a fost deschis: la navigare se închide singur.
   const [menuOpenFor, setMenuOpenFor] = useState<string | null>(null)
@@ -292,11 +299,9 @@ function Shell() {
   const searchOpen = searchOpenFor === here
   const mainRef = useRef<HTMLElement>(null)
   const firstRender = useRef(true)
-  const scrolled = useScrolled()
 
   // Pe Acasă, header-ul stă transparent peste banner până derulezi (sau deschizi meniul).
   const isHome = location.pathname === '/'
-  const overlay = isHome && !scrolled && !menuOpen
 
   // La schimbarea paginii: urcăm sus și mutăm focusul pe conținut
   // (cititoarele de ecran află că s-a schimbat pagina).
@@ -364,7 +369,7 @@ function Shell() {
         name="description"
         content={`${BRAND.name}: ${BRAND.tagline.toLowerCase()}. Fani, artiști, părinți și organizatori: bilete, portofel de festival, comunitate și notificări.`}
       />
-      <meta name="theme-color" content="#020617" />
+      <meta name="theme-color" content="#000000" />
       <link rel="manifest" href="/manifest.webmanifest" />
       <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
@@ -376,36 +381,21 @@ function Shell() {
       </a>
       <OfflineBanner />
 
+      {/* Antetul nou: fără bară de linkuri. Marca și ora în stânga, „Meniu” în dreapta; restul e în meniul mare. */}
       <header
         className={cn(
-          'top-0 z-40 transition-colors duration-300',
-          // Pe Acasă header-ul e fixed (nu ocupă loc), ca banner-ul să urce sub el.
-          isHome ? 'fixed inset-x-0' : 'sticky',
-          overlay
-            ? 'border-b border-transparent bg-gradient-to-b from-canvas/80 to-transparent'
-            : 'border-b border-line bg-canvas/90 backdrop-blur supports-[backdrop-filter]:bg-canvas/75',
+          'top-0 z-40 transition-colors duration-500',
+          'sticky bg-canvas',
         )}
       >
-        <div className="container-page flex items-center justify-between gap-2 py-2 lg:py-3.5">
-          <div className="flex items-center gap-0.5 sm:gap-2">
+        <div className="flex h-16 items-center justify-between gap-2 px-[var(--m)]">
+          <div className="flex items-center gap-4">
             <Logo compact />
-            {/* Planeta aleasă pe /planete (#137): pe telefon doar punctul colorat. */}
+            <NightClock className="hidden sm:inline" />
             <PlanetBadge />
           </div>
 
-          <nav aria-label="Navigare principală" className="hidden lg:block">
-            <ul className="flex items-center gap-1">
-              {nav.map((n) => (
-                <li key={n.to}>
-                  <NavLink to={n.to} className={navLinkClass}>
-                    {n.label}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
-          </nav>
-
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-0.5">
             <button
               type="button"
               onClick={() => {
@@ -417,70 +407,110 @@ function Shell() {
               aria-keyshortcuts="/ Control+K Meta+K"
               className="flex size-11 items-center justify-center rounded-full text-ink hover:bg-subtle"
             >
-              <Search aria-hidden="true" className="size-5" />
+              <Search aria-hidden="true" className="size-[18px]" />
             </button>
             {user && <NotificationBell />}
             <AccountMenu />
             <CartLink />
-            {/* Ascuns pe telefon (e în meniu). Învelit, pentru că inline-flex din Button ar bate `hidden`. */}
-            <span className="ml-1 hidden sm:block">
-              <Button to="/evenimente">Cumpără bilet</Button>
-            </span>
             <button
               ref={burgerRef}
               type="button"
               onClick={() => setMenuOpen(!menuOpen)}
               aria-expanded={menuOpen}
               aria-controls="meniu-mobil"
-              aria-label={menuOpen ? 'Închide meniul' : 'Deschide meniul'}
               data-open={menuOpen}
-              className="burger relative flex size-11 items-center justify-center rounded-full text-ink hover:bg-subtle lg:hidden"
+              className="menu-toggle ml-1 flex h-11 items-center gap-3 rounded-full pr-1 pl-1 text-sm font-medium text-ink sm:ml-2 sm:pl-4"
             >
-              {/* Trei linii care devin X (animat în index.css). */}
-              <span aria-hidden="true" />
-              <span aria-hidden="true" />
-              <span aria-hidden="true" />
+              <span className="max-sm:sr-only">{menuOpen ? 'Închide' : 'Meniu'}</span>
+              <span aria-hidden="true" className="menu-glyph">
+                <span />
+                <span />
+              </span>
             </button>
           </div>
         </div>
-
       </header>
 
-      {/* Meniul de pe telefon: panou pe tot ecranul, dezvăluit în cerc din colțul butonului.
-          E în afara header-ului, pentru că backdrop-blur de pe header ar închide `fixed` în header. */}
-      <nav id="meniu-mobil" aria-label="Navigare principală" data-open={menuOpen} className="mobile-menu lg:hidden">
-        <ul className="mx-auto flex max-w-7xl flex-col gap-2 px-6 pt-6 pb-10">
-          {mobileNav.map((n, i) => (
-            <li key={n.to} className="mm-item" style={{ '--i': i } as CSSProperties}>
-              <NavLink
-                ref={i === 0 ? firstMenuLinkRef : undefined}
-                to={n.to}
-                className={({ isActive }) =>
-                  cn(
-                    'block py-1 text-4xl font-extrabold tracking-[-0.035em] leading-[1.15] transition-colors sm:text-5xl',
-                    isActive ? 'text-primary' : 'text-ink hover:text-primary',
-                  )
-                }
-              >
-                {n.label}
-              </NavLink>
-            </li>
-          ))}
-          <li className="mm-item mt-8" style={{ '--i': mobileNav.length + 1 } as CSSProperties}>
-            <Button to="/evenimente" size="lg" fullWidth>
-              Cumpără bilet
-            </Button>
-          </li>
-        </ul>
+      {/* Meniul: în stânga, locurile festivalului scrise mare; în dreapta, ale tale, ca o listă scurtă cu iconițe. */}
+      <nav id="meniu-mobil" aria-label="Navigare principală" data-open={menuOpen} className="mobile-menu">
+        <div className="mx-auto grid min-h-full max-w-[1200px] gap-x-16 gap-y-10 px-[var(--m)] pt-6 pb-28 lg:grid-cols-[1.4fr_1fr] lg:pt-12">
+          <ul className="flex flex-col">
+            {nav.map((n, i) => (
+              <li key={n.to} className="mm-item" style={{ '--i': i } as CSSProperties}>
+                <NavLink
+                  ref={i === 0 ? firstMenuLinkRef : undefined}
+                  to={n.to}
+                  className={({ isActive }) => cn('mm-big group', isActive && 'is-active')}
+                >
+                  <span className="mm-big-label">{n.label}</span>
+                  {HINTS[n.to] && <span className="mm-big-hint">{HINTS[n.to]}</span>}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+
+          <div className="flex flex-col gap-8 lg:pt-3">
+            {user ? (
+              <>
+                <section aria-label="Ale tale" className="mm-item" style={{ '--i': nav.length } as CSSProperties}>
+                  <p className="mb-2 text-[14px] text-muted">Ale tale</p>
+                  <ul className="grid grid-cols-2 gap-x-2">
+                    {mobileNav
+                      .filter((n) => !nav.some((m) => m.to === n.to))
+                      .map((n) => (
+                        <li key={n.to}>
+                          <NavLink
+                            to={n.to}
+                            className={({ isActive }) =>
+                              cn(
+                                'group flex min-h-12 items-center gap-3 rounded-2xl px-3 text-[16px] transition-colors',
+                                isActive ? 'bg-subtle text-primary' : 'text-ink hover:bg-surface',
+                              )
+                            }
+                          >
+                            <n.icon aria-hidden="true" className="size-[18px] text-muted transition-colors group-hover:text-primary" />
+                            {n.label}
+                          </NavLink>
+                        </li>
+                      ))}
+                  </ul>
+                </section>
+                <Link
+                  to="/cont"
+                  className="mm-item group flex items-center gap-3 rounded-[24px] bg-surface p-4 transition-colors hover:bg-subtle"
+                  style={{ '--i': nav.length + 1 } as CSSProperties}
+                >
+                  <span aria-hidden="true" className="flex size-11 items-center justify-center rounded-full bg-primary font-semibold text-on-primary">
+                    {user.first_name.charAt(0).toUpperCase()}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">
+                      {user.first_name} {user.last_name}
+                    </span>
+                    <span className="block text-[14px] text-muted">{ROLE_LABEL[user.role] ?? 'Fan'} · contul meu</span>
+                  </span>
+                  <ArrowRight aria-hidden="true" className="size-5 text-muted transition-transform group-hover:translate-x-1 group-hover:text-ink" />
+                </Link>
+              </>
+            ) : (
+              <div className="mm-item rounded-[28px] bg-surface p-6" style={{ '--i': nav.length } as CSSProperties}>
+                <p className="font-display text-2xl leading-tight font-bold tracking-[-0.03em]">Intră în cont</p>
+                <p className="mt-2 text-muted">Ca să-ți găsești prietenii pe plajă, să plătești cu brățara și să afli primul de concerte.</p>
+                <div className="mt-5 flex flex-wrap gap-2">
+                  <Button to="/autentificare">Intră în cont</Button>
+                  <Button to="/evenimente" variant="secondary">
+                    Vezi evenimentele
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
       </nav>
 
-      {/* min-h-dvh: footer-ul stă sub ecran cât se încarcă datele, deci nu sare (CLS). */}
       <main id="continut" ref={mainRef} tabIndex={-1} inert={menuOpen} className="min-h-dvh flex-1 outline-none">
-        {/* key: la schimbarea paginii, eroarea se resetează. */}
         <PageErrorBoundary key={location.pathname}>
-          {/* Pregătit pentru paginile încărcate la cerere (React.lazy în App.tsx, issue #65). */}
           <Suspense fallback={<PageSpinner />}>
-            {/* Trecere scurtă între pagini (doar opacitate: un transform ar strica elementele fixed din pagini). */}
             <div key={location.pathname} className="page-enter">
               <Outlet />
             </div>
@@ -489,78 +519,66 @@ function Shell() {
       </main>
 
       {/* Reclamele fictive, filtrate pe vârstă. Nu le punem în coș, la plată sau la poartă. */}
-      {!/^\/(cos|checkout|poarta)/.test(location.pathname) && (
+      {!/^\/(cos|checkout|poarta)/.test(location.pathname) && !isHome && (
         <div inert={menuOpen}>
           <Sponsors />
         </div>
       )}
 
-      <footer inert={menuOpen} className="mt-16 border-t border-line bg-canvas pb-[var(--bottom-nav-h)] lg:pb-0">
-        <div className="container-page grid gap-8 py-section sm:grid-cols-3">
-          <div className="flex flex-col gap-3">
+      {/* Subsolul: scurt și util. Cine suntem, unde găsești ajutor, ce e simulat. */}
+      <footer inert={menuOpen} className="mt-24 bg-surface pb-[var(--bottom-nav-h)] lg:pb-0">
+        <div className="mx-auto grid max-w-[1200px] gap-10 px-[var(--m)] py-12 md:grid-cols-[1.3fr_1fr_1fr]">
+          <div className="flex flex-col gap-4">
             <Logo />
-            <p className="text-sm text-muted">
-              {BRAND.tagline}. Aici are loc {BRAND.festival}.
-            </p>
+            <p className="max-w-[34ch] text-[15px] text-muted">Biletele, banii de pe brățară și prietenii tăi, într-o singură aplicație de festival.</p>
+            <div className="flex flex-wrap gap-2">
+              <Button to="/evenimente" size="sm">
+                Ia-ți bilet
+              </Button>
+              <Button to="/zirka" size="sm" variant="secondary">
+                Întreabă-l pe Aphelios
+              </Button>
+            </div>
           </div>
-          <nav aria-label="Linkuri utile">
-            <h2 className="mb-3 text-lg">Info</h2>
-            <ul className="flex flex-col text-sm">
-              {[
-                ['/biletele-mele', 'Biletele mele'],
-                ['/intrebari-frecvente', 'Întrebări frecvente'],
-                ['/harta', 'Harta festivalului'],
-                ['/transport', 'Autobuz spre festival'],
+          {[
+            {
+              title: 'La festival',
+              links: [
+                ['/harta', 'Harta'],
+                ['/transport', 'Autobuz'],
                 ['/cazare', 'Cazare și camping'],
+                ['/intrebari-frecvente', 'Întrebări frecvente'],
+              ],
+            },
+            {
+              title: 'Despre',
+              links: [
+                ['/biletele-mele', 'Biletele mele'],
                 ['/despre', 'Despre proiect'],
                 ['/despre#credite-foto', 'Credite foto'],
                 ['/confidentialitate', 'Confidențialitate'],
-              ].map(([to, label]) => (
-                <li key={to}>
-                  <Link to={to} className="inline-flex min-h-9 items-center text-muted hover:text-ink">
-                    {label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-          <div className="text-sm text-muted">
-            <h2 className="mb-3 text-lg text-ink">Despre</h2>
-            <p>
-              Proiect de hackathon (HACKSTAGE 2026). Brand, artiști și locații fictive. Banii, datele live și notificările sunt simulate.
-              Fără trackere, iar conturile de sub 18 ani nu văd reclame la alcool, pariuri sau tutun.
-            </p>
-          </div>
-        </div>
-        <div className="border-t border-line">
-          <p className="container-page py-4 text-xs text-muted">
-            © {BRAND.edition} {BRAND.name} · proiect demonstrativ
-          </p>
-        </div>
-      </footer>
-
-      {/* Bara de jos de pe telefon: destinațiile folosite cel mai des, după rol. */}
-      <nav aria-label="Navigare rapidă" inert={menuOpen} className="bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-line bg-canvas/95 backdrop-blur lg:hidden">
-        <ul className="mx-auto grid max-w-lg grid-cols-5">
-          {tabs.map((t) => (
-            <li key={t.to}>
-              <NavLink
-                to={t.to}
-                end={t.to === '/'}
-                className={({ isActive }) =>
-                  cn(
-                    'flex min-h-14 flex-col items-center justify-center gap-0.5 text-[0.7rem] font-semibold transition-colors',
-                    isActive ? 'text-primary' : 'text-muted hover:text-ink',
-                  )
-                }
-              >
-                <t.icon aria-hidden="true" className="size-5" />
-                {t.label}
-              </NavLink>
-            </li>
+              ],
+            },
+          ].map((col) => (
+            <nav key={col.title} aria-label={col.title}>
+              <h2 className="mb-3 text-[15px] font-semibold tracking-normal text-ink">{col.title}</h2>
+              <ul className="flex flex-col">
+                {col.links.map(([to, label]) => (
+                  <li key={to}>
+                    <Link to={to} className="inline-flex min-h-9 items-center text-[15px] text-muted hover:text-ink">
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
           ))}
-        </ul>
-      </nav>
+        </div>
+        <p className="mx-auto max-w-[1200px] px-[var(--m)] pb-8 text-[13px] text-faint">
+          © {BRAND.edition} {BRAND.name} · proiect HACKSTAGE 2026. Brand, artiști și locații fictive; plățile și datele live sunt simulate.
+          Fără trackere; conturile de sub 18 ani nu văd reclame la alcool, pariuri sau tutun.
+        </p>
+      </footer>
 
       <Toaster className="top-[4.25rem]" />
 

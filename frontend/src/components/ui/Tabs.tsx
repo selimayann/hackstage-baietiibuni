@@ -54,8 +54,8 @@ export default function Tabs({ tabs, value, onChange, label, children, className
               disabled={t.disabled}
               onClick={() => onChange(t.id)}
               className={cn(
-                '-mb-px min-h-11 shrink-0 border-b-3 px-4 text-sm font-semibold whitespace-nowrap transition-colors disabled:opacity-40',
-                selected ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink',
+                '-mb-px min-h-11 shrink-0 border-b-2 px-4 text-sm font-semibold whitespace-nowrap transition-colors disabled:opacity-40',
+                selected ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink',
               )}
             >
               {t.label}

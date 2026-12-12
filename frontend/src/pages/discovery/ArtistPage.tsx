@@ -57,7 +57,7 @@ export default function ArtistPage() {
 
   return (
     <div className="min-h-full bg-canvas text-ink">
-      <section className="mx-auto max-w-6xl px-4 py-12">
+      <section className="mx-auto max-w-[1680px] px-[var(--m)] py-12">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <Link to="/evenimente" className="flex items-center gap-1 text-sm text-muted hover:text-ink">
             <ArrowLeft size={16} aria-hidden="true" /> Evenimente
@@ -78,8 +78,8 @@ export default function ArtistPage() {
             )}
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-[0.3em] text-price">Artist</p>
-            <h1 className="text-6xl font-extrabold leading-none tracking-tight text-ink sm:text-7xl">{artist.name}</h1>
+            <p className="text-xs font-bold text-price">Artist</p>
+            <h1 className="text-6xl font-black leading-none tracking-tighter text-ink sm:text-7xl">{artist.name}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               {h && <span className="mr-2 text-sm text-muted"><strong className="text-ink">{compact(h.followers)}</strong> urmăritori</span>}
               {artist.genres?.map((g) => (
@@ -99,7 +99,7 @@ export default function ArtistPage() {
         {h && (h.posts.length > 0 || h.tour.some((t) => !t.event_slug) || h.demand.length > 0 || isOwner) && (
           <div className="mb-16 grid gap-10 lg:grid-cols-[1fr_360px]">
             <section aria-labelledby="postari" className="min-w-0">
-              <h2 id="postari" className="mb-4 text-4xl font-extrabold tracking-tight">De la {artist.name}</h2>
+              <h2 id="postari" className="mb-4 text-4xl font-black tracking-tight">De la {artist.name}</h2>
               {isOwner && <PostComposer artistSlug={artist.slug} onPosted={(p) => hub.set((d) => ({ ...d, posts: [p, ...d.posts] }))} />}
               {h.posts.length === 0 ? (
                 <Empty title="Nicio postare încă." />
@@ -124,7 +124,7 @@ export default function ArtistPage() {
 
         {h && !hubless && <Clips artistSlug={artist.slug} artistName={artist.name} events={upcoming} />}
 
-        <h2 className="mb-6 text-4xl font-extrabold tracking-tight text-ink">Pe WAVEZ</h2>
+        <h2 className="mb-6 text-4xl font-black tracking-tight text-ink">Pe WAVEZ</h2>
         {upcoming.length === 0 ? (
           <Empty title="Nu are evenimente anunțate deocamdată." />
         ) : (
@@ -171,13 +171,13 @@ function HubActions({ hub, onChange, reload }: { hub: ArtistHub; onChange: (fn: 
   return (
     <div className="mt-5 flex flex-wrap items-center gap-3">
       <button type="button" onClick={toggleFollow} disabled={busy} aria-pressed={hub.following}
-        className={`flex items-center gap-2 rounded-full px-6 py-3 font-semibold disabled:opacity-60 ${hub.following ? 'border border-line-strong hover:border-danger hover:text-danger' : 'bg-ink text-canvas hover:bg-primary'}`}>
+        className={`flex items-center gap-2 rounded-full px-6 py-3 font-black disabled:opacity-60 ${hub.following ? 'border border-line-strong hover:border-danger hover:text-danger' : 'bg-ink text-canvas hover:bg-primary'}`}>
         {hub.following ? <><UserCheck size={18} aria-hidden="true" /> Urmărești</> : <><UserPlus size={18} aria-hidden="true" /> Urmărește</>}
       </button>
       {hub.subscribed ? (
         <span className="flex items-center gap-2 rounded-full bg-primary/15 px-5 py-3 font-bold text-price"><Check size={18} aria-hidden="true" /> Abonat</span>
       ) : hub.tiers.length > 0 && (
-        <button type="button" onClick={() => setSubOpen(true)} className="flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-semibold text-on-primary hover:bg-primary-hover">
+        <button type="button" onClick={() => setSubOpen(true)} className="flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-black text-on-primary hover:bg-primary-hover">
           <Sparkles size={18} aria-hidden="true" /> Abonează-te
         </button>
       )}
@@ -196,24 +196,24 @@ function Tour({ hub }: { hub: ArtistHub }) {
   if (!list.length) return null
   return (
     <section aria-labelledby="turneu">
-      <h2 id="turneu" className="mb-3 text-3xl font-extrabold tracking-tight">Turneu</h2>
+      <h2 id="turneu" className="mb-3 text-3xl font-black tracking-tight">Turneu</h2>
       <ol className="divide-y divide-line border-y border-line">
         {list.map((t) => (
           <li key={t.id} className="flex items-center gap-4 py-3">
             <span className="w-12 shrink-0 text-center leading-none">
               <span className="block font-display text-2xl">{new Date(t.date).getDate()}</span>
-              <span className="text-[11px] font-bold uppercase text-muted">{formatDate(t.date, { month: 'short' })}</span>
+              <span className="text-xs font-bold text-muted">{formatDate(t.date, { month: 'short' })}</span>
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate font-bold">{t.city}</span>
               <span className="flex items-center gap-1 truncate text-xs text-muted"><MapPin size={12} aria-hidden="true" />{t.venue}</span>
             </span>
             {t.event_slug ? (
-              <Link to={`/eveniment/${t.event_slug}`} className="flex shrink-0 items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-xs font-black uppercase text-on-primary hover:bg-primary-hover">
+              <Link to={`/eveniment/${t.event_slug}`} className="flex shrink-0 items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-xs font-black text-on-primary hover:bg-primary-hover">
                 <Ticket size={13} aria-hidden="true" /> Bilet
               </Link>
             ) : t.ticket_url && (
-              <a href={t.ticket_url} target="_blank" rel="noopener noreferrer" className="flex shrink-0 items-center gap-1 rounded-full border border-line-strong px-3 py-1.5 text-xs font-bold uppercase hover:bg-ink hover:text-canvas">
+              <a href={t.ticket_url} target="_blank" rel="noopener noreferrer" className="flex shrink-0 items-center gap-1 rounded-full border border-line-strong px-3 py-1.5 text-xs font-bold hover:bg-ink hover:text-canvas">
                 Extern <ExternalLink size={12} aria-hidden="true" /><span className="sr-only">(se deschide într-o filă nouă)</span>
               </a>
             )}
@@ -260,7 +260,7 @@ function Demand({ hub, onChange }: { hub: ArtistHub; onChange: (d: CityDemand[])
   const max = Math.max(1, ...hub.demand.map((x) => x.votes))
   return (
     <section aria-labelledby="vreau">
-      <h2 id="vreau" className="scroll-mt-24 text-3xl font-extrabold tracking-tight">Vreau concert aici</h2>
+      <h2 id="vreau" className="scroll-mt-24 text-3xl font-black tracking-tight">Vreau concert aici</h2>
       <p className="mb-4 mt-1 text-sm text-muted">Votează orașul tău. {hub.artist.name} vede harta și știe unde e așteptat.</p>
       <Suspense fallback={<PageSpinner label="Se încarcă harta…" />}>
         <DemandMap demand={hub.demand} tour={hub.tour.filter((t) => !t.event_slug)} />
@@ -282,7 +282,7 @@ function Demand({ hub, onChange }: { hub: ArtistHub; onChange: (d: CityDemand[])
               <span className="flex w-24 shrink-0 items-center justify-center gap-1 text-xs font-bold text-success"><Check size={14} aria-hidden="true" /> Ai votat</span>
             ) : (
               <button type="button" onClick={() => vote(d.city)} disabled={busy !== null}
-                className="min-h-10 w-24 shrink-0 rounded-full border border-line-strong px-3 text-xs font-bold uppercase hover:border-primary hover:text-price disabled:opacity-60">
+                className="min-h-10 w-24 shrink-0 rounded-full border border-line-strong px-3 text-xs font-bold hover:border-primary hover:text-price disabled:opacity-60">
                 {busy === d.city ? '…' : 'Votează'}<span className="sr-only"> {d.city}</span>
               </button>
             )}
@@ -317,7 +317,7 @@ function ComingSoon({ name }: { name: string }) {
   const hubs = useHubs()
   return (
     <section aria-labelledby="in-curand" className="mb-16 rounded-2xl border border-dashed border-line-strong p-6">
-      <h2 id="in-curand" className="flex items-center gap-2 text-2xl font-extrabold tracking-tight"><Sparkles size={20} aria-hidden="true" className="text-price" /> Comunitatea lui {name} se deschide în curând</h2>
+      <h2 id="in-curand" className="flex items-center gap-2 text-2xl font-black tracking-tight"><Sparkles size={20} aria-hidden="true" className="text-price" /> Comunitatea lui {name} se deschide în curând</h2>
       <p className="mt-2 max-w-2xl text-muted">Aici vor apărea postările, sneak peek-urile, listening party-urile și abonamentele. Până atunci îl poți urmări, ca să afli primul când pornește.</p>
       {(hubs.data?.length ?? 0) > 0 && (
         <p className="mt-4 text-sm">

@@ -80,7 +80,7 @@ export default function Faq() {
       {categories.filter((c) => found.some((i) => i.category === c)).map((c) => (
         <section key={c} className="mt-7">
           <h2 className="text-lg font-bold">{LABELS[c] ?? c}</h2>
-          <div className="mt-2 divide-y divide-line overflow-hidden rounded-3xl bg-surface ring-1 ring-line ring-inset">
+          <div className="mt-2 divide-y divide-line overflow-hidden rounded-3xl bg-surface">
             {found.filter((i) => i.category === c).map((i) => (
               <details key={i.id} className="group">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-5 font-medium focus-visible:-outline-offset-3 [&::-webkit-details-marker]:hidden">

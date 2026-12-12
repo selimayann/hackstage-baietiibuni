@@ -112,7 +112,7 @@ export default function WalletPage() {
         <div className="min-w-0 space-y-6">
           {/* Soldul, mare, sus. */}
           <div className="bg-waves rounded-3xl p-6 ring-1 ring-inset ring-line-strong sm:p-8">
-            <p className="text-sm font-semibold uppercase tracking-widest text-primary">Sold disponibil</p>
+            <p className="text-sm font-semibold text-primary">Sold disponibil</p>
             <p className="mt-1 text-5xl font-extrabold tabular-nums text-ink sm:text-6xl" aria-live="polite">
               {formatRon(wallet.balance)}
             </p>
@@ -203,7 +203,7 @@ export default function WalletPage() {
                   if (!items.length) return null
                   return (
                     <section key={key} aria-label={label}>
-                      <h3 className="mb-2 flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-muted">
+                      <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-muted">
                         <Icon className="size-4" aria-hidden /> {label}
                       </h3>
                       <ul className="divide-y divide-line">

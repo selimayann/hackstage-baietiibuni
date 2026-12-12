@@ -87,7 +87,7 @@ export default function LocationPage() {
           <ul className="mt-3 grid gap-3 sm:grid-cols-2">
             {children.map((c) => (
               <li key={c.slug}>
-                <Link to={`/locatie/${c.slug}`} className="block h-full rounded-3xl bg-surface p-5 ring-1 ring-line ring-inset hover:ring-line-strong">
+                <Link to={`/locatie/${c.slug}`} className="block h-full rounded-3xl bg-surface p-5 hover:ring-line-strong">
                   <span className="font-semibold">{c.name}</span>
                   <span className="mt-1 block text-sm text-muted">{c.description}</span>
                 </Link>
@@ -104,7 +104,7 @@ export default function LocationPage() {
             Niciun eveniment programat. <Link to="/evenimente" className="link">Vezi toate evenimentele</Link>
           </p>
         ) : (
-          <ul className="mt-3 divide-y divide-line overflow-hidden rounded-3xl bg-surface ring-1 ring-line ring-inset">
+          <ul className="mt-3 divide-y divide-line overflow-hidden rounded-3xl bg-surface">
             {location.events.map((e) => (
               <li key={e.slug}>
                 <Link to={`/eveniment/${e.slug}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 p-5 hover:bg-surface focus-visible:-outline-offset-3">

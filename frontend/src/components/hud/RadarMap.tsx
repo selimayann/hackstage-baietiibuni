@@ -24,7 +24,7 @@ export default function RadarMap({ zones, dots, meetingZone, selected, focus, on
   dots: RadarDot[]
   meetingZone: string | null
   selected: string | null
-  /** omul căutat (de exemplu, din „arată-mi-l pe hartă” de la Zirka) */
+  /** omul căutat (de exemplu, din „arată-mi-l pe hartă” de la Aphelios) */
   focus?: string | null
   onSelect: (slug: string) => void
 }) {
@@ -35,14 +35,14 @@ export default function RadarMap({ zones, dots, meetingZone, selected, focus, on
     <svg viewBox="0 0 400 400" className="h-auto w-full max-w-[560px]" role="group" aria-label="Harta-radar a zonelor, cu oamenii tăi">
       <defs>
         <linearGradient id="sweep" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#22d3ee" stopOpacity="0" />
-          <stop offset="100%" stopColor="#22d3ee" stopOpacity="0.28" />
+          <stop offset="0%" stopColor="#5ad8f2" stopOpacity="0" />
+          <stop offset="100%" stopColor="#5ad8f2" stopOpacity="0.28" />
         </linearGradient>
       </defs>
-      {[60, 115, 170, 195].map((r) => <circle key={r} cx={C} cy={C} r={r} fill="none" stroke="#22d3ee" strokeOpacity={0.12} />)}
-      <line x1={C} y1={5} x2={C} y2={395} stroke="#22d3ee" strokeOpacity={0.08} />
-      <line x1={5} y1={C} x2={395} y2={C} stroke="#22d3ee" strokeOpacity={0.08} />
-      <text x={C} y={18} textAnchor="middle" fill="#67e8f9" fontSize="10" opacity="0.7">N</text>
+      {[60, 115, 170, 195].map((r) => <circle key={r} cx={C} cy={C} r={r} fill="none" stroke="#5ad8f2" strokeOpacity={0.12} />)}
+      <line x1={C} y1={5} x2={C} y2={395} stroke="#5ad8f2" strokeOpacity={0.08} />
+      <line x1={5} y1={C} x2={395} y2={C} stroke="#5ad8f2" strokeOpacity={0.08} />
+      <text x={C} y={18} textAnchor="middle" fill="#5ad8f2" fontSize="10" opacity="0.7">N</text>
       <g className="hud-sweep" aria-hidden="true">
         <path d={`M${C},${C} L${C + 195},${C} A195,195 0 0,0 ${C + 195 * Math.cos(-0.5)},${C + 195 * Math.sin(-0.5)} Z`} fill="url(#sweep)" />
       </g>
@@ -58,19 +58,19 @@ export default function RadarMap({ zones, dots, meetingZone, selected, focus, on
           <g key={z.slug} role="button" tabIndex={0} aria-pressed={isSel}
             aria-label={`${z.name}${here.length ? `: ${names}` : ''}${isMeet ? ', punctul de întâlnire' : ''}. Apasă ca să alegi zona.`}
             onClick={() => onSelect(z.slug)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onSelect(z.slug))}
-            className="cursor-pointer outline-none [&:focus-visible>circle:first-child]:stroke-[#fde047]">
-            <circle cx={p.x} cy={p.y} r={p.r} fill={color} fillOpacity={0.1} stroke={isSel ? '#fde047' : color} strokeOpacity={isSel ? 1 : 0.55} strokeWidth={isSel ? 2.5 : 1.2} />
-            <text x={p.x} y={p.y + p.r + 13} textAnchor="middle" fill="#e2e8f0" fontSize="11" fontWeight="700">{z.name}</text>
-            {isMeet && <path d={star(p.x, p.y - p.r, 9, 4)} fill="#fde047" stroke="#020617" strokeWidth="1.2" aria-hidden="true" />}
+            className="cursor-pointer outline-none [&:focus-visible>circle:first-child]:stroke-[#ffd84a]">
+            <circle cx={p.x} cy={p.y} r={p.r} fill={color} fillOpacity={0.1} stroke={isSel ? '#ffd84a' : color} strokeOpacity={isSel ? 1 : 0.55} strokeWidth={isSel ? 2.5 : 1.2} />
+            <text x={p.x} y={p.y + p.r + 13} textAnchor="middle" fill="#f3f1ea" fontSize="11" fontWeight="700">{z.name}</text>
+            {isMeet && <path d={star(p.x, p.y - p.r, 9, 4)} fill="#ffd84a" stroke="#000000" strokeWidth="1.2" aria-hidden="true" />}
             {here.map((x, i) => {
               const a = (i / Math.max(1, here.length)) * Math.PI * 2 - Math.PI / 2
               const d = here.length === 1 ? 0 : Math.min(15, p.r - 8)
               const px = p.x + d * Math.cos(a), py = p.y + d * Math.sin(a)
-              const c = x.kind === 'me' ? '#22d3ee' : x.kind === 'family' ? '#fb7185' : '#fbbf24'
+              const c = x.kind === 'me' ? '#5ad8f2' : x.kind === 'family' ? '#ff6fae' : '#d6ff3d'
               return (
                 <g key={x.id} aria-hidden="true">
                   {x.live && <circle className="hud-live" cx={px} cy={py} r={6} fill={c} />}
-                  {focus === x.id && <circle cx={px} cy={py} r={12} fill="none" stroke="#fde047" strokeWidth={2} />}
+                  {focus === x.id && <circle cx={px} cy={py} r={12} fill="none" stroke="#ffd84a" strokeWidth={2} />}
                   <circle cx={px} cy={py} r={6} fill={x.live ? c : 'transparent'} stroke={c} strokeWidth={2} strokeDasharray={x.live ? undefined : '2 2'} opacity={x.live ? 1 : 0.6} />
                   <text x={px} y={py - 9} textAnchor="middle" fill={c} fontSize="9" fontWeight="800">{x.kind === 'me' ? 'TU' : x.name}</text>
                 </g>
