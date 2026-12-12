@@ -646,3 +646,15 @@ h3 {
   height: 2.5rem;
   margin-bottom: 0.75rem;
 }
+
+/* #210: zonele aglomerate de pe hartă pulsează (conturul și umplerea), cele periculoase mai repede.
+   Fără mișcare pentru cine a cerut-o: rămân doar culoarea și conturul gros. */
+@keyframes crowd-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+.crowd-pulse { animation: crowd-pulse 2.4s ease-in-out infinite; }
+.crowd-pulse-fast { animation-duration: 1.1s; }
+@media (prefers-reduced-motion: reduce) {
+  .crowd-pulse { animation: none; }
+}
