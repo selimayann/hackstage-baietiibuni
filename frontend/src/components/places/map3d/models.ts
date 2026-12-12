@@ -421,6 +421,6 @@ export type ModelName = keyof typeof MODELS
 export const RADIUS: Partial<Record<ModelName, number>> = {
   mainStage: 22, shellStage: 14, camping: 17, garden: 14, padel: 16, ferris: 9, cinema: 8, amphitheatre: 11, parking: 12, volley: 8, bigTent: 13,
   hall: 14, lanterns: 14, bowl: 41, terrace: 15, lightsCourt: 14, bridge: 18, dock: 12, sledding: 20, rink: 14, umbrellas: 10, club: 7, bus: 7, gate: 8, yoga: 6,
-  promenadeSign: 5, namedStand: 3.8, bigWheel: 17, parkingNorth: 43, parkingSouth: 43, busStation: 24, beachBar: 13, exhibit: 6, arena: 48, centralStage: 34, beerGarden: 20, spaceTheater: 15, foolHall: 12, lidlStore: 14, hypePlay: 22, umbrellaRink: 10, rides: 23, museum: 30,
+  starShade: 3, namedStand: 3.8, bigWheel: 17, parkingNorth: 43, parkingSouth: 43, busStation: 24, beachBar: 13, exhibit: 6, arena: 48, centralStage: 34, beerGarden: 20, spaceTheater: 15, foolHall: 12, lidlStore: 14, hypePlay: 22, umbrellaRink: 10, rides: 23, museum: 30,
   balloon: 11, domes: 16, hospital: 14, toiletBlock: 8, entrance: 20, ziplineNorth: 4, ziplineSouth: 4, basket: 9, wreck: 22, campingField: 64, promoTruck: 6, vip: 9,
 }

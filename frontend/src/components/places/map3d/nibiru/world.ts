@@ -4,7 +4,7 @@ import { seeded, softBall, type Hex, type Kit } from '../kit'
 import { RADIUS } from '../models'
 import type { Spot3D } from '../planets'
 import { edgeX, inside, plateOutline, ribbon, rocks, S, tree, X, Z, type Walk, type World } from '../scenery'
-import { guest, SHIRTS, sitter } from './models'
+import { astronaut, festivalArch, guest, rocket, SHIRTS, sitter, starShade } from './models'
 import { FALEZA, LANES, RINGS, type P } from './lanes'
 import { EXHIBITS, OX, OY, PARKS } from './places'
 
@@ -43,15 +43,15 @@ const ROADS: P[][] = [[[-430, 305], [-250, 305], [-62, 305]], [[-62, -70], [-62,
 /** Gardul festivalului: deschis la cele două porți, la camping și la accesul artiștilor. */
 const FENCE: P[][] = [
   [[126, 250], [127, 240], [170, 235], [240, 232], [330, 226], [414, 226]],
-  [[441, 226], [470, 232], [540, 268], [610, 316], [930, 320], [1060, 292], [1170, 288], [1272, 322], [1294, 430], [1296, 556], [1262, 640], [1250, 760], [1252, 930], [1262, 1030], [1280, 1096]],
-  [[1149, 1098], [1152, 1166], [1040, 1172], [880, 1172], [774, 1172]],
+  [[441, 226], [470, 232], [540, 268], [610, 316], [930, 320], [1060, 292], [1170, 288], [1272, 322], [1294, 430], [1296, 556], [1262, 640], [1250, 760], [1252, 930], [1258, 1030], [1268, 1091]],
+  [[1147, 1100], [1130, 1108], [1120, 1140], [1110, 1166], [1040, 1172], [880, 1172], [774, 1172]],
   [[716, 1172], [600, 1172], [420, 1172], [210, 1172], [116, 1150], [94, 1040], [90, 800], [90, 560], [104, 420], [122, 398], [127, 386]],
 ]
 /** Șirurile de copaci de pe margini. */
 const HEDGES: P[][] = [
   [[170, 272], [240, 256], [330, 236], [450, 236], [520, 282], [580, 330], [680, 336]], [[700, 336], [920, 338]], [[1060, 306], [1120, 306], [1230, 316], [1290, 400]],
   [[1290, 590], [1236, 620], [1216, 700], [1222, 800], [1226, 900], [1226, 1000]], [[118, 400], [104, 560], [104, 760], [108, 960], [130, 1120], [220, 1160]],
-  [[590, 1100], [596, 1040], [592, 940]], [[892, 1000], [890, 1080], [1000, 1096], [1100, 1120], [1170, 1150]], [[350, 420], [400, 424], [560, 432], [672, 436]], [[694, 626], [760, 632], [850, 622]],
+  [[590, 1100], [596, 1040], [592, 940]], [[892, 1000], [890, 1080], [1000, 1096], [1070, 1112], [1100, 1140]], [[350, 420], [400, 424], [560, 432], [672, 436]], [[694, 626], [760, 632], [850, 622]],
   [[694, 812], [900, 812]], [[4, -30], [0, 260]], [[0, 380], [2, 900]], [[92, -30], [96, 240]],
 ]
 
@@ -81,6 +81,13 @@ const swimmer = (k: Kit) => { k.geo(new THREE.TorusGeometry(0.75, 0.26, 6, 14).r
 const BLOCKS: [number, number, number, number][] = [[858, 626, 974, 734], [884, 742, 1004, 818], [183, 386, 329, 516], [350, 484, 418, 528], [934, 838, 1076, 1036], [545, 1010, 940, 1146], [1186, 570, 1242, 632], [988, 340, 1024, 376], [1120, 928, 1160, 966],
   // pensiunile și piscinele lor
   ...Array.from({ length: 12 }, (_, i): [number, number, number, number] => [104 + i * 92, 1242 + (i % 2) * 8, 156 + i * 92 + (i % 3 === 1 ? 32 : 0), 1282 + (i % 2) * 8])]
+
+/** Pe mijlocul promenadei, ca pe planul oficial: umbrare în stea și straturi cu plante. [x, y] */
+const SHADES: P[] = [[431, 396], [511, 396], [585, 396], [889, 400]]
+const PLANTERS: P[] = [[640, 396], [762, 396], [826, 398]]
+/** Arcada de la începutul promenadei, cu astronautul lângă ea. */
+const ARCH: P = [344, 354]
+const ASTRONAUT: P = [303, 366]
 
 /** Acoperiș în patru ape peste un dreptunghi de w × d, cu coama pe lung (w ≥ d). Baza e la y = 0. */
 const roof = (w: number, d: number, h: number) => {
@@ -233,6 +240,18 @@ function ground(k: Kit, spots: Spot3D[], few: boolean): Walk[] {
   // palmierii arenei
   for (const [x, y] of [[682, 900], [672, 940], [676, 985], [690, 1012], [806, 900], [812, 940], [810, 985], [798, 1012], [712, 868], [776, 868], [600, 985], [884, 985]]) k.at(wx(x), 0.2, wz(y), rand() * 6, 1.25, () => tree(k, 'palm', '#3f9a58', rand))
 
+  // promenada: arcada, astronautul, umbrarele, straturile și șirul de copaci din fața standurilor
+  k.at(wx(ARCH[0]), 0.2, wz(ARCH[1]), 0.618, 1, () => festivalArch(k))
+  k.at(wx(ASTRONAUT[0]), 0.2, wz(ASTRONAUT[1]), -2.2, 0.95, () => astronaut(k))
+  for (const [x, y] of SHADES) k.at(wx(x), 0.2, wz(y), x, 1, () => starShade(k))
+  for (const [x, y] of PLANTERS) k.at(wx(x), 0.2, wz(y), 0, 1, () => {
+    k.rbox(8.6, 0.6, 2.2, '#d8c3a0', 0, 0, 0, 0.3); k.rbox(8, 0.1, 1.7, '#4f9a48', 0, 0.58, 0, 0.04, { kind: 'grass' })
+    for (let i = 0; i < 5; i++) k.at(i * 1.7 - 3.4, 0.55, (i % 2) * 0.5 - 0.25, rand() * 6, 0.6 + rand() * 0.2, () => (i % 2 ? tree(k, 'round', colors[i % 5], rand) : k.copy('bush', colors[(i + 1) % 4], bush)))
+  })
+  for (let x = 417; x <= 905; x += 21) if (Math.abs(x - 684) > 13 && [...SHADES, ...PLANTERS, [702, 396]].every(([a]) => Math.abs(a - x) > (PLANTERS.some((p) => p[0] === a) ? 24 : 16))) k.at(wx(x), 0.1, wz(388), x, 0.5, () => tree(k, 'round', colors[x % 5], rand))
+  // racheta din muzeu
+  k.at(wx(EXHIBITS[9][0]), 0.1, wz(EXHIBITS[9][1]), 0.5, 0.85, () => rocket(k))
+
   // pensiunile de pe Strada Henri Coandă
   for (let i = 0; i < 12; i++) {
     const [x, z] = [wx(130 + i * 92), wz(1262 + (i % 2) * 8)]
@@ -320,7 +339,7 @@ function ground(k: Kit, spots: Spot3D[], few: boolean): Walk[] {
     if (w.bare || !next || n % 6 !== 2) return
     const side = new THREE.Vector2(p.y - next.y, next.x - p.x).normalize().multiplyScalar((w.width! / 2 + 0.9) * (n % 2 ? 1 : -1))
     const [x, z] = [p.x + side.x, p.y + side.y]
-    if (onLane(x, z, -1, 0.5) || rings.some((r) => Math.hypot(r.at.x - x, r.at.y - z) < r.r + 1)) return
+    if ([...SHADES, ...PLANTERS, ASTRONAUT].some(([a, b]) => Math.hypot(wx(a) - x, wz(b) - z) < 5) || Math.hypot(wx(ARCH[0]) - x, wz(ARCH[1]) - z) < 9 || onLane(x, z, -1, 0.5) || rings.some((r) => Math.hypot(r.at.x - x, r.at.y - z) < r.r + 1)) return
     if (spots.some((s) => Math.hypot(X(s.x) - x, Z(s.y) - z) < (s.model === 'entrance' ? 17 : 3.2))) return
     if (n % 18 === 2 && spots.every((s) => Math.hypot(X(s.x) - x, Z(s.y) - z) > (s.model === 'namedStand' ? 5 : (RADIUS[s.model] ?? 4) * (s.scale ?? 1) * 0.8)) && !onLane(x + side.x * 0.2 + (next.x - p.x), z + side.y * 0.2 + (next.y - p.y), -1, 1)) k.at(x + side.x * 0.25 + (next.x - p.x), 0.2, z + side.y * 0.25 + (next.y - p.y), Math.atan2(-side.x, -side.y), 1, () => k.copy('bench', '#b98a5e', bench))
     const c: Hex = n % 2 ? '#ff6fae' : '#ffe1a3'

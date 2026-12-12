@@ -13,8 +13,8 @@
     "name": "Promenada NIBIRU",
     "type": "promenadă",
     "description": "Inima stațiunii: magazine, restaurante, ateliere și concerte mici seara, de la Poarta de acces 1 până la Central Stage.",
-    "lat": 43.965689,
-    "lng": 28.643878,
+    "lat": 43.965605,
+    "lng": 28.643945,
     "children": [
       "curtea-cu-nuci",
       "scena-plajei",

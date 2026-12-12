@@ -277,14 +277,25 @@ const spaceTheater: Model = (k) => {
 const foolHall: Model = (k) => {
   k.rbox(20, 6.4, 13, '#3b1a52', 0, 0, 0, 0.5)
   const edge = vault(k, 21, 4, 13.6, 6, 0, '#ff2f92')
-  edge(6.9, 0.28, GOLD); edge(-6.9, 0.28, GOLD)
-  for (let i = 0; i < 10; i++) k.rbox(1.05, 5.6, 0.3, i % 2 ? PINK : WHITE, i * 2 - 9, 0.2, 6.5, 0.1)
-  for (let i = 0; i < 3; i++) k.geo(new THREE.TorusGeometry(2 + i * 0.8, 0.26, 8, 30, Math.PI), i % 2 ? PINK : GOLD, 0, 0.1, 6.8 + i * 0.2, { glow: true })
-  k.geo(new THREE.CircleGeometry(1.9, 30, 0, Math.PI), '#ffd98a', 0, 0.1, 6.76, { glow: true })
-  k.rbox(4.6, 4.6, 0.5, GOLD, 0, 6.4, 6.9, 0.3)
-  k.logo('the-fool', 4.2, 0, 6.6, 7.2)
-  k.sign('THE FOOL', 8, 1.9, -6, 6.3, 7, '#3b1a52')
-  k.sign('STAND-UP', 8, 1.9, 6, 6.3, 7, '#3b1a52')
+  // frontonul închide bolta, iar marginea aurie stă chiar pe el
+  const r = (21 * 21 / 4 + 16) / 8
+  const half = Math.asin(21 / 2 / r)
+  for (const s of [-1, 1]) {
+    const front = new THREE.Shape(); front.absarc(0, 10 - r, r - 0.1, Math.PI / 2 - half, Math.PI / 2 + half, false)
+    k.geo(new THREE.ShapeGeometry(front, 40).rotateY(s < 0 ? Math.PI : 0), '#5a2080', 0, 0, s * 6.85)
+    edge(s * 6.9, 0.22, GOLD)
+  }
+  for (let i = 0; i < 10; i++) k.rbox(1.05, 4.3, 0.3, i % 2 ? PINK : WHITE, i * 2 - 9, 0.2, 6.5, 0.1)
+  // ușa: arcele au același centru și stau lipite de perete
+  k.geo(new THREE.CircleGeometry(3.5, 40, 0, Math.PI), '#3b1a52', 0, 0.2, 6.72)
+  for (const [radius, c] of [[2.5, PINK], [3.3, GOLD]] as const) k.geo(new THREE.TorusGeometry(radius, 0.17, 8, 40, Math.PI), c, 0, 0.2, 6.78, { glow: true })
+  k.geo(new THREE.CircleGeometry(1.9, 30, 0, Math.PI), '#ffd98a', 0, 0.2, 6.76, { glow: true })
+  // firma, pe toată lățimea, și masca deasupra ei
+  k.rbox(20.4, 1.7, 0.5, '#3b1a52', 0, 4.6, 6.7, 0.12)
+  k.sign('THE FOOL', 7.6, 1.5, -5.4, 4.7, 7, '#3b1a52')
+  k.sign('STAND-UP', 7.6, 1.5, 5.4, 4.7, 7, '#3b1a52')
+  k.rbox(3.5, 3.5, 0.4, GOLD, 0, 5, 7.05, 0.25)
+  k.logo('the-fool', 3.2, 0, 5.15, 7.29)
   for (const [x, z, c] of [[-12.6, 2, PINK], [-13.6, 5.4, GOLD], [-12, 8, '#5ad8f2'], [12.6, 6, PINK]] as const) { k.cyl(0.1, 0.1, 3, WHITE, x, 0, z, 8); k.cyl(0.1, 1.9, 0.9, c, x, 2.7, z, 16); k.cyl(0.8, 0.8, 0.2, WHITE, x, 1, z, 16) }
   k.light(0, 4, 8, PINK, 20)
 }
@@ -443,23 +454,12 @@ const bigWheel: Model = (k) => {
   })
   k.light(0, 18.5, 0, PINK, 36)
 }
-/** Ghereta de jocuri: premii de pluș la raft. */
-const gameBooth = (k: Kit, x: number, z: number, ry: number, c: Hex, name: string) => k.at(x, 0, z, ry, 1, () => {
-  k.rbox(6, 1.3, 3.6, c, 0, 0, 0, 0.2)
-  k.rbox(6, 4.2, 0.3, '#2a1650', 0, 0, -1.7, 0.1)
-  for (let i = 0; i < 10; i++) k.ball(0.4, [PINK, GOLD, '#5ad8f2', '#7ee2a8'][i % 4], (i % 5) * 1.1 - 2.2, 2 + Math.floor(i / 5) * 1.1, -1.2, 0)
-  for (let i = 0; i < 6; i++) k.box(1.1, 0.16, 4.4, i % 2 ? WHITE : c, i * 1.1 - 2.75, 4.3 , 0.2, { rx: 0.14 })
-  k.sign(name, 5, 1, 0, 4.7, 2, '#2a1650')
-  k.light(0, 3.4, 0.6, '#ffe0a3', 8)
-})
 const rides: Model = (k) => {
   k.as('paving', () => k.disc(22, '#7d6aa8', 0, 0.3, 0))
   k.at(-3, 0, 4, 0, 0.9, () => carousel(k, {} as Look))
   k.at(-5, 0, -11, 0, 0.82, () => bumperCars(k, {} as Look))
   k.at(14.5, 0, -8, 0, 0.8, () => pendulum(k, {} as Look))
   k.at(11, 0, 6, 0, 0.8, () => flyTower(k, {} as Look))
-  gameBooth(k, -14, 3, 0.7, PINK, 'RING TOSS')
-  gameBooth(k, -12.5, 11, 0.5, '#3d66d8', 'HOOK A DUCK')
   k.lamp(0, 12, 0, '#ff9ad8', 1.6, 34)
 }
 
@@ -767,18 +767,62 @@ const promoTruck: Model = (k) => {
   for (const x of [-2.4, 2.4, 4.8]) k.geo(new THREE.CylinderGeometry(0.6, 0.6, 3.2, 10).rotateX(Math.PI / 2), '#0b0f1c', x, 0.6, 0)
 }
 
-/** Totemul de la începutul promenadei. */
-const promenadeSign: Model = (k) => {
-  for (const s of [-1, 1]) { k.rbox(0.7, 6.4, 0.7, DARK, s * 4.4, 0, 0, 0.15); k.ball(0.45, GOLD, s * 4.4, 6.8, 0, 0, { glow: true }) }
-  k.rbox(8.6, 1.9, 0.5, VIOLET, 0, 4.3, 0, 0.15)
-  k.sign('PROMENADA', 7.8, 1.5, 0, 4.5, 0.28, VIOLET)
-  k.sign('PROMENADA', 7.8, 1.5, 0, 4.5, -0.28, VIOLET, '#ffffff', Math.PI)
-  k.light(0, 5, 1, '#b58cff', 10)
+/** Umbrar în stea, ca pe planul oficial al promenadei. */
+export const starShade = (k: Kit) => {
+  const rim = Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2; const r = i % 2 ? 1.3 : 2.7; return [Math.cos(a) * r, i % 2 ? 3.3 : 2.9, Math.sin(a) * r] })
+  const faces = rim.flatMap((p, i) => { const q = rim[(i + 1) % 10]; return [0, 4.3, 0, ...q, ...p, 0, 4.2, 0, ...p, ...q] })
+  k.geo(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(faces, 3)), '#f3dcae')
+  k.cyl(0.12, 0.16, 4.3, '#b98a5e', 0, 0, 0, 8, { kind: 'wood' })
+  k.ball(0.22, PINK, 0, 4.4, 0, 0, { glow: true })
+  for (const a of [0.6, 2.7, 4.8]) k.at(0, 0, 0, a, 1, () => k.rbox(1.6, 0.5, 0.6, '#b98a5e', 0, 0, 1.2, 0.1, { kind: 'wood' }))
+}
+/** Arcada „NIBIRU FESTIVAL CITY” de la începutul promenadei. */
+export const festivalArch = (k: Kit) => {
+  const [W, H, w, h] = [7.8, 8.8, 5.5, 5] // marginea din afară și golul
+  const shape = new THREE.Shape()
+  shape.absellipse(0, 0, W, H, 0, Math.PI, false); shape.lineTo(-w, 0)
+  shape.absellipse(0, 0, w, h, Math.PI, 0, true); shape.lineTo(W, 0)
+  k.geo(new THREE.ExtrudeGeometry(shape, { depth: 2.4, bevelEnabled: false, curveSegments: 40 }), '#4a1f86', 0, 0, -1.2)
+  for (const z of [-1.25, 1.25]) {
+    for (const [a, b, c] of [[W, H, PINK], [w, h, PINK]] as const) k.geo(new THREE.TorusGeometry(1, 0.03, 6, 48, Math.PI).scale(a, b, 4), c, 0, 0, z, { glow: true })
+    const turn = z < 0 ? Math.PI : 0
+    k.sign('NIBIRU', 5.6, 1.7, 0, 6.5, z * 1.05, '#4a1f86', '#ffffff', turn)
+    k.sign('FESTIVAL CITY', 5, 0.95, 0, 5.4, z * 1.05, '#4a1f86', '#ffffff', turn)
+  }
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) k.rbox(2.36, 0.5, 2.6, i % 2 ? WHITE : PINK, s * 6.65 - s * i * 0.06, 0.2 + i * 0.8, 0, 0.1)
+  k.light(0, 4, 0, PINK, 14)
+}
+/** Astronautul uriaș de lângă arcadă. */
+export const astronaut = (k: Kit) => {
+  const [suit, joint] = ['#e6def5', '#c93a8c']
+  for (const s of [-1, 1]) {
+    k.rbox(1.3, 0.8, 1.9, joint, s * 0.85, 0, 0.2, 0.3)
+    k.cyl(0.62, 0.7, 2.5, suit, s * 0.85, 0.7, 0, 14); k.cyl(0.74, 0.74, 0.35, joint, s * 0.85, 1.8, 0, 14)
+  }
+  k.rbox(3, 2.9, 2, suit, 0, 3, 0, 0.6); k.rbox(2.2, 2.6, 0.9, '#5b2a96', 0, 3.2, -1.3, 0.25); k.rbox(1.4, 0.9, 0.2, '#5b2a96', 0, 4, 1, 0.08)
+  for (const [x, c] of [[-0.4, PINK], [0, GOLD], [0.4, '#5ad8f2']] as const) k.ball(0.13, c, x, 4.45, 1.12, 0, { glow: true })
+  k.bar([-1.4, 5.3, 0], [-2.5, 3.6, 0.5], 0.5, suit); k.bar([-2.5, 3.6, 0.5], [-2.3, 2.3, 1.1], 0.44, suit); k.ball(0.52, joint, -2.3, 2.1, 1.2, 1)
+  k.bar([1.4, 5.3, 0], [2.7, 5.6, 0.4], 0.5, suit); k.bar([2.7, 5.6, 0.4], [3, 7.2, 0.7], 0.44, suit); k.ball(0.52, joint, 3, 7.5, 0.8, 1)
+  k.ball(1.45, suit, 0, 7.1, 0, 2); k.geo(new THREE.SphereGeometry(1.25, 24, 16).scale(1, 0.85, 0.75), '#ff4fa3', 0, 7.1, 0.75, { kind: 'gloss' })
+  k.cyl(1, 1, 0.3, joint, 0, 5.75, 0, 18)
+}
+/** Racheta din muzeu, pe rampa ei de lansare. */
+export const rocket = (k: Kit) => {
+  k.cyl(4.2, 4.6, 0.6, '#3a2a5c', 0, 0, 0, 32); k.geo(new THREE.TorusGeometry(4.3, 0.14, 8, 40).rotateX(Math.PI / 2), PINK, 0, 0.6, 0, { glow: true })
+  const hull = [[0.9, 0], [1.5, 1], [1.8, 3], [1.65, 5.4], [1.2, 7.2]].map(([x, y]) => new THREE.Vector2(x, y))
+  k.geo(new THREE.LatheGeometry(hull, 28), WHITE, 0, 2, 0, { kind: 'gloss' })
+  const nose = [[1.2, 0], [0.75, 1.2], [0.25, 2.1], [0, 2.3]].map(([x, y]) => new THREE.Vector2(x, y))
+  k.geo(new THREE.LatheGeometry(nose, 28), PINK, 0, 9.2, 0, { kind: 'gloss' })
+  k.cyl(1.72, 1.79, 0.5, '#7c3aed', 0, 6.2, 0, 28); k.cyl(1.1, 0.8, 0.9, '#39405e', 0, 1.2, 0, 20); k.cyl(0.7, 0.2, 0.6, GOLD, 0, 0.6, 0, 16, { glow: true })
+  for (const [y, r] of [[5, 0.55], [7.7, 0.4]]) { k.geo(new THREE.TorusGeometry(r, 0.12, 8, 24), GOLD, 0, y, y > 6 ? 1.55 : 1.82); k.geo(new THREE.CircleGeometry(r, 24), '#5ad8f2', 0, y, y > 6 ? 1.57 : 1.84, { glow: true }) }
+  const fin = new THREE.Shape([new THREE.Vector2(1.3, 3.4), new THREE.Vector2(3.1, 1), new THREE.Vector2(3.1, 0), new THREE.Vector2(1, 1)])
+  for (let i = 0; i < 4; i++) k.at(0, 0.6, 0, Math.PI / 4 + (i * Math.PI) / 2, 1, () => k.geo(new THREE.ExtrudeGeometry(fin, { depth: 0.26, bevelEnabled: false }), '#7c3aed', 0, 0, -0.13, { kind: 'gloss' }))
+  k.light(0, 2, 2.5, GOLD, 9)
 }
 
 export { guest, sitter, SHIRTS }
 export const NIBIRU_MODELS = {
-  promenadeSign,  arena, vip, centralStage, beerGarden, spaceTheater, foolHall, lidlStore, hypePlay, umbrellaRink, rides, museum, balloon, domes, hospital, toiletBlock, entrance,
+  starShade, arena, vip, centralStage, beerGarden, spaceTheater, foolHall, lidlStore, hypePlay, umbrellaRink, rides, museum, balloon, domes, hospital, toiletBlock, entrance,
   ziplineNorth: zipline(47, 56), ziplineSouth: zipline(28, 27), basket: beachBasket, wreck, campingField, promoTruck, beachBar,
   bigWheel, parkingNorth: parkingLot(12), parkingSouth: parkingLot(5), busStation,
   /** o planetă din muzeu: motorul o desenează, aici e doar soclul */

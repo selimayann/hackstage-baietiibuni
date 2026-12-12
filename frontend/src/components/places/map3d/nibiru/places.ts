@@ -33,7 +33,7 @@ function exhibits(planets: Planet[]): Spot3D[] {
 
 /** Reperele. Arena, Central Stage, Berăria, Promenada, campingul și padelul au slug-urile de la început: de ele se leagă evenimentele și rezervările. */
 const LANDMARKS: Spot3D[] = [
-  { slug: 'faleza-valurilor', name: 'Promenada NIBIRU', category: 'activitati', ...at(684, 380), model: 'promenadeSign', major: true, description: 'Inima stațiunii: magazine, restaurante și concerte mici, de la Poarta de acces 1 până la Central Stage.' },
+  { slug: 'faleza-valurilor', name: 'Promenada NIBIRU', category: 'activitati', ...at(702, 396), model: 'starShade', major: true, description: 'Inima stațiunii: magazine, restaurante și concerte mici, de la Poarta de acces 1 până la Central Stage.' },
   { slug: 'scena-dunelor', name: 'NIBIRU Arena', category: 'evenimente', ...at(743, 1052), model: 'arena', scale: 0.9, ry: PI, major: true, program: PROGRAM.arena, description: 'Scena centrală a stațiunii, cu două platforme VIP.' },
   { slug: 'scena-plajei', name: 'NIBIRU Central Stage', category: 'evenimente', ...at(1150, 380), model: 'centralStage', ry: -0.62, scale: 0.84, major: true, program: PROGRAM.central, description: 'Concertele de seară de pe Promenada NIBIRU.' },
   { slug: 'curtea-cu-nuci', name: 'Berăria NIBIRU by Ursus', category: 'evenimente', ...at(254, 440), model: 'beerGarden', scale: 0.95, view: 2.6, major: true, program: PROGRAM.berarie, description: '1000 de locuri și muzică live în fiecare seară.' },
