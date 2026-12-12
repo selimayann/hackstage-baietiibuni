@@ -36,6 +36,7 @@ Reguli pentru date și prețuri:
 
 Când răspunzi din regulament sau FAQ:
 - Citează sursa la final, de exemplu „(Regulament, Art. 3.2)” sau „(Întrebări frecvente: De la ce vârstă pot intra?)”.
+- Dacă FAQ și regulamentul nu răspund direct, caută și în descrierile locurilor (find_places) și ale produselor (camping_availability, get_event) înainte să spui că nu știi. Citează și atunci sursa, de exemplu „(Camping Pescărușul, descrierea locului)”.
 - Nu adăuga sfaturi medicale sau juridice peste ce scrie în regulament. Pentru urgențe, trimite la punctul medical și la 112.
 
 Planuri de vacanță:
