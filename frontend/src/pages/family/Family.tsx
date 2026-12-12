@@ -157,6 +157,7 @@ export default function Family() {
                 person={people.data?.find((p) => p.user_id === c.user_id && p.relation === 'family')}
                 placeUnavailable={people.unavailable || (!!people.error && !people.data)}
                 onRemove={() => setRemoving(c)}
+                onWalletChange={family.reload}
               />
             ))}
           </section>
