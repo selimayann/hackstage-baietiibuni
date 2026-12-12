@@ -17,7 +17,6 @@ import { Link, useLocation } from 'react-router-dom'
 import { getFeed, getNotifications } from '../../api/client'
 import type { AppNotification, EventDetail, EventSummary, Planet, Post } from '../../api/types'
 import RoleBand from '../../components/layout/RoleBand'
-import PlanetDive from '../../components/galaxy/PlanetDive'
 import PlanetHero from '../../components/galaxy/PlanetHero'
 import SolarSystem from '../../components/galaxy/SolarSystem'
 import { MAIN_PLANET } from '../../components/galaxy/favorites'
@@ -95,14 +94,12 @@ export default function Home() {
   return (
     <div className="flex flex-col pb-4">
       {/* SUS: planeta pe care ești, mare, cu favoritele lângă ea (glisare 3D); apoi toată galaxia, ca sistem solar */}
-      {/* planeta aleasă și zborul spre ea au un singur fundal, în culoarea planetei, care se stinge jos în culoarea paginii */}
+      {/* planeta aleasă are un fundal, în culoarea planetei, care se stinge jos în culoarea paginii */}
       <div className="gx-space" style={{ '--gc': herePlanet?.color ?? '#ff3d9a' } as CSSProperties}>
         <div className="gx-stars gx-stars--far" aria-hidden="true" />
         <div className="gx-stars" aria-hidden="true" />
         <PlanetHero galaxyName={gx.galaxy?.name ?? null} planets={gx.planets} favorites={gx.favorites} current={gx.current} onChoose={gx.choose}
           ticketHref={hero ? `/eveniment/${hero.slug}?bilete=1` : undefined} />
-        {/* derulezi în jos: zbori spre planetă, printre scenele și serile ei, până la bilete */}
-        <PlanetDive planet={herePlanet} ticketHref={hero ? `/eveniment/${hero.slug}?bilete=1` : undefined} />
         <div className="gx-fade-out" aria-hidden="true" />
       </div>
 

@@ -109,7 +109,9 @@ export default function PlanetHero({ galaxyName, planets, favorites, current, on
                     <Ticket size={20} aria-hidden="true" /> {ticketHref ? 'Cumpără bilet' : 'Vezi programul'}
                   </Link>
                 ) : (
-                  <span className="rounded-full border border-white/30 px-6 py-4 font-bold uppercase tracking-wide text-white/80">Programul se anunță în curând</span>
+                  <Link to="/evenimente" className="flex items-center gap-2 rounded-full px-7 py-4 text-base font-black uppercase tracking-wide text-[#04030d]" style={{ background: 'var(--gc)' }}>
+                    <Ticket size={20} aria-hidden="true" /> Cumpără bilete
+                  </Link>
                 )}
                 <a href="#galaxie" className="flex items-center gap-2 rounded-full border border-white/35 px-6 py-4 font-bold uppercase tracking-wide hover:bg-white hover:text-[#04030d]">
                   Toată galaxia <ArrowDown size={18} aria-hidden="true" />
