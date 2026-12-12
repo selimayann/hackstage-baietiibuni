@@ -32,6 +32,21 @@
 - **Harta legată de evenimente:** din pin ajungi la evenimentele locației, iar asistentul lui Petru poate cere „arată-mi pe hartă”.
 - **FAQ cu căutare,** pe categorii.
 
+## Schimbări din core care te privesc (de la Ayan, 12 dec)
+
+Citește-le înainte de task-uri.
+
+**Ai de făcut: issue #44** (`gh issue view 44`)
+- `BookableSlot` are câmpul opțional `product?: Product` în `types.ts` și în contract (cererea ta din #16).
+- Completează-l în `content/store.py` (`slot_availability`) și arată în `SlotBooking.tsx` numele și defalcarea prețului, ca la camping.
+
+**De știut, fără nimic de schimbat**
+- **Stocul pe sloturi și pe nopți** îl verifică core-ul la adăugarea în coș și la checkout, prin `content.store.check_availability` (PR #13). Stocul global al produselor tale nu mai scade la checkout.
+- **Date care se schimbă:** dacă ai nevoie să păstrezi ceva între reporniri, nu-ți face fișiere proprii. Deschide un issue pentru Ayan, pentru un tabel în `app/core/db.py`.
+- **Site-ul public:** https://valuri.onrender.com. Fiecare merge pe `main` se publică singur în câteva minute, deci `main` trebuie să meargă mereu.
+- **Baza de date:** conturile, coșurile, comenzile, biletele și stocul stau în PostgreSQL (în Docker) sau SQLite (local, fără configurare). După pull: `pip install -r requirements.txt` în `backend/`, sau `docker compose up --build`.
+- **Locațiile au nume noi** (Art. 9.1): Scena Dunelor (`scena-dunelor`), Faleza Valurilor (`faleza-valurilor`), Curtea cu Nuci (`curtea-cu-nuci`). Scena Plajei rămâne. Trei evenimente au slug nou: `luna-valcu-faleza-10-iul`, `seara-de-jazz-curte-12-iul`, `balkan-night-curte-19-iul`.
+
 ## Task-uri, în ordine
 
 1. **Datele fictive** (`backend/app/data/`):

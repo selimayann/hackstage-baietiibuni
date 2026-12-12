@@ -41,7 +41,7 @@ X este unul dintre: **Ayan, Robert, Alex, Petru, Onete, Denis**.
 
 Dacă nu e clar cine e omul, întreabă: „Cine ești: Ayan, Robert, Alex, Petru, Onete sau Denis?”
 
-**La fiecare pull pe parcurs** (omul cere „dă pull” sau „vezi dacă e ceva nou”): după merge-ul din `main`, verifică din nou issue-urile deschise ale lui X și spune-i ce e nou.
+**La fiecare pull pe parcurs** (omul cere „dă pull” sau „vezi dacă e ceva nou”): după merge-ul din `main`, verifică din nou issue-urile deschise ale lui X și spune-i ce e nou. Recitește și secțiunea „Schimbări din core care te privesc” din `docs/team/<x>.md`: acolo stă, pe scurt, ce s-a schimbat în backend și în contract și ce are X de făcut, ca să poți răspunde când omul întreabă despre ce e vorba într-un issue.
 
 | Cine | GitHub |
 |---|---|
@@ -131,6 +131,8 @@ docker compose down -v                     # oprește și ȘTERGE datele de demo
 - **Înainte de PR**, dacă ai schimbat dependențe sau configurare, verifică `docker compose up --build`: aplicația pe `:8080` și `/api/health` trebuie să răspundă.
 
 ### Deploy public
+
+**Site-ul public: https://valuri.onrender.com**
 
 - **Cum e făcut:** `Dockerfile` din rădăcină construiește un singur container: backend-ul servește și build-ul de frontend. `render.yaml` descrie aplicația și baza PostgreSQL pentru Render. Cu `autoDeploy`, fiecare merge pe `main` se publică singur.
 - **Deci `main` trebuie să meargă mereu.** Nu da merge cu verificările roșii.

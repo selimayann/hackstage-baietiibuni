@@ -36,6 +36,24 @@ Folosești:
 - **Valul următor, vizibil:** „Prețul crește la 149 RON în 3 zile”, ca să încurajeze cumpărarea.
 - **Filtre clare** în calendar și în listă (zi, locație, gen sau tag) și căutare rapidă.
 
+## Schimbări din core care te privesc (de la Ayan, 12 dec)
+
+Citește-le înainte de task-uri. Nu ai nimic de schimbat în paginile tale.
+
+**Issue-urile tale de securitate sunt rezolvate (PR #41)**
+- **#24:** comanda se deschide doar cu tokenul primit la checkout (antetul `X-Order-Token`) sau din contul cumpărătorului. Altfel 404, la fel ca pentru o comandă care nu există.
+- **#25:** personalizarea și check-in-ul online le face doar cumpărătorul (403 altfel). Check-in-ul la poartă cere QR-ul semnat și `STAFF_KEY`.
+- **#26:** `OTP_DEMO` trebuie pornit explicit. În demo nu se mai preiau comenzi după email; o comandă de vizitator se leagă de cont doar cu tokenul ei.
+- **#27:** IP-ul pentru limita de request-uri vine dintr-un singur antet, cel suprascris de proxy (`TRUSTED_IP_HEADER`).
+- Fiecare are teste în `backend/tests/test_security.py`. Dacă mai rulezi verificarea de securitate și găsești ceva, deschide un issue pentru Ayan.
+
+**De știut**
+- **Căutarea și listele** iau numele locațiilor din API, deci numele noi apar singure.
+- **Conturi:** `useAuth()` din `src/state/AuthContext.tsx`, dacă vrei să arăți ceva doar celor logați.
+- **Site-ul public:** https://valuri.onrender.com. Fiecare merge pe `main` se publică singur în câteva minute, deci `main` trebuie să meargă mereu.
+- **Baza de date:** conturile, coșurile, comenzile, biletele și stocul stau în PostgreSQL (în Docker) sau SQLite (local, fără configurare). După pull: `pip install -r requirements.txt` în `backend/`, sau `docker compose up --build`.
+- **Locațiile au nume noi** (Art. 9.1): Scena Dunelor (`scena-dunelor`), Faleza Valurilor (`faleza-valurilor`), Curtea cu Nuci (`curtea-cu-nuci`). Scena Plajei rămâne. Trei evenimente au slug nou: `luna-valcu-faleza-10-iul`, `seara-de-jazz-curte-12-iul`, `balkan-night-curte-19-iul`.
+
 ## Task-uri, în ordine
 
 1. **Componente** (`components/discovery/`):

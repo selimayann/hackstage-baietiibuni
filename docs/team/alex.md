@@ -39,6 +39,23 @@ Folosești:
 - **Formular simplu:** doar ce trebuie, cu validare pe loc, checkbox-uri cu etichete clare și fără bife ascunse de marketing.
 - **Bilet digital tip portofel:** QR mare, personalizare, check-in și partajare către prieteni prin link `/bilet/:code`.
 
+## Schimbări din core care te privesc (de la Ayan, 12 dec)
+
+Citește-le înainte de task-uri. Detaliile sunt în `docs/API_CONTRACT.md`, secțiunile „Checkout mock și bilete” și „Conturi”.
+
+**Ai de făcut: issue #42** (`gh issue view 42`)
+- `Ticket` are câmpul nou `can_manage`. E `false` pentru cine a primit doar linkul biletului.
+- În `TicketView.tsx`, când `can_manage` e `false`, ascunde butonul „Check-in online” și pune un text scurt: doar cumpărătorul poate personaliza biletul sau face check-in online.
+- Opțional: `/comanda/:number` deschis pe alt dispozitiv, fără cont, dă acum 404. Mesajul poate spune să deschidă comanda de pe dispozitivul cu care a cumpărat sau să intre în cont.
+
+**De știut, fără nimic de schimbat**
+- **Comenzile și biletele au token.** Numerele de comandă sunt la rând, deci comanda se deschide doar cu tokenul primit la checkout sau din contul cumpărătorului. `client.ts` ține minte tokenul și îl trimite singur: `getOrder`, `getTicket`, `personalizeTicket` și `checkinTicket` se apelează ca până acum. Nu scrie fetch-uri proprii.
+- **Erori noi:** 403 la personalizare sau check-in pe biletul altcuiva, 404 la o comandă la care nu ai acces, 429 când sunt prea multe cereri. Arată mesajul din `detail`.
+- **Conturi:** `useAuth()` din `src/state/AuthContext.tsx`. După login, comenzile făcute ca vizitator din același browser se leagă singure de cont, deci `getMyOrders()` le întoarce.
+- **Site-ul public:** https://valuri.onrender.com. Fiecare merge pe `main` se publică singur în câteva minute, deci `main` trebuie să meargă mereu.
+- **Baza de date:** conturile, coșurile, comenzile, biletele și stocul stau în PostgreSQL (în Docker) sau SQLite (local, fără configurare). După pull: `pip install -r requirements.txt` în `backend/`, sau `docker compose up --build`.
+- **Locațiile au nume noi** (Art. 9.1): Scena Dunelor (`scena-dunelor`), Faleza Valurilor (`faleza-valurilor`), Curtea cu Nuci (`curtea-cu-nuci`). Scena Plajei rămâne. Trei evenimente au slug nou: `luna-valcu-faleza-10-iul`, `seara-de-jazz-curte-12-iul`, `balkan-night-curte-19-iul`.
+
 ## Task-uri, în ordine
 
 1. **`CartPage.tsx`:**
