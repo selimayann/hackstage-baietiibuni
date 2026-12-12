@@ -1,25 +1,248 @@
 // Owner: Denis. Task: docs/team/denis.md
 // Header, footer și locul unde e montat asistentul (componenta e a lui Petru).
-import { Link, Outlet } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Menu, ShoppingBag, UserRound, X } from 'lucide-react'
 import { BRAND } from '../../brand'
+import { useAuth } from '../../state/AuthContext'
+import { useCart } from '../../state/CartContext'
+import { Button, cn } from '../ui'
 import AssistantWidget from '../assistant/AssistantWidget'
 
-export default function Layout() {
+const NAV = [
+  { to: '/evenimente', label: 'Evenimente' },
+  { to: '/calendar', label: 'Calendar' },
+  { to: '/harta', label: 'Hartă' },
+  { to: '/cazare', label: 'Cazare' },
+  { to: '/intrebari-frecvente', label: 'FAQ' },
+]
+
+const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+  cn(
+    'flex min-h-11 items-center rounded-full px-3 text-sm font-semibold uppercase tracking-wide transition-colors',
+    isActive ? 'text-primary' : 'text-muted hover:text-ink',
+  )
+
+function CartLink() {
+  const { itemCount } = useCart()
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="flex items-center justify-between border-b p-4">
-        <Link to="/" className="text-xl font-bold">{BRAND.name}</Link>
-        <nav className="flex gap-4 text-sm">
-          <Link to="/evenimente">Evenimente</Link>
-          <Link to="/calendar">Calendar</Link>
-          <Link to="/harta">Hartă</Link>
-          <Link to="/cos">Coș</Link>
+    <Link
+      to="/cos"
+      aria-label={itemCount > 0 ? `Coș, ${itemCount} ${itemCount === 1 ? 'produs' : 'produse'}` : 'Coș, gol'}
+      className="relative flex size-11 items-center justify-center rounded-full text-ink hover:bg-subtle"
+    >
+      <ShoppingBag aria-hidden="true" className="size-5" />
+      {itemCount > 0 && (
+        <span
+          aria-hidden="true"
+          className="absolute top-0.5 right-0.5 flex min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-bold text-on-primary tabular-nums"
+        >
+          {itemCount > 99 ? '99+' : itemCount}
+        </span>
+      )}
+    </Link>
+  )
+}
+
+function AccountLink() {
+  const { user } = useAuth()
+  return (
+    <Link
+      to={user ? '/cont' : '/autentificare'}
+      aria-label={user ? `Contul meu (${user.first_name})` : 'Intră în cont'}
+      className="flex size-11 items-center justify-center rounded-full text-ink hover:bg-subtle"
+    >
+      {user ? (
+        <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-full bg-subtle text-sm font-bold">
+          {user.first_name.charAt(0).toUpperCase()}
+        </span>
+      ) : (
+        <UserRound aria-hidden="true" className="size-5" />
+      )}
+    </Link>
+  )
+}
+
+function Logo() {
+  return (
+    <Link to="/" className="flex min-h-11 items-center gap-2 rounded-lg" aria-label={`${BRAND.name}, acasă`}>
+      <img src={BRAND.logo} alt="" width={36} height={36} className="size-9" />
+      <span className="font-[family-name:var(--font-display)] text-2xl tracking-tight uppercase">{BRAND.name}</span>
+    </Link>
+  )
+}
+
+/** true după ce pagina a fost derulată puțin (header-ul devine opac). */
+function useScrolled(threshold = 16) {
+  const [scrolled, setScrolled] = useState(() => typeof window !== 'undefined' && window.scrollY > threshold)
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > threshold)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [threshold])
+  return scrolled
+}
+
+export default function Layout() {
+  const location = useLocation()
+  // Meniul e deschis doar pentru pagina pe care a fost deschis: la navigare se închide singur.
+  const [menuOpenFor, setMenuOpenFor] = useState<string | null>(null)
+  const menuOpen = menuOpenFor === location.pathname
+  const setMenuOpen = (open: boolean) => setMenuOpenFor(open ? location.pathname : null)
+  const mainRef = useRef<HTMLElement>(null)
+  const firstRender = useRef(true)
+  const scrolled = useScrolled()
+
+  // Pe Acasă, header-ul stă transparent peste banner până derulezi (sau deschizi meniul).
+  const isHome = location.pathname === '/'
+  const overlay = isHome && !scrolled && !menuOpen
+
+  // La schimbarea paginii: urcăm sus și mutăm focusul pe conținut
+  // (cititoarele de ecran află că s-a schimbat pagina).
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false
+      return
+    }
+    window.scrollTo(0, 0)
+    mainRef.current?.focus({ preventScroll: true })
+  }, [location.pathname])
+
+  // Esc închide meniul de mobil.
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpenFor(null)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [menuOpen])
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-canvas text-ink">
+      {/* React 19 mută <meta> în <head>. */}
+      <meta
+        name="description"
+        content={`${BRAND.name}: ${BRAND.tagline.toLowerCase()}. Bilete cu prețul final de la început, calendar, hartă, cazare și asistent AI.`}
+      />
+      <meta name="theme-color" content="#020617" />
+
+      <a
+        href="#continut"
+        className="sr-only-focusable fixed top-2 left-2 z-50 rounded-full bg-primary px-4 py-3 font-semibold text-on-primary"
+      >
+        Sari la conținut
+      </a>
+
+      <header
+        className={cn(
+          'top-0 z-40 transition-colors duration-300',
+          // Pe Acasă header-ul e fixed (nu ocupă loc), ca banner-ul să urce sub el.
+          isHome ? 'fixed inset-x-0' : 'sticky',
+          overlay
+            ? 'border-b border-transparent bg-gradient-to-b from-canvas/80 to-transparent'
+            : 'border-b border-line bg-canvas/90 backdrop-blur supports-[backdrop-filter]:bg-canvas/75',
+        )}
+      >
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-2">
+          <Logo />
+
+          <nav aria-label="Navigare principală" className="hidden lg:block">
+            <ul className="flex items-center gap-1">
+              {NAV.map((n) => (
+                <li key={n.to}>
+                  <NavLink to={n.to} className={navLinkClass}>
+                    {n.label}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <div className="flex items-center gap-1">
+            <AccountLink />
+            <CartLink />
+            {/* Ascuns pe telefon (e în meniu). Învelit, pentru că inline-flex din Button ar bate `hidden`. */}
+            <span className="ml-1 hidden sm:block">
+              <Button to="/evenimente">Cumpără bilet</Button>
+            </span>
+            <button
+              type="button"
+              onClick={() => setMenuOpen(!menuOpen)}
+              aria-expanded={menuOpen}
+              aria-controls="meniu-mobil"
+              aria-label={menuOpen ? 'Închide meniul' : 'Deschide meniul'}
+              className="flex size-11 items-center justify-center rounded-full text-ink hover:bg-subtle lg:hidden"
+            >
+              {menuOpen ? <X aria-hidden="true" className="size-6" /> : <Menu aria-hidden="true" className="size-6" />}
+            </button>
+          </div>
+        </div>
+
+        <nav id="meniu-mobil" aria-label="Navigare principală" hidden={!menuOpen} className="border-t border-line bg-raised lg:hidden">
+          <ul className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-3">
+            {NAV.map((n) => (
+              <li key={n.to}>
+                <NavLink to={n.to} className={navLinkClass}>
+                  {n.label}
+                </NavLink>
+              </li>
+            ))}
+            <li>
+              <NavLink to="/biletele-mele" className={navLinkClass}>
+                Biletele mele
+              </NavLink>
+            </li>
+            <li className="pt-2 sm:hidden">
+              <Button to="/evenimente" fullWidth>
+                Cumpără bilet
+              </Button>
+            </li>
+          </ul>
         </nav>
       </header>
-      <main className="flex-1">
+
+      {/* min-h-dvh: footer-ul stă sub ecran cât se încarcă datele, deci nu sare (CLS). */}
+      <main id="continut" ref={mainRef} tabIndex={-1} className="min-h-dvh flex-1 outline-none">
         <Outlet />
       </main>
-      <footer className="border-t p-4 text-sm opacity-70">{BRAND.name}: proiect de hackathon, date fictive.</footer>
+
+      <footer className="mt-16 border-t border-line bg-canvas">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-3">
+          <div className="flex flex-col gap-3">
+            <Logo />
+            <p className="text-sm text-muted">
+              {BRAND.tagline}. Ediția {BRAND.edition}.
+            </p>
+          </div>
+          <nav aria-label="Linkuri utile">
+            <h2 className="mb-3 text-lg">Info</h2>
+            <ul className="flex flex-col text-sm">
+              {[
+                ['/biletele-mele', 'Biletele mele'],
+                ['/intrebari-frecvente', 'Întrebări frecvente'],
+                ['/harta', 'Harta stațiunii'],
+                ['/cazare', 'Cazare și camping'],
+                ['/despre', 'Despre proiect'],
+              ].map(([to, label]) => (
+                <li key={to}>
+                  <Link to={to} className="inline-flex min-h-9 items-center text-muted hover:text-ink">
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="text-sm text-muted">
+            <h2 className="mb-3 text-lg text-ink">Despre</h2>
+            <p>Proiect de hackathon (HACKSTAGE 2026). Brand, artiști și locații fictive. Plățile sunt simulate. Fără trackere.</p>
+          </div>
+        </div>
+        <div className="border-t border-line">
+          <p className="mx-auto max-w-6xl px-4 py-4 text-xs text-muted">
+            © {BRAND.edition} {BRAND.name} · proiect demonstrativ
+          </p>
+        </div>
+      </footer>
+
       <AssistantWidget />
     </div>
   )
