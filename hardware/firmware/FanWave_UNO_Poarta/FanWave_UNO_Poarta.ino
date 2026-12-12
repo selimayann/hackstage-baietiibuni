@@ -31,6 +31,12 @@ const Fan FANS[] = {
   {"A1B2C3D4", "Andrei"},
   {"11223344", "Maria"},
   {"55667788", "Ioana"},
+  // Cardurile reale (cartele personale, brelocuri cumparate) stau in fans_local.h,
+  // langa sketch, ignorat de git: UID-ul unui card personal nu ajunge in repo.
+  // Un rand pe card, de ex.:  {"0A1B2C3D", "Andrei"},   Model: fans_local.example.h
+#if __has_include("fans_local.h")
+#include "fans_local.h"
+#endif
 };
 const unsigned long SCAN_TIMEOUT_MS = 8000;   // cat timp are omul sa scaneze
 const unsigned long RESULT_SHOW_MS  = 3000;   // cat sta mesajul pe ecran
