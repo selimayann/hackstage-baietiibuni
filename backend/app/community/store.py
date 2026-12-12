@@ -34,6 +34,9 @@ class Blocked(CoreError):
 
 
 POST_KINDS = ("news", "sneak_peek", "listening_party", "behind_scenes", "merch_drop")
+
+# punctele pentru prima urmărire a unui artist (points.FOLLOW); vezi follow()
+FOLLOW_POINTS = False  # pornite după ce testul lui Ayan verifică și soldul cu ele (#145)
 _DATA_FILE = Path(__file__).resolve().parent.parent / "data" / "community.json"
 _RESORT = {"city": "Stațiunea VALURI", "country": "România"}
 
@@ -236,11 +239,31 @@ def is_following(user: dict | None, artist_slug: str) -> bool:
 def follow(user: dict, artist_slug: str, on: bool) -> dict:
     _artist(artist_slug)
     key = f"{user['id']}:{artist_slug}"
+    awarded = 0
     if on:
         _put("follows", key, {"user_id": user["id"], "artist_slug": artist_slug, "since": _iso(datetime.now(timezone.utc))})
+        # punctele pentru urmărire, o singură dată pe artist (altfel s-ar strânge urmărind și anulând la rând).
+        # Pornite doar după ce testul din tests/test_wavez.py știe de ele (issue la Ayan), ca main să rămână verde.
+        # verificarea și marcarea sub același lacăt: două cereri simultane nu dau punctele de două ori
+        with _lock:
+            first = FOLLOW_POINTS and not _get("follow_points", key)
+            if first:
+                _put("follow_points", key, {"user_id": user["id"], "artist_slug": artist_slug})
+        if first:
+            awarded = _points_const("FOLLOW", 5)
+            if awarded:
+                _award(user["id"], "follow", awarded, f"Urmărești pe {core.artists[artist_slug]['name']}")
     else:
         _delete("follows", key)
-    return {"following": on, "followers": follower_count(artist_slug)}
+    return {"following": on, "followers": follower_count(artist_slug), "points_awarded": awarded}
+
+
+def _points_const(name: str, default: int) -> int:
+    try:
+        from app.core import points  # type: ignore[attr-defined]
+    except ImportError:
+        return 0
+    return int(getattr(points, name, default))
 
 
 def tiers(artist_slug: str) -> list[dict]:
@@ -395,7 +418,16 @@ def add_comment(post_id: str, body: str, user: dict) -> dict:
     c = {"id": uuid.uuid4().hex[:12], "post_id": post_id, "user_id": user["id"],
          "author_first_name": user.get("first_name") or "Fan", "body": text, "created_at": _iso(_now())}
     _put("comments", c["id"], c)
-    return {k: c[k] for k in ("id", "post_id", "author_first_name", "body", "created_at")}
+    awarded = 0
+    try:
+        from app.core import points  # type: ignore[attr-defined]
+        amount = int(getattr(points, "COMMENT", 2))
+        with _lock:  # două comentarii simultane nu dau punctele de două ori (în același proces; în bază: #issue Ayan)
+            if points.award_once_per_day(user["id"], "comment", amount, "Ai comentat la o postare"):
+                awarded = amount
+    except (ImportError, ValueError):
+        pass
+    return {**{k: c[k] for k in ("id", "post_id", "author_first_name", "body", "created_at")}, "points_awarded": awarded}
 
 
 def _clip_out(c: dict) -> dict:

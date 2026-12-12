@@ -8,6 +8,7 @@ import RoleBand from '../../components/layout/RoleBand'
 import FromYourArtists from '../../components/community/FromYourArtists'
 import HubArtists from '../../components/community/HubArtists'
 import PlanetBanner from '../../components/hud/PlanetBanner'
+import { PLANET_EVENT, chosenPlanet } from '../../components/hud/people'
 import EventCard from '../../components/discovery/EventCard'
 import { eventDays, formatDate, formatRon, toDayKey } from '../../components/discovery/format'
 import HScroller from '../../components/discovery/HScroller'
@@ -32,7 +33,17 @@ export default function Home() {
 
   const hero = useMemo(() => (data ?? []).find((e) => e.is_featured) ?? data?.[0], [data])
   const { data: heroDetail } = useEvent(hero?.slug)
-  const upcoming = useMemo(() => (data ?? []).slice(0, 10), [data])
+  // WAVEZ 2: planeta aleasă hotărăște ce evenimente apar primele
+  const [planet, setPlanet] = useState(chosenPlanet)
+  useEffect(() => {
+    const on = (e: Event) => setPlanet((e as CustomEvent<string>).detail)
+    window.addEventListener(PLANET_EVENT, on)
+    return () => window.removeEventListener(PLANET_EVENT, on)
+  }, [])
+  const upcoming = useMemo(() => {
+    const mine = (e: { planet?: string }) => (e.planet ?? 'valuri') === planet
+    return [...(data ?? [])].sort((a, b) => Number(mine(b)) - Number(mine(a))).slice(0, 10)
+  }, [data, planet])
   const locations = useMemo(() => {
     const m = new Map<string, { name: string; count: number }>()
     for (const e of data ?? []) m.set(e.location_slug, { name: e.location_name, count: (m.get(e.location_slug)?.count ?? 0) + 1 })
