@@ -1,0 +1,96 @@
+# VALURI: proiect HACKSTAGE 2026
+
+Construim versiunea **noastră** a unei aplicații de stațiune sau festival pe litoral: bilete, calendar, hartă, coș, checkout simulat și asistent AI.
+
+**Hackathon:** HACKSTAGE 2026, 12–13 decembrie 2026, București, 24 de ore.
+
+**Punctul de plecare** e analiza pasivă a nibiru.net (partener al evenimentului), făcută cu REA și Chrome DevTools:
+- `docs/RECON.md`: raportul;
+- `docs/RECON_PROCESS.md`: cum s-a făcut analiza.
+
+**Criteriile de jurizare:**
+
+| Criteriu | Pondere |
+|---|---|
+| Impact | 30% |
+| Funcționalitate | 25% |
+| Originalitate | 20% |
+| Aplicabilitate | 15% |
+| Prezentare | 10% |
+
+## Când cineva scrie „eu sunt X” (sau „sunt X”, „I am X”)
+
+X este unul dintre: **Ayan, Robert, Alex, Petru, Onete, Denis**.
+
+1. Citește `docs/team/<x>.md` (numele cu litere mici), apoi `docs/API_CONTRACT.md` și secțiunile din `docs/RECON.md` indicate în task.
+2. Pregătește branch-ul:
+   - `git checkout main && git pull`
+   - apoi `git checkout -b feat/<x>`, sau `git checkout feat/<x> && git merge main` dacă branch-ul există deja.
+3. Spune-i omului, pe scurt, ce vei face și în ce ordine. Apoi **începe implementarea task-urilor lui, în ordinea din fișier**, fără să mai aștepți alte instrucțiuni.
+4. Modifică **doar fișierele lui X** (vezi tabelul de mai jos).
+   - Dacă ai nevoie de o schimbare într-un fișier al altcuiva sau într-un fișier comun, **nu o face**. Spune-i lui X exact ce trebuie cerut și cui.
+   - Până atunci, folosește un fallback local în fișierele lui X.
+5. După fiecare task terminat:
+   - verifică: `npm run build` în `frontend/`, iar pentru backend pornește serverul și apelează endpoint-ul;
+   - fă commit pe `feat/<x>`;
+   - adaugă un rând în secțiunea lui X din `AI_USAGE.md`.
+6. Push și PR (`gh pr create --base main`) numai când omul cere. Fiecare face merge la propriul PR, după ce build-ul trece.
+
+Dacă nu e clar cine e omul, întreabă: „Cine ești: Ayan, Robert, Alex, Petru, Onete sau Denis?”
+
+## Echipa și cine ce deține
+
+| Cine | Partea | Fișierele lui |
+|---|---|---|
+| **Ayan** | Core backend: catalog, coș, prețuri transparente, rezervarea din coș, checkout simulat, comenzi, bilete. Plus contractul. | `backend/app/core/**`, `backend/app/routers/{catalog,cart,checkout,tickets}.py`, `backend/app/data/events.json`, `backend/app/main.py`, `frontend/src/api/**`, `frontend/src/state/**`, `frontend/src/App.tsx`, `docs/API_CONTRACT.md` |
+| **Robert** | Descoperire: acasă, evenimente, calendar, pagina evenimentului cu alegerea biletelor, artist, căutare | `frontend/src/pages/discovery/**`, `frontend/src/components/discovery/**` |
+| **Alex** | Coș, checkout, confirmare, portofelul de bilete (QR, personalizare, check-in, partajare) | `frontend/src/pages/checkout/**`, `frontend/src/components/checkout/**` |
+| **Petru** | Asistentul AI (Claude): backend și widget de chat | `backend/app/assistant/**`, `backend/app/routers/assistant.py`, `frontend/src/components/assistant/**` |
+| **Onete** | Hartă, locații, FAQ, regulament, camping, mese, padel | `backend/app/content/**`, `backend/app/routers/{places,bookings,content}.py`, `backend/app/data/{bookables,places,locations,faq}.json`, `backend/app/data/regulament.md`, `frontend/src/pages/places/**`, `frontend/src/components/places/**` |
+| **Denis** | Design system, brand fictiv, layout, accesibilitate, performanță, pitch și demo | `frontend/src/components/layout/**`, `frontend/src/components/ui/**`, `frontend/src/brand.ts`, `frontend/src/index.css`, `frontend/src/pages/general/**`, `frontend/public/**`, `README.md`, `docs/PITCH.md` |
+
+**Fișierele comune** au un singur owner. Le schimbă doar el:
+- `API_CONTRACT.md`, `types.ts`, `client.ts`, `App.tsx`, `main.py`, `CartContext.tsx`: Ayan
+- `Layout.tsx`: Denis
+
+**Toate rutele și routerele sunt deja înregistrate**, deci nimeni nu trebuie să editeze `App.tsx` sau `main.py` ca să-și adauge pagina.
+
+**`AI_USAGE.md` și `CLAUDE.md`:** fiecare scrie doar în secțiunea lui din `AI_USAGE.md`. `CLAUDE.md` se schimbă doar dacă echipa e de acord.
+
+## Reguli obligatorii (regulament)
+
+- **Nu copia nimic de pe nibiru.net** (Art. 5.2, 8.2): cod, CSS, texte. `RECON.md` descrie doar comportamentul, iar noi îl reimplementăm de la zero.
+- **Nimic NIBIRU** (Art. 9.1): fără logo, poze, texte, nume de locații, artiști sau mărci reale. Totul e fictiv: brandul de lucru e „VALURI” (din `frontend/src/brand.ts`), iar artiștii și locațiile sunt inventate.
+  - Pentru imagini folosim placeholdere: gradient, SVG-uri desenate de noi, sau fotografii libere de drepturi cu sursa notată.
+- **Plățile sunt doar simulate.** Fără procesatori reali (Netopia, BT iPay etc.), fără date de card și fără niciun request către nibiru.net.
+- **`AI_USAGE.md`** se actualizează la fiecare parte generată de AI (Art. 5.2).
+- **Secretele** stau în `backend/.env`, care e în `.gitignore`. Nu pune chei în cod sau în commit-uri.
+
+## Stack și rulare
+
+**Backend:** Python FastAPI, cu datele în memorie, încărcate din JSON-urile din `backend/app/data/`.
+```
+cd backend
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+copy .env.example .env        # apoi pune ANTHROPIC_API_KEY
+.venv\Scripts\uvicorn app.main:app --reload --port 8000
+```
+
+**Frontend:** Vite, React 19, TypeScript, Tailwind v4, react-router, lucide-react, qrcode.react.
+```
+cd frontend
+npm install
+npm run dev                   # http://localhost:5173, /api trimis prin proxy la :8000
+```
+
+**Asistentul AI:** Claude prin Messages API (SDK `anthropic`), modelul `claude-opus-5-5`.
+
+## Cum se lucrează în paralel fără să ne blocăm
+
+- **Contractul e fixat de la început.** Frontend-ul folosește tipurile și funcțiile din `src/api/`. Până când backend-ul lui Ayan e gata, fiecare își poate pune date de test locale în fișierele lui.
+- **Prima prioritate a lui Ayan:** endpoint-urile GET pentru evenimente, ca să-i deblocheze pe Robert și pe Alex.
+- **Prima prioritate a lui Onete:** `content/store.py`, ca să-l deblocheze pe Petru.
+- **Componentele UI ale lui Denis** (Button, Card, PriceBreakdown etc.) apar în `components/ui/`. Până atunci, ceilalți folosesc Tailwind simplu și le înlocuiesc când apar.
+- **Faceți merge din `main` des:** `git pull origin main`, apoi `git merge main` pe branch-ul vostru.
+- **Commit-urile** să fie mici, cu mesaje în română, de forma: „Robert: pagina evenimentului cu selectorul de bilete”.
