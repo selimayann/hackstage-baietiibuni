@@ -107,6 +107,11 @@ def trip_details(sku: str) -> tuple[dict, int]:
     return dict(p["route"]), p["duration_minutes"]
 
 
+def trip_seats(sku: str) -> int:
+    """Câte locuri are un autobuz."""
+    return next(x for x in _products("transport") if x["sku"] == sku)["units_per_day"]
+
+
 def check_availability(sku: str, qty: int, selection: dict) -> None:
     """Pentru coș: ridică Conflict dacă nu mai sunt `qty` unități libere în zilele sau la ora din `selection`.
 
