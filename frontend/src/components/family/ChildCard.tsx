@@ -7,7 +7,7 @@ import type { FamilyMember, GateEvent } from '../../api/types'
 import { Button, Card, Spinner, cn, formatRON } from '../ui'
 import AssignTicketDialog from './AssignTicketDialog'
 import { EVENT_LABEL, STATUS_LABEL, formatDay, formatTime, statusOf } from './gate'
-import { usePoll } from './usePoll'
+import { REFRESH_ON, usePoll } from './usePoll'
 
 const STATUS_STYLE = {
   inside: 'bg-success-soft text-success ring-success/30',
@@ -31,7 +31,7 @@ function EventIcon({ e }: { e: GateEvent }) {
 }
 
 function History({ child }: { child: FamilyMember }) {
-  const { data, loading, error } = usePoll(() => getChildGateEvents(child.user_id))
+  const { data, loading, error } = usePoll(() => getChildGateEvents(child.user_id), 5000, REFRESH_ON)
   const events = data ?? []
   if (loading) return <Spinner size="sm" label="Se încarcă istoricul" />
   if (error) return <p className="text-sm text-danger">{error}</p>
