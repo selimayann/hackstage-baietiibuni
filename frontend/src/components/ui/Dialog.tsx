@@ -1,0 +1,78 @@
+// Owner: Denis. Dialog modal pe <dialog> nativ: focus prins înăuntru, Esc închide, fundal inert.
+import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { X } from 'lucide-react'
+import { cn } from './cn'
+
+type Props = {
+  open: boolean
+  onClose: () => void
+  title: string
+  description?: ReactNode
+  children?: ReactNode
+  /** Butoanele de jos (ex. Anulează / Confirmă). */
+  footer?: ReactNode
+  size?: 'sm' | 'md' | 'lg'
+}
+
+const widths = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl' }
+
+export default function Dialog({ open, onClose, title, description, children, footer, size = 'md' }: Props) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
+  const descId = useId()
+
+  useEffect(() => {
+    const d = ref.current
+    if (!d) return
+    if (open && !d.open) d.showModal()
+    else if (!open && d.open) d.close()
+  }, [open])
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      aria-describedby={description ? descId : undefined}
+      onClose={onClose}
+      onCancel={(e) => {
+        e.preventDefault()
+        onClose()
+      }}
+      // Click pe fundal (în afara cutiei) închide dialogul.
+      onClick={(e) => {
+        if (e.target === ref.current) onClose()
+      }}
+      className={cn(
+        'm-auto w-[calc(100%-2rem)] rounded-3xl bg-raised p-0 text-ink shadow-2xl ring-1 ring-line-strong backdrop:bg-black/70 backdrop:backdrop-blur-sm',
+        widths[size],
+      )}
+    >
+      {open && (
+        <div className="flex max-h-[85dvh] flex-col">
+          <div className="flex items-start justify-between gap-4 border-b border-line p-5">
+            <div>
+              <h2 id={titleId} className="text-lg font-semibold">
+                {title}
+              </h2>
+              {description && (
+                <div id={descId} className="mt-1 text-sm text-muted">
+                  {description}
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Închide"
+              className="-m-2 flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-subtle hover:text-ink"
+            >
+              <X aria-hidden="true" className="size-5" />
+            </button>
+          </div>
+          {children && <div className="overflow-y-auto p-5">{children}</div>}
+          {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line p-4">{footer}</div>}
+        </div>
+      )}
+    </dialog>
+  )
+}

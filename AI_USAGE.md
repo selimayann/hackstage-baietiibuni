@@ -37,6 +37,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `backend/app/core/{db,store,auth,ratelimit}.py`, `backend/app/routers/auth.py`, `docker-compose.yml` | Infrastructura: PostgreSQL (SQLite local), conturi cu cod de confirmare simulat, sesiuni în cookie, limite de request-uri (Claude Code) | da (testat pe SQLite și PostgreSQL) |
 | 2026-12-12 | `backend/tests/*`, `.github/workflows/ci.yml` | Teste automate și verificări la fiecare PR (Claude Code) | da (15 teste trec) |
 | 2026-12-12 | `frontend/src/state/AuthContext.tsx`, `frontend/src/pages/account/*`, `frontend/src/components/account/*` | Paginile de intrare în cont, cont nou și contul meu (Claude Code) | da (testat în browser) |
+| 2026-12-12 | `Dockerfile` (rădăcină), `render.yaml`, `.dockerignore`, `backend/app/main.py` | Configurarea de deploy: un singur container care servește aplicația și API-ul, plus blueprint pentru Render (Claude Code) | da (imaginea testată local cu PostgreSQL) |
 | 2026-12-12 | `backend/app/core/services.py` | Locurile pentru camping, mese și padel se verifică pe fiecare noapte sau slot (prin `check_availability` al lui Onete), nu din stocul global; stocul global nu mai scade pentru ele (Claude Code) | da (testat) |
 
 ## Robert
@@ -79,3 +80,9 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 
 | Data | Fișier sau parte | Ce a făcut AI-ul | Verificat |
 |---|---|---|---|
+| 2026-12-12 | `brand.ts`, `index.css`, `public/logo.svg`, `favicon.svg` | Claude Code a generat tokenii de culoare (light/dark, contrast AA), tema cu comutator și logo-ul SVG desenat de la zero | `npm run build` trece, culori verificate vizual |
+| 2026-12-12 | `components/ui/**` | Claude Code a generat componentele UI (Button, Card, Badge, Input, Select, Checkbox, Tabs, Dialog, Spinner, EmptyState, ErrorState, QuantityStepper, Price, PriceBreakdown) cu ARIA și README de folosire | `npm run build` + `oxlint` trec |
+| 2026-12-12 | `components/layout/Layout.tsx` | Claude Code a generat header-ul cu navigare, coș cu număr, CTA, meniu mobil, comutator temă, „Sari la conținut” și footer-ul | `npm run build` + `oxlint` trec |
+| 2026-12-12 | `pages/general/About.tsx`, `NotFound.tsx` | Claude Code a generat pagina „Despre proiect” (principiile din RECON §9, echipa, ce e fictiv) și pagina 404 | `npm run build` + `oxlint` trec |
+| 2026-12-12 | audit Lighthouse, `README.md`, `docs/PITCH.md` | Claude Code a rulat Lighthouse pe 10 pagini ale noastre și o dată pe pagina publică a originalului, a reparat layout shift-ul, meta description și robots.txt, a scris README-ul, pitch-ul, scriptul demo-ului și planul B | cifrele din PITCH sunt copiate din rapoartele Lighthouse |
+| 2026-12-12 | tema închisă (`index.css`, `Layout.tsx`, `components/ui/**`) | Claude Code a trecut tokenii pe tema de festival cerută de Robert (slate-950, auriu, sky), a adăugat fontul Anton găzduit local, header transparent pe Acasă, link spre cont, și a reparat butonul din header pe mobil | `npm run build`, `oxlint`, Lighthouse 100 pe Despre și 404, verificat vizual pe desktop și mobil |
