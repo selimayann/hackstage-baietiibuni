@@ -58,7 +58,7 @@ export default function ZoneMap({ zones, people = [], meetingPoint, selected, on
 
   // Pe telefon desenul e mai lat decât ecranul: pornește de la rută, de la zona aleasă sau de la primul om
   const first = people.find((p) => p.zone)?.zone
-  const x = path ? routeFocus(path) : (spot(selected ?? first ?? meetingPoint ?? undefined)?.map_xy[0] ?? 50)
+  const x = path ? routeFocus(path) : (spot(selected ?? first ?? meetingPoint ?? undefined)?.map_xy[0] ?? 0)
   return (
     <MapScroller label={label} focus={x} minWidth="min-w-[680px]">
         {festival ? <FestivalArt /> : <PlanetArt zones={zones} />}

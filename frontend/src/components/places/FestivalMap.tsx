@@ -39,8 +39,8 @@ export default function FestivalMap({ all, places, selectedSlug, onSelect, zones
   const pins = places.filter((p) => !LANDMARKS.includes(p.slug))
   const target = all.find((p) => p.slug === selectedSlug)
 
-  // Locul ales din listă sau ruta ajunge în centru; fără ele, harta pornește centrată
-  const x = route ? routeFocus(route) : (target?.map_xy?.[0] ?? 50)
+  // Locul ales din listă sau ruta ajunge în centru; fără ele, harta pornește din stânga, unde niciun nume nu e tăiat
+  const x = route ? routeFocus(route) : (target?.map_xy?.[0] ?? 0)
   return (
     <MapScroller label="Harta festivalului" focus={x} minWidth="min-w-[760px]" reveal={route}>
         <FestivalArt />

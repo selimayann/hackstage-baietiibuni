@@ -6,7 +6,7 @@ import { getFaq, getRegulament } from '../../api/client'
 import Regulament from '../../components/places/Regulament'
 import { useLoad } from '../../components/places/useLoad'
 import { matches } from '../../components/places/utils'
-import { cn, ErrorState, Input, PageSpinner } from '../../components/ui'
+import { cn, ErrorState, Input, PageHeader, PageSpinner } from '../../components/ui'
 
 /** Categoriile din faq.json, în ordine. Evenimentele trimit aici cu ?categorie=<faq_category>. */
 const LABELS: Record<string, string> = {
@@ -38,10 +38,11 @@ export default function Faq() {
 
   return (
     <section className="mx-auto max-w-3xl p-4 sm:p-6">
-      <h1 className="text-2xl font-bold">Întrebări frecvente</h1>
-      <p className="mt-2">
-        Regulile complete sunt în <a href="#regulament" className="link">regulament</a>.
-      </p>
+      <PageHeader
+        eyebrow="Ajutor"
+        title="Întrebări frecvente"
+        description={<>Regulile complete sunt în <a href="#regulament" className="link">regulament</a>.</>}
+      />
 
       <div className="mt-5">
         <Input

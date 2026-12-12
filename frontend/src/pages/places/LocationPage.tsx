@@ -5,7 +5,7 @@ import { ApiError, getLocation, getLocations, getPlaces, getZones } from '../../
 import type { Location } from '../../api/types'
 import { useLoad } from '../../components/places/useLoad'
 import { formatDateTime } from '../../components/places/utils'
-import { Button, ErrorState, PageSpinner, Price } from '../../components/ui'
+import { Button, cn, ErrorState, PageHeader, PageSpinner, Price } from '../../components/ui'
 
 const ZoneMap = lazy(() => import('../../components/places/ZoneMap'))
 const PlacesMap = lazy(() => import('../../components/places/PlacesMap'))
@@ -35,7 +35,7 @@ export default function LocationPage() {
   if (error instanceof ApiError && error.status === 404) {
     return (
       <section className="mx-auto max-w-5xl p-6">
-        <h1 className="text-2xl font-bold">Locația nu există</h1>
+        <PageHeader title="Locația nu există" />
         <Link to="/harta" className="link mt-3 inline-block">Caută pe hartă</Link>
       </section>
     )
@@ -53,15 +53,15 @@ export default function LocationPage() {
           Parte din <Link to={`/locatie/${parent.slug}`} className="link">{parent.name}</Link>
         </p>
       )}
-      <h1 className="text-3xl font-bold">{location.name}</h1>
-      <div className="mt-4 grid gap-6 md:grid-cols-2">
-        <div>
+      <PageHeader eyebrow="Locație" title={location.name} />
+      <div className={cn('mt-4 grid gap-6', !zones && 'md:grid-cols-2')}>
+        <div className="max-w-2xl">
           <p className="text-lg leading-relaxed">{location.description}</p>
           {booking && (
             <Button to={booking.to} size="lg" className="mt-5">{booking.label}</Button>
           )}
         </div>
-        <div>
+        <div className="min-w-0 max-w-4xl">
           {zones ? (
             <Suspense fallback={<PageSpinner label="Se încarcă harta…" />}>
               <ZoneMap zones={zones} label={`Zonele: ${location.name}`} />
