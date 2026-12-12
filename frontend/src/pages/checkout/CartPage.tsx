@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { getMyDiscounts } from '../../api/client'
 import type { CartItem, Discount } from '../../api/types'
+import { CartAddOns, EmptyCartSuggestions } from '../../components/checkout/CartExtras'
 import HoldTimer from '../../components/checkout/HoldTimer'
 import Steps from '../../components/checkout/Steps'
 import TotalsBreakdown from '../../components/checkout/TotalsBreakdown'
@@ -190,12 +191,15 @@ export default function CartPage() {
       )}
 
       {items.length === 0 ? (
-        <EmptyState
-          icon={<ShoppingBag className="size-7" />}
-          title="Coșul e gol"
-          description="Alege un eveniment și biletele tale apar aici, cu prețul final de la început."
-          action={<Button to="/evenimente">Vezi evenimentele</Button>}
-        />
+        <>
+          <EmptyState
+            icon={<ShoppingBag className="size-7" />}
+            title="Coșul e gol"
+            description="Alege un eveniment și biletele tale apar aici, cu prețul final de la început."
+            action={<Button to="/evenimente">Vezi evenimentele</Button>}
+          />
+          <EmptyCartSuggestions />
+        </>
       ) : (
         <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
           <div className="space-y-4">
@@ -218,6 +222,7 @@ export default function CartPage() {
                 </ul>
               </Card>
             ))}
+            <CartAddOns items={items} />
             {error && (
               <p className="text-sm font-medium text-danger" role="alert">
                 {error}
