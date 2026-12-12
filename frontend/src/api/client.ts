@@ -217,6 +217,30 @@ const del = (): RequestInit => ({ method: 'DELETE' })
 export const getNotifications = () => api<AppNotification[]>('/me/notifications')
 /** fără `ids`: le marchează pe toate ca citite */
 export const markNotificationsRead = (ids?: string[]) => api<{ ok: boolean }>('/me/notifications/read', post({ ids }))
+/**
+ * Notificările noi, pe loc (SSE). `onNew` e chemat la fiecare notificare apărută după conectare.
+ * Întoarce funcția de oprire. Browserul se reconectează singur; `onDown` e chemat doar dacă fluxul
+ * nu mai poate fi deschis (fără cont, prea multe file), caz în care rămâi pe cererea periodică.
+ */
+export function watchNotifications(onNew: (n: AppNotification, unread: number) => void, onDown?: () => void): () => void {
+  if (typeof EventSource === 'undefined') {
+    onDown?.()
+    return () => {}
+  }
+  const es = new EventSource('/api/me/notifications/stream')
+  es.addEventListener('notification', (e) => {
+    try {
+      const data = JSON.parse((e as MessageEvent<string>).data) as { unread: number; notification: AppNotification }
+      onNew(data.notification, data.unread)
+    } catch {
+      // un eveniment stricat nu oprește fluxul
+    }
+  })
+  es.onerror = () => {
+    if (es.readyState === EventSource.CLOSED) onDown?.()
+  }
+  return () => es.close()
+}
 
 // Familie și poartă (Ayan)
 export const getFamily = () => api<FamilyMember[]>('/family')
@@ -226,9 +250,11 @@ export const createFamilyInvite = () => api<FamilyInvite>('/family/invite', post
 export const joinFamily = (code: string) => api<FamilyMember[]>('/family/join', post({ code }))
 export const removeFamilyMember = (userId: number) => api<FamilyMember[]>(`/family/${userId}`, del())
 export const getChildGateEvents = (childId: number) => api<GateEvent[]>(`/family/${childId}/events`)
-/** dă un bilet (de exemplu locul în autobuz) unui copil legat de contul tău */
-export const assignTicket = (code: string, userId: number) =>
+/** dă un bilet (de exemplu locul în autobuz) unui copil legat de contul tău; cu `null` îl iei înapoi */
+export const assignTicket = (code: string, userId: number | null) =>
   api<Ticket>(`/tickets/${code}/assign`, withToken(readTokens().tickets[code.toUpperCase()], post({ user_id: userId })))
+/** biletele primite de la un părinte (cele cumpărate de cont vin din getMyOrders) */
+export const getMyTickets = () => api<Ticket[]>('/me/tickets')
 /** brățara contului logat; `null` dacă nu are încă una */
 export const getWristband = () => api<Wristband | null>('/me/wristband')
 /** numele de pe brățară trebuie să fie cel din firmware; `ble_id` îl alege serverul */
@@ -274,8 +300,10 @@ export const getMySubscriptions = () => api<Subscription[]>('/me/subscriptions')
 // Presale și revânzare (Ayan)
 export const getPresales = () => api<Presale[]>('/presales') // public; `eligible` ține cont de contul logat
 export const getPresale = (eventSlug: string) => api<Presale>(`/events/${eventSlug}/presale`) // public
-export const getResale = (eventSlug?: string) => api<ResaleListing[]>(`/resale${qs({ event: eventSlug })}`) // public
-/** prețul nu poate depăși `max_price` (prețul de la casă) */
+export const getResale = (eventSlug?: string) => api<ResaleListing[]>(`/resale${qs({ event: eventSlug })}`) // public, doar anunțurile active
+/** anunțurile contului logat, cu tot cu cele vândute sau retrase */
+export const getMyResale = () => api<ResaleListing[]>('/me/resale')
+/** prețul nu poate depăși cât ai plătit pe bilet (422); plafonul vine înapoi în `max_price` */
 export const listForResale = (ticketCode: string, price: number) =>
   api<ResaleListing>('/resale', withToken(readTokens().tickets[ticketCode.toUpperCase()], post({ ticket_code: ticketCode, price })))
 export const cancelResale = (id: string) => api<{ ok: boolean }>(`/resale/${id}`, del())

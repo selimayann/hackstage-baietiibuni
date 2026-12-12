@@ -90,6 +90,7 @@ class Store:
             code: {
                 "code": code, "order_number": t["order"], "sku": t["sku"], "status": t["status"],
                 "holder_name": t["holder_name"], "valid_on": t["valid_on"], "checked_in_at": t["checked_in_at"],
+                "assigned_to": t.get("assigned_to"),
             }
             for code, t in self.tickets.items()
         }
@@ -145,6 +146,7 @@ class Store:
                     self.tickets[r["code"]] = {
                         "code": r["code"], "sku": r["sku"], "order": r["order_number"], "holder_name": r["holder_name"],
                         "status": r["status"], "checked_in_at": r["checked_in_at"], "valid_on": r["valid_on"],
+                        "assigned_to": r["assigned_to"],
                     }
             for cid, c in conn.execute(select(db.carts.c.id, db.carts.c.data)):
                 c = dict(c)

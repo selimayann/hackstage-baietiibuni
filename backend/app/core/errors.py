@@ -33,3 +33,9 @@ class TooManyRequests(CoreError):
 
 class Forbidden(CoreError):
     status = 403
+
+
+class Unprocessable(CoreError):
+    """Datele sunt înțelese, dar nu respectă o regulă (de exemplu prețul de revânzare peste cel plătit)."""
+
+    status = 422

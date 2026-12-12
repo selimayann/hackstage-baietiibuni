@@ -205,6 +205,7 @@ class Ticket(_Out):
     can_personalize: bool
     can_manage: bool = False
     checked_in_at: str | None = None
+    assigned_to: int | None = None  # WAVEZ: contul copilului căruia i l-a dat cumpărătorul
 
 
 class ScheduleRow(_Out):
@@ -217,11 +218,20 @@ class OrderInstallments(_Out):
     schedule: list[ScheduleRow]
 
 
+class OrderContact(_Out):
+    """Contactul din comandă, la răspuns. La o comandă din revânzare telefonul poate lipsi (vine din cont)."""
+
+    email: str
+    first_name: str
+    last_name: str
+    phone: str = ""
+
+
 class Order(_Out):
     number: str
     status: Literal["paid"]
     created_at: str
-    contact: Contact
+    contact: OrderContact
     items: list[CartItem]
     totals: CartTotals
     payment_method: PaymentMethod
@@ -382,6 +392,43 @@ class GateEventBody(BaseModel):
     fan_name: str = Field(min_length=1, max_length=80)
     event: Literal["intrat", "iesit", "trecere_fara_scanare"]
     gate: str = Field(min_length=1, max_length=60)
+
+
+class AssignTicketBody(BaseModel):
+    user_id: int | None = None  # None = iau biletul înapoi
+
+
+class ResaleBody(BaseModel):
+    ticket_code: str = Field(min_length=4, max_length=16)
+    price: float = Field(gt=0, le=100000)
+
+
+class Presale(_Out):
+    event_slug: str
+    event_title: str
+    starts_at: str
+    public_sale_at: str
+    state: Literal["upcoming", "presale", "public"]
+    eligible: bool
+    reason: str
+    max_per_account: int
+    bought: int = 0
+
+
+class ResaleListing(_Out):
+    id: str
+    event_slug: str | None = None
+    event_title: str | None = None
+    product_name: str
+    valid_on: str | None = None
+    price: float
+    face_value: float
+    max_price: float
+    seller_first_name: str
+    status: Literal["active", "sold", "cancelled"]
+    created_at: str
+    mine: bool = False
+    ticket_code: str | None = None  # doar la anunțurile tale
 
 
 class TopUpBody(BaseModel):

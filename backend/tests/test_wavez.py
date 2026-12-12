@@ -439,6 +439,29 @@ def test_conturile_de_demo(monkeypatch):
 # ------------------------------------------------ nucleul împreună cu modulele colegilor
 
 
+def test_conturile_de_demo_au_bilete_si_un_anunt_de_revanzare(monkeypatch):
+    monkeypatch.setenv("DEMO_SEED", "1")
+    monkeypatch.setenv("DEMO_PASSWORD", "parola-de-test-demo")
+    demo.seed()
+    demo.seed()  # a doua pornire nu mai cumpără nimic
+
+    mama = TestClient(app)
+    assert mama.post("/api/auth/login", json={"email": "mama@wavez.demo", "password": "parola-de-test-demo"}).status_code == 200
+    orders = mama.get("/api/me/orders").json()
+    assert len(orders) == 1 and len(orders[0]["tickets"]) == 2
+
+    lena = TestClient(app)
+    assert lena.post("/api/auth/login", json={"email": "lena@wavez.demo", "password": "parola-de-test-demo"}).status_code == 200
+    active = [l for l in lena.get("/api/me/resale").json() if l["status"] == "active"]
+    assert len(active) == 1 and active[0]["price"] == 45 and active[0]["price"] < active[0]["max_price"]
+
+    # mama cumpără biletul Lenei: la următoarea pornire Lena are alt anunț
+    assert mama.post(f"/api/resale/{active[0]['id']}/buy").status_code == 200
+    demo.seed()
+    again = [l for l in lena.get("/api/me/resale").json() if l["status"] == "active"]
+    assert len(again) == 1 and again[0]["id"] != active[0]["id"]
+
+
 def test_hubul_lui_robert_se_deschide_cu_abonamentul_si_votul_da_puncte():
     c, u = account()
     hub = c.get(f"/api/artists/{ARTIST}/hub").json()
@@ -500,3 +523,21 @@ def test_rutele_de_ai_ale_studioului_au_limita(monkeypatch):
         conn.execute(update(db.users).where(db.users.c.id == ua["id"]).values(artist_slug=ARTIST))
     codes = [artist.post("/api/studio/broadcast", json={"text": f"Mesaj {i}"}).status_code for i in range(6)]
     assert codes == [200] * 5 + [429]
+
+
+def test_comunitatea_are_limita_pe_comentarii_clipuri_si_postari():
+    """#91: comentariile și clipurile trec prin moderarea AI; like-urile rămân pe limita generală."""
+    from app.core import ratelimit
+
+    def hit(method, path, n):
+        req = lambda: type("R", (), {"url": type("U", (), {"path": path})(), "method": method,
+                                      "headers": {}, "client": type("C", (), {"host": "1.2.3.4"})()})()
+        return [ratelimit.check(req()) is None for _ in range(n)]
+
+    assert hit("POST", "/api/posts/p1/comments", 21) == [True] * 20 + [False]
+    assert hit("POST", "/api/posts/alta-postare/comments", 1) == [False]      # un contor pentru toate postările
+    assert hit("POST", "/api/posts/p1/like", 25) == [True] * 25               # like-urile nu se numără la comentarii
+    assert hit("POST", "/api/clips", 11) == [True] * 10 + [False]
+    assert hit("POST", "/api/artists/luna-valcu/posts", 11) == [True] * 10 + [False]
+    assert hit("POST", "/api/artists/luna-valcu/follow", 31) == [True] * 30 + [False]
+    assert hit("GET", "/api/artists/luna-valcu/hub", 5) == [True] * 5

@@ -7,7 +7,7 @@ import type { FamilyMember } from '../../api/types'
 import ChildCard from '../../components/family/ChildCard'
 import InviteDialog from '../../components/family/InviteDialog'
 import JoinFamily from '../../components/family/JoinFamily'
-import { usePoll } from '../../components/family/usePoll'
+import { REFRESH_ON, usePoll } from '../../components/family/usePoll'
 import WristbandCard from '../../components/family/WristbandCard'
 import { Button, Card, Dialog, EmptyState, ErrorState, PageSpinner } from '../../components/ui'
 import { toast } from '../../components/ui/Toast'
@@ -33,7 +33,7 @@ function PrivacyNote({ minor }: { minor: boolean }) {
 
 export default function Family() {
   const { user, loading } = useAuth()
-  const family = usePoll(user ? getFamily : null)
+  const family = usePoll(user ? getFamily : null, 5000, REFRESH_ON)
   const [inviteOpen, setInviteOpen] = useState(false)
   const [inviteKey, setInviteKey] = useState(0)
   const [removing, setRemoving] = useState<FamilyMember | null>(null)

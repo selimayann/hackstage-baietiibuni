@@ -8,6 +8,7 @@ import hmac
 import os
 
 from fastapi import APIRouter, Depends, Header, Response
+from fastapi.responses import StreamingResponse
 
 from app.core import auth, family, notifications
 from app.core.errors import NotFound, Unauthorized
@@ -64,6 +65,16 @@ def set_wristband(body: WristbandBody, user: dict = Depends(auth.require_user)) 
 @router.get("/me/notifications")
 def list_notifications(user: dict = Depends(auth.require_user)) -> list[dict]:
     return notifications.list_for(user["id"])
+
+
+@router.get("/me/notifications/stream")
+async def notifications_stream(user: dict = Depends(auth.require_user)):
+    """Notificările noi, pe loc (SSE). Lista completă rămâne la GET /me/notifications."""
+    notifications.check_stream_capacity(user["id"])
+    return StreamingResponse(
+        notifications.stream(user["id"]), media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 @router.post("/me/notifications/read")
