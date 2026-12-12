@@ -8,7 +8,7 @@ import os
 
 from fastapi import APIRouter, Depends, Header, Response
 
-from app.core import auth, location
+from app.core import auth, demo, location
 from app.core.errors import NotFound, Unauthorized
 from app.core.models import (GroupBody, JoinGroupBody, LocationBody, MeetingPointBody, SharingBody,
                              SightingsBody, ZoneSightingBody)
@@ -34,6 +34,7 @@ def report_location(body: LocationBody, user: dict = Depends(auth.require_user))
 
 @router.get("/people")
 def people(user: dict = Depends(auth.require_user)) -> list[dict]:
+    demo.refresh_places()  # fără DEMO_SEED nu face nimic
     return location.people_for(user["id"])
 
 
