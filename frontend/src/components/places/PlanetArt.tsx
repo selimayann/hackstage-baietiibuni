@@ -6,12 +6,12 @@ interface Spot {
   y: number
 }
 
-/** Culoarea pământului fiecărei planete. Una nouă primește un albastru neutru. */
+/** Pământul fiecărei planete, în nuanța închisă a culorii ei (planets.json). Una nouă primește un albastru neutru. */
 const TINTS: Record<string, [string, string]> = {
-  zenit: ['#1e1b4b', '#312e81'],
-  brumar: ['#2a1f14', '#4a3418'],
-  amurg: ['#3b1229', '#5b2333'],
-  crivat: ['#0f2a3d', '#1f4e68'],
+  zenit: ['#2a1c08', '#4a3210'],
+  brumar: ['#1e1838', '#352a60'],
+  amurg: ['#33121f', '#5a2333'],
+  crivat: ['#0f2238', '#1f4264'],
 }
 const TREES = [[60, 70], [150, 40], [930, 80], [860, 40], [70, 560], [160, 600], [920, 560], [500, 40], [480, 605], [40, 320], [960, 330], [330, 60], [680, 600], [700, 50], [300, 590]]
 

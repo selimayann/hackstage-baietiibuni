@@ -128,10 +128,6 @@ export default function FestivalMap({ all, places, selectedSlug, onSelect, zones
             </button>
           )
         })}
-          >
-            Ești aici
-          </span>
-        )}
       </div>
     </div>
   )
