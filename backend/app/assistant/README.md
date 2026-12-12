@@ -5,7 +5,7 @@ Codul asistentului AI (Petru): prompt-ul de sistem, tool-urile și bucla Message
 | `agent.py` | `run_chat(messages, cart_id, user)`: bucla de tool-uri pe `claude-opus-5-5`, prompt-ul de sistem; pentru omul logat adaugă un bloc cu limba preferată (`User.language`) și, la minori, regulile de vârstă |
 | `tools.py` | definițiile tool-urilor și execuția lor (apelează `app/core/services.py` și `app/content/store.py`); `whats_on` = cine cântă acum și ce urmează, din `happenings` |
 
-Cheia: `ANTHROPIC_API_KEY` în `backend/.env`. Fără ea, `POST /api/assistant/chat` întoarce 503 și widget-ul se dezactivează cu explicație.
+Cheia: `ANTHROPIC_API_KEY` în `backend/.env`. Pentru demo (pasul 3 din PITCH, „Who's playing now?”), `ASSISTANT_DEMO_NOW=2027-07-17T22:30` fixează „acum” în sezon; gol = ora reală. Fără ea, `POST /api/assistant/chat` întoarce 503 și widget-ul se dezactivează cu explicație.
 
 ## Cereri către alți membri
 

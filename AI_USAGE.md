@@ -93,6 +93,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `FanWave_ATmega_Semnale.ino` | Suport pentru buzzer pasiv (`tone()`), după testele pe placă; scris cu Claude Code | da (26 de verificări pe PC, urcat și pornit pe placă) |
 | 2026-12-12 | `routers/studio.py`, `components/studio/BroadcastPanel.tsx`, `pages/studio/Studio.tsx`, `.env.example` | Fix #67: studioul doar pentru rolul artist; `STUDIO_DEMO=1` deschide doar citirea; scris cu Claude Code | da (matricea de roluri prin TestClient, pytest) |
 | 2026-12-12 | `components/assistant/AssistantWidget.tsx` | Fix #66: butonul și panoul stau deasupra barei de jos de pe telefon (`--bottom-nav-h`); scris cu Claude Code | da (`npm run build`) |
+| 2026-12-12 | `assistant/tools.py`, `.env.example` | `ASSISTANT_DEMO_NOW`: „acum” fix în sezon pentru pasul 3 din PITCH; scris cu Claude Code | da (Claude real: „Who's playing now?” → Echo Delta) |
 
 ## Onete
 
