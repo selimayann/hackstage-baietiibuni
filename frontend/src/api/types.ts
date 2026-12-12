@@ -389,6 +389,11 @@ export interface Wallet {
   discount_percent?: number
   /** doar la răspunsul plății: cât s-a plătit după reducere */
   charged?: number
+  /** doar la răspunsul plății: voucherul folosit (titlul) și cât ai economisit */
+  voucher?: string | null
+  saved?: number
+  /** doar la răspunsul plății: punctele primite (duble în zonele libere) */
+  points_earned?: number
 }
 
 /** Răspunsul scurt pentru ecranul standului, la plata cu brățara. Un refuz vine tot cu 200. */
@@ -443,11 +448,50 @@ export interface Reward {
   /** costul în puncte */
   cost: number
   kind: 'merch' | 'meet_greet' | 'backstage' | 'discount'
+  /** cu stand: e un voucher care se aplică singur la plata cu portofelul sau brățara acolo (vezi Voucher) */
+  vendor?: string | null
   artist_slug?: string | null
   stock_left?: number | null
   subscribers_only: boolean
   /** false dacă nu ai destule puncte, nu ești abonat sau s-a epuizat */
   available: boolean
+}
+
+/** Voucher luat pe puncte. Se aplică singur la următoarea plată la `vendor`, până la `expires_at`. */
+export interface Voucher {
+  code: string
+  reward_id: string
+  title: string
+  vendor: string
+  /** produs gratuit (o bucată) */
+  free_sku: string | null
+  /** sau reducere în procente, cu plafon în lei */
+  percent: number | null
+  max_lei: number | null
+  created_at: ISODate
+  expires_at: ISODate
+  used_at: ISODate | null
+  /** cât a economisit omul când l-a folosit */
+  saved: number
+  usable: boolean
+  expired: boolean
+}
+
+/** Pentru organizator: cât costă programul de puncte (GET /organizer/points). */
+export interface PointsEconomy {
+  points_issued: number
+  points_spent: number
+  points_outstanding: number
+  points_from_stands: number
+  vouchers_issued: number
+  vouchers_used: number
+  vouchers_expired: number
+  /** încasările standurilor, lei (simulat) */
+  stand_revenue: number
+  /** cât s-a dat înapoi prin vouchere, lei */
+  given_back: number
+  given_back_percent: number
+  rules: { lei_per_point: number; quiet_multiplier: number; voucher_days: number }
 }
 
 // ---------- Abonamente la artiști (Ayan). Plata e SIMULATĂ.
