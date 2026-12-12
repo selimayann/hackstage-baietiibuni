@@ -58,7 +58,7 @@ function EventView({ event, demo }: { event: EventDetailT; demo: boolean }) {
         {event.poster_url ? (
           <img src={event.poster_url} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover" />
         ) : (
-          <PosterArt seed={event.slug} className="absolute inset-0 -z-10 h-full w-full" />
+          <PosterArt seed={event.slug} animated className="v-kenburns absolute inset-0 -z-10 h-full w-full" />
         )}
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-slate-950 via-slate-950/50 to-slate-950/10" />
         <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pb-10 pt-6 text-ink sm:pt-10">
@@ -68,8 +68,8 @@ function EventView({ event, demo }: { event: EventDetailT; demo: boolean }) {
           <div className="mt-auto flex flex-wrap gap-2 pt-24">
             {event.tags.map((t) => <span key={t} className="rounded-full border border-line-strong px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide backdrop-blur">{t}</span>)}
           </div>
-          <h1 className="max-w-4xl text-5xl font-black uppercase leading-[0.9] tracking-tighter sm:text-7xl">{event.title}</h1>
-          <p className="max-w-2xl text-lg text-ink/85">{event.short_description}</p>
+          <h1 className="v-rise max-w-4xl text-5xl font-black uppercase leading-[0.9] tracking-tighter sm:text-7xl"><span>{event.title}</span></h1>
+          <p className="v-fade-in max-w-2xl text-lg text-ink/85">{event.short_description}</p>
           <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
             <span className="flex items-center gap-1.5"><CalendarDays size={16} aria-hidden="true" />{formatDate(event.starts_at, { weekday: 'long', day: 'numeric', month: 'long' })}{isMultiDay(event.starts_at, event.ends_at) && ` – ${formatDate(event.ends_at, { weekday: 'long', day: 'numeric', month: 'long' })}`}</span>
             <span className="flex items-center gap-1.5"><Clock size={16} aria-hidden="true" />{formatTime(event.starts_at)} – {formatTime(event.ends_at)}</span>
