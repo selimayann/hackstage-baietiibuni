@@ -47,3 +47,121 @@ def cancel_resale(listing_id: str, user: dict = Depends(auth.require_user)):
 @router.post("/resale/{listing_id}/buy", response_model=Order)
 def buy_resale(listing_id: str, user: dict = Depends(auth.require_user)):
     return resale.buy(user, listing_id)
+
+
+# ------------------------------------------------ merch făcut de fani (app/core/merch.py). Plată SIMULATĂ.
+
+from fastapi import Response  # noqa: E402
+from pydantic import BaseModel, Field  # noqa: E402
+
+from app.core import merch  # noqa: E402
+
+
+class MerchAnalyzeBody(BaseModel):
+    """Poza fanului, micșorată în browser, ca data URL. Nu se păstrează."""
+
+    image: str = Field(min_length=32, max_length=3_400_000)
+    width: int
+    height: int
+    artist_slug: str | None = Field(None, max_length=60)
+
+
+class MerchStylizeBody(BaseModel):
+    """Decupajul (nu toată poza), ca data URL, plus stilul și culorile alese."""
+
+    image: str = Field(min_length=32, max_length=3_400_000)
+    style: str | None = Field(None, max_length=20)
+    palette: list[str] | None = Field(None, max_length=3)
+
+
+class MerchDesignBody(BaseModel):
+    """Designul final (imaginea care se printează), ca data URL."""
+
+    image: str = Field(min_length=32, max_length=1_250_000)
+    artist_slug: str = Field(max_length=60)
+    title: str | None = Field(None, max_length=80)
+    text: str | None = Field(None, max_length=120)
+    style: str | None = Field(None, max_length=20)
+    product: str | None = Field(None, max_length=20)
+    color: str | None = Field(None, max_length=20)
+    publish: bool = False
+
+
+class MerchReviewBody(BaseModel):
+    approve: bool
+    reason: str | None = Field(None, max_length=200)
+
+
+class MerchOrderBody(BaseModel):
+    design_id: str = Field(max_length=40)
+    product: str = Field(max_length=20)
+    color: str = Field(max_length=20)
+    size: str = Field(max_length=5)
+    qty: int = 1
+
+
+@router.get("/merch")
+def merch_options():
+    return merch.options()
+
+
+@router.post("/merch/analyze")
+def merch_analyze(body: MerchAnalyzeBody, user: dict = Depends(auth.require_user)):
+    return merch.analyze(user, body.image, body.width, body.height, body.artist_slug)
+
+
+@router.post("/merch/stylize")
+def merch_stylize(body: MerchStylizeBody, user: dict = Depends(auth.require_user)):
+    return merch.stylize(user, body.image, body.style, body.palette)
+
+
+@router.get("/merch/designs")
+def merch_gallery(artist: str | None = None, sort: str = "new", user: dict | None = Depends(auth.optional_user)):
+    return merch.gallery(user, artist, sort)
+
+
+@router.post("/merch/designs")
+def merch_create(body: MerchDesignBody, user: dict = Depends(auth.require_user)):
+    return merch.create(user, body.model_dump())
+
+
+@router.get("/merch/designs/{design_id}/image")
+def merch_image(design_id: str, user: dict | None = Depends(auth.optional_user)):
+    mime, raw = merch.image(user, design_id)
+    return Response(raw, media_type=mime, headers={"Cache-Control": "private, max-age=86400"})
+
+
+@router.post("/merch/designs/{design_id}/publish")
+def merch_publish(design_id: str, user: dict = Depends(auth.require_user)):
+    return merch.publish(user, design_id)
+
+
+@router.post("/merch/designs/{design_id}/review")
+def merch_review(design_id: str, body: MerchReviewBody, user: dict = Depends(auth.require_user)):
+    return merch.review(user, design_id, body.approve, body.reason)
+
+
+@router.delete("/merch/designs/{design_id}")
+def merch_delete(design_id: str, user: dict = Depends(auth.require_user)):
+    merch.remove(user, design_id)
+    return {"ok": True}
+
+
+@router.get("/me/merch/designs")
+def my_merch_designs(user: dict = Depends(auth.require_user)):
+    return merch.mine(user)
+
+
+@router.get("/artist/merch/pending")
+def merch_pending(user: dict = Depends(auth.require_user)):
+    return merch.pending_for_artist(user)
+
+
+@router.post("/merch/orders")
+def merch_order(body: MerchOrderBody, user: dict = Depends(auth.require_user)):
+    return merch.order(user, body.design_id, body.product, body.color, body.size, body.qty)
+
+
+@router.get("/me/merch/orders")
+def my_merch_orders(user: dict = Depends(auth.require_user)):
+    return merch.my_orders(user)

@@ -360,6 +360,63 @@ export interface FamilyMember {
   last_event?: GateEvent | null
   /** doar la copii: soldul portofelului de festival (părintele vede soldul, nu și ce a cumpărat) */
   wallet_balance?: number
+  /** doar la copii: cât a plătit azi din portofel */
+  spent_today?: number
+  /** doar la copii: limita de cheltuit pe zi pusă de părinte; null = fără limită */
+  daily_limit?: number | null
+  /** doar la copii: cererea de ajutor deschisă, dacă există */
+  sos?: HelpRequest | null
+  /** doar la părinți (văzuți de copil): „vino la mine”, dacă părintele l-a chemat în ultimele 30 de minute */
+  call?: FamilyCall | null
+}
+
+/** Copilul a cerut ajutor. `zone` e locul lui din acel moment, doar dacă își împarte locația. */
+export interface HelpRequest {
+  child_id: number
+  at: ISODate
+  note: string | null
+  zone: string | null
+  zone_name: string | null
+  /** prenumele părintelui care a răspuns „vin la tine” */
+  ack_by: string | null
+}
+
+/** „Vino la mine”: părintele își cheamă copilul într-o zonă. */
+export interface FamilyCall {
+  parent_id: number
+  child_id: number
+  /** prenumele părintelui */
+  from: string
+  zone: string | null
+  zone_name: string | null
+  note: string | null
+  at: ISODate
+}
+
+/** Un rând din ziua copilului. La plăți se vede suma și standul, nu și produsul. */
+export interface DayEvent {
+  id: string
+  kind: 'gate_in' | 'gate_out' | 'topup' | 'purchase' | 'refund' | 'refused'
+  title: string
+  detail: string | null
+  /** pozitiv la alimentare, negativ la plată; null la poartă și la refuzuri */
+  amount: number | null
+  at: ISODate
+}
+
+/** Ziua copilului, pentru părinte: ultimele 24 de ore. */
+export interface ChildDay {
+  events: DayEvent[]
+  spent_today: number
+  daily_limit: number | null
+  balance: number
+}
+
+/** Ce vede copilul despre el. */
+export interface MySafety {
+  daily_limit: number | null
+  spent_today: number
+  sos: HelpRequest | null
 }
 
 export interface FamilyInvite {

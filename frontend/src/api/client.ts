@@ -10,8 +10,12 @@ import type {
   CityDemand,
   Clip,
   Comment,
+  ChildDay,
+  FamilyCall,
   FamilyInvite,
   FamilyMember,
+  HelpRequest,
+  MySafety,
   GateEvent,
   GateEventKind,
   GateOverview,
@@ -81,7 +85,7 @@ export class ApiError extends Error {
   }
 }
 
-async function api<T>(path: string, init?: RequestInit): Promise<T> {
+export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
     ...init,
     headers: { 'Content-Type': 'application/json', ...(init?.headers as Record<string, string> | undefined) },
@@ -350,6 +354,24 @@ export const createFamilyInvite = () => api<FamilyInvite>('/family/invite', post
 export const joinFamily = (code: string) => api<FamilyMember[]>('/family/join', post({ code }))
 export const removeFamilyMember = (userId: number) => api<FamilyMember[]>(`/family/${userId}`, del())
 export const getChildGateEvents = (childId: number) => api<GateEvent[]>(`/family/${childId}/events`)
+/** Ziua copilului: poarta, banii și plățile refuzate din ultimele 24 de ore. */
+export const getChildDay = (childId: number) => api<ChildDay>(`/family/${childId}/day`)
+/** Limita de cheltuit pe zi a copilului; `null` o scoate. Întoarce familia. */
+export const setChildDailyLimit = (childId: number, dailyLimit: number | null) =>
+  api<FamilyMember[]>(`/family/${childId}/limit`, put({ daily_limit: dailyLimit }))
+/** „Vino la mine”: fără zonă, serverul pune zona în care e părintele (dacă își împarte locația). */
+export const callChild = (childId: number, zone?: string | null, note?: string) =>
+  api<FamilyCall>(`/family/${childId}/call`, post({ zone: zone ?? null, note: note ?? null }))
+/** Copilul răspunde „vin acum”. */
+export const answerFamilyCall = (parentId: number) => api<{ ok: true }>(`/family/${parentId}/call/answer`, post())
+/** Copilul cere ajutor: părinții primesc o alertă, cu locul lui dacă își împarte locația. */
+export const askForHelp = (note?: string) => api<HelpRequest>('/family/sos', post({ note: note ?? null }))
+/** Părintele: „vin la tine”. */
+export const acknowledgeHelp = (childId: number) => api<HelpRequest>(`/family/${childId}/sos/ack`, post())
+/** Închide cererea de ajutor (copilul: „sunt bine”, sau părintele). */
+export const closeHelp = (childId: number) => api<{ ok: true }>(`/family/${childId}/sos`, del())
+/** Pentru copil: limita pusă de părinte, cât a cheltuit azi, cererea de ajutor. */
+export const getMySafety = () => api<MySafety>('/family/me/safety')
 /** dă un bilet (de exemplu locul în autobuz) unui copil legat de contul tău; cu `null` îl iei înapoi */
 export const assignTicket = (code: string, userId: number | null) =>
   api<Ticket>(`/tickets/${code}/assign`, withToken(readTokens().tickets[code.toUpperCase()], post({ user_id: userId })))
