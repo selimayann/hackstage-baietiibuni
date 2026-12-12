@@ -118,6 +118,7 @@ dar cifrele de request-uri, KB și JS nu depind de rețea.
 - [ ] `ANTHROPIC_API_KEY`, `GATE_API_KEY` și `DEMO_PASSWORD` în `backend/.env` pe laptopul de demo
 - [ ] firmware-ul ESP32 are adresa laptopului și `GATE_API_KEY` (doar local, niciodată în repo), iar numele de pe brățară e identic cu cel al lui Andrei din aplicație
 - [ ] telefonul mamei logat pe `/familie`, cu ecranul care nu se stinge
+- [ ] pornește Docker cu **cel puțin 10 minute** înainte și intră o dată în fiecare cont demo: ecranul „Bun venit” apare doar la conturile create în ultimele 10 minute, o singură dată pe browser
 - [ ] înregistrare video a pasului 4 cu montajul real, pentru cazul în care pică tot
 - [ ] o repetiție completă cronometrată, cu toți cei 6
 - [x] remăsurat tabelul de la §1 pe `main` (12 dec., după #53 și #65); de refăcut doar dacă se schimbă mult pagina de start

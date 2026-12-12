@@ -32,6 +32,7 @@ import { NotificationsProvider } from './notifications'
 import PageErrorBoundary from './PageErrorBoundary'
 import SearchDialog from './SearchDialog'
 import Sponsors from './Sponsors'
+import Welcome from './Welcome'
 
 interface NavItem {
   to: string
@@ -438,7 +439,10 @@ function Shell() {
         <PageErrorBoundary key={location.pathname}>
           {/* Pregătit pentru paginile încărcate la cerere (React.lazy în App.tsx, issue #65). */}
           <Suspense fallback={<PageSpinner />}>
-            <Outlet />
+            {/* Trecere scurtă între pagini (doar opacitate: un transform ar strica elementele fixed din pagini). */}
+            <div key={location.pathname} className="page-enter">
+              <Outlet />
+            </div>
           </Suspense>
         </PageErrorBoundary>
       </main>
@@ -519,6 +523,7 @@ function Shell() {
       <Toaster className="top-[4.25rem]" />
 
       <SearchDialog open={searchOpen} onClose={() => setSearchOpenFor(null)} />
+      <Welcome />
 
       {/* Și asistentul e protejat: dacă el crapă, dispare doar butonul lui, restul merge. */}
       <PageErrorBoundary fallback={null}>
