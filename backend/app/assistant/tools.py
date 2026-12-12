@@ -103,7 +103,7 @@ TOOLS: list[dict] = [
         "name": "find_places",
         "description": (
             "Pinii de pe hartă (Place: slug, name, category, lat, lng, description, open_hours). "
-            "Categorii: toalete, intrari, medical, mancare, cafea, shopping, nightlife, entertainment, activitati, evenimente, info."
+            "Categorii: toalete, intrari, medical, water (apă potabilă gratuită), mancare, cafea, shopping, nightlife, entertainment, activitati, evenimente, info."
         ),
         "input_schema": {
             "type": "object",
@@ -201,6 +201,16 @@ TOOLS: list[dict] = [
             "required": ["slug", "label"],
             "additionalProperties": False,
         },
+    },
+    {
+        "name": "crowd_status",
+        "description": (
+            "Starea de acum a festivalului, din harta live: temperatura, zonele (nume, câți oameni, capacitate, "
+            "level, trend) și avertizările pentru vizitatori. level: ok = liber, busy = animat, crowded = aglomerat, "
+            "danger = periculos. Datele sunt SIMULATE (nu avem senzori reali). Folosește-l pentru „unde e aglomerat?”, "
+            "„e cald?”, „unde e mai liber?”."
+        ),
+        "input_schema": {"type": "object", "properties": {}, "additionalProperties": False},
     },
     {
         "name": "whats_on",
@@ -344,6 +354,33 @@ def _show_on_map(ctx: ToolContext, slug: str, label: str):
     return {"status": "proposed"}
 
 
+_LEVELS = {"ok": "liber", "busy": "animat", "crowded": "aglomerat", "danger": "periculos"}
+
+
+def _crowd_status(ctx: ToolContext):
+    from app.festival import store as festival  # Onete; importat aici, ca asistentul să meargă și fără el
+
+    live = festival.live_status()
+    zones = [
+        {
+            "name": z["name"],
+            "people": z["people"],
+            "capacity": z["capacity"],
+            "level": z["level"],
+            "level_ro": _LEVELS.get(z["level"], z["level"]),
+            "trend": z.get("trend"),
+        }
+        for z in sorted(live["zones"], key=lambda z: -z["density"])
+    ]
+    return {
+        "simulated": True,
+        "updated_at": live["updated_at"],
+        "temperature_c": live["temperature_c"],
+        "zones": zones,
+        "alerts": live.get("alerts", []),
+    }
+
+
 _TZ = ZoneInfo("Europe/Bucharest")
 
 
@@ -405,6 +442,7 @@ _HANDLERS: dict[str, Callable[..., Any]] = {
     "open_event": _open_event,
     "show_on_map": _show_on_map,
     "whats_on": _whats_on,
+    "crowd_status": _crowd_status,
 }
 
 
