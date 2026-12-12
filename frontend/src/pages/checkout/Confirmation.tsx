@@ -86,7 +86,7 @@ export default function Confirmation() {
           <TicketIcon size={20} aria-hidden /> Biletele tale ({order.tickets.length})
         </h2>
         <p className="mb-4 text-sm text-muted">Apasă pe un bilet ca să-l personalizezi, să faci check-in sau să-l trimiți unui prieten.</p>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {order.tickets.map((t) => (
             <TicketCard key={t.code} ticket={t} />
           ))}

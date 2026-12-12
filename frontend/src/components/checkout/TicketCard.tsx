@@ -10,7 +10,7 @@ export default function TicketCard({ ticket }: { ticket: Ticket }) {
   return (
     <Link
       to={`/bilet/${ticket.code}`}
-      className="flex items-center gap-4 rounded-3xl bg-surface p-3 text-ink ring-1 ring-line ring-inset transition hover:-translate-y-0.5 hover:ring-line-strong"
+      className="flex min-w-0 items-center gap-4 rounded-3xl bg-surface p-3 text-ink ring-1 ring-line ring-inset transition hover:-translate-y-0.5 hover:ring-line-strong"
     >
       {/* QR-ul rămâne negru pe alb, ca să se poată scana. */}
       <span className="rounded-2xl bg-white p-1.5">

@@ -222,7 +222,7 @@ export default function Checkout() {
             <h2 id="h-pay" className="mb-4 text-2xl text-ink">
               Cum plătești
             </h2>
-            <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-labelledby="h-pay">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup" aria-labelledby="h-pay">
               <label className={methodCard(method === 'mock_card')}>
                 <input type="radio" name="method" value="mock_card" checked={method === 'mock_card'} onChange={() => setMethod('mock_card')} className="sr-only" />
                 <CreditCard className="size-6 shrink-0 text-primary" aria-hidden />

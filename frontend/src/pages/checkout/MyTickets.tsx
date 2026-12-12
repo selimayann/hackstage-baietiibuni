@@ -120,7 +120,7 @@ export default function MyTickets() {
                 )}{' '}
                 <span className="font-sans text-base text-muted">({g.tickets.length})</span>
               </h2>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {g.tickets.map((t) => (
                   <TicketCard key={t.code} ticket={t} />
                 ))}
