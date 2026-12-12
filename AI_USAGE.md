@@ -35,6 +35,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 
 | Data | Fișier sau parte | Ce a făcut AI-ul | Verificat |
 |---|---|---|---|
+| 2026-12-12 | `frontend/src/components/discovery/*` | Componentele de descoperire (EventCard, PriceTag, FeeBreakdown, TicketTierCard, SearchBar, stări), hook-uri cu fallback și date de test fictive | nu |
 
 ## Alex
 
