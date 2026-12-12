@@ -405,7 +405,9 @@ export async function bandPay(
 // Puncte și recompense (Ayan)
 export const getPoints = () => api<PointsSummary>('/me/points')
 export const getRewards = () => api<Reward[]>('/rewards') // public; `available` ține cont de contul logat
-export const redeemReward = (id: string) => api<PointsSummary>(`/rewards/${id}/redeem`, post())
+/** La merch-ul cu `price_lei`: `points` = câte puncte folosești (implicit cât mai multe), restul se ia din portofel. */
+export const redeemReward = (id: string, points?: number) =>
+  api<PointsSummary & { paid?: { points: number; lei: number } }>(`/rewards/${id}/redeem`, post(points === undefined ? undefined : { points }))
 /** voucherele luate pe puncte; se aplică singure la plata la stand */
 export const getMyVouchers = () => api<Voucher[]>('/me/vouchers')
 /** organizator: cât costă programul de puncte */

@@ -6,7 +6,7 @@ Plată SIMULATĂ la abonamente.
 from fastapi import APIRouter, Depends
 
 from app.core import auth, perks, points, subscriptions, viral
-from app.core.models import ReferralBody, SubscribeBody, ViralClipBody, ViralDecisionBody, ViralRefreshBody
+from app.core.models import ReferralBody, SubscribeBody, RedeemBody, ViralClipBody, ViralDecisionBody, ViralRefreshBody
 
 router = APIRouter(tags=["loyalty"])
 
@@ -25,8 +25,9 @@ def list_rewards(user: dict | None = Depends(auth.optional_user)) -> list[dict]:
 
 
 @router.post("/rewards/{reward_id}/redeem")
-def redeem(reward_id: str, user: dict = Depends(auth.require_user)) -> dict:
-    return points.redeem(user, reward_id)
+def redeem(reward_id: str, body: RedeemBody | None = None, user: dict = Depends(auth.require_user)) -> dict:
+    """Vouchere și experiențe: doar puncte. Merch cu `price_lei`: puncte plus restul din portofel (`body.points`)."""
+    return points.redeem(user, reward_id, body.points if body else None)
 
 
 @router.post("/referral/claim")

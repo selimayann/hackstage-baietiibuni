@@ -196,6 +196,19 @@ def refund(user: dict) -> dict:
     return wallet(user)
 
 
+def charge(user_id: int, amount: float, description: str, vendor: str | None = None) -> None:
+    """Pentru alte module din core: scade bani din portofel (de exemplu restul de plată la o recompensă pe puncte).
+    Ridică Conflict dacă soldul nu ajunge."""
+    amount = round(float(amount), 2)
+    if amount <= 0:
+        return
+    with _lock, store.engine.begin() as conn:
+        have = balance(user_id, conn)
+        if have < amount:
+            raise Conflict(f"Îți mai trebuie {_lei(amount - have)} în portofel.")
+        _add(conn, user_id, "purchase", -amount, description, vendor)
+
+
 def credit(user_id: int, amount: float, description: str) -> None:
     """Pentru alte module din core (de exemplu banii din revânzare ajung în portofelul vânzătorului)."""
     with _lock, store.engine.begin() as conn:

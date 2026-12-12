@@ -459,6 +459,12 @@ export interface Reward {
   subscribers_only: boolean
   /** false dacă nu ai destule puncte, nu ești abonat sau s-a epuizat */
   available: boolean
+  /** merch plătit cu puncte plus bani: prețul la stand. null la vouchere și experiențe (doar puncte, `cost`) */
+  price_lei?: number | null
+  /** câte puncte poți folosi cel mult (= `cost`); restul se plătește din portofel */
+  max_points?: number | null
+  /** cât plătești cel puțin în bani: acoperă costul produsului, ca festivalul să nu iasă în pierdere */
+  min_cash_lei?: number | null
 }
 
 /** Voucher luat pe puncte. Se aplică singur la următoarea plată la `vendor`, până la `expires_at`. */
