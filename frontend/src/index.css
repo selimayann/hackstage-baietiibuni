@@ -395,8 +395,8 @@ h3 {
   background: var(--color-line-strong);
 }
 .menu-toggle[data-open="true"] {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+  background: var(--color-pop-coral);
+  color: #140805;
 }
 .menu-glyph {
   position: relative;
@@ -407,7 +407,7 @@ h3 {
   background: var(--color-canvas);
 }
 .menu-toggle[data-open="true"] .menu-glyph {
-  background: var(--color-on-primary);
+  background: #140805;
 }
 .menu-glyph span {
   position: absolute;
@@ -419,7 +419,7 @@ h3 {
   transition: transform 0.45s var(--ease-festival);
 }
 .menu-toggle[data-open="true"] .menu-glyph span {
-  background: var(--color-primary);
+  background: var(--color-pop-coral);
 }
 .menu-glyph span:nth-child(1) { top: 15px; }
 .menu-glyph span:nth-child(2) { top: 20px; }
@@ -522,11 +522,24 @@ h3 {
 
 /* ---------- Meniul: rândurile mari ---------- */
 .mm-big {
+  /* fiecare rând e o pastilă; doar cea a paginii active e plină (coral) */
   display: flex;
-  align-items: baseline;
-  gap: 1.25rem;
-  padding: 0.15rem 0;
+  width: fit-content;
+  align-items: center;
+  gap: 1rem;
+  margin-left: -0.6rem;
+  padding: 0.1rem 1.1rem 0.15rem 0.6rem;
+  border-radius: 999px;
   color: var(--color-ink);
+  transition: background-color 0.3s var(--ease-festival), color 0.3s var(--ease-festival);
+}
+.mm-dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--color-pop-coral);
+  transition: background-color 0.3s var(--ease-festival), transform 0.5s var(--ease-festival);
 }
 .mm-big-label {
   font-family: var(--font-display);
@@ -540,6 +553,7 @@ h3 {
 }
 .mm-big-hint {
   font-size: 15px;
+  white-space: nowrap;
   color: var(--color-muted);
   opacity: 0;
   transform: translateX(-8px);
@@ -549,16 +563,31 @@ h3 {
 }
 .mm-big:hover .mm-big-label,
 .mm-big:focus-visible .mm-big-label {
-  color: var(--color-primary);
-  transform: translateX(0.25em);
+  color: var(--color-pop-coral);
+}
+.mm-big:hover .mm-dot,
+.mm-big:focus-visible .mm-dot {
+  transform: scale(1.35);
 }
 .mm-big:hover .mm-big-hint,
 .mm-big:focus-visible .mm-big-hint {
   opacity: 1;
   transform: none;
 }
+.mm-big.is-active {
+  background: var(--color-pop-coral);
+}
 .mm-big.is-active .mm-big-label {
-  color: var(--color-primary);
+  color: #140805;
+}
+.mm-big.is-active .mm-dot {
+  background: #140805;
+  transform: none;
+}
+.mm-big.is-active .mm-big-hint {
+  color: #140805;
+  opacity: 0.75;
+  transform: none;
 }
 @media (hover: none), (width < 64rem) {
   .mm-big-hint {
