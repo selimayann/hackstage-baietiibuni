@@ -5,8 +5,8 @@
   pe contul lui. Vânzătorul nu mai poate intra cu QR-ul vechi.
 - Plata e SIMULATĂ, ca la checkout. Prețul ajunge în portofelul (simulat) al vânzătorului.
 - Cumpărarea prin revânzare nu dă puncte: altfel două conturi și-ar plimba un bilet ca să le adune.
-- Taxa de transfer și schimbare de nume (ca la festivalurile mari): 10% din preț, minimum 10 lei, o plătește
-  vânzătorul din suma primită și rămâne la organizator. Anunțul arată cât primește vânzătorul.
+- Taxa de transfer și schimbare de nume (ca la festivalurile mari): 75 de lei fix, o plătește
+  vânzătorul din suma primită și rămâne la organizator (la un bilet mai ieftin de 75 de lei, cât prețul). Anunțul arată cât primește vânzătorul.
 
 Anunțurile stau în docstore, colecția `core.resale`.
 """
@@ -22,13 +22,12 @@ from app.core.errors import Conflict, Forbidden, Invalid, NotFound, Unprocessabl
 COLLECTION = "core.resale"
 MIN_PRICE = 1.0
 MAX_ACTIVE_PER_ACCOUNT = 10
-TRANSFER_FEE_RATE = 0.10   # taxa de transfer și schimbare de nume, plătită de vânzător
-TRANSFER_FEE_MIN = 10.0
+TRANSFER_FEE = 75.0   # taxa fixă de transfer și schimbare de nume, plătită de vânzător
 
 
 def transfer_fee(price: float) -> float:
     """Taxa reținută din prețul vânzării; niciodată mai mare decât prețul."""
-    return round(min(price, max(TRANSFER_FEE_MIN, price * TRANSFER_FEE_RATE)), 2)
+    return round(min(price, TRANSFER_FEE), 2)
 _lock = threading.Lock()  # un anunț nu se vinde de două ori
 
 
