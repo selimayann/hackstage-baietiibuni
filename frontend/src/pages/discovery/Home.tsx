@@ -41,7 +41,7 @@ export default function Home() {
       {/* HERO pe tot ecranul, cu fotografie */}
       <section className="relative isolate z-10 flex min-h-[92vh] items-end">
         <div className="absolute inset-0 -z-10 overflow-hidden">
-          <img src={PHOTOS.crowdLights} alt="" fetchPriority="high" className="v-kenburns h-full w-full object-cover" />
+          <img src={PHOTOS.crowdLights.lg} srcSet={PHOTOS.crowdLights.srcSet} sizes="100vw" width={1920} height={1280} alt="" fetchPriority="high" className="v-kenburns h-full w-full object-cover" />
         </div>
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-canvas via-canvas/55 via-35% to-canvas/20" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-canvas/80 via-canvas/25 via-50% to-transparent" />
@@ -64,7 +64,8 @@ export default function Home() {
             </div>
             <SearchBar className="v-fade-in-late mt-6 max-w-xl" />
           </div>
-          {hero && <Countdown event={hero} detail={heroDetail} />}
+          {/* locul casetei e rezervat de la început, ca titlul să nu sară când sosesc datele */}
+          <div className="min-h-[15.5rem] lg:min-h-0">{hero && <Countdown event={hero} detail={heroDetail} />}</div>
         </div>
       </section>
 
@@ -152,7 +153,7 @@ export default function Home() {
 
       {/* FOTO PE TOATĂ LĂȚIMEA: stațiunea */}
       <Reveal><section aria-labelledby="statiune" className="relative isolate mt-28 overflow-hidden">
-        <img src={PHOTOS.seaSunset} alt="" loading="lazy" className="absolute inset-0 -z-10 h-full w-full object-cover" />
+        <img src={PHOTOS.seaSunset.lg} srcSet={PHOTOS.seaSunset.srcSet} sizes="100vw" alt="" loading="lazy" className="absolute inset-0 -z-10 h-full w-full object-cover" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-canvas via-canvas/70 to-canvas/0" />
         <div className="mx-auto max-w-7xl px-4 py-28 sm:py-40">
           <h2 id="statiune" className="max-w-2xl text-5xl font-black uppercase leading-[0.9] tracking-tighter sm:text-7xl">Ziua pe plajă, noaptea la scenă</h2>
@@ -175,7 +176,7 @@ export default function Home() {
             {locations.map(([slug, l], i) => (
               <li key={slug} className={i % 2 ? 'lg:mt-12' : ''}>
                 <Link to={`/locatie/${slug}`} className="group relative block aspect-[3/4] overflow-hidden rounded-2xl">
-                  <img src={locationPhoto(slug)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+                  <img src={locationPhoto(slug).sm} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" />
                   <span className="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/30 to-transparent" />
                   <span className="absolute inset-x-0 bottom-0 p-5">
                     <span className="block text-xs font-bold uppercase tracking-wider text-price">{l.count} {l.count === 1 ? 'eveniment' : 'evenimente'}</span>
@@ -246,9 +247,9 @@ function Countdown({ event, detail }: { event: EventSummary; detail: EventDetail
     [Math.floor(left / 1e3) % 60, 'sec'],
   ]
   return (
-    <Link to={`/eveniment/${event.slug}`} aria-label={`${event.title} începe în ${parts[0][0]} zile. Bilete de la ${formatRon(event.min_price)}`}
+    <Link to={`/eveniment/${event.slug}`}
       className="v-fade-in-late group block w-fit rounded-2xl border border-ink/20 bg-canvas/40 p-5 backdrop-blur-md hover:border-primary">
-      {wave && <p className="mb-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-success"><span className="v-ping" aria-hidden="true" />{wave.current} · în vânzare acum</p>}
+      <p className={`mb-3 flex h-4 items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-success ${wave ? '' : 'invisible'}`}><span className="v-ping" aria-hidden="true" />{wave?.current ?? 'Valul'} · în vânzare acum</p>
       <p className="text-xs font-bold uppercase tracking-[0.25em] text-price">{event.title} începe în</p>
       <p className="mt-3 flex gap-4">
         {parts.map(([n, l]) => (
@@ -261,7 +262,7 @@ function Countdown({ event, detail }: { event: EventSummary; detail: EventDetail
       <p className="mt-4 flex items-center gap-1 text-sm font-bold uppercase tracking-wide group-hover:text-price">
         Bilete de la {formatRon(event.min_price)} <ArrowRight size={16} aria-hidden="true" />
       </p>
-      {Number.isFinite(monthly) && <p className="mt-1 text-xs text-muted">sau în rate, de la ≈ {formatRon(Math.ceil(monthly))}/lună</p>}
+      <p className={`mt-1 h-4 text-xs text-muted ${Number.isFinite(monthly) ? '' : 'invisible'}`}>{Number.isFinite(monthly) && <>sau în rate, de la ≈ {formatRon(Math.ceil(monthly))}/lună</>}</p>
     </Link>
   )
 }
