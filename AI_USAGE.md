@@ -64,6 +64,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `pages/discovery/Home.tsx`, `pages/discovery/ArtistPage.tsx` | Banda „Pentru tine” a lui Denis pe Acasă (#75); hub-ul verificat cu modulele noi ale lui Ayan (abonare reală care deblochează sneak peek-ul, +10 puncte la vot, urmăriri și voturi salvate în baza de date) | da |
 | 2026-12-12 | `backend/app/community/{store,moderation}.py`, `routers/community.py`, `components/community/{Comments,Clips,PostComposer,FromYourArtists}.tsx`, `ArtistPage.tsx`, `Home.tsx` | WAVEZ P2: comentarii și clipuri trecute prin moderare (422 cu explicația, textul rămâne în câmp), clip aprobat = +50 de puncte, formularul de postare pentru contul artistului cu „în premieră X ore” și notificare către urmăritori, banda „De la artiștii tăi” pe Acasă; nivelurile de abonament redenumite Fan/Superfan; verificat cu Playwright pe desktop și telefon | da |
 | 2026-12-12 | `components/discovery/{PresaleBand.tsx,presale.ts}`, `pages/discovery/EventDetail.tsx` | Banda de presale pe pagina evenimentului (#93): motivul din backend deasupra biletelor, link spre /presale, butonul de coș dezactivat cu motivul lângă el pentru cine nu are acces; verificat cu răspunsuri simulate, pe desktop și telefon | da |
+| 2026-12-12 | `backend/app/data/community.json` | #98: cererile pe orașe ale lui Luna Vâlcu aliniate cu studioul (Clujul primul, 1840), iar concertele din turneu mutate în orașe care nu sunt cerute, ca pasul 2 din demo (votul pentru Cluj) să meargă; verificat ca ioana@wavez.demo | da |
 
 ## Alex
 

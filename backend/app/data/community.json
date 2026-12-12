@@ -14,18 +14,21 @@
         { "id": "luna-4", "kind": "behind_scenes", "title": "Cum s-a filmat clipul de la „Ultimul tren spre mare”", "body": "Trei zile, o singură cameră și un tren care nu a vrut să plece la timp. Câteva cadre care n-au intrat în montaj.", "media_url": null, "offset_h": -120 }
       ],
       "tour": [
-        { "city": "Cluj-Napoca", "country": "România", "venue": "Sala Fabricii de Sunet", "date": "2027-03-14T20:00:00+02:00", "lat": 46.7712, "lng": 23.6236 },
-        { "city": "Iași", "country": "România", "venue": "Teatrul de Vară Copou", "date": "2027-04-02T20:00:00+03:00", "lat": 47.1585, "lng": 27.6014 },
-        { "city": "Chișinău", "country": "Republica Moldova", "venue": "Clubul Podului", "date": "2027-05-21T20:00:00+03:00", "lat": 47.0105, "lng": 28.8638 },
-        { "city": "Timișoara", "country": "România", "venue": "Hala Bega", "date": "2027-06-12T20:30:00+03:00", "lat": 45.7489, "lng": 21.2087 },
+        { "city": "Oradea", "country": "România", "venue": "Teatrul de Vară din Cetate", "date": "2027-03-14T20:00:00+02:00", "lat": 47.0465, "lng": 21.9189 },
+        { "city": "Suceava", "country": "România", "venue": "Sala Bucovina", "date": "2027-04-02T20:00:00+03:00", "lat": 47.6514, "lng": 26.2556 },
+        { "city": "Bratislava", "country": "Slovacia", "venue": "Sala de pe Dunăre", "date": "2027-05-21T20:00:00+03:00", "lat": 48.1486, "lng": 17.1077 },
+        { "city": "Constanța", "country": "România", "venue": "Cazinoul de pe Țărm", "date": "2027-06-12T20:30:00+03:00", "lat": 44.1598, "lng": 28.6348 },
         { "city": "Viena", "country": "Austria", "venue": "Donauhalle", "date": "2027-09-18T20:00:00+02:00", "lat": 48.2082, "lng": 16.3738 }
       ],
       "demand": [
-        { "city": "Brașov", "country": "România", "lat": 45.6427, "lng": 25.5887, "votes": 412 },
+        { "city": "Cluj-Napoca", "country": "România", "lat": 46.7712, "lng": 23.6236, "votes": 1840 },
+        { "city": "Iași", "country": "România", "lat": 47.1585, "lng": 27.6014, "votes": 1320 },
+        { "city": "Chișinău", "country": "Republica Moldova", "lat": 47.0105, "lng": 28.8638, "votes": 1090 },
+        { "city": "Timișoara", "country": "România", "lat": 45.7489, "lng": 21.2087, "votes": 870 },
+        { "city": "Brașov", "country": "România", "lat": 45.6427, "lng": 25.5887, "votes": 640 },
+        { "city": "München", "country": "Germania", "lat": 48.1351, "lng": 11.582, "votes": 410 },
         { "city": "Sibiu", "country": "România", "lat": 45.7983, "lng": 24.1256, "votes": 287 },
-        { "city": "Craiova", "country": "România", "lat": 44.3302, "lng": 23.7949, "votes": 164 },
-        { "city": "Londra", "country": "Marea Britanie", "lat": 51.5072, "lng": -0.1276, "votes": 351 },
-        { "city": "Madrid", "country": "Spania", "lat": 40.4168, "lng": -3.7038, "votes": 198 }
+        { "city": "Londra", "country": "Marea Britanie", "lat": 51.5072, "lng": -0.1276, "votes": 351 }
       ]
     },
     "echo-delta": {
