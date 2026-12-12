@@ -13,3 +13,10 @@ dist/
 .idea/
 .vscode/
 .DS_Store
+
+# Aplicația de Android
+mobile/.gradle/
+mobile/build/
+mobile/app/build/
+mobile/local.properties
+*.apk
