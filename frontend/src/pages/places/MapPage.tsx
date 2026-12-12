@@ -1,5 +1,5 @@
 // Owner: Onete. Task: docs/team/onete.md
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Droplets, HeartPulse, Users } from 'lucide-react'
 import { getLive, getMyLocation, getPlaces, getZones } from '../../api/client'
@@ -15,6 +15,7 @@ import { Button, cn, ErrorState, Input, PageHeader, PageSpinner } from '../../co
 
 const FestivalMap = lazy(() => import('../../components/places/FestivalMap'))
 const PlacesMap = lazy(() => import('../../components/places/PlacesMap'))
+const Explorer = lazy(() => import('../../components/places/map3d/Explorer'))
 const NO_PLACES: Place[] = []
 /** Categoriile până la care arătăm drumul cel mai scurt. */
 const GOALS: PlaceCategory[] = ['water', 'medical']
@@ -28,7 +29,11 @@ export default function MapPage() {
   const [category, setCategory] = useState<PlaceCategory | null>(() => GOALS.find((g) => g === params.get('spre')) ?? null)
   const [groupId, setGroupId] = useState<string | null>(null)
   const [crowd, setCrowd] = useState(false)
-  const [real, setReal] = useState(false) // harta desenată sau cea reală, pentru drumul până acolo
+  // harta 3D, planul cu rute sau harta reală, pentru drumul până acolo
+  const [view, setView] = useState<'3d' | 'plan' | 'real'>('3d')
+  const [no3d, setNo3d] = useState(false)
+  // un link către un loc sau o rută (asistent, prieteni) se vede pe plan: harta 3D nu are locurile din aplicație
+  if (view === '3d' && (placeSlug || fromSlug || params.get('spre'))) setView('plan')
   const live = useLive(getLive, 5, crowd)
   const [query, setQuery] = useState('')
   const { data, error, loading, reload } = useLoad('places', () => getPlaces())
@@ -78,21 +83,23 @@ export default function MapPage() {
     [toZone, crowd, group, query, visible, selectedSlug],
   )
 
+  const broken3d = useCallback(() => { setNo3d(true); setView('plan') }, [])
   const select = (slug: string | null) => setParams(slug ? { place: slug } : {}, { replace: true })
 
   /** Ruta se vede doar pe harta festivalului: cea reală nu știe aleile noastre. */
   const routeFrom = (slug: string, to: string) => {
     setCategory(GOALS.find((g) => g === to) ?? null)
     setQuery('')
-    setReal(false)
+    setView('plan')
     setParams(slug ? { spre: to, de: slug } : toZone ? { spre: to } : {}, { replace: true })
   }
 
   /** Butoanele mari: arată doar categoria asta, pe toată harta. A doua apăsare revine la toate locurile. */
   const show = (id: PlaceCategory) => {
+    if (view === '3d') setView('plan')
     // Cu ruta pornită, trecerea de la apă la prim ajutor păstrează locul de plecare
     if (route && !fromMe && category !== id) return routeFrom(route.from.slug, id)
-    pick(null, category === id ? null : id)
+    pick(null, category === id && view !== '3d' ? null : id)
     setQuery('')
   }
 
@@ -113,14 +120,28 @@ export default function MapPage() {
 
   return (
     <section className="mx-auto max-w-7xl p-4 sm:p-6">
-      <PageHeader eyebrow="Festival" title="Harta stațiunii" description="Apă, prim ajutor, scene și mâncare, plus drumul până la ele." />
+      <PageHeader eyebrow="Festival" title="Harta stațiunii" description="Festivalul în 3D, plus apă, prim ajutor și drumul până la ele." />
 
       <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
-        <QuickButton active={category === 'water'} icon={Droplets} onClick={() => show('water')}>Unde e apă</QuickButton>
-        <QuickButton active={category === 'medical'} icon={HeartPulse} onClick={() => show('medical')}>Prim ajutor</QuickButton>
-        <QuickButton active={crowd} icon={Users} onClick={() => setCrowd(!crowd)}>Aglomerație</QuickButton>
+        <QuickButton active={category === 'water' && view !== '3d'} icon={Droplets} onClick={() => show('water')}>Unde e apă</QuickButton>
+        <QuickButton active={category === 'medical' && view !== '3d'} icon={HeartPulse} onClick={() => show('medical')}>Prim ajutor</QuickButton>
+        <QuickButton active={crowd && view !== '3d'} icon={Users} onClick={() => { setCrowd(view === '3d' || !crowd); if (view === '3d') setView('plan') }}>Aglomerație</QuickButton>
       </div>
 
+      <div role="group" aria-label="Felul hărții" className="mt-4 flex gap-2 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 max-sm:[scrollbar-width:none]">
+        {!no3d && <Filter active={view === '3d'} onClick={() => { pick(null, null); setQuery(''); setView('3d') }}>Harta 3D</Filter>}
+        <Filter active={view === 'plan'} onClick={() => setView('plan')}>Plan și rute</Filter>
+        <Filter active={view === 'real'} onClick={() => { setView('real'); if (route) select(null) }}>Harta reală</Filter>
+      </div>
+      {no3d && <p role="status" className="mt-3 text-sm text-muted">Dispozitivul tău nu poate desena harta 3D, așa că vezi planul.</p>}
+
+      {view === '3d' && (
+        <Suspense fallback={<div className="mt-3 h-[70dvh]"><PageSpinner label="Se încarcă harta…" /></div>}>
+          <Explorer onBroken={broken3d} className="mt-3 h-[70dvh] min-h-[28rem] rounded-3xl ring-1 ring-line ring-inset" />
+        </Suspense>
+      )}
+
+      {view !== '3d' && <>
       {goal && data && <RoutePanel goal={goal} places={places} from={route?.from.slug ?? ''} route={route} onFrom={(slug) => routeFrom(slug, goal)} />}
       {toZone && data && (
         <RoutePanel goal={toZone} places={places} from={fromMe ? '' : (route?.from.slug ?? '')} fromMe={fromMe} route={route} onFrom={(slug) => routeFrom(slug, toZone.slug)} onClose={() => select(null)} />
@@ -180,14 +201,10 @@ export default function MapPage() {
           )}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
             <p aria-live="polite" className="text-sm text-muted">{plural(visible.length, 'loc', 'locuri')}</p>
-            <div role="group" aria-label="Felul hărții" className="flex gap-2">
-              <Filter active={!real} onClick={() => setReal(false)}>Harta festivalului</Filter>
-              <Filter active={real} onClick={() => { setReal(true); if (route) select(null) }}>Harta reală</Filter>
-            </div>
           </div>
           <div className="mt-2 grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
             <Suspense fallback={<div className="aspect-[1000/640]"><PageSpinner label="Se încarcă harta…" /></div>}>
-              {real ? (
+              {view === 'real' ? (
                 <div className="h-[55vh] overflow-hidden rounded-3xl border border-line lg:h-[70vh]">
                   <PlacesMap places={pins} selectedSlug={selectedSlug} onSelect={select} zones={zones} />
                 </div>
@@ -227,6 +244,7 @@ export default function MapPage() {
           {crowd && live.data && <CrowdZones live={live.data} />}
         </>
       )}
+      </>}
     </section>
   )
 }
