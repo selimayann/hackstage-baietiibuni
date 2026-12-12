@@ -103,7 +103,7 @@ function bottomNav(user: User | null): NavItem[] {
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
-    'flex min-h-11 items-center rounded-full px-3 text-sm font-semibold uppercase tracking-wide transition-colors',
+    'flex min-h-11 items-center rounded-lg px-3 text-[0.9375rem] font-medium transition-colors',
     isActive ? 'text-primary' : 'text-muted hover:text-ink',
   )
 
@@ -185,13 +185,13 @@ function AccountMenu() {
         <nav
           id="meniu-cont"
           aria-label="Contul meu"
-          className="popover-in absolute inset-x-2 top-full mt-2 rounded-3xl bg-raised p-2 shadow-card ring-1 ring-line-strong sm:inset-x-auto sm:right-0 sm:w-64"
+          className="popover-in absolute inset-x-2 top-full mt-2 rounded-2xl bg-raised p-2 shadow-card ring-1 ring-line-strong sm:inset-x-auto sm:right-0 sm:w-64"
         >
           <p className="px-3 pt-2 pb-2">
             <span className="block font-bold text-ink">
               {user.first_name} {user.last_name}
             </span>
-            <span className="text-xs font-semibold tracking-wide text-muted uppercase">
+            <span className="text-sm font-medium text-muted">
               {ROLE_LABEL[user.role] ?? 'Fan'}
               {user.is_minor && ' · sub 18 ani'}
             </span>
