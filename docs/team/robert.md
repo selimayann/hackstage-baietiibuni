@@ -47,6 +47,13 @@ Folosești:
 
 **Reguli:** fă P1 cap-coadă înainte de P2. Banii sunt simulați, numele sunt fictive, iar paginile arată o stare goală cât timp un backend nu e gata (rutele răspund 404).
 
+**Gata de la Ayan (12 dec):** tot nucleul P1 e pe `main`, deci poți renunța la datele de probă.
+- **Abonamentele** merg: `GET /artists/{slug}/tiers` întoarce nivelurile tale din `community.json`, iar `subscribe` deschide lacătul (issue-ul tău #61 e închis).
+- **Punctele:** `points.award` primește și `"demand_vote"`; în istoric apare ca `vote`.
+- **`docstore`** e activ, deci urmăririle, like-urile și voturile rămân după repornire.
+- **De știut:** nivelurile tale de abonament se numesc Val, Maree, Furtună, la fel ca nivelurile de puncte din pagina lui Alex. Dacă vrei să nu se confunde, redenumește-le în `community.json` (de exemplu Fan, Superfan).
+- **Conturi demo pentru testat** (cu `docker compose up --build`, parola `demo12345`): `ioana@wavez.demo` (fan), `mama@wavez.demo` și `andrei@wavez.demo` (părinte și copil de 15 ani, deja legați), `lena@wavez.demo` (limba germană), `artist@wavez.demo` (artistul `luna-valcu`), `organizator@wavez.demo`. Pe site-ul public parola e alta: cere-o lui Ayan.
+
 **Partea ta: fanul și artistul lui.** Faci și backend-ul, și paginile.
 
 **Fișierele tale noi:** `backend/app/community/**`, `backend/app/routers/community.py` (deja înregistrat), `backend/app/data/community.json`, `frontend/src/pages/community/**`, `frontend/src/components/community/**`. Rămân ale tale și `pages/discovery/**`.

@@ -44,7 +44,7 @@
 
 **Fișierele tale noi:** `backend/app/routers/{family,wallet,loyalty,market}.py` (deja înregistrate), modulele noi din `backend/app/core/`, `backend/app/data/{rewards,wallet_menu,tiers}.json`.
 
-**P1: întâi ce îi deblochează pe ceilalți**
+**P1: întâi ce îi deblochează pe ceilalți** (toate gata și pe `main`, cu teste în `backend/tests/test_wavez.py`)
 1. **Roluri și vârstă:** coloanele `role`, `artist_slug`, `birth_date`, `language`, `country` în `users`; `is_minor` calculat; `require_role`; `get_user`. Câmpurile noi la înregistrare și în pagina de cont.
 2. **`docstore`:** tabelul generic și cele patru funcții. Robert, Onete și Petru își țin datele acolo.
 3. **Notificări:** tabelul, `notify`, `notify_role`, `GET /me/notifications`, `POST /me/notifications/read`.
@@ -56,7 +56,7 @@
 9. **Teste** pentru fiecare, mai ales: copilul altcuiva nu se vede, minorul nu cumpără alcool, poarta fără cheie e refuzată.
 
 **P2**
-10. **Recompense și recomandări:** `GET /rewards`, `redeem`, `referral/claim`.
+10. **Recompense și recomandări:** `GET /rewards`, `redeem`, `referral/claim`. (gata)
 11. **Revânzarea,** cu plafonul la prețul plătit, bilet nou pentru cumpărător și banii în portofelul vânzătorului.
 12. **Presale:** fereastra pe eveniment, regula de acces, limita pe cont, refuzul în coș.
 13. **`POST /tickets/{code}/assign`,** pentru biletul de autobuz al copilului.

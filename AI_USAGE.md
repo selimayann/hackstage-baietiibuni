@@ -44,6 +44,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `backend/app/core/services.py` | Locurile pentru camping, mese și padel se verifică pe fiecare noapte sau slot (prin `check_availability` al lui Onete), nu din stocul global; stocul global nu mai scade pentru ele (Claude Code) | da (testat) |
 | 2026-12-12 | `docs/WAVEZ.md`, `docs/API_CONTRACT.md` (partea WAVEZ), `docs/team/*.md`, `CLAUDE.md`, scheletul WAVEZ (`types.ts`, `client.ts`, rute și routere goale) | Claude Code a împărțit direcția WAVEZ pe task-uri pentru toți șase, a scris contractul și scheletul și a potrivit ruta porții cu firmware-ul lui Petru | da (teste și build) |
 | 2026-12-12 | `frontend/src/App.tsx`, `frontend/vite.config.ts`, `frontend/index.html` | Paginile încărcate la cerere (`React.lazy`, în afară de Acasă), preload pentru poza din bannerul de pe Acasă (plugin Vite) și textele WAVEZ din `index.html` (Claude Code) | da (`npm run build`, pachetul de start 595 → 371 KB; verificat în browser cu `vite preview`: poza se descarcă o singură dată, paginile se încarcă separat) |
+| 2026-12-12 | nucleul WAVEZ: `backend/app/core/{docstore,notifications,family,wallet,points,subscriptions,demo}.py`, `routers/{family,wallet,loyalty}.py`, `db.py` (tabele noi, `migrate`), `auth.py` (roluri, vârstă), paginile de cont | Claude Code a scris modulele, rutele și testele, a potrivit ruta porții cu firmware-ul lui Petru și nucleul cu modulele lui Robert și Petru | da (53 de teste pe SQLite și PostgreSQL, Docker cap-coadă, browser) |
 
 ## Robert
 

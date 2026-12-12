@@ -43,6 +43,13 @@
 
 **Reguli:** fă P1 cap-coadă înainte de P2. Banii sunt simulați, numele sunt fictive, iar paginile arată o stare goală cât timp un backend nu e gata (rutele răspund 404).
 
+**Gata de la Ayan (12 dec):** tot nucleul P1 e pe `main`, deci poți renunța la datele de probă.
+- **`auth.require_role("organizer")`** există: pune-l pe `/organizer/live` și `/organizer/simulate`.
+- **`notifications.notify_role("organizer", "safety", titlu, text, link="/organizator")`** trimite avertizarea tuturor organizatorilor.
+- **`GET /organizer/gate`** (`getGateOverview()`) răspunde real, pentru cardul „La porți”: câți sunt înăuntru și trecerile fără scanare, cu numele mascate.
+- **`docstore`** e activ, dacă vrei să păstrezi ceva între reporniri.
+- **Conturi demo pentru testat** (cu `docker compose up --build`, parola `demo12345`): `ioana@wavez.demo` (fan), `mama@wavez.demo` și `andrei@wavez.demo` (părinte și copil de 15 ani, deja legați), `lena@wavez.demo` (limba germană), `artist@wavez.demo` (artistul `luna-valcu`), `organizator@wavez.demo`. Pe site-ul public parola e alta: cere-o lui Ayan.
+
 **Partea ta: ziua festivalului.** Faci și backend-ul, și paginile.
 
 **Fișierele tale noi:** `backend/app/festival/**`, `backend/app/routers/festival.py` (deja înregistrat), `backend/app/data/{transport,lodging,zones}.json`, `frontend/src/pages/festival/**`, `frontend/src/components/festival/**`. Rămân ale tale și `content/**` și `pages/places/**`.

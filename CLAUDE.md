@@ -61,6 +61,8 @@ Dacă nu e clar cine e omul, întreabă: „Cine ești: Ayan, Robert, Alex, Petr
 - **Treptele:** P1 intră în demo, P2 întregește promisiunea, P3 dacă rămâne timp. Nu trece la P2 până nu merge P1 cap-coadă.
 - **Contractul** e în `docs/API_CONTRACT.md`, partea „WAVEZ”. Tipurile și funcțiile din `types.ts` și `client.ts` sunt deja scrise, iar rutele și routerele noi sunt deja înregistrate.
 - **Numele vechi „FanWave” nu se mai folosește** în aplicație sau în documente.
+- **Nucleul WAVEZ e pe `main`** (roluri, familie, poartă, notificări, portofel, puncte, abonamente, `docstore`). Fiecare `docs/team/<x>.md` are rândul „Gata de la Ayan”, cu ce poate folosi X acum.
+- **Conturi demo:** `ioana`, `mama`, `andrei`, `lena`, `artist` și `organizator`, toate `@wavez.demo`. Cu `docker compose up --build` parola e `demo12345`, iar cheia porții e `poarta-local`. Pe site-ul public, parola și cheia sunt doar în pagina Render (`DEMO_PASSWORD`, `GATE_API_KEY`): nu se scriu în repo, în issue-uri sau în commit-uri.
 
 ## Echipa și cine ce deține
 

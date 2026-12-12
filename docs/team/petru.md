@@ -34,6 +34,14 @@
 
 **Reguli:** fă P1 cap-coadă înainte de P2. Banii sunt simulați, numele sunt fictive, iar paginile arată o stare goală cât timp un backend nu e gata (rutele răspund 404).
 
+**Gata de la Ayan (12 dec):** tot nucleul P1 e pe `main`, deci poți renunța la datele de probă.
+- **Ruta porții** merge: `POST /rest/v1/gate_events` cu antetul `apikey`. Local, cheia e `poarta-local` (din `docker-compose.yml`). Am verificat simulatorul tău și „Brățara mea” cu ea.
+- **Pentru placă:** `SUPABASE_URL` devine `https://valuri.onrender.com`, iar `SUPABASE_KEY` cheia de pe Render (ți-o dă Ayan pe privat).
+- **Brățările demo** sunt cele din `FANS`: Andrei (1), Maria (2), Ioana (3). Un cont nou primește numere de la 10 în sus.
+- **Rolul `artist`, `get_user`, `subscribers`, `notify` și `docstore`** există, deci studioul trimite mesajele abonaților reali. Contul `lena@wavez.demo` e abonat la `luna-valcu` și primește mesajul în germană.
+- **Limitele de cereri** din issue-ul tău #62 sunt puse (broadcast 5, insights 10, moderare 30 pe minut).
+- **Conturi demo pentru testat** (cu `docker compose up --build`, parola `demo12345`): `ioana@wavez.demo` (fan), `mama@wavez.demo` și `andrei@wavez.demo` (părinte și copil de 15 ani, deja legați), `lena@wavez.demo` (limba germană), `artist@wavez.demo` (artistul `luna-valcu`), `organizator@wavez.demo`. Pe site-ul public parola e alta: cere-o lui Ayan.
+
 **Partea ta: AI-ul și hardware-ul.** Faci și backend-ul, și paginile.
 
 **Fișierele tale noi:** `hardware/**`, `backend/app/ai/**`, `backend/app/studio/**`, `backend/app/routers/studio.py` (deja înregistrat), `frontend/src/pages/studio/**`, `frontend/src/pages/gate/**`, `frontend/src/components/studio/**`. Rămân ale tale și `assistant/**`.
