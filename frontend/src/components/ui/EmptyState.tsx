@@ -17,7 +17,7 @@ type Props = {
 export default function EmptyState({ title, description, icon, action, className, level = 2 }: Props) {
   const H = `h${level}` as 'h2'
   return (
-    <div className={cn('flex flex-col items-center gap-3 rounded-[20px] bg-surface px-6 py-12 text-center', className)}>
+    <div className={cn('flex flex-col items-center gap-3 rounded-[28px] bg-surface px-6 py-12 text-center', className)}>
       <div aria-hidden="true" className="flex size-12 items-center justify-center text-muted">
         {icon ?? <Waves className="size-7" />}
       </div>

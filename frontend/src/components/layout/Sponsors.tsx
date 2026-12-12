@@ -51,7 +51,7 @@ export default function Sponsors() {
   const ads = pick(adsFor(user), pathname)
   if (ads.length === 0) return null
   return (
-    <aside aria-label="Sponsori" className="mx-auto mt-16 max-w-7xl px-4">
+    <aside aria-label="Sponsori" className="mx-auto mt-16 max-w-[1680px] px-[var(--m)]">
       <p className="text-xs font-bold text-muted ">Sponsori · reclame fictive</p>
       <ul className="mt-3 grid gap-3 sm:grid-cols-2">
         {ads.map((a) => (

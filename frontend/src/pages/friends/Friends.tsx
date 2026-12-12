@@ -158,7 +158,7 @@ export default function Friends() {
 
   return (
     <div className="hud-bg min-h-full text-ink">
-      <section className="mx-auto max-w-6xl px-4 py-10">
+      <section className="mx-auto max-w-[1680px] px-[var(--m)] py-10">
         <p className="hud-label">WAVEZ · găsește-ți oamenii</p>
         <h1 className="mt-1 text-5xl font-black leading-none tracking-tighter sm:text-6xl">Prietenii tăi</h1>
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">

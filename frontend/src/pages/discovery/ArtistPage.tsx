@@ -56,7 +56,7 @@ export default function ArtistPage() {
 
   return (
     <div className="min-h-full bg-canvas text-ink">
-      <section className="mx-auto max-w-6xl px-4 py-12">
+      <section className="mx-auto max-w-[1680px] px-[var(--m)] py-12">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <Link to="/evenimente" className="flex items-center gap-1 text-sm text-muted hover:text-ink">
             <ArrowLeft size={16} aria-hidden="true" /> Evenimente

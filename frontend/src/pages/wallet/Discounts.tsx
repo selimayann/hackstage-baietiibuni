@@ -64,7 +64,7 @@ function DiscountCard({ d }: { d: Discount }) {
         </span>
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-2">
-            <code className="break-all rounded-lg bg-subtle px-2 py-1 font-mono text-base font-semibold text-ink">{d.code}</code>
+            <code className="break-all rounded-lg bg-subtle px-2 py-1 text-base font-semibold text-ink">{d.code}</code>
             <button
               type="button"
               onClick={() => void copy()}

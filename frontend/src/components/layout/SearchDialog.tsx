@@ -44,8 +44,8 @@ export default function SearchDialog({ open, onClose }: { open: boolean; onClose
           </ul>
         </nav>
         <p className="mt-8 hidden text-xs text-muted sm:block">
-          Scurtătură: <kbd className="rounded bg-subtle px-1.5 py-0.5 font-mono text-ink">/</kbd> sau{' '}
-          <kbd className="rounded bg-subtle px-1.5 py-0.5 font-mono text-ink">Ctrl K</kbd> de pe orice pagină.
+          Scurtătură: <kbd className="rounded bg-subtle px-1.5 py-0.5 text-ink">/</kbd> sau{' '}
+          <kbd className="rounded bg-subtle px-1.5 py-0.5 text-ink">Ctrl K</kbd> de pe orice pagină.
         </p>
       </div>
     </Dialog>

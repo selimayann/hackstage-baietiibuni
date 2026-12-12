@@ -23,7 +23,7 @@ export default function SeasonBar({ events, now }: { events: EventSummary[]; now
   for (; m.getTime() < end; m.setMonth(m.getMonth() + 1)) months.push({ t: m.getTime(), label: formatDate(m.toISOString(), { month: 'long' }) })
 
   return (
-    <section aria-labelledby="sezon" className="mx-auto max-w-7xl px-4 pt-20">
+    <section aria-labelledby="sezon" className="mx-auto max-w-[1680px] px-[var(--m)] pt-20">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <h2 id="sezon" className="text-sm font-bold text-price">Sezonul {new Date(start).getFullYear()}</h2>
         <p className="text-sm text-muted">

@@ -39,7 +39,7 @@ export default function JoinFamily({ onJoined, disabled }: { onJoined: () => voi
         spellCheck={false}
         inputMode="text"
         error={error}
-        className="font-mono "
+        className=""
         disabled={disabled}
       />
       <Button type="submit" loading={busy} disabled={disabled} className="sm:mb-6">

@@ -188,7 +188,7 @@ export default function MapPage() {
             {/* Pe ecran lat, lista ia înălțimea hărții și se derulează în ea */}
             <div className="flex min-h-0 flex-col gap-3 lg:h-0 lg:min-h-full">
               {selected && !route && <SelectedPlace place={selected} onClose={() => select(null)} onRoute={(to) => routeFrom(selected.slug, to)} />}
-              <ul ref={list} className="max-h-96 min-h-0 flex-1 overflow-y-auto [scrollbar-color:var(--color-line-strong)_transparent] rounded-3xl border border-line bg-surface lg:max-h-none">
+              <ul ref={list} className="max-h-96 min-h-0 flex-1 overflow-y-auto [scrollbar-color:var(--color-line-strong)_transparent] rounded-[28px] bg-surface lg:max-h-none">
                 {visible.map((p) => {
                   const { label, color, icon: Icon } = CATEGORIES[p.category]
                   return (

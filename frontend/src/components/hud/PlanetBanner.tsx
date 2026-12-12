@@ -20,7 +20,7 @@ export default function PlanetBanner({ className = '' }: { className?: string })
   }, [slug])
   if (!planet || planet.slug === 'valuri') return null
   return (
-    <div className={`mx-auto max-w-7xl px-4 ${className}`}>
+    <div className={`mx-auto max-w-[1680px] px-[var(--m)] ${className}`}>
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border p-4" style={{ borderColor: planet.color }}>
         <Orbit size={20} aria-hidden="true" style={{ color: planet.color }} />
         <p className="flex-1 text-sm">

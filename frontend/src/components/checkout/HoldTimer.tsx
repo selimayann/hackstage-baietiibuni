@@ -53,7 +53,7 @@ export default function HoldTimer({ className = '' }: { className?: string }) {
       <Clock className="size-5 shrink-0" aria-hidden />
       <p className="text-sm">
         Îți păstrăm produsele încă{' '}
-        <strong className="font-mono text-lg tabular-nums" aria-label={`${Math.floor(left / 60)} minute și ${left % 60} secunde`}>
+        <strong className="text-lg tabular-nums" aria-label={`${Math.floor(left / 60)} minute și ${left % 60} secunde`}>
           {mmss(left)}
         </strong>
       </p>

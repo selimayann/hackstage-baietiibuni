@@ -77,7 +77,7 @@ export default function Confirmation() {
         </p>
         <div className="mt-5 inline-flex items-center gap-2 rounded-full bg-raised px-5 py-2 ring-1 ring-inset ring-line-strong">
           <span className="text-sm text-muted">Comanda</span>
-          <strong className="font-mono tabular-nums text-ink">{order.number}</strong>
+          <strong className="tabular-nums text-ink">{order.number}</strong>
           <button
             type="button"
             onClick={copy}

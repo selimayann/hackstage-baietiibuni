@@ -46,7 +46,7 @@ export default function RoleBand({ className }: { className?: string }) {
   }
 
   return (
-    <section aria-label="Pentru tine" className={cn('mx-auto max-w-7xl px-4', className)}>
+    <section aria-label="Pentru tine" className={cn('mx-auto max-w-[1680px] px-[var(--m)]', className)}>
       <Link
         to={band.to}
         className="group flex flex-wrap items-center gap-4 rounded-3xl bg-surface p-5 transition-colors hover:ring-primary sm:flex-nowrap sm:p-6"

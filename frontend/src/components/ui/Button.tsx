@@ -13,18 +13,18 @@ const base =
 
 const variants: Record<ButtonVariant, string> = {
   primary: 'bg-primary text-on-primary hover:bg-primary-hover',
-  /** Sinonim pentru primary (alb, prin inversare), păstrat pentru codul existent. */
+  /** Sinonim pentru primary (verdele brățării), păstrat pentru codul existent. */
   accent: 'bg-accent text-on-accent hover:bg-accent-hover',
-  secondary: 'bg-transparent text-ink ring-1 ring-line-strong ring-inset hover:bg-subtle',
+  secondary: 'bg-subtle text-ink hover:bg-line-strong',
   ghost: 'text-ink hover:bg-subtle',
   danger: 'bg-danger-soft text-danger hover:bg-danger hover:text-canvas',
 }
 
 // Toate mărimile au minim 44px înălțime sau 24px cu spațiu (WCAG 2.5.8 țintă minimă).
 const sizes: Record<ButtonSize, string> = {
-  sm: 'min-h-9 px-4 text-[13px]',
-  md: 'min-h-11 px-5 text-sm',
-  lg: 'min-h-12 px-6 text-[15px]',
+  sm: 'min-h-10 px-4 text-[14px]',
+  md: 'min-h-12 px-6 text-[15px]',
+  lg: 'min-h-14 px-8 text-base',
 }
 
 export function buttonClasses(variant: ButtonVariant = 'primary', size: ButtonSize = 'md', extra?: string) {

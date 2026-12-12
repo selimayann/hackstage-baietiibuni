@@ -99,10 +99,10 @@ export default function Calendar() {
           <span className="ml-1 flex items-center gap-1.5 text-sm text-muted"><Globe2 size={15} aria-hidden="true" /> plus concertele lor din alte orașe</span>
         </div>
         {onlyMine && !user && (
-          <p className="mb-8 rounded-2xl border border-line bg-surface p-5 text-muted"><Link to={loginLink()} className="font-bold text-link underline">Intră în cont</Link> ca să vezi doar concertele artiștilor pe care îi urmărești.</p>
+          <p className="mb-8 rounded-[28px] bg-surface p-5 text-muted"><Link to={loginLink()} className="font-bold text-link underline">Intră în cont</Link> ca să vezi doar concertele artiștilor pe care îi urmărești.</p>
         )}
         {onlyMine && user && feed.data && followed.size === 0 && (
-          <p className="mb-8 rounded-2xl border border-line bg-surface p-5 text-muted">Încă nu urmărești pe nimeni. Găsești artiști în <Link to="/comunitate" className="font-bold text-link underline">Comunitate</Link>.</p>
+          <p className="mb-8 rounded-[28px] bg-surface p-5 text-muted">Încă nu urmărești pe nimeni. Găsești artiști în <Link to="/comunitate" className="font-bold text-link underline">Comunitate</Link>.</p>
         )}
 
         <DemoNotice show={demo} />
@@ -110,7 +110,7 @@ export default function Calendar() {
         {loading && !data && <Loading />}
 
         {empty && (
-          <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-line bg-surface p-6">
+          <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-[28px] bg-surface p-6">
             <span className="text-lg text-muted">{onlyMine ? 'Artiștii tăi nu au concerte în săptămâna asta.' : 'Nu sunt evenimente în săptămâna asta.'}</span>
             {nextEvent && (
               <button type="button" onClick={() => goWeek(new Date(nextEvent.starts_at))} className="rounded-full bg-primary px-5 py-3 text-sm font-black text-on-primary hover:bg-primary-hover">
@@ -183,7 +183,7 @@ function TourRow({ t }: { t: TourDate }) {
 function CalendarRow({ event: e, day }: { event: EventSummary; day: string }) {
   const continues = toDayKey(new Date(e.starts_at)) !== day
   return (
-    <li className="group flex flex-col gap-4 rounded-3xl border border-line bg-surface p-3 transition hover:border-line-strong hover:bg-surface sm:flex-row sm:items-center">
+    <li className="group flex flex-col gap-4 rounded-[28px] bg-surface p-3 transition hover:border-line-strong hover:bg-surface sm:flex-row sm:items-center">
       <Link to={`/eveniment/${e.slug}`} className="flex min-w-0 flex-1 items-center gap-4">
         <span className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl">
           {e.poster_url ? <img src={e.poster_url} alt="" className="h-full w-full object-cover" /> : <PosterArt seed={e.slug} className="h-full w-full" />}

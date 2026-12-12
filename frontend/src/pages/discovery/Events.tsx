@@ -41,37 +41,38 @@ export default function Events() {
   const tags = useMemo(() => [...new Set((all.data ?? []).flatMap((e) => e.tags))].sort((a, b) => a.localeCompare(b, 'ro')), [all.data])
 
   const active = FIELDS.some((k) => get(k))
-  const field = 'rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 [color-scheme:dark] [&>option]:bg-raised'
+  const field = 'min-h-11 rounded-full bg-surface px-4 text-[15px] text-ink focus:bg-subtle focus:outline-none [color-scheme:dark] [&>option]:bg-raised'
 
   return (
     <div className="min-h-full bg-canvas text-ink">
-    <section className="mx-auto max-w-7xl px-4 py-12">
-      <header className="mb-6">
-        <p className="text-xs font-bold text-price">Bilete</p>
-        <h1 className="mt-1 text-6xl font-black leading-none tracking-tighter sm:text-7xl">Evenimente</h1>
-        <p className="mt-3 text-lg text-muted">Toate prețurile includ comisioanele. Ce vezi e ce plătești.</p>
+    <section className="mx-auto max-w-[1680px] px-[var(--m)] py-12">
+      <header className="mb-10 grid gap-6 pt-6 lg:grid-cols-[1fr_auto] lg:items-end sm:pt-12">
+        <h1 className="text-[clamp(3rem,9vw,8.5rem)] leading-[0.9] tracking-[-0.055em]">toată vara</h1>
+        <p className="max-w-[34ch] text-lg text-muted lg:pb-3">
+          {all.data ? `${all.data.length} seri pe plajă și în oraș. ` : ''}Prețul pe care îl vezi e cel pe care îl plătești, cu tot cu comisioane.
+        </p>
       </header>
 
-      <div className="mb-6 rounded-3xl border border-line bg-surface p-5">
-        <div className="relative mb-3">
+      <div className="mb-10">
+        <div className="relative mb-4">
           <label htmlFor="ev-q" className="sr-only">Caută</label>
-          <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
-          <input id="ev-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Caută după nume, artist, gen…" className={`${field} w-full pl-10`} />
+          <Search size={20} className="pointer-events-none absolute left-6 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
+          <input id="ev-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Caută un artist, un gen, o seară…" className="min-h-16 w-full rounded-full bg-surface pr-6 pl-14 font-display text-lg tracking-[-0.03em] text-ink placeholder:text-faint focus:bg-subtle focus:outline-none sm:text-xl" />
         </div>
         <div className="flex flex-wrap items-end gap-3">
           <span className="flex items-center gap-1 self-center text-sm text-muted"><SlidersHorizontal size={15} aria-hidden="true" /> Filtre</span>
-          <label className="flex flex-col gap-1 text-xs text-muted">
+          <label className="flex flex-col gap-1.5 pl-4 text-[13px] text-muted">
             Locație
             <select value={get('location')} onChange={(e) => set('location', e.target.value)} className={field}>
               <option value="">Toate</option>
               {locations.map(([slug, name]) => <option key={slug} value={slug}>{name}</option>)}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-xs text-muted">
+          <label className="flex flex-col gap-1.5 pl-4 text-[13px] text-muted">
             De la
             <input type="date" value={get('from')} max={get('to') || undefined} onChange={(e) => set('from', e.target.value)} className={field} />
           </label>
-          <label className="flex flex-col gap-1 text-xs text-muted">
+          <label className="flex flex-col gap-1.5 pl-4 text-[13px] text-muted">
             Până la
             <input type="date" value={get('to')} min={get('from') || undefined} onChange={(e) => set('to', e.target.value)} className={field} />
           </label>
@@ -87,7 +88,7 @@ export default function Events() {
               const on = get('tag') === t
               return (
                 <button key={t} type="button" aria-pressed={on} onClick={() => set('tag', on ? '' : t)}
-                  className={`rounded-full border px-3 py-1 text-sm transition ${on ? 'border-primary bg-primary text-on-primary font-bold' : 'border-line-strong text-muted hover:bg-subtle'}`}>
+                  className={`min-h-10 rounded-full px-4 text-[15px] transition-colors ${on ? 'bg-primary text-on-primary' : 'bg-surface text-ink/80 hover:bg-subtle'}`}>
                   {t}
                 </button>
               )
@@ -109,7 +110,7 @@ export default function Events() {
         <>
           <h2 className="sr-only">Rezultate</h2>
           <p className="mb-3 text-sm text-muted" aria-live="polite">{data.length} {data.length === 1 ? 'eveniment' : 'evenimente'}</p>
-          <div className={`grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 ${loading ? 'opacity-60' : ''}`}>
+          <div className={`grid gap-x-4 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 ${loading ? 'opacity-60' : ''}`}>
             {data.map((e) => <EventCard key={e.slug} event={e} />)}
           </div>
         </>

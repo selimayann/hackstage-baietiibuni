@@ -17,13 +17,16 @@ type Props = {
 
 export default function PageHeader({ title, eyebrow, description, actions, className }: Props) {
   return (
-    <header className={cn('flex flex-wrap items-end justify-between gap-4', className)}>
-      <div className="min-w-0">
+    <header className={cn('flex flex-wrap items-end justify-between gap-x-10 gap-y-6 pt-4 pb-4 sm:pt-10', className)}>
+      <div className="min-w-0 max-w-4xl">
         {eyebrow && (
-          <p className="text-sm font-medium text-faint">{eyebrow}</p>
+          <p className="mb-5 inline-flex items-center gap-2.5 text-[15px] text-muted">
+            <span aria-hidden="true" className="size-2 rounded-full bg-primary" />
+            {eyebrow}
+          </p>
         )}
-        <h1 className={cn('text-3xl text-balance text-ink sm:text-[40px]', !!eyebrow && 'mt-1')}>{title}</h1>
-        {description && <div className="mt-2 max-w-xl text-[15px] text-muted">{description}</div>}
+        <h1 className="text-[clamp(2.4rem,6.2vw,5.25rem)] leading-[0.98] text-balance text-ink">{title}</h1>
+        {description && <div className="mt-5 max-w-[52ch] text-[17px] leading-relaxed text-muted">{description}</div>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>

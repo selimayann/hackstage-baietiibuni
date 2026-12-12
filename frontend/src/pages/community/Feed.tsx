@@ -35,7 +35,7 @@ export default function Feed() {
           {authLoading || (user && feed.loading) ? (
             <Loading />
           ) : !user ? (
-            <div className="rounded-2xl border border-line bg-surface p-6">
+            <div className="rounded-[28px] bg-surface p-6">
               <p className="text-lg font-bold">Intră în cont ca să-ți urmărești artiștii.</p>
               <p className="mt-1 text-muted">Primești postările lor aici, în ordinea în care apar.</p>
               <Link to={loginLink()} className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-black text-on-primary hover:bg-primary-hover">

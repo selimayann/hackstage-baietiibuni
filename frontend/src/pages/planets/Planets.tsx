@@ -45,7 +45,7 @@ export default function Planets() {
 
   return (
     <div className="hud-bg min-h-full text-ink">
-      <section className="mx-auto max-w-6xl px-4 py-10">
+      <section className="mx-auto max-w-[1680px] px-[var(--m)] py-10">
         <p className="hud-label">WAVEZ · galaxia Talaz</p>
         <h1 className="mt-1 text-5xl font-black leading-none tracking-tighter sm:text-6xl">Alege planeta</h1>
         <p className="mt-3 max-w-2xl text-muted">{galaxy?.tagline ?? 'Fiecare festival sau concert mare din țară e o planetă, cu programul, harta și oamenii ei.'} Alegi una și WAVEZ se mută pe ea.</p>

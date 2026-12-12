@@ -32,7 +32,7 @@ export default function MySubscriptions({ hubs, onChanged }: { hubs: ArtistHub[]
   return (
     <section aria-labelledby="abonamentele-mele" className="mt-12">
       <h2 id="abonamentele-mele" className="mb-4 text-3xl font-black tracking-tight">Abonamentele mele</h2>
-      <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
+      <ul className="divide-y divide-line rounded-[28px] bg-surface">
         {active.map((s) => {
           const h = hubs.find((x) => x.artist.slug === s.artist_slug)
           const tier = h?.tiers.find((t) => t.id === s.tier_id)

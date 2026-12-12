@@ -63,7 +63,7 @@ function ArtistCard({ hub, onChange, onReload }: { hub: ArtistHub; onChange: (h:
   }
 
   return (
-    <div className="flex h-full flex-col rounded-2xl border border-line bg-surface p-4">
+    <div className="flex h-full flex-col rounded-[28px] bg-surface p-4">
       <Link to={`/artist/${a.slug}`} className="group flex items-center gap-3">
         <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-full text-xl font-black" aria-hidden="true">
           <PosterArt seed={a.slug} className="absolute inset-0 h-full w-full" /><span className="relative">{a.name[0]}</span>

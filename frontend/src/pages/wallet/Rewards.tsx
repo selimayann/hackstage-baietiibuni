@@ -186,7 +186,7 @@ export default function Rewards() {
             </h2>
             <p className="mb-4 text-sm text-muted">Dă-i codul tău. Când îl folosește, primiți amândoi câte 150 de puncte.</p>
             <div className="flex items-center gap-2 rounded-2xl bg-raised p-2 pl-4 ring-1 ring-inset ring-line-strong">
-              <span className="flex-1 font-mono text-xl font-bold text-ink">{points.referral_code}</span>
+              <span className="flex-1 text-xl font-bold text-ink">{points.referral_code}</span>
               <Button variant="secondary" size="sm" onClick={copy} icon={copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}>
                 {copied ? 'Copiat' : 'Copiază'}
               </Button>

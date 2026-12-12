@@ -16,7 +16,7 @@ export default function Card({ interactive, padding = 'md', as: Tag = 'div', cla
   return (
     <El
       className={cn(
-        'rounded-[20px] bg-surface text-ink',
+        'rounded-[28px] bg-surface text-ink',
         interactive && 'transition-colors duration-150 hover:bg-subtle focus-within:bg-subtle',
         pad[padding],
         className,

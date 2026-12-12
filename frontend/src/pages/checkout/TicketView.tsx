@@ -71,7 +71,7 @@ function GateMode({ ticket, onClose }: { ticket: Ticket; onClose: () => void }) 
       </button>
       <p className="text-center text-lg font-semibold">{ticket.event_title ?? ticket.product_name}</p>
       <QRCodeSVG value={ticket.qr_payload} size={320} level="M" marginSize={2} className="h-auto w-full max-w-[min(80vw,420px)]" />
-      <p className="font-mono text-2xl ">{ticket.code}</p>
+      <p className="text-2xl ">{ticket.code}</p>
       {ticket.holder_name && <p className="text-lg">{ticket.holder_name}</p>}
       <p className="text-sm text-slate-500">Mărește luminozitatea ecranului pentru o scanare rapidă.</p>
     </div>
@@ -193,7 +193,7 @@ export default function TicketView() {
           >
             <QRCodeSVG value={ticket.qr_payload} size={232} level="M" />
           </button>
-          <p className="mt-3 font-mono text-lg ">{ticket.code}</p>
+          <p className="mt-3 text-lg ">{ticket.code}</p>
           {used && ticket.checked_in_at && <p className="mt-1 text-sm text-slate-600">Scanat la {formatDateTime(ticket.checked_in_at)}</p>}
         </div>
 
