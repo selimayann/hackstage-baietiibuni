@@ -1,6 +1,6 @@
 // Owner: Robert. Task: docs/team/robert.md (3). Pagina evenimentului și selectorul de bilete.
 import { ArrowLeft, CalendarDays, Clock, MapPin, Share2, ShieldAlert, ShoppingCart, Tent, Ticket } from 'lucide-react'
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { getPresale } from '../../api/client'
 import type { EventDetail as EventDetailT, Presale, Product } from '../../api/types'
@@ -13,6 +13,8 @@ import { eventDays, formatDate, formatDayLong, formatRon, formatTime, isMultiDay
 import { DemoNotice, ErrorView, Loading } from '../../components/discovery/StateViews'
 import { eventPhoto } from '../../components/discovery/photos'
 import TicketTierCard from '../../components/discovery/TicketTierCard'
+import PosterArt from '../../components/discovery/PosterArt'
+import '../../components/discovery/type.css'
 import { useEvent } from '../../components/discovery/useCatalog'
 import { useCart } from '../../state/CartContext'
 
@@ -58,42 +60,45 @@ function EventView({ event, demo }: { event: EventDetailT; demo: boolean }) {
   }
 
   return (
-    <div className="bg-canvas text-ink">
-      <div className="relative isolate flex min-h-[70vh] items-end overflow-hidden">
+    <div className="wz bg-canvas text-ink">
+     <div className="px-2 pt-[4.5rem] sm:px-4">
+      <div className="relative isolate flex min-h-[62vh] items-end overflow-hidden rounded-[1.75rem] ring-1 ring-white/10 sm:rounded-[2.25rem]">
         <img src={event.poster_url || eventPhoto(event.slug, event.tags).lg} srcSet={event.poster_url ? undefined : eventPhoto(event.slug, event.tags).srcSet} sizes="100vw" alt="" fetchPriority="high" className="v-kenburns absolute inset-0 -z-10 h-full w-full object-cover" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-canvas via-canvas/60 to-canvas/20" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-canvas/70 to-transparent" />
-        <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pb-10 pt-6 text-ink sm:pt-10">
-          <Link to="/evenimente" className="flex w-fit items-center gap-1 text-sm text-muted hover:text-ink">
+        <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_70%_60%_at_85%_0%,rgb(124_58_237/0.3),transparent_70%),radial-gradient(ellipse_80%_50%_at_15%_100%,rgb(236_72_153/0.22),transparent_70%)]" />
+        <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-4 px-5 pb-10 pt-6 text-ink sm:px-10 sm:pt-10">
+          <Link to="/evenimente" className="flex min-h-11 w-fit items-center gap-1.5 rounded-full bg-canvas/40 px-4 text-sm font-medium text-ink/90 backdrop-blur hover:bg-canvas/70">
             <ArrowLeft size={16} aria-hidden="true" /> Toate evenimentele
           </Link>
           <div className="mt-auto flex flex-wrap gap-2 pt-24">
-            {event.tags.map((t) => <span key={t} className="rounded-full border border-line-strong px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide backdrop-blur">{t}</span>)}
+            {event.tags.map((t) => <span key={t} className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold backdrop-blur">{t}</span>)}
           </div>
-          <h1 className="v-rise max-w-4xl text-5xl font-black uppercase leading-[0.9] tracking-tighter sm:text-7xl"><span>{event.title}</span></h1>
+          <h1 className="v-rise max-w-4xl text-4xl sm:text-6xl lg:text-7xl"><span>{event.title}</span></h1>
           <p className="v-fade-in max-w-2xl text-lg text-ink/85">{event.short_description}</p>
-          <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            <span className="flex items-center gap-1.5"><CalendarDays size={16} aria-hidden="true" />{formatDate(event.starts_at, { weekday: 'long', day: 'numeric', month: 'long' })}{isMultiDay(event.starts_at, event.ends_at) && ` – ${formatDate(event.ends_at, { weekday: 'long', day: 'numeric', month: 'long' })}`}</span>
-            <span className="flex items-center gap-1.5"><Clock size={16} aria-hidden="true" />{formatTime(event.starts_at)} – {formatTime(event.ends_at)}</span>
-            <Link to={`/locatie/${event.location_slug}`} className="flex items-center gap-1.5 underline-offset-2 hover:underline"><MapPin size={16} aria-hidden="true" />{event.location_name}</Link>
+          <div className="flex flex-wrap gap-2 text-sm">
+            <span className="flex items-center gap-1.5 rounded-full bg-canvas/50 px-3.5 py-2 backdrop-blur"><CalendarDays size={16} aria-hidden="true" />{formatDate(event.starts_at, { weekday: 'long', day: 'numeric', month: 'long' })}{isMultiDay(event.starts_at, event.ends_at) && ` – ${formatDate(event.ends_at, { weekday: 'long', day: 'numeric', month: 'long' })}`}</span>
+            <span className="flex items-center gap-1.5 rounded-full bg-canvas/50 px-3.5 py-2 backdrop-blur"><Clock size={16} aria-hidden="true" />{formatTime(event.starts_at)} – {formatTime(event.ends_at)}</span>
+            <Link to={`/locatie/${event.location_slug}`} className="flex items-center gap-1.5 rounded-full bg-canvas/50 px-3.5 py-2 backdrop-blur hover:bg-canvas/80"><MapPin size={16} aria-hidden="true" />{event.location_name}</Link>
           </div>
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <button type="button" disabled={allSoldOut} onClick={() => ticketsRef.current?.scrollIntoView({ behavior: 'smooth' })}
-              className="flex items-center gap-2 rounded-full bg-primary px-7 py-4 font-black uppercase tracking-wide text-on-primary shadow hover:bg-primary-hover disabled:opacity-60">
+              className="flex min-h-12 items-center gap-2 rounded-full bg-primary px-7 font-bold text-on-primary shadow-[0_10px_30px_-10px_var(--color-primary)] transition hover:-translate-y-0.5 hover:bg-primary-hover disabled:opacity-60">
               <Ticket size={18} aria-hidden="true" /> {allSoldOut ? 'Sold out' : `Bilete de la ${formatRon(minPrice)}`}
             </button>
-            <button type="button" onClick={share} className="flex items-center gap-2 rounded-full border border-line-strong px-5 py-4 text-sm font-bold uppercase tracking-wide hover:bg-white hover:text-canvas">
+            <button type="button" onClick={share} className="flex min-h-12 items-center gap-2 rounded-full border border-white/25 bg-white/5 px-5 font-semibold backdrop-blur transition hover:bg-white hover:text-canvas">
               <Share2 size={16} aria-hidden="true" /> {shared ? 'Link copiat!' : 'Distribuie'}
             </button>
           </div>
         </div>
       </div>
+     </div>
 
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-8 lg:grid-cols-[1fr_380px]">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 lg:grid-cols-[1fr_400px] lg:gap-14">
         <div className="min-w-0 space-y-10">
           <DemoNotice show={demo} />
           <section aria-labelledby="despre">
-            <h2 id="despre" className="mb-3 text-3xl font-black uppercase tracking-tight text-ink">Despre eveniment</h2>
+            <h2 id="despre" className="mb-3 text-3xl sm:text-4xl">Despre eveniment</h2>
             <div className="space-y-3 leading-relaxed text-muted">
               {toParagraphs(event.description).map((t, i) => <p key={i}>{t}</p>)}
             </div>
@@ -101,42 +106,45 @@ function EventView({ event, demo }: { event: EventDetailT; demo: boolean }) {
 
           {event.artists.length > 0 && (
             <section aria-labelledby="artisti">
-              <h2 id="artisti" className="mb-4 text-3xl font-black uppercase tracking-tight text-ink">Artiști</h2>
-              <p className="font-display text-4xl uppercase leading-[1.1] tracking-tight sm:text-5xl">
-                {event.artists.map((a, i) => (
-                  <Fragment key={a.slug}>
-                    {i > 0 && ' '}
-                    <span className="whitespace-nowrap">
-                      {i > 0 && <span aria-hidden="true" className="mr-2.5 inline-block align-middle text-[0.45em] text-price">✦</span>}
-                      <Link to={`/artist/${a.slug}`} className="group mr-2.5 inline-flex items-baseline gap-2 hover:text-price">
-                        {a.name}
-                        {a.genres?.[0] && <span className="font-sans text-xs font-bold tracking-widest text-muted group-hover:text-price">{a.genres[0]}</span>}
-                      </Link>
-                    </span>
-                  </Fragment>
+              <h2 id="artisti" className="mb-4 text-3xl sm:text-4xl">Artiști</h2>
+              <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {event.artists.map((a) => (
+                  <li key={a.slug}>
+                    <Link to={`/artist/${a.slug}`} className="group flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3 transition hover:border-primary/60 hover:bg-white/[0.06]">
+                      <span className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-full text-lg font-extrabold" aria-hidden="true">
+                        <PosterArt seed={a.slug} className="absolute inset-0 h-full w-full" /><span className="relative">{a.name[0]}</span>
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate font-bold group-hover:text-price">{a.name}</span>
+                        {a.genres?.[0] && <span className="block text-sm text-muted">{a.genres.slice(0, 2).join(' · ')}</span>}
+                      </span>
+                    </Link>
+                  </li>
                 ))}
-              </p>
+              </ul>
             </section>
           )}
 
           {event.happenings.length > 0 && (
             <section aria-labelledby="program">
-              <h2 id="program" className="mb-3 text-3xl font-black uppercase tracking-tight text-ink">Program</h2>
+              <h2 id="program" className="mb-4 text-3xl sm:text-4xl">Program</h2>
               <Program event={event} />
             </section>
           )}
 
-          <section ref={ticketsRef} id="bilete" aria-labelledby="bilete-h" className="scroll-mt-4">
-            <h2 id="bilete-h" className="mb-1 text-3xl font-black uppercase tracking-tight text-ink">Bilete</h2>
-            <p className="mb-4 text-sm text-muted">Prețurile includ toate comisioanele. Apasă „Ce include prețul” ca să vezi defalcarea.</p>
-            <TicketSelector event={event} />
-          </section>
         </div>
 
-        <aside className="space-y-6 lg:sticky lg:top-4 lg:self-start">
+        {/* biletele, sus în dreapta (pe telefon, imediat după banner): acțiunea principală nu stă la capătul paginii */}
+        <aside className="order-first space-y-6 lg:order-none lg:sticky lg:top-24 lg:self-start">
+          <section ref={ticketsRef} id="bilete" aria-labelledby="bilete-h" className="scroll-mt-24 rounded-[1.75rem] border border-white/10 bg-white/[0.03] p-4 sm:p-5">
+            <h2 id="bilete-h" className="text-2xl sm:text-3xl">Bilete</h2>
+            <p className="mb-4 mt-1 text-sm text-muted">Prețul afișat e prețul final, cu toate comisioanele.</p>
+            <TicketSelector event={event} />
+          </section>
+
           {(event.rules.length > 0 || event.age_policy) && (
-            <section aria-labelledby="reguli" className="rounded-2xl border border-line bg-surface p-5">
-              <h2 id="reguli" className="mb-3 flex items-center gap-2 font-bold text-ink"><ShieldAlert size={18} aria-hidden="true" /> Reguli de acces</h2>
+            <section aria-labelledby="reguli" className="rounded-[1.75rem] border border-white/10 bg-white/[0.03] p-5">
+              <h3 id="reguli" className="mb-3 flex items-center gap-2 font-bold text-ink"><ShieldAlert size={18} aria-hidden="true" /> Reguli de acces</h3>
               {event.age_policy && <p className="mb-3 rounded-lg bg-primary/10 p-3 text-sm text-warning">{event.age_policy}</p>}
               <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
                 {event.rules.map((r) => <li key={r}>{r}</li>)}
@@ -144,8 +152,8 @@ function EventView({ event, demo }: { event: EventDetailT; demo: boolean }) {
               <Link to="/intrebari-frecvente" className="mt-3 inline-block text-sm text-price underline">Întrebări frecvente</Link>
             </section>
           )}
-          <section className="rounded-2xl border border-line bg-surface p-5">
-            <h2 className="mb-2 font-bold text-ink">Locație</h2>
+          <section className="rounded-[1.75rem] border border-white/10 bg-white/[0.03] p-5">
+            <h3 className="mb-2 font-bold text-ink">Locație</h3>
             <p className="text-sm text-muted">{event.location_name}</p>
             <div className="mt-3 flex gap-3 text-sm">
               <Link to={`/locatie/${event.location_slug}`} className="text-price underline">Despre locație</Link>
@@ -170,25 +178,29 @@ function Program({ event }: { event: EventDetailT }) {
     }
     return [...m]
   }, [event.happenings])
+  const [day, setDay] = useState(0)
+  const [label, list] = byDay[Math.min(day, byDay.length - 1)] ?? ['', []]
   return (
-    <div className="space-y-8">
-      {byDay.map(([day, list]) => (
-        <div key={day}>
-          {byDay.length > 1 && <h3 className="mb-3 font-display text-2xl uppercase tracking-tight text-price">{day}</h3>}
-          <ol className="relative ml-2 border-l-2 border-line">
-            {list.map((h) => (
-              <li key={h.title + h.starts_at} className="group relative pb-5 pl-6 last:pb-0">
-                <span aria-hidden="true" className="absolute -left-[7px] top-1.5 size-3 rounded-full border-2 border-canvas bg-line-strong transition group-hover:scale-125 group-hover:bg-primary" />
-                <p className="font-mono text-sm tabular-nums text-muted">{formatTime(h.starts_at)} – {formatTime(h.ends_at)}</p>
-                <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="text-xl font-black uppercase tracking-tight text-ink">{h.title}</span>
-                  {h.stage && <span className="rounded-full border border-line-strong px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-muted">{h.stage}</span>}
-                </p>
-              </li>
-            ))}
-          </ol>
+    <div>
+      {byDay.length > 1 && (
+        <div role="tablist" aria-label="Ziua" className="-mx-1 mb-5 flex gap-2 overflow-x-auto px-1 pb-1">
+          {byDay.map(([d], i) => (
+            <button key={d} type="button" role="tab" aria-selected={i === day} onClick={() => setDay(i)}
+              className={`min-h-11 shrink-0 rounded-full px-5 text-sm font-semibold capitalize transition ${i === day ? 'bg-ink text-canvas' : 'border border-white/15 text-muted hover:border-white/40 hover:text-ink'}`}>
+              {d}
+            </button>
+          ))}
         </div>
-      ))}
+      )}
+      <ol role="tabpanel" aria-label={label} className="divide-y divide-white/[0.06] overflow-hidden rounded-[1.5rem] border border-white/10 bg-white/[0.03]">
+        {list.map((h) => (
+          <li key={h.title + h.starts_at} className="flex items-center gap-4 px-4 py-4 sm:px-5">
+            <span className="w-24 shrink-0 font-mono text-sm tabular-nums text-muted">{formatTime(h.starts_at)}<span className="text-muted/60"> – {formatTime(h.ends_at)}</span></span>
+            <span className="min-w-0 flex-1 truncate text-lg font-bold tracking-tight">{h.title}</span>
+            {h.stage && <span className="hidden shrink-0 rounded-full bg-white/[0.06] px-3 py-1 text-xs font-semibold text-muted sm:inline">{h.stage}</span>}
+          </li>
+        ))}
+      </ol>
     </div>
   )
 }
