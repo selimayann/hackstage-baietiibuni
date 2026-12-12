@@ -1,10 +1,11 @@
 // Owner: Denis. Cardul copilului (WAVEZ P1.4): starea la poartă, ultima trecere, istoricul.
 // Se actualizează singur: când brățara trece pe la poartă, cardul se schimbă sub ochii juriului.
 import { useEffect, useRef, useState } from 'react'
-import { Bus, ChevronDown, DoorOpen, LogOut, ShieldAlert } from 'lucide-react'
+import { Bus, ChevronDown, DoorOpen, LogOut, ShieldAlert, Ticket } from 'lucide-react'
 import { getChildGateEvents } from '../../api/client'
 import type { FamilyMember, GateEvent } from '../../api/types'
 import { Button, Card, Spinner, cn } from '../ui'
+import AssignTicketDialog from './AssignTicketDialog'
 import { DEMO_EVENTS } from './demo'
 import { EVENT_LABEL, STATUS_LABEL, formatDay, formatTime, statusOf } from './gate'
 import { usePoll } from './usePoll'
@@ -57,6 +58,7 @@ function History({ child, demo }: { child: FamilyMember; demo: boolean }) {
 export default function ChildCard({ child, demo = false, onRemove }: { child: FamilyMember; demo?: boolean; onRemove?: () => void }) {
   const status = statusOf(child)
   const [open, setOpen] = useState(false)
+  const [giving, setGiving] = useState(0)
   // Când starea se schimbă (a intrat / a ieșit), cardul „pulsează” o dată.
   const prev = useRef(status)
   const [flash, setFlash] = useState(0)
@@ -124,12 +126,22 @@ export default function ChildCard({ child, demo = false, onRemove }: { child: Fa
         <Button variant="secondary" size="sm" to="/transport" icon={<Bus aria-hidden="true" className="size-4" />}>
           Rezervă autobuzul
         </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={demo}
+          onClick={() => setGiving((g) => g + 1)}
+          icon={<Ticket aria-hidden="true" className="size-4" />}
+        >
+          Dă un bilet
+        </Button>
         {onRemove && (
           <Button variant="ghost" size="sm" onClick={onRemove} className="ml-auto text-muted">
             Rupe legătura
           </Button>
         )}
       </div>
+      {giving > 0 && <AssignTicketDialog key={giving} child={child} open onClose={() => setGiving(0)} />}
       {open && (
         <div id={historyId} className="mt-4 border-t border-line pt-4">
           <History child={child} demo={demo} />
