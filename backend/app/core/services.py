@@ -5,6 +5,7 @@ nu se schimbă. Erorile sunt app.core.errors.* (Invalid moștenește ValueError)
 """
 from __future__ import annotations
 
+import functools
 import hashlib
 import hmac
 import os
@@ -36,6 +37,19 @@ def _iso(d: datetime) -> str:
 def _norm(s: str) -> str:
     s = unicodedata.normalize("NFKD", s.lower())
     return "".join(c for c in s if not unicodedata.combining(c))
+
+
+def _persist(fn):
+    """Salvează starea după fiecare operație care modifică coșuri, comenzi sau bilete."""
+
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        with store.lock:
+            result = fn(*args, **kwargs)
+            store.save()
+            return result
+
+    return wrapper
 
 
 # ---------------------------------------------------------------- catalog
@@ -300,6 +314,7 @@ def _cart_view(c: dict) -> dict:
     }
 
 
+@_persist
 def create_cart() -> dict:
     with store.lock:
         cid = uuid.uuid4().hex[:16]
@@ -307,6 +322,7 @@ def create_cart() -> dict:
         return _cart_view(store.carts[cid])
 
 
+@_persist
 def get_cart(cart_id: str) -> dict | None:
     with store.lock:
         c = store.carts.get(cart_id)
@@ -326,6 +342,7 @@ def _check_stock(c: dict, sku: str, extra: int, exclude_uid: str | None = None) 
         raise Conflict(f"Mai sunt disponibile doar {left} bucăți din „{name}”.")
 
 
+@_persist
 def add_item(cart_id: str, sku: str, qty: int, selection: dict | None = None) -> dict:
     with store.lock:
         c = _cart_or_404(cart_id)
@@ -348,6 +365,7 @@ def add_item(cart_id: str, sku: str, qty: int, selection: dict | None = None) ->
         return _cart_view(c)
 
 
+@_persist
 def update_item(cart_id: str, uid: str, qty: int) -> dict:
     with store.lock:
         c = _cart_or_404(cart_id)
@@ -361,6 +379,7 @@ def update_item(cart_id: str, uid: str, qty: int) -> dict:
         return _cart_view(c)
 
 
+@_persist
 def remove_item(cart_id: str, uid: str) -> dict:
     with store.lock:
         c = _cart_or_404(cart_id)
@@ -370,6 +389,7 @@ def remove_item(cart_id: str, uid: str) -> dict:
         return _cart_view(c)
 
 
+@_persist
 def apply_coupon(cart_id: str, code: str) -> dict:
     with store.lock:
         c = _cart_or_404(cart_id)
@@ -379,6 +399,7 @@ def apply_coupon(cart_id: str, code: str) -> dict:
         return _cart_view(c)
 
 
+@_persist
 def remove_coupon(cart_id: str) -> dict:
     with store.lock:
         c = _cart_or_404(cart_id)
@@ -386,6 +407,7 @@ def remove_coupon(cart_id: str) -> dict:
         return _cart_view(c)
 
 
+@_persist
 def extend_hold(cart_id: str) -> dict:
     with store.lock:
         c = _cart_or_404(cart_id)
@@ -456,6 +478,7 @@ def _ticket_view(t: dict) -> dict:
     }
 
 
+@_persist
 def checkout(cart_id: str, contact: dict, accept_terms: bool, payment_method: str, installments_count: int | None = None) -> dict:
     """Plată SIMULATĂ: nu se contactează niciun procesator, comanda e marcată direct ca plătită."""
     with store.lock:
@@ -517,6 +540,7 @@ def get_ticket(code: str) -> dict:
     return _ticket_view(t)
 
 
+@_persist
 def personalize_ticket(code: str, holder_name: str) -> dict:
     with store.lock:
         t = store.tickets.get(code.upper())
@@ -528,6 +552,7 @@ def personalize_ticket(code: str, holder_name: str) -> dict:
         return _ticket_view(t)
 
 
+@_persist
 def checkin_ticket(code: str) -> dict:
     with store.lock:
         t = store.tickets.get(code.upper())

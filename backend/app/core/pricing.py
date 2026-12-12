@@ -1,11 +1,12 @@
 """Owner: Ayan. Motorul de prețuri: comisioanele se văd pe fiecare produs, iar coșul nu adaugă taxe surpriză.
 
-price_total = base_price + comision de emitere (procent) + comision de platformă (fix), pe bucată.
+price_total = base_price + comision de emitere (procent, rotunjit la leu) + comision de platformă (fix), pe bucată.
 Produsele cu `fees` explicite în seed (de ex. bookables.json) folosesc acele comisioane.
 """
 from __future__ import annotations
 
 from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
 
 from app.core.errors import Invalid
 
@@ -19,6 +20,14 @@ COUPONS = {
 
 def r2(x: float) -> float:
     return round(x + 1e-9, 2)
+
+
+def round_to(x: float, step: float | None) -> float:
+    """Rotunjire „ca la casă” la pasul dat (de ex. 1 leu), ca prețurile finale să fie rotunde."""
+    if not step:
+        return r2(x)
+    d = Decimal(str(x)) / Decimal(str(step))
+    return r2(float(d.quantize(Decimal("1"), rounding=ROUND_HALF_UP) * Decimal(str(step))))
 
 
 def nights(selection: dict | None) -> int:
@@ -38,7 +47,7 @@ def unit_price(product: dict, fee_policy: dict, selection: dict | None = None) -
         ]
     else:
         fees = []
-        issuing = r2(base * fee_policy.get("issuing_percent", 0) / 100)
+        issuing = round_to(base * fee_policy.get("issuing_percent", 0) / 100, fee_policy.get("issuing_round_to"))
         if issuing:
             fees.append({"type": "issuing", "label": FEE_LABELS["issuing"], "amount": issuing})
         platform = r2(fee_policy.get("platform_fixed", 0))
@@ -98,7 +107,7 @@ def installment_options(products: list[dict], tot: dict) -> list[dict]:
     pct = max(p["installments"]["fee_percent"] for p in products)
     out = []
     for n in range(2, max_count + 1):
-        fee = r2(tot["grand_total"] * pct / 100)
+        fee = round_to(tot["grand_total"] * pct / 100, 1)
         grand = r2(tot["grand_total"] + fee)
         out.append({"count": n, "installment_fee": fee, "grand_total": grand, "per_installment": r2(grand / n)})
     return out

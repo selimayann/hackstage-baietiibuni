@@ -76,7 +76,7 @@ Spre deosebire de original, cronometrul nu pornește cu coșul gol.
 - `GRUP15`: 15%, de la 4 bilete în sus.
 
 **Implementat de Ayan:**
-- **Comisioane:** emiterea e 6% din prețul de bază, platforma e 2,50 RON fix pe bucată.
+- **Comisioane:** emiterea e 6% din prețul de bază, rotunjit la leu, iar platforma e 3 RON fix pe bucată. Prețurile finale ies rotunde (de exemplu 149 + 9 + 3 = 161 RON). Taxa de rate e și ea rotunjită la leu.
 - **Limite:** maximum 20 de bucăți pe linie.
 - **Stocul** e verificat la adăugare și din nou la checkout.
 
@@ -96,6 +96,7 @@ Checkout-ul **nu procesează plăți**. `payment_method` poate fi:
 
 **După checkout:**
 - coșul e șters (`GET /api/cart/{id}` dă 404), deci frontend-ul trebuie să apeleze `replaceCart(null)`;
+- comenzile, biletele, stocul și coșurile se salvează în `backend/.state/state.json` (ignorat de git), deci rămân și după repornirea serverului. Ca să resetezi datele de demo, oprește serverul și șterge fișierul.
 - numărul comenzii are forma `VAL-2027-000101`.
 
 **Biletele:**
