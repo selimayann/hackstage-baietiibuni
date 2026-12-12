@@ -40,7 +40,7 @@ export default function SearchBar({ placeholder = 'Caută evenimente sau artișt
         }}
       >
         <label htmlFor={id} className="sr-only">Căutare</label>
-        <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+        <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
         <input
           id={id}
           type="search"
@@ -50,27 +50,29 @@ export default function SearchBar({ placeholder = 'Caută evenimente sau artișt
           onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
           placeholder={placeholder}
           autoComplete="off"
+          role="combobox"
+          aria-autocomplete="list"
           aria-expanded={show}
           aria-controls={`${id}-list`}
-          className="w-full rounded-full border border-slate-300 bg-white py-2.5 pl-10 pr-9 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-600/30"
+          className="w-full rounded-full border border-line-strong bg-raised py-2.5 pl-10 pr-9 text-sm text-ink shadow-sm placeholder:text-muted [&::-webkit-search-cancel-button]:hidden focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
         />
         {q && (
-          <button type="button" onClick={() => setQ('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700" aria-label="Șterge căutarea">
+          <button type="button" onClick={() => setQ('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-ink" aria-label="Șterge căutarea">
             <X size={16} />
           </button>
         )}
       </form>
       {show && (
-        <ul id={`${id}-list`} className="absolute z-30 mt-2 w-full overflow-hidden rounded-2xl border border-slate-200 bg-white py-1 shadow-lg">
-          {loading && <li className="px-4 py-3 text-sm text-slate-500">Caut…</li>}
-          {!loading && results.length === 0 && <li className="px-4 py-3 text-sm text-slate-500">Niciun rezultat pentru „{debounced}”.</li>}
+        <ul id={`${id}-list`} role="listbox" aria-label="Rezultate" className="absolute z-30 mt-2 w-full overflow-hidden rounded-2xl border border-line-strong bg-raised py-1 shadow-lg">
+          {loading && <li role="option" aria-selected={false} aria-disabled="true" className="px-4 py-3 text-sm text-muted">Caut…</li>}
+          {!loading && results.length === 0 && <li role="option" aria-selected={false} aria-disabled="true" className="px-4 py-3 text-sm text-muted">Niciun rezultat pentru „{debounced}”.</li>}
           {!loading && results.map((r) => (
-            <li key={r.key}>
-              <button type="button" onClick={() => go(r.to)} className="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-slate-50 focus:bg-slate-50 focus:outline-none">
-                {r.artist ? <Mic2 size={16} className="text-purple-600" aria-hidden="true" /> : <Search size={16} className="text-slate-400" aria-hidden="true" />}
+            <li key={r.key} role="option" aria-selected={false}>
+              <button type="button" onClick={() => go(r.to)} className="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-subtle focus:bg-subtle focus:outline-none">
+                {r.artist ? <Mic2 size={16} className="text-link" aria-hidden="true" /> : <Search size={16} className="text-muted" aria-hidden="true" />}
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium text-slate-900">{r.title}</span>
-                  <span className="block truncate text-xs text-slate-500">{r.sub}</span>
+                  <span className="block truncate text-sm font-medium text-ink">{r.title}</span>
+                  <span className="block truncate text-xs text-muted">{r.sub}</span>
                 </span>
               </button>
             </li>

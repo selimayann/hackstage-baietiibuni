@@ -11,10 +11,10 @@ export default function ArtistPage() {
   const { slug } = useParams()
   const { data: artist, loading, error, demo } = useArtist(slug)
 
-  if (loading) return <div className="min-h-[70vh] bg-slate-950 text-white"><Loading /></div>
+  if (loading) return <div className="min-h-[70vh] bg-canvas text-ink"><Loading /></div>
   if (error || !artist)
     return (
-      <section className="min-h-[70vh] bg-slate-950 px-4 py-10 text-white"><div className="mx-auto max-w-3xl">
+      <section className="min-h-[70vh] bg-canvas px-4 py-10 text-ink"><div className="mx-auto max-w-3xl">
         <ErrorView message={error ?? 'Artistul nu există.'} />
         <SearchBar className="mt-6" placeholder="Caută alt artist…" />
       </div></section>
@@ -23,10 +23,10 @@ export default function ArtistPage() {
   const upcoming = [...artist.events].sort((a, b) => a.starts_at.localeCompare(b.starts_at))
 
   return (
-    <div className="min-h-full bg-slate-950 text-white">
+    <div className="min-h-full bg-canvas text-ink">
     <section className="mx-auto max-w-6xl px-4 py-12">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <Link to="/evenimente" className="flex items-center gap-1 text-sm text-white/70 hover:text-white">
+        <Link to="/evenimente" className="flex items-center gap-1 text-sm text-muted hover:text-ink">
           <ArrowLeft size={16} aria-hidden="true" /> Evenimente
         </Link>
         <SearchBar className="w-full sm:w-80" placeholder="Caută alt artist…" />
@@ -34,7 +34,7 @@ export default function ArtistPage() {
       <DemoNotice show={demo} />
 
       <header className="mb-10 flex flex-col items-start gap-6 sm:flex-row sm:items-center">
-        <div className="relative grid h-44 w-44 shrink-0 place-items-center overflow-hidden rounded-full text-6xl font-black text-white shadow-2xl ring-4 ring-amber-400/60">
+        <div className="relative grid h-44 w-44 shrink-0 place-items-center overflow-hidden rounded-full text-6xl font-black text-ink shadow-2xl ring-4 ring-primary/60">
           {artist.image_url ? (
             <img src={artist.image_url} alt={artist.name} className="h-full w-full object-cover" />
           ) : (
@@ -45,20 +45,20 @@ export default function ArtistPage() {
           )}
         </div>
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.3em] text-amber-300">Artist</p>
-          <h1 className="text-6xl font-black uppercase leading-none tracking-tighter text-white sm:text-7xl">{artist.name}</h1>
+          <p className="text-xs font-bold uppercase tracking-[0.3em] text-price">Artist</p>
+          <h1 className="text-6xl font-black uppercase leading-none tracking-tighter text-ink sm:text-7xl">{artist.name}</h1>
           {artist.genres && artist.genres.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-2">
               {artist.genres.map((g) => (
-                <Link key={g} to={`/evenimente?tag=${encodeURIComponent(g)}`} className="rounded-full bg-white/10 px-3 py-1 text-sm text-white/80 hover:bg-white/15">{g}</Link>
+                <Link key={g} to={`/evenimente?tag=${encodeURIComponent(g)}`} className="rounded-full bg-subtle px-3 py-1 text-sm text-muted hover:bg-line-strong">{g}</Link>
               ))}
             </div>
           )}
-          {artist.bio && <p className="mt-3 max-w-2xl text-white/80">{artist.bio}</p>}
+          {artist.bio && <p className="mt-3 max-w-2xl text-muted">{artist.bio}</p>}
         </div>
       </header>
 
-      <h2 className="mb-6 text-4xl font-black uppercase tracking-tight text-white">Unde îl vezi live</h2>
+      <h2 className="mb-6 text-4xl font-black uppercase tracking-tight text-ink">Unde îl vezi live</h2>
       {upcoming.length === 0 ? (
         <Empty title="Nu are evenimente anunțate deocamdată." />
       ) : (

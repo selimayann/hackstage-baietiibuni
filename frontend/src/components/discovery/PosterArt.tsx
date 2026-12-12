@@ -16,10 +16,10 @@ function hash(s: string) {
   return h
 }
 
-export default function PosterArt({ seed, className = '' }: { seed: string; className?: string }) {
+export default function PosterArt({ seed, className = '', sunX: sunXProp }: { seed: string; className?: string; sunX?: number }) {
   const h = hash(seed)
   const p = PALETTES[h % PALETTES.length]
-  const sunX = 25 + (h >> 3) % 50
+  const sunX = sunXProp ?? 25 + (h >> 3) % 50
   const sunY = 42 + (h >> 7) % 14
   const id = `pa${h.toString(36)}`
   const wave = (y: number, amp: number, phase: number) => {
@@ -49,7 +49,7 @@ export default function PosterArt({ seed, className = '' }: { seed: string; clas
       <circle cx={sunX} cy={sunY} r="11" fill={p.sun} />
       {/* dungi de lumină pe soare */}
       {[0, 1, 2].map((i) => (
-        <rect key={i} x={sunX - 12} y={sunY + 3 + i * 3} width="24" height={0.8 + i * 0.4} fill={p.sky[1]} />
+        <rect key={i} x={sunX - Math.sqrt(121 - (3 + i * 3) ** 2)} y={sunY + 3 + i * 3} width={2 * Math.sqrt(121 - (3 + i * 3) ** 2)} height={0.8 + i * 0.4} fill={p.sky[1]} />
       ))}
       <path d={wave(64, 2.2, h % 2)} fill={`url(#${id}w)`} opacity="0.85" />
       <path d={wave(72, 2.8, (h + 1) % 2)} fill={p.sea[1]} opacity="0.9" />
