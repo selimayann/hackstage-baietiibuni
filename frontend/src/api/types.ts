@@ -384,6 +384,19 @@ export interface Wallet {
   transactions: WalletTx[]
 }
 
+/** Răspunsul scurt pentru ecranul standului, la plata cu brățara. Un refuz vine tot cu 200. */
+export interface BandPayResult {
+  ok: boolean
+  /** prenumele omului; null pentru o brățară necunoscută */
+  name: string | null
+  /** soldul rămas */
+  balance: number | null
+  /** cât s-a plătit; null la refuz */
+  total: number | null
+  /** la refuz: „Doar 18+”, „Sold insuficient”, „Brățară necunoscută” sau mesajul produsului */
+  reason: string | null
+}
+
 export interface WalletMenuItem {
   sku: string
   name: string

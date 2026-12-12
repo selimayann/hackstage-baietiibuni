@@ -100,6 +100,7 @@ DEMO_ROUTES = {
 }
 DEMO_PLACE_LABEL = "cont de demo: loc simulat"
 _STEP_SECONDS = 600     # la 10 minute trec în zona următoare
+_REAL_PLACE_WINS_SECONDS = 1800   # un loc real (ales de om, brățară, poartă) rămâne neatins o jumătate de oră
 _last_refresh = 0.0
 
 
@@ -131,8 +132,15 @@ def refresh_places(force: bool = False) -> None:
         ids = dict(conn.execute(select(db.users.c.email, db.users.c.id).where(db.users.c.email.in_(list(DEMO_ROUTES)))).all())
     for n, (email, route) in enumerate(DEMO_ROUTES.items()):
         zones = [z for z in route if location.zone(z)]
-        if email in ids and zones:
-            location.set_place(ids[email], zones[(step + n) % len(zones)], label=DEMO_PLACE_LABEL)
+        if email not in ids or not zones:
+            continue
+        place = location.status(ids[email])["place"]
+        if place and place["label"] != DEMO_PLACE_LABEL:
+            # Locul e real (ales de om, de la brățară, de la poartă): simulatorul nu-l calcă cât e proaspăt.
+            seen = datetime.fromisoformat(place["seen_at"])
+            if (datetime.now(timezone.utc) - seen).total_seconds() < _REAL_PLACE_WINS_SECONDS:
+                continue
+        location.set_place(ids[email], zones[(step + n) % len(zones)], label=DEMO_PLACE_LABEL)
 
 
 def _buy(user: dict, qty: int) -> dict:

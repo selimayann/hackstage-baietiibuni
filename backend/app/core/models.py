@@ -501,6 +501,17 @@ class WalletPayBody(BaseModel):
     qty: int = Field(default=1, ge=1, le=10)
 
 
+class BandPayBody(BaseModel):
+    """Trimis de cititorul de la stand. `fan_name` e rezerva pentru demo-ul fără cititor RFID."""
+
+    model_config = ConfigDict(extra="ignore")
+    rfid_uid: str | None = Field(default=None, max_length=32)
+    fan_name: str | None = Field(default=None, max_length=80)
+    sku: str = Field(min_length=1, max_length=60)
+    qty: int = Field(default=1, ge=1, le=10)
+    stand: str | None = Field(default=None, max_length=80)
+
+
 class SubscribeBody(BaseModel):
     tier_id: str = Field(min_length=1, max_length=40)
 
