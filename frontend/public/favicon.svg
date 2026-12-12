@@ -1,8 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="VALURI">
-  <title>VALURI</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="WAVEZ">
+  <title>WAVEZ</title>
   <rect width="64" height="64" rx="16" fill="#0f172a"/>
-  <circle cx="32" cy="30" r="13" fill="#fbbf24"/>
-  <rect x="0" y="34" width="64" height="30" fill="#0f172a"/>
-  <path d="M6 38c6 0 6-5 12.5-5S25 38 31.5 38 38 33 44.5 33 51 38 58 38" fill="none" stroke="#fcd34d" stroke-width="4.5" stroke-linecap="round"/>
-  <path d="M6 49c6 0 6-5 12.5-5S25 49 31.5 49 38 44 44.5 44 51 49 58 49" fill="none" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M11 17l9.5 25 11.5-19 11.5 19L53 17" fill="none" stroke="#fbbf24" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 52c5.5 0 5.5-4.5 11-4.5s5.5 4.5 11 4.5 5.5-4.5 11-4.5 5.5 4.5 11 4.5" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
 </svg>

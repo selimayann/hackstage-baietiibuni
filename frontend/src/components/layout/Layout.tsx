@@ -1,23 +1,75 @@
-// Owner: Denis. Task: docs/team/denis.md
-// Header, footer și locul unde e montat asistentul (componenta e a lui Petru).
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+// Owner: Denis. Task: docs/team/denis.md (WAVEZ: meniul pe roluri, notificările)
+// Header, footer, bara de jos de pe telefon și locul unde e montat asistentul (componenta e a lui Petru).
+import { Suspense, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { Search, ShoppingBag, UserRound } from 'lucide-react'
+import {
+  Bell,
+  CalendarDays,
+  Map as MapIcon,
+  Sparkles,
+  Star,
+  Gauge,
+  HeartHandshake,
+  Home,
+  MessagesSquare,
+  Mic2,
+  Search,
+  ShoppingBag,
+  Ticket,
+  UserRound,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react'
+import type { User } from '../../api/types'
 import { BRAND } from '../../brand'
 import { useAuth } from '../../state/AuthContext'
 import { useCart } from '../../state/CartContext'
-import { Button, cn } from '../ui'
+import { Button, PageSpinner, cn } from '../ui'
+import { Toaster, toast } from '../ui/Toast'
 import AssistantWidget from '../assistant/AssistantWidget'
+import NotificationBell from './NotificationBell'
+import { NotificationsProvider } from './notifications'
 import PageErrorBoundary from './PageErrorBoundary'
 import SearchDialog from './SearchDialog'
 
-const NAV = [
-  { to: '/evenimente', label: 'Evenimente' },
-  { to: '/calendar', label: 'Calendar' },
-  { to: '/harta', label: 'Hartă' },
-  { to: '/cazare', label: 'Cazare' },
-  { to: '/intrebari-frecvente', label: 'FAQ' },
+interface NavItem {
+  to: string
+  label: string
+  icon: LucideIcon
+}
+
+/** Pentru toată lumea. */
+const PUBLIC_NAV: NavItem[] = [
+  { to: '/evenimente', label: 'Evenimente', icon: Sparkles },
+  { to: '/calendar', label: 'Calendar', icon: CalendarDays },
+  { to: '/comunitate', label: 'Comunitate', icon: MessagesSquare },
+  { to: '/harta', label: 'Hartă', icon: MapIcon },
 ]
+
+/** Pentru omul logat. */
+const PERSONAL_NAV: NavItem[] = [
+  { to: '/biletele-mele', label: 'Bilete', icon: Ticket },
+  { to: '/portofel', label: 'Portofel', icon: Wallet },
+  { to: '/puncte', label: 'Puncte', icon: Star },
+  { to: '/familie', label: 'Familie', icon: HeartHandshake },
+]
+
+/** Pagina rolului: artistul are studioul, organizatorul tabloul live. */
+function roleNav(user: User | null): NavItem | null {
+  if (user?.role === 'artist') return { to: '/studio', label: 'Studio', icon: Mic2 }
+  if (user?.role === 'organizer') return { to: '/organizator', label: 'Tablou live', icon: Gauge }
+  return null
+}
+
+/** Bara de jos de pe telefon: cele 5 destinații folosite cel mai des, după rol. */
+function bottomNav(user: User | null): NavItem[] {
+  const home = { to: '/', label: 'Acasă', icon: Home }
+  const events = { to: '/evenimente', label: 'Evenimente', icon: Sparkles }
+  if (!user) return [home, events, PUBLIC_NAV[2], PUBLIC_NAV[3], { to: '/autentificare', label: 'Cont', icon: UserRound }]
+  const role = roleNav(user)
+  if (role) return [home, role, events, PUBLIC_NAV[2], { to: '/cont', label: 'Cont', icon: UserRound }]
+  return [home, events, PERSONAL_NAV[0], PERSONAL_NAV[1], PERSONAL_NAV[3]]
+}
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
@@ -46,23 +98,115 @@ function CartLink() {
   )
 }
 
-function AccountLink() {
+const ROLE_LABEL: Record<User['role'], string> = { fan: 'Fan', artist: 'Artist', organizer: 'Organizator' }
+
+/** Contul: fără cont e un link; cu cont, un meniu cu paginile personale. */
+function AccountMenu() {
   const { user } = useAuth()
+  const location = useLocation()
+  const [openFor, setOpenFor] = useState<string | null>(null)
+  const open = openFor === location.pathname
+  const box = useRef<HTMLDivElement>(null)
+  const button = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpenFor(null)
+        button.current?.focus()
+      }
+    }
+    const onDown = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpenFor(null)
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('pointerdown', onDown)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('pointerdown', onDown)
+    }
+  }, [open])
+
+  if (!user) {
+    return (
+      <Link to="/autentificare" aria-label="Intră în cont" className="flex size-11 items-center justify-center rounded-full text-ink hover:bg-subtle">
+        <UserRound aria-hidden="true" className="size-5" />
+      </Link>
+    )
+  }
+
+  const role = roleNav(user)
+  const links = [...(role ? [role] : []), ...PERSONAL_NAV, { to: '/notificari', label: 'Notificări', icon: Bell }, { to: '/cont', label: 'Contul meu', icon: UserRound }]
   return (
-    <Link
-      to={user ? '/cont' : '/autentificare'}
-      aria-label={user ? `Contul meu (${user.first_name})` : 'Intră în cont'}
-      className="flex size-11 items-center justify-center rounded-full text-ink hover:bg-subtle"
-    >
-      {user ? (
-        <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-full bg-subtle text-sm font-bold">
+    <div ref={box} className="sm:relative">
+      <button
+        ref={button}
+        type="button"
+        onClick={() => setOpenFor(open ? null : location.pathname)}
+        aria-expanded={open}
+        aria-controls="meniu-cont"
+        aria-label={`Contul meu (${user.first_name})`}
+        className="flex size-11 items-center justify-center rounded-full text-ink hover:bg-subtle"
+      >
+        <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-full bg-primary text-sm font-bold text-on-primary">
           {user.first_name.charAt(0).toUpperCase()}
         </span>
-      ) : (
-        <UserRound aria-hidden="true" className="size-5" />
+      </button>
+      {open && (
+        <nav
+          id="meniu-cont"
+          aria-label="Contul meu"
+          className="popover-in absolute inset-x-2 top-full mt-2 rounded-3xl bg-raised p-2 shadow-card ring-1 ring-line-strong sm:inset-x-auto sm:right-0 sm:w-64"
+        >
+          <p className="px-3 pt-2 pb-2">
+            <span className="block font-bold text-ink">
+              {user.first_name} {user.last_name}
+            </span>
+            <span className="text-xs font-semibold tracking-wide text-muted uppercase">
+              {ROLE_LABEL[user.role] ?? 'Fan'}
+              {user.is_minor && ' · sub 18 ani'}
+            </span>
+          </p>
+          <ul>
+            {links.map((l) => (
+              <li key={l.to}>
+                <NavLink
+                  to={l.to}
+                  onClick={() => setOpenFor(null)}
+                  className={({ isActive }) =>
+                    cn('flex min-h-11 items-center rounded-2xl px-3 text-sm font-semibold', isActive ? 'text-primary' : 'text-ink hover:bg-subtle')
+                  }
+                >
+                  {l.label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
       )}
-    </Link>
+    </div>
   )
+}
+
+/** „Adăugat în coș”: când crește numărul de produse, oriunde s-ar fi adăugat (bilete, camping, mese, asistent). */
+function useCartToast() {
+  const { itemCount, cart, loading } = useCart()
+  const location = useLocation()
+  const prev = useRef<{ id: string | null; count: number } | null>(null)
+  const cartId = cart ? String((cart as { id?: string | number }).id ?? '') : null
+  useEffect(() => {
+    if (loading) return
+    const before = prev.current
+    prev.current = { id: cartId, count: itemCount }
+    if (!before || before.id !== cartId || itemCount <= before.count) return
+    if (location.pathname.startsWith('/cos') || location.pathname.startsWith('/checkout')) return
+    const added = itemCount - before.count
+    toast({
+      tone: 'success',
+      title: added === 1 ? 'Adăugat în coș' : `${added} produse adăugate în coș`,
+      body: `Ai ${itemCount} ${itemCount === 1 ? 'produs' : 'produse'} în coș. Prețul afișat e cel final.`,
+      action: { to: '/cos', label: 'Vezi coșul' },
+    })
+  }, [itemCount, cartId, loading, location.pathname])
 }
 
 function Logo() {
@@ -86,7 +230,20 @@ function useScrolled(threshold = 16) {
 }
 
 export default function Layout() {
+  return (
+    <NotificationsProvider>
+      <Shell />
+    </NotificationsProvider>
+  )
+}
+
+function Shell() {
   const location = useLocation()
+  const { user } = useAuth()
+  const nav = [...PUBLIC_NAV, ...(roleNav(user) ? [roleNav(user)!] : [])]
+  const mobileNav = [...PUBLIC_NAV, ...(user ? PERSONAL_NAV : []), ...(roleNav(user) ? [roleNav(user)!] : [])]
+  const tabs = bottomNav(user)
+  useCartToast()
   // Meniul e deschis doar pentru pagina pe care a fost deschis: la navigare se închide singur.
   const [menuOpenFor, setMenuOpenFor] = useState<string | null>(null)
   const menuOpen = menuOpenFor === location.pathname
@@ -167,7 +324,7 @@ export default function Layout() {
       {/* React 19 mută <meta> în <head>. */}
       <meta
         name="description"
-        content={`${BRAND.name}: ${BRAND.tagline.toLowerCase()}. Bilete cu prețul final de la început, calendar, hartă, cazare și asistent AI.`}
+        content={`${BRAND.name}: ${BRAND.tagline.toLowerCase()}. Fani, artiști, părinți și organizatori: bilete, portofel de festival, comunitate și notificări.`}
       />
       <meta name="theme-color" content="#020617" />
       <link rel="manifest" href="/manifest.webmanifest" />
@@ -195,7 +352,7 @@ export default function Layout() {
 
           <nav aria-label="Navigare principală" className="hidden lg:block">
             <ul className="flex items-center gap-1">
-              {NAV.map((n) => (
+              {nav.map((n) => (
                 <li key={n.to}>
                   <NavLink to={n.to} className={navLinkClass}>
                     {n.label}
@@ -219,7 +376,8 @@ export default function Layout() {
             >
               <Search aria-hidden="true" className="size-5" />
             </button>
-            <AccountLink />
+            {user && <NotificationBell />}
+            <AccountMenu />
             <CartLink />
             {/* Ascuns pe telefon (e în meniu). Învelit, pentru că inline-flex din Button ar bate `hidden`. */}
             <span className="ml-1 hidden sm:block">
@@ -249,14 +407,14 @@ export default function Layout() {
           E în afara header-ului, pentru că backdrop-blur de pe header ar închide `fixed` în header. */}
       <nav id="meniu-mobil" aria-label="Navigare principală" data-open={menuOpen} className="mobile-menu lg:hidden">
         <ul className="mx-auto flex max-w-7xl flex-col gap-2 px-6 pt-6 pb-10">
-          {[...NAV, { to: '/biletele-mele', label: 'Biletele mele' }].map((n, i) => (
+          {mobileNav.map((n, i) => (
             <li key={n.to} className="mm-item" style={{ '--i': i } as CSSProperties}>
               <NavLink
                 ref={i === 0 ? firstMenuLinkRef : undefined}
                 to={n.to}
                 className={({ isActive }) =>
                   cn(
-                    'block py-1 font-[family-name:var(--font-display)] text-5xl uppercase leading-[1.15] transition-colors',
+                    'block py-1 font-[family-name:var(--font-display)] text-4xl uppercase leading-[1.15] transition-colors sm:text-5xl',
                     isActive ? 'text-primary' : 'text-ink hover:text-primary',
                   )
                 }
@@ -265,7 +423,7 @@ export default function Layout() {
               </NavLink>
             </li>
           ))}
-          <li className="mm-item mt-8" style={{ '--i': NAV.length + 1 } as CSSProperties}>
+          <li className="mm-item mt-8" style={{ '--i': mobileNav.length + 1 } as CSSProperties}>
             <Button to="/evenimente" size="lg" fullWidth>
               Cumpără bilet
             </Button>
@@ -277,16 +435,19 @@ export default function Layout() {
       <main id="continut" ref={mainRef} tabIndex={-1} inert={menuOpen} className="min-h-dvh flex-1 outline-none">
         {/* key: la schimbarea paginii, eroarea se resetează. */}
         <PageErrorBoundary key={location.pathname}>
-          <Outlet />
+          {/* Pregătit pentru paginile încărcate la cerere (React.lazy în App.tsx, issue #65). */}
+          <Suspense fallback={<PageSpinner />}>
+            <Outlet />
+          </Suspense>
         </PageErrorBoundary>
       </main>
 
-      <footer inert={menuOpen} className="mt-16 border-t border-line bg-canvas">
+      <footer inert={menuOpen} className="mt-16 border-t border-line bg-canvas pb-[var(--bottom-nav-h)] lg:pb-0">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:grid-cols-3">
           <div className="flex flex-col gap-3">
             <Logo />
             <p className="text-sm text-muted">
-              {BRAND.tagline}. Ediția {BRAND.edition}.
+              {BRAND.tagline}. Aici are loc {BRAND.festival}.
             </p>
           </div>
           <nav aria-label="Linkuri utile">
@@ -295,7 +456,8 @@ export default function Layout() {
               {[
                 ['/biletele-mele', 'Biletele mele'],
                 ['/intrebari-frecvente', 'Întrebări frecvente'],
-                ['/harta', 'Harta stațiunii'],
+                ['/harta', 'Harta festivalului'],
+                ['/transport', 'Autobuz spre festival'],
                 ['/cazare', 'Cazare și camping'],
                 ['/despre', 'Despre proiect'],
                 ['/despre#credite-foto', 'Credite foto'],
@@ -310,7 +472,10 @@ export default function Layout() {
           </nav>
           <div className="text-sm text-muted">
             <h2 className="mb-3 text-lg text-ink">Despre</h2>
-            <p>Proiect de hackathon (HACKSTAGE 2026). Brand, artiști și locații fictive. Plățile sunt simulate. Fără trackere.</p>
+            <p>
+              Proiect de hackathon (HACKSTAGE 2026). Brand, artiști și locații fictive. Banii, datele live și notificările sunt simulate.
+              Fără trackere, iar conturile de sub 18 ani nu văd reclame la alcool, pariuri sau tutun.
+            </p>
           </div>
         </div>
         <div className="border-t border-line">
@@ -319,6 +484,31 @@ export default function Layout() {
           </p>
         </div>
       </footer>
+
+      {/* Bara de jos de pe telefon: destinațiile folosite cel mai des, după rol. */}
+      <nav aria-label="Navigare rapidă" inert={menuOpen} className="bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-line bg-canvas/95 backdrop-blur lg:hidden">
+        <ul className="mx-auto grid max-w-lg grid-cols-5">
+          {tabs.map((t) => (
+            <li key={t.to}>
+              <NavLink
+                to={t.to}
+                end={t.to === '/'}
+                className={({ isActive }) =>
+                  cn(
+                    'flex min-h-14 flex-col items-center justify-center gap-0.5 text-[0.7rem] font-semibold transition-colors',
+                    isActive ? 'text-primary' : 'text-muted hover:text-ink',
+                  )
+                }
+              >
+                <t.icon aria-hidden="true" className="size-5" />
+                {t.label}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <Toaster className="top-[4.25rem]" />
 
       <SearchDialog open={searchOpen} onClose={() => setSearchOpenFor(null)} />
 

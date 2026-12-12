@@ -1,13 +1,21 @@
-# VALURI
+# WAVEZ
 
-Proiect HACKSTAGE 2026: aplicație de stațiune și festival pe litoral, cu bilete, calendar, hartă, coș cu prețuri transparente, checkout simulat și asistent AI. Brandul și datele sunt fictive.
+**Locul în care artiștii se întâlnesc cu fanii lor.** Proiect HACKSTAGE 2026: o aplicație pentru fani, artiști, părinți și organizatori. Pe ea are loc **VALURI Festival 2027**, un festival fictiv pe litoral. Brandul, artiștii și datele sunt fictive.
 
-**Ce o face diferită** (detalii în `docs/PITCH.md` și `docs/RECON.md` §9):
-- **prețul final, de la început:** comisioanele apar defalcate chiar la alegerea biletului, nu abia în coș;
-- **un singur coș** pentru bilet, masă, camping și padel, cu verificarea conflictelor de program;
-- **asistent AI (Claude)** care răspunde din regulament și face un plan de vacanță pus direct în coș;
+Site-ul public: https://valuri.onrender.com
+
+**Pe roluri** (povestea completă în `docs/WAVEZ.md`):
+- **fanul** află primul de piesele noi, se abonează la artiști, strânge puncte, prinde bilete la presale și își revinde biletul la un preț corect;
+- **părintele** își leagă contul de al copilului și primește o notificare când copilul trece pe la poarta festivalului: o poartă reală, cu Arduino, RFID și barieră laser;
+- **artistul** își vede comunitatea și le scrie fanilor, iar mesajul ajunge tradus în limba fiecăruia;
+- **organizatorul** are un tablou live al mulțimii și e avertizat din timp când o zonă se aglomerează.
+
+**Ce rămâne de la început** (`docs/PITCH.md`, `docs/RECON.md` §9):
+- **prețul final, de la început:** comisioanele apar defalcate chiar la alegerea biletului;
+- **un singur coș** pentru bilet, masă, camping și padel, cu checkout simulat;
+- **asistent AI (Claude)** care răspunde în limba omului;
 - **bilet digital** cu QR, personalizare, check-in și partajare;
-- **ușoară și accesibilă:** zero trackere, font găzduit de noi (fără request-uri la terți), WCAG 2.2 AA (contrast, focus vizibil, tastatură).
+- **ușoară și accesibilă:** zero trackere, font găzduit de noi, WCAG 2.2 AA; conturile de sub 18 ani nu văd reclame la alcool, pariuri sau tutun.
 
 ## Pentru echipă
 
@@ -16,6 +24,7 @@ Proiect HACKSTAGE 2026: aplicație de stațiune și festival pe litoral, cu bile
 
 | Document | Ce conține |
 |---|---|
+| `docs/WAVEZ.md` | direcția de acum: povestea, rolurile, cine ce face, drumul de demo |
 | `CLAUDE.md` | reguli, cine ce deține, cum rulezi |
 | `docs/RECON.md` | ce face aplicația originală (analiza cu REA și Chrome DevTools) |
 | `docs/RECON_PROCESS.md` | cum s-a făcut analiza |

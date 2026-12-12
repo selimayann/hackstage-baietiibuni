@@ -42,3 +42,15 @@ Folosiți tokenii, nu culori brute (`slate-*`, `amber-*`, `sky-*`), ca să arate
 **Titluri:** `h1` și `h2` primesc automat fontul Anton, majuscule și litere strânse. Pentru alt element: `font-[family-name:var(--font-display)] uppercase`.
 **Fundal decorativ:** clasa `bg-waves` (apus auriu peste mare).
 **Pe Acasă** header-ul e transparent și fix peste banner: banner-ul trebuie să înceapă de sus, cu `pt-20` sau mai mult ca textul să nu intre sub header.
+
+## Mesaje scurte (Toast)
+
+```tsx
+import { toast } from '../../components/ui/Toast'
+toast({ title: 'Adăugat în coș', body: 'Prețul afișat e cel final.', action: { to: '/cos', label: 'Vezi coșul' }, tone: 'success' })
+```
+`<Toaster />` e montat o singură dată, în `Layout.tsx`. Mesajele apar sus, sub antet, dispar după 5 secunde și sunt anunțate de cititoarele de ecran (`role="status"`). „Adăugat în coș” apare deja singur, oriunde se adaugă ceva în coș: nu-l mai apelați voi.
+
+## Bara de jos de pe telefon
+
+Sub 1024 px, `Layout.tsx` are o bară de navigare fixă jos. Dacă aveți ceva `fixed` jos, folosiți `bottom-[calc(var(--bottom-nav-h,0px)+1rem)]`.
