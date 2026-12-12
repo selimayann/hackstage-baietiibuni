@@ -1,4 +1,6 @@
 """Owner: Onete. Aglomerația simulată: avertizarea vine cu 30 de minute înainte, nu după."""
+import math
+
 import pytest
 
 from app.festival import store
@@ -72,6 +74,16 @@ def test_rute(client, at):
         assert client.post("/api/organizer/simulate", json={"scenario": "x"}).status_code == 422
     else:
         assert client.get("/api/organizer/live").status_code == 401
+
+
+def test_harta_desenata_are_toate_locurile(client):
+    places = client.get("/api/places").json()
+    at = {p["slug"]: (p["map_xy"][0] * 10, p["map_xy"][1] * 6.4) for p in places}  # în pixelii desenului, 1000 × 640
+    assert all(30 <= x <= 970 and 30 <= y <= 610 for x, y in at.values())
+    slugs = list(at)
+    for i, a in enumerate(slugs):
+        for b in slugs[:i]:
+            assert math.dist(at[a], at[b]) >= 50, (a, b)  # pe telefon rămân la 38 px, iar pinii au 32
 
 
 def store_has_roles():

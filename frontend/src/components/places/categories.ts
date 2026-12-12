@@ -2,10 +2,13 @@ import {
   CalendarDays, Coffee, DoorOpen, Droplets, FerrisWheel, Info, Moon, Plus, ShoppingBag, Toilet, Utensils, Volleyball,
   type LucideIcon,
 } from 'lucide-react'
-import type { PlaceCategory } from '../../api/types'
+import type { Place, PlaceCategory } from '../../api/types'
 
 /** `water` e în contract, dar nu încă în PlaceCategory (types.ts, al lui Ayan). */
 export type MapCategory = PlaceCategory | 'water'
+
+/** Locul pe harta desenată, în procente [x, y] (places.json). Nici câmpul ăsta nu e încă în types.ts. */
+export type MapPlace = Place & { map_xy?: [number, number] }
 
 /** Culori deschise: se văd ca iconițe pe fundalul închis și, cu contur închis, ca pini pe hartă. */
 export const CATEGORIES: Record<MapCategory, { label: string; color: string; icon: LucideIcon }> = {

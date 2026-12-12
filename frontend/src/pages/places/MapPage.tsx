@@ -11,6 +11,7 @@ import { useLoad } from '../../components/places/useLoad'
 import { matches, plural } from '../../components/places/utils'
 import { Button, cn, ErrorState, Input, PageSpinner } from '../../components/ui'
 
+const FestivalMap = lazy(() => import('../../components/places/FestivalMap'))
 const PlacesMap = lazy(() => import('../../components/places/PlacesMap'))
 const NO_PLACES: Place[] = []
 
@@ -20,6 +21,7 @@ export default function MapPage() {
   const selectedSlug = params.get('place') ?? params.get('loc') ?? undefined
   const [category, setCategory] = useState<MapCategory | null>(null)
   const [crowd, setCrowd] = useState(false)
+  const [real, setReal] = useState(false) // harta desenată sau cea reală, pentru drumul până acolo
   const live = useLive(getLive, 5, crowd)
   const [query, setQuery] = useState('')
   const { data, error, loading, reload } = useLoad('places', () => getPlaces())
@@ -119,14 +121,25 @@ export default function MapPage() {
               Locul căutat nu este pe hartă. Alege unul din listă.
             </p>
           )}
-          <p aria-live="polite" className="mt-4 text-sm text-muted">{plural(visible.length, 'loc', 'locuri')}</p>
-          <div className="mt-2 grid gap-4 lg:h-[70vh] lg:grid-cols-[1fr_22rem]">
-            <div className="h-[55vh] overflow-hidden rounded-3xl border border-line lg:h-full">
-              <Suspense fallback={<PageSpinner label="Se încarcă harta…" />}>
-                <PlacesMap places={pins} selectedSlug={selectedSlug} onSelect={select} zones={zones} />
-              </Suspense>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+            <p aria-live="polite" className="text-sm text-muted">{plural(visible.length, 'loc', 'locuri')}</p>
+            <div role="group" aria-label="Felul hărții" className="flex gap-2">
+              <Filter active={!real} onClick={() => setReal(false)}>Harta festivalului</Filter>
+              <Filter active={real} onClick={() => setReal(true)}>Harta reală</Filter>
             </div>
-            <div className="flex min-h-0 flex-col gap-3">
+          </div>
+          <div className="mt-2 grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+            <Suspense fallback={<div className="aspect-[1000/640]"><PageSpinner label="Se încarcă harta…" /></div>}>
+              {real ? (
+                <div className="h-[55vh] overflow-hidden rounded-3xl border border-line lg:h-[70vh]">
+                  <PlacesMap places={pins} selectedSlug={selectedSlug} onSelect={select} zones={zones} />
+                </div>
+              ) : (
+                <FestivalMap all={places} places={pins} selectedSlug={selectedSlug} onSelect={select} zones={zones} />
+              )}
+            </Suspense>
+            {/* Pe ecran lat, lista ia înălțimea hărții și se derulează în ea */}
+            <div className="flex min-h-0 flex-col gap-3 lg:h-0 lg:min-h-full">
               {selected && <SelectedPlace place={selected} onClose={() => select(null)} />}
               <ul ref={list} className="max-h-96 min-h-0 flex-1 overflow-y-auto [scrollbar-color:var(--color-line-strong)_transparent] rounded-3xl border border-line bg-surface lg:max-h-none">
                 {visible.map((p) => {

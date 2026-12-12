@@ -109,6 +109,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `PlacesMap.tsx`, `Faq.tsx` | Pinii apropiați strânși în grupuri, FAQ fără săritura paginii la încărcare (#54) | da |
 | 2026-12-12 | `backend/app/festival/*`, `routers/festival.py`, `zones.json`, `places.json`, `tests/test_festival.py` | WAVEZ: aglomerația simulată, avertizările cu 30 de minute înainte, punctele de apă | da |
 | 2026-12-12 | `pages/festival/Organizer.tsx`, `components/festival/*`, `MapPage.tsx`, `PlacesMap.tsx` | WAVEZ: tabloul organizatorului și harta live | da |
+| 2026-12-12 | `FestivalMap.tsx`, `FestivalArt.tsx`, `MapPage.tsx`, `places.json` (`map_xy`) | Harta ilustrată a festivalului, desen SVG original (#70) | nu |
 
 ## Denis
 
