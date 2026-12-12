@@ -1,6 +1,6 @@
 // Owner: Onete. Ce are fiecare planetă pe harta 3D: pământul, cerul, pomii și locurile.
 // Coordonatele sunt cele din desenul 2D (1000 × 640), ca places.json, zones.json și rutele să se potrivească fără conversii.
-import type { PlaceCategory, Zone } from '../../../api/types'
+import type { PlaceCategory, Planet, Zone } from '../../../api/types'
 import type { Curve } from '../route'
 import type { ModelName } from './models'
 import { nibiruSpots } from './nibiru/places'
@@ -20,7 +20,11 @@ export interface Spot3D {
   major?: boolean
   description?: string | null
   open_hours?: string | null
+  /** din ce parte o privim când zburăm la ea, în radiani (0 = dinspre sud) */
+  view?: number
   program?: { when: string; what: string }[]
+  /** o planetă din Muzeul Planetelor, cu raza ei în unități */
+  planet?: Planet & { r: number }
 }
 
 export interface PlanetTheme {
@@ -52,7 +56,7 @@ export const THEMES: Record<string, PlanetTheme> = {
   valuri: {
     accent: '#ff4fa3', accent2: '#8b5cf6', roof: '#ff7a59', ground: '#5aa75f', patch: '#69b56a', earth: '#6b5a70', path: '#f4e6c8',
     trees: { kinds: ['round'], colors: ['#3f9a58'], count: 0 },
-    night: ['#0c0724', '#4a1f6e'], day: ['#5cb8f0', '#e6f4ff'],
+    night: ['#04020f', '#1d0b38'], day: ['#5cb8f0', '#e6f4ff'],
     bottom: 640, particles: { color: '#ffc6e0', count: 110, fall: -0.5 }, paths: { alleys: [] },
   },
   zenit: {
@@ -138,8 +142,8 @@ const EXTRAS: Record<string, Extra[]> = {
 }
 
 /** Toate locurile unei planete, gata de desenat. */
-export function spotsFor(planet: string, zones: Zone[]): Spot3D[] {
-  if (planet === 'valuri') return nibiruSpots()
+export function spotsFor(planet: string, zones: Zone[], planets: Planet[]): Spot3D[] {
+  if (planet === 'valuri') return nibiruSpots(planets)
   const big = zones.filter((z) => z.planet === planet && ZONES[z.slug]).map((z) => ({ slug: z.slug, name: z.name, x: z.x * 10, y: z.y * 6.4, major: true, ...ZONES[z.slug] }))
   const small = (EXTRAS[planet] ?? []).map(([name, category, x, y, model, scale], i) => ({ slug: `${planet}-loc-${i}`, name, category, x, y, model: model ?? BY_CATEGORY[category], scale: scale ?? 1.25, major: !!model && model !== 'bus' }))
   return [...big, ...small]

@@ -1,7 +1,9 @@
 // Owner: Onete. Trusa de construit: forme simple, colorate pe vârfuri, lipite la final în două mesh-uri (mat și luminos).
 // Așa o planetă întreagă se desenează în câteva draw call-uri, oricâte clădiri are.
 import * as THREE from 'three'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import type { PlanetLook } from '../../../api/types'
 
 export type Hex = string
 interface Opts {
@@ -11,7 +13,12 @@ interface Opts {
   rz?: number
   /** strălucește noaptea: nu ține cont de lumină */
   glow?: boolean
+  /** din ce e făcut; textura o desenează materialul (material.ts) */
+  kind?: Surface
 }
+/** Suprafețele pe care le știe materialul. */
+export const SURFACES = { plain: 0, grass: 1, paving: 2, wood: 3, asphalt: 4, sand: 5, leaf: 6, metal: 7, gloss: 8, house: 9 } as const
+export type Surface = keyof typeof SURFACES
 
 export class Kit {
   private lit: THREE.BufferGeometry[] = []
@@ -20,13 +27,22 @@ export class Kit {
   /** becuri: punct, culoare, mărime */
   lights: { at: THREE.Vector3; color: Hex; size: number }[] = []
   /** reflectoarele scenelor */
-  beams: { matrix: THREE.Matrix4; color: Hex; length: number; phase: number }[] = []
+  beams: { matrix: THREE.Matrix4; color: Hex; length: number; phase: number; width: number }[] = []
   /** ecranele LED animate */
-  screens: { matrix: THREE.Matrix4; w: number; h: number }[] = []
+  screens: { matrix: THREE.Matrix4; w: number; h: number; show?: string[] }[] = []
+  /** siglele partenerilor, din atlas */
+  logos: { matrix: THREE.Matrix4; size: number; slug: string }[] = []
+  /** lumini adevărate, doar lângă scene: costă pe fiecare pixel */
+  lamps: { at: THREE.Vector3; color: Hex; power: number; reach: number }[] = []
+  /** planetele din Muzeul Planetelor */
+  planets: { at: THREE.Vector3; r: number; color: Hex; look: PlanetLook; ring: boolean; moons: number; seed: number }[] = []
+  fireworks: THREE.Vector3[] = []
+  /** același obiect de multe ori (copaci, mașini): se desenează dintr-o dată */
+  copies = new Map<string, { draw: (k: Kit) => void; items: { matrix: THREE.Matrix4; color: Hex }[] }>()
   /** firme cu text: se desenează toate într-o singură textură */
   signs: { matrix: THREE.Matrix4; w: number; h: number; text: string; back: Hex; ink: Hex }[] = []
-  /** cabine care merg pe cablu, dus-întors */
-  riders: { from: THREE.Vector3; to: THREE.Vector3; speed: number; color: Hex }[] = []
+  /** ce merge în linie dreaptă: oamenii pe tiroliană (mereu în jos) sau trenul și bărcile (dus-întors, cu pauză) */
+  riders: { from: THREE.Vector3; to: THREE.Vector3; speed: number; shuttle: boolean; draw: (k: Kit) => void }[] = []
   /** părți care se învârt în jurul axei Z locale */
   wheels: { matrix: THREE.Matrix4; kit: Kit; speed: number; axis: 'x' | 'y' | 'z'; swing: number }[] = []
 
@@ -38,31 +54,64 @@ export class Kit {
     this.base = before
   }
 
-  geo(source: THREE.BufferGeometry, color: Hex, x = 0, y = 0, z = 0, { ry = 0, rx = 0, rz = 0, glow }: Opts = {}) {
+  geo(source: THREE.BufferGeometry, color: Hex, x = 0, y = 0, z = 0, { ry = 0, rx = 0, rz = 0, glow, kind }: Opts = {}) {
     const g = source.index ? source.toNonIndexed() : source
     g.deleteAttribute('uv')
     g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')).setPosition(x, y, z).premultiply(this.base))
-    g.computeVertexNormals() // fețe plate, aspect low-poly
+    if (!g.attributes.normal) g.computeVertexNormals()
     const c = new THREE.Color(color)
     const n = g.attributes.position.count
     const colors = new Float32Array(n * 3)
     for (let i = 0; i < n; i++) c.toArray(colors, i * 3)
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+    g.setAttribute('kind', new THREE.BufferAttribute(new Float32Array(n).fill(SURFACES[kind ?? this.surface]), 1))
     ;(glow ? this.shiny : this.lit).push(g)
+  }
+
+  private surface: Surface = 'plain'
+  /** Tot ce se adaugă în `draw` e din materialul ăsta. */
+  as(kind: Surface, draw: () => void) {
+    const before = this.surface
+    this.surface = kind
+    draw()
+    this.surface = before
+  }
+  copy(name: string, color: Hex, draw: (k: Kit) => void) {
+    const c = this.copies.get(name) ?? { draw, items: [] }
+    c.items.push({ matrix: this.base.clone(), color })
+    this.copies.set(name, c)
+  }
+
+  /** Cutie cu muchii rotunjite, pentru ce se vede de aproape. */
+  rbox(w: number, h: number, d: number, color: Hex, x = 0, y = 0, z = 0, r = 0.3, o?: Opts) {
+    this.geo(new RoundedBoxGeometry(w, h, d, 1, Math.min(r, w / 2.1, h / 2.1, d / 2.1)), color, x, y + h / 2, z, o)
+  }
+  /** Dreptunghi pe jos: marcaje, pete de culoare. */
+  strip(w: number, d: number, color: Hex, x: number, y: number, z: number, o?: Opts) {
+    this.geo(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), color, x, y, z, o)
+  }
+  /** Bară rotundă între două puncte. */
+  bar(a: [number, number, number], b: [number, number, number], r: number, color: Hex, o?: Opts) {
+    const [p, q] = [new THREE.Vector3(...a), new THREE.Vector3(...b)]
+    const g = new THREE.CylinderGeometry(r, r, p.distanceTo(q), 6)
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), q.clone().sub(p).normalize()))
+    this.geo(g, color, ...p.add(q).multiplyScalar(0.5).toArray(), o)
   }
 
   /** `y` e mereu baza formei, nu centrul */
   box(w: number, h: number, d: number, color: Hex, x = 0, y = 0, z = 0, o?: Opts) {
     this.geo(new THREE.BoxGeometry(w, h, d), color, x, y + h / 2, z, o)
   }
-  cyl(top: number, bottom: number, h: number, color: Hex, x = 0, y = 0, z = 0, seg = 8, o?: Opts) {
-    this.geo(new THREE.CylinderGeometry(top, bottom, h, seg), color, x, y + h / 2, z, o)
+  cyl(top: number, bottom: number, h: number, color: Hex, x = 0, y = 0, z = 0, seg = 12, o?: Opts) {
+    const g = new THREE.CylinderGeometry(top, bottom, h, seg)
+    if (seg < 6) g.deleteAttribute('normal') // prismele și piramidele rămân cu fețe drepte
+    this.geo(seg < 6 ? g.toNonIndexed() : g, color, x, y + h / 2, z, o)
   }
   ball(r: number, color: Hex, x = 0, y = 0, z = 0, detail = 1, o?: Opts) {
-    this.geo(new THREE.IcosahedronGeometry(r, detail), color, x, y, z, o)
+    this.geo(new THREE.SphereGeometry(r, [7, 14, 30, 40][detail], [5, 9, 18, 24][detail]), color, x, y, z, o)
   }
-  dome(r: number, color: Hex, x = 0, y = 0, z = 0, flat = 1, seg = 14) {
-    const g = new THREE.SphereGeometry(r, seg, 5, 0, Math.PI * 2, 0, Math.PI / 2)
+  dome(r: number, color: Hex, x = 0, y = 0, z = 0, flat = 1, seg = 22) {
+    const g = new THREE.SphereGeometry(r, seg, 8, 0, Math.PI * 2, 0, Math.PI / 2)
     g.scale(1, flat, 1)
     this.geo(g, color, x, y, z)
   }
@@ -74,23 +123,35 @@ export class Kit {
     this.geo(g, color, 0, y, 0, o)
   }
   disc(r: number, color: Hex, x: number, y: number, z: number, o?: Opts) {
-    this.geo(new THREE.CircleGeometry(r, 28).rotateX(-Math.PI / 2), color, x, y, z, o)
+    this.geo(new THREE.CircleGeometry(r, 44).rotateX(-Math.PI / 2), color, x, y, z, o)
   }
 
   light(x: number, y: number, z: number, color: Hex, size = 4) {
     this.lights.push({ at: new THREE.Vector3(x, y, z).applyMatrix4(this.base), color, size })
   }
-  beam(x: number, y: number, z: number, color: Hex, length = 26, phase = 0) {
-    this.beams.push({ matrix: this.base.clone().multiply(new THREE.Matrix4().setPosition(x, y, z)), color, length, phase })
+  beam(x: number, y: number, z: number, color: Hex, length = 26, phase = 0, width = 0.1) {
+    this.beams.push({ matrix: this.base.clone().multiply(new THREE.Matrix4().setPosition(x, y, z)), color, length, phase, width })
   }
-  screen(w: number, h: number, x: number, y: number, z: number, ry = 0) {
-    this.screens.push({ matrix: this.base.clone().multiply(new THREE.Matrix4().makeRotationY(ry).setPosition(x, y + h / 2, z)), w, h })
+  screen(w: number, h: number, x: number, y: number, z: number, ry = 0, show?: string[]) {
+    this.screens.push({ matrix: this.base.clone().multiply(new THREE.Matrix4().makeRotationY(ry).setPosition(x, y + h / 2, z)), w, h, show })
+  }
+  lamp(x: number, y: number, z: number, color: Hex, power: number, reach: number) {
+    this.lamps.push({ at: new THREE.Vector3(x, y, z).applyMatrix4(this.base), color, power, reach })
+  }
+  firework(x: number, y: number, z: number) {
+    this.fireworks.push(new THREE.Vector3(x, y, z).applyMatrix4(this.base))
+  }
+  planet(r: number, x: number, y: number, z: number, p: { color: Hex; look: PlanetLook; ring: boolean; moons: number; seed: number }) {
+    this.planets.push({ ...p, at: new THREE.Vector3(x, y, z).applyMatrix4(this.base), r: r * this.base.getMaxScaleOnAxis() })
+  }
+  logo(slug: string, size: number, x: number, y: number, z: number, ry = 0) {
+    this.logos.push({ matrix: this.base.clone().multiply(new THREE.Matrix4().makeRotationY(ry).setPosition(x, y + size / 2, z)), size, slug })
   }
   sign(text: string, w: number, h: number, x: number, y: number, z: number, back: Hex, ink: Hex = '#ffffff', ry = 0) {
     this.signs.push({ matrix: this.base.clone().multiply(new THREE.Matrix4().makeRotationY(ry).setPosition(x, y + h / 2, z)), w, h, text, back, ink })
   }
-  rider(from: [number, number, number], to: [number, number, number], speed: number, color: Hex) {
-    this.riders.push({ from: new THREE.Vector3(...from).applyMatrix4(this.base), to: new THREE.Vector3(...to).applyMatrix4(this.base), speed, color })
+  rider(from: [number, number, number], to: [number, number, number], speed: number, draw: (k: Kit) => void, shuttle = false) {
+    this.riders.push({ from: new THREE.Vector3(...from).applyMatrix4(this.base), to: new THREE.Vector3(...to).applyMatrix4(this.base), speed, draw, shuttle })
   }
   /** `swing`: se leagănă până la unghiul ăsta, în loc să se învârtă. */
   wheel(x: number, y: number, z: number, speed: number, draw: (k: Kit) => void, axis: 'x' | 'y' | 'z' = 'z', swing = 0) {
@@ -104,7 +165,7 @@ export class Kit {
     const group = new THREE.Group()
     for (const [list, material] of [[this.lit, lit], [this.shiny, shiny]] as const) {
       if (!list.length) continue
-      const mesh = new THREE.Mesh(mergeGeometries(list), material)
+      const mesh = new THREE.Mesh(mergeGeometries(list.reverse()), material) // ce e deasupra se desenează întâi, iar ce e acoperit nu mai costă
       list.forEach((g) => g.dispose())
       mesh.castShadow = mesh.receiveShadow = material === lit
       group.add(mesh)

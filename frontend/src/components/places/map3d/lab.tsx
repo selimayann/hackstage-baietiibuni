@@ -1,7 +1,7 @@
 // Owner: Onete. Pagina de laborator a hărții 3D, doar pentru dezvoltare: nu e legată de rute și nu intră în build.
 // npm run dev -- --port 5174, apoi http://localhost:5174/src/components/places/map3d/lab.html
 import { StrictMode, useMemo, useState } from 'react'
-import { createRoot } from 'react-dom/client'
+import { createRoot, type Root } from 'react-dom/client'
 import { getPlanets, getZones } from '../../../api/client'
 import type { CrowdLevel } from '../../../api/types'
 import '../../../index.css'
@@ -9,6 +9,7 @@ import { LEVEL_IDS, LEVELS } from '../../festival/levels'
 import { CATEGORIES, GROUPS } from '../categories'
 import { useLoad } from '../useLoad'
 import Map3D from './Map3D'
+import { hasLogo, logoStyle } from './nibiru/logos'
 import { NIBIRU_ZONES } from './nibiru/places'
 import { spotsFor, THEMES } from './planets'
 
@@ -26,11 +27,14 @@ function Lab() {
     return { galaxy, zones: zones.flat() }
   })
 
-  const spots = useMemo(() => (data ? spotsFor(planet, data.zones) : []), [data, planet])
+  const spots = useMemo(() => (data ? spotsFor(planet, data.zones, data.galaxy.planets) : []), [data, planet])
   const crowd = useMemo(() => (planet === 'valuri' ? NIBIRU_ZONES : data?.zones.filter((z) => z.planet === planet))?.map((z) => ({ ...z, level: level ?? z.level })), [data, planet, level])
   const categories = GROUPS.find((g) => g.id === group)?.categories
   const spot = spots.find((s) => s.slug === selected)
   const start = spots.find((s) => s.slug === from)
+  const [query, setQuery] = useState('')
+  const plain = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+  const found = query.trim().length > 1 ? spots.filter((s) => plain(s.name).includes(plain(query.trim()))).slice(0, 6) : []
   const go = (slug: string) => {
     setPlanet(slug)
     setSelected(null)
@@ -51,12 +55,23 @@ function Lab() {
           {GROUPS.map((g) => <button key={g.id} type="button" aria-pressed={group === g.id} onClick={() => setGroup(group === g.id ? null : g.id)} className={chip}>{g.label}</button>)}
         </div>
         <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
+          <label className={chip}><span className="sr-only">Caută un loc</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Caută: KFC, parcare…" className="w-40 bg-transparent outline-none placeholder:text-muted" /></label>
           <button type="button" aria-pressed={rings} onClick={() => setRings(!rings)} className={chip}>Aglomerație</button>
           {rings && LEVEL_IDS.map((l) => <button key={l} type="button" aria-pressed={level === l} onClick={() => setLevel(level === l ? null : l)} className={chip}>{LEVELS[l].label}</button>)}
         </div>
+        {found.length > 0 && (
+          <ul className="w-64 overflow-hidden rounded-2xl bg-canvas/90 ring-1 ring-white/20 backdrop-blur ring-inset">
+            {found.map((s) => (
+              <li key={s.slug}><button type="button" onClick={() => { setSelected(s.slug); setQuery('') }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-semibold hover:bg-white/10">
+                {hasLogo(s.slug) && <span aria-hidden className="size-7 shrink-0 rounded-md bg-white" style={logoStyle(s.slug)} />}{s.name}
+              </button></li>
+            ))}
+          </ul>
+        )}
       </div>
       {spot && (
         <aside className="absolute bottom-3 left-3 max-w-80 rounded-3xl bg-canvas/85 p-4 text-sm ring-1 ring-white/20 backdrop-blur ring-inset max-sm:right-18">
+          {hasLogo(spot.slug) && <span aria-hidden className="float-right ml-3 size-14 rounded-xl bg-white" style={logoStyle(spot.slug)} />}
           <h2 className="text-base font-bold">{spot.name}</h2>
           <p className="text-muted">{CATEGORIES[spot.category].label}{spot.open_hours && ` · ${spot.open_hours}`}</p>
           {spot.description && <p className="mt-2 line-clamp-3">{spot.description}</p>}
@@ -66,6 +81,8 @@ function Lab() {
             </ul>
           )}
           {minutes !== null && <p className="mt-2 font-semibold text-primary">{minutes} min pe jos din {start?.name}</p>}
+          {spot.planet && spot.planet.artists.length > 0 && <p className="mt-2 text-muted">Cu {spot.planet.artists.slice(0, 3).map((a) => a.name).join(', ')}</p>}
+          {spot.planet && spot.planet.slug !== planet && THEMES[spot.planet.slug] && <button type="button" onClick={() => go(spot.planet!.slug)} className="mt-3 mr-2 rounded-full bg-white/15 px-3 py-1.5 font-semibold">Deschide harta ei</button>}
           <button type="button" onClick={() => setFrom(spot.slug)} className="mt-3 rounded-full bg-primary px-3 py-1.5 font-semibold text-on-primary">Pornesc de aici</button>
         </aside>
       )}
@@ -77,4 +94,7 @@ function Lab() {
   )
 }
 
-createRoot(document.getElementById('root')!).render(<StrictMode><Lab /></StrictMode>)
+// la editare pagina păstrează aceeași rădăcină React
+const page = window as unknown as { lab?: Root }
+page.lab ??= createRoot(document.getElementById('root')!)
+page.lab.render(<StrictMode><Lab /></StrictMode>)

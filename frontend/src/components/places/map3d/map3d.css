@@ -38,3 +38,8 @@
 .map3d-pin:hover, .map3d-pin:focus-visible { z-index: 5; background: #07080a; }
 .map3d-pin[aria-pressed='true'] { z-index: 6; background: var(--color-primary); color: var(--color-on-primary); }
 @media (prefers-reduced-motion: reduce) { .map3d-pin { transition: none; } }
+
+.map3d-pin__icon--logo {
+  border-radius: 0.5rem;
+  background-color: #fff;
+}

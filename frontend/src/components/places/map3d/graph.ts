@@ -3,7 +3,8 @@ import { Vector2 } from 'three'
 import type { Walk } from './scenery'
 
 const JOIN = 5 // două puncte de pe alei diferite, atât de apropiate, se leagă
-const OFF = 1.35 // în afara aleii mergi mai greu
+const OFF = 1.35 // treci de pe o alee pe alta
+const WILD = 5 // de la ușă până la alee: cât mai puțin, ca ruta să nu taie peste șine sau gazon
 
 export function findPath(walks: Walk[], from: Vector2, to: Vector2): Vector2[] {
   const nodes = [...walks.flatMap((w) => w.line), from, to]
@@ -25,7 +26,7 @@ export function findPath(walks: Walk[], from: Vector2, to: Vector2): Vector2[] {
       const same = lane[i] === lane[at] && Math.abs(i - at) === 1
       const free = at >= start || i >= start
       if (!same && !free && d > JOIN) continue
-      const total = cost[at] + (same ? d : d * OFF)
+      const total = cost[at] + d * (same ? 1 : free ? WILD : OFF)
       if (total < cost[i]) { cost[i] = total; prev[i] = at }
     }
   }

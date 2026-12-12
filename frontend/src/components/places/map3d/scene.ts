@@ -1,6 +1,10 @@
 // Owner: Onete. Motorul hărții 3D: lumină, cameră, mulțime și animații. Nu știe de React; Map3D.tsx îl pornește și îl oprește.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js'
 import type { CrowdLevel } from '../../../api/types'
 import { findPath } from './graph'
@@ -8,6 +12,8 @@ import { Kit, seeded } from './kit'
 import { MODELS, RADIUS, type ModelName } from './models'
 import type { PlanetTheme, Spot3D } from './planets'
 import { S, X, Z, type Walk, type World } from './scenery'
+import { LAMPS, lampUniforms, MAX_LAMPS, NOISE, plainVertex, planetMaterial, screenFragment, surfaceMaterial } from './material'
+import { atlas, cellOf } from './nibiru/logos'
 import { drawStand } from './nibiru/models'
 
 /** O zonă cu oameni; `x`, `y`, `size` în procente din desen, ca în GET /zones. */
@@ -18,7 +24,7 @@ const RING: Record<CrowdLevel, string> = { ok: '#3ddc84', busy: '#ffc53d', crowd
 /** Unde nu încap oameni într-un loc: [dx, dz, rază]. Restul clădirilor ocupă cam jumătate din raza lor. */
 const SOLID: Partial<Record<ModelName, [number, number, number]>> = {
   mainStage: [0, -4, 20], bowl: [0, -15, 17], garden: [0, 0, 0], camping: [0, 0, 0], umbrellas: [0, 0, 0], lanterns: [0, 0, 0], lightsCourt: [0, 0, 3], yoga: [0, 0, 0], terrace: [0, 0, 14], sledding: [0, -3, 17],
-  arena: [0, 0, 24], centralStage: [0, 0, 20], beerGarden: [0, 15, 8], namedStand: [0, 0, 4.4], museum: [0, 0, 0], campingField: [0, 0, 0], rides: [0, 0, 9],
+  arena: [0, 6, 30], centralStage: [0, 0, 27], exhibit: [0, 0, 5], beerGarden: [0, 15, 8], namedStand: [0, 0, 4.4], museum: [0, 0, 0], campingField: [0, 0, 0], rides: [0, 0, 18], parkingNorth: [0, 0, 43], parkingSouth: [0, 0, 43],
 }
 const SHIRTS = ['#ff7a59', '#5ad8f2', '#ffd84a', '#ff6fae', '#d6ff3d', '#f8fafc', '#a78bfa', '#7ee2a8']
 
@@ -28,20 +34,19 @@ void main() { vTint = tint; vec4 p = modelViewMatrix * vec4(position, 1.); gl_Po
 const glowFragment = `
 varying vec3 vTint; uniform float uPower;
 void main() { float d = length(gl_PointCoord - .5) * 2.; float a = pow(max(0., 1. - d), 2.6); gl_FragColor = vec4(vTint, a * uPower); }`
-const plainVertex = `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`
-/** Ecranele scenelor: valuri și bare care bat în ritm. */
-const screenFragment = `
-varying vec2 vUv; uniform float uTime; uniform vec3 uA; uniform vec3 uB;
+const skyFragment = `varying vec3 vDir; uniform vec3 uTop; uniform vec3 uLow; uniform float uNight;
+${NOISE}
 void main() {
-  float col = floor(vUv.x * 26.);
-  float h = .16 + .7 * abs(sin(col * 1.7 + uTime * 3.1) * sin(col * .55 - uTime * 1.7));
-  float gap = step(.16, fract(vUv.x * 26.)) * step(.2, fract(vUv.y * 16.));
-  vec3 c = mix(uA, uB, vUv.y) * step(vUv.y, h) * gap * 1.25;
-  float wave = sin(vUv.x * 9. + uTime * 1.3 + sin(vUv.y * 6. + uTime)) * .5 + .5;
-  c += mix(uB, uA, wave) * .3 + .03;
+  vec3 d = normalize(vDir); vec3 c = mix(uLow, uTop, smoothstep(-.12, .5, d.y));
+  float n = fbm(d * 3.2 + 4.);
+  c = mix(c + uLow * smoothstep(.45, .8, n) * .8 * uNight, vec3(1.), smoothstep(.5, .75, fbm(d * vec3(4., 11., 4.))) * .6 * (1. - uNight));
   gl_FragColor = vec4(c, 1.);
 }`
-const skyFragment = `varying vec3 vDir; uniform vec3 uTop; uniform vec3 uLow; void main() { gl_FragColor = vec4(mix(uLow, uTop, smoothstep(-.12, .5, normalize(vDir).y)), 1.); }`
+const fireVertex = `attribute vec3 dir; varying float vLife; uniform float uAge; uniform float uScale;
+void main() {
+  float e = 1. - pow(1. - min(uAge, 1.), 3.); vec3 p = dir * e; p.y -= uAge * uAge * 6.; vLife = max(0., 1. - uAge);
+  vec4 v = modelViewMatrix * vec4(p, 1.); gl_PointSize = (.7 + vLife * 1.1) * uScale / -v.z; gl_Position = projectionMatrix * v;
+}`
 
 export interface SceneOptions {
   theme: PlanetTheme
@@ -66,9 +71,16 @@ export class FestivalScene {
   private time = { value: 0 }
   private power = { value: 1 }
   private scale = { value: 1 }
-  private lit = new THREE.MeshLambertMaterial({ vertexColors: true })
-  private shiny = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })
-  private sky = { uTop: { value: new THREE.Color() }, uLow: { value: new THREE.Color() } }
+  private windows = { value: 1 }
+  private screenPower = { value: 1 }
+  private museum = { value: 1 }
+  private glow = lampUniforms()
+  private lit = surfaceMaterial(this.windows, this.glow)
+  private shiny = new THREE.MeshBasicMaterial({ vertexColors: true })
+  private sky = { uTop: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uNight: { value: 1 } }
+  private nightOnly: THREE.Object3D[] = []
+  private composer: EffectComposer
+  private bloom: UnrealBloomPass
   private hemi = new THREE.HemisphereLight()
   private sun = new THREE.DirectionalLight()
   private stars = new THREE.Group()
@@ -83,17 +95,32 @@ export class FestivalScene {
   private visible = true
   private walks: Walk[]
   private slow = 0
+  /** strălucirea e pornită; pe telefoane slabe se stinge */
+  private glowing = true
   private ratio: number
 
   constructor(canvas: HTMLCanvasElement, o: SceneOptions) {
     this.o = o
     const { plate } = o.world
     this.size = plate.half / 120
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
     this.renderer.shadowMap.enabled = true
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping
+    this.renderer.info.autoReset = false
+    this.renderer.toneMapping = THREE.NeutralToneMapping
     this.ratio = Math.min(devicePixelRatio, 1.75)
     const few = matchMedia('(max-width: 640px)').matches
+
+    // ---------- strălucirea: doar ce e mai luminos decât albul (becuri, ecrane) se răspândește
+    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: devicePixelRatio > 1.4 ? 2 : 4 })
+    this.composer = new EffectComposer(this.renderer, target)
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.32, 0.4, 1)
+    // un singur pixel invalid ar înnegri tot ecranul prin blur: îl oprim la intrare
+    const filter = this.bloom.materialHighPassFilter
+    filter.fragmentShader = filter.fragmentShader.replace(/(vec4 texel = [^;]+;)/, '$1 if (!(texel.r >= 0. && texel.g >= 0. && texel.b >= 0.)) texel = vec4(0.); texel = min(texel, vec4(12.));')
+    this.composer.addPass(new RenderPass(this.scene, this.camera))
+    this.composer.addPass(this.bloom)
+    this.composer.addPass(new OutputPass())
+    this.cleanup.push(() => target.dispose(), () => this.bloom.dispose(), () => this.composer.dispose())
 
     // ---------- cerul și luminile
     const dome = new THREE.Mesh(
@@ -106,7 +133,7 @@ export class FestivalScene {
     dome.renderOrder = -1
     this.sun.castShadow = true
     this.sun.position.set(-110, 150, 70).multiplyScalar(this.size)
-    this.sun.shadow.mapSize.setScalar(few ? 1024 : 2048)
+    this.sun.shadow.mapSize.setScalar(few ? 2048 : 4096)
     Object.assign(this.sun.shadow.camera, { left: -145 * this.size, right: 145 * this.size, top: 118 * this.size, bottom: -118 * this.size, near: 10, far: 420 * this.size })
     this.sun.shadow.bias = -0.0006
     this.sun.shadow.normalBias = 0.5
@@ -117,7 +144,8 @@ export class FestivalScene {
     const kit = new Kit()
     const walks = (this.walks = o.world.ground(kit, o.spots, few))
     for (const s of o.spots) {
-      kit.at(X(s.x), 0, Z(s.y), s.ry ?? 0, s.scale ?? 1, () => (s.model === 'namedStand' ? drawStand(kit, s.name, s.category) : MODELS[s.model](kit, o.theme)))
+      kit.at(X(s.x), 0, Z(s.y), s.ry ?? 0, s.scale ?? 1, () => (s.model === 'namedStand' ? drawStand(kit, s.name, s.category, s.slug) : MODELS[s.model](kit, o.theme)))
+      if (s.planet) kit.planet(s.planet.r, X(s.x), s.planet.r + 1.1, Z(s.y), { ...s.planet, seed: [...s.slug].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 97, 7) })
       const r = Math.max(3.5, (RADIUS[s.model] ?? 4.5) * (s.scale ?? 1) * 0.8)
       const target = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 9 * (s.scale ?? 1), 10))
       target.position.set(X(s.x), 4, Z(s.y))
@@ -129,17 +157,22 @@ export class FestivalScene {
     this.addEffects(kit)
     this.addSigns(kit)
     this.addRiders(kit)
+    this.addCopies(kit)
+    this.addLogos(kit)
+    this.addPlanets(kit)
+    this.addFireworks(kit)
     this.addWater()
     this.addParticles(few)
 
     // ---------- oamenii
     this.person = personGeometry()
-    this.people = new THREE.MeshLambertMaterial({ emissive: '#222', vertexColors: true })
+    this.people = new THREE.MeshLambertMaterial({ emissive: '#1c1826', vertexColors: true })
     this.people.onBeforeCompile = (shader) => {
-      shader.uniforms.uTime = this.time
-      shader.vertexShader = `uniform float uTime;\n${shader.vertexShader}`.replace(
+      Object.assign(shader.uniforms, this.glow, { uTime: this.time })
+      shader.fragmentShader = `varying vec3 vWorld;\n${LAMPS}\n${shader.fragmentShader}`.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * lamps(vWorld, vec3(0., 1., 0.));')
+      shader.vertexShader = `uniform float uTime; varying vec3 vWorld;\n${shader.vertexShader}`.replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\n transformed.y += abs(sin(uTime * 4.2 + instanceMatrix[3].x * 2.3 + instanceMatrix[3].z * 1.7)) * .45;',
+        '#include <begin_vertex>\n transformed.y += abs(sin(uTime * 4.2 + instanceMatrix[3].x * 2.3 + instanceMatrix[3].z * 1.7)) * .45; vWorld = (instanceMatrix * vec4(transformed, 1.)).xyz;',
       )
     }
     this.addWalkers(walks, few)
@@ -184,7 +217,8 @@ export class FestivalScene {
       this.travel(dt)
       this.controls.update()
       this.keepInside()
-      this.renderer.render(this.scene, this.camera)
+      this.renderer.info.reset()
+      this.composer.render()
       o.onFrame()
       frames++
       since += raw
@@ -203,13 +237,22 @@ export class FestivalScene {
     this.sky.uTop.value.set(top)
     this.sky.uLow.value.set(low)
     this.stars.visible = night
-    this.power.value = night ? 1 : 0.16
-    this.hemi.color.set(night ? '#aab4ff' : '#ffffff')
-    this.hemi.groundColor.set(night ? '#4a3a5e' : '#b7a58c')
-    this.hemi.intensity = night ? 1.5 : 2.1
-    this.sun.color.set(night ? '#b9c4ff' : '#fff0d2')
-    this.sun.intensity = night ? 1.5 : 3
-    this.renderer.toneMappingExposure = night ? 1.12 : 0.95
+    this.sky.uNight.value = night ? 1 : 0
+    this.windows.value = night ? 1 : 0
+    this.power.value = night ? 0.4 : 0.03
+    this.screenPower.value = night ? 0.8 : 0.6
+    this.museum.value = night ? 0.85 : 1.05
+    this.shiny.color.setScalar(night ? 1.6 : 0.95)
+    this.bloom.enabled = night && this.glowing
+    this.bloom.strength = 0.32
+    this.glow.uLampPower.value = night ? 1 : 0
+    this.nightOnly.forEach((x) => (x.visible = night))
+    this.hemi.color.set(night ? '#b4b6f2' : '#eaf4ff')
+    this.hemi.groundColor.set(night ? '#4a3350' : '#b7a58c')
+    this.hemi.intensity = night ? 1.25 : 1.45
+    this.sun.color.set(night ? '#c3ccff' : '#fff0d2')
+    this.sun.intensity = night ? 0.95 : 2.3
+    this.renderer.toneMappingExposure = night ? 1.05 : 0.95
     this.renderer.shadowMap.autoUpdate = false
     this.renderer.shadowMap.needsUpdate = true
   }
@@ -257,6 +300,9 @@ export class FestivalScene {
       mesh.setColorAt(i, new THREE.Color(SHIRTS[i % SHIRTS.length]))
     })
     this.crowd.add(mesh)
+    // telefoanele ridicate din public
+    const phones = spots.filter((_, i) => i % 7 === 0)
+    this.crowd.add(this.points(phones.flatMap((s) => [s.x, 2.6, s.z]), phones.flatMap(() => [0.85, 0.92, 1]), phones.map(() => 1.7), this.power))
   }
 
   /** Locul ales: inel pe jos. Ruta: un tub luminos, cu mișcarea spre destinație. Întoarce lungimea drumului, în unități. */
@@ -267,7 +313,7 @@ export class FestivalScene {
     else if (spot) this.flyTo(spot)
     if (spot) {
       const r = (RADIUS[spot.model] ?? 5) * (spot.scale ?? 1) + 1
-      const ring = new THREE.Mesh(new THREE.RingGeometry(r, r + 0.9, 56).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#d6ff3d', transparent: true, depthWrite: false, toneMapped: false }))
+      const ring = new THREE.Mesh(new THREE.RingGeometry(r, r + 0.9, 56).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#d6ff3d', transparent: true, depthWrite: false }))
       ring.position.set(X(spot.x), 0.8, Z(spot.y))
       this.overlay.add(ring)
     }
@@ -287,7 +333,8 @@ export class FestivalScene {
     const r = (RADIUS[spot.model] ?? 5) * (spot.scale ?? 1)
     const target = new THREE.Vector3(X(spot.x), 2, Z(spot.y))
     // scenele se privesc din fața lor, restul din direcția în care ne uităm deja
-    const away = spot.program && spot.ry ? new THREE.Vector3(Math.sin(spot.ry), 0, Math.cos(spot.ry)) : this.camera.position.clone().sub(this.controls.target).setY(0).normalize()
+    const facing = spot.view ?? (spot.program && spot.ry)
+    const away = facing ? new THREE.Vector3(Math.sin(facing), 0, Math.cos(facing)) : this.camera.position.clone().sub(this.controls.target).setY(0).normalize()
     this.fly(target, target.clone().addScaledVector(away, 32 + r * 2).setY(21 + r * 1.3), 1.4)
   }
   /** Tot drumul în cadru, de la plecare la destinație. */
@@ -353,9 +400,10 @@ export class FestivalScene {
 
   private home() {
     const { plate } = this.o.world
-    const target = new THREE.Vector3(0, 0, (plate.top + plate.bottom) / 2 + 2)
+    const view = this.o.world.view ?? { x: 0, z: (plate.top + plate.bottom) / 2 + 2, half: plate.half }
+    const target = new THREE.Vector3(view.x, 0, view.z)
     // pe telefon nu încape toată insula: pornim mai aproape, iar omul o plimbă cu degetul
-    const wide = this.size * (this.camera.aspect > 1 ? 372 / Math.min(1.7, this.camera.aspect) : 265)
+    const wide = (view.half / 120) * (this.camera.aspect > 1 ? 372 / Math.min(1.7, this.camera.aspect) : 265)
     return { target, eye: target.clone().add(new THREE.Vector3(0, 0.6, 0.8).setLength(wide)) }
   }
 
@@ -399,14 +447,18 @@ export class FestivalScene {
     if (!w || !h) return
     this.renderer.setPixelRatio(this.ratio)
     this.renderer.setSize(w, h)
+    this.composer.setPixelRatio(this.ratio)
+    this.composer.setSize(w, h)
+    this.bloom.setSize((w * this.ratio) / 2, (h * this.ratio) / 2)
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
     this.scale.value = (h * this.ratio) / Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) / 2
   }
-  /** Pe un telefon slab scădem rezoluția, nu cadrele. */
+  /** Pe un telefon slab scădem întâi rezoluția, apoi strălucirea, nu cadrele. */
   private adapt() {
     this.slow = this.stats.fps < 32 ? this.slow + 1 : 0
-    if (this.slow < 3 || this.ratio <= 0.8) return
+    if (this.slow < 3) return
+    if (this.ratio <= 0.8) this.glowing = this.bloom.enabled = false
     this.ratio = Math.max(0.8, this.ratio * 0.8)
     this.slow = 0
     this.resize()
@@ -465,19 +517,30 @@ export class FestivalScene {
     )
     this.scene.add(halo)
 
-    const screen = new THREE.ShaderMaterial({ vertexShader: plainVertex, fragmentShader: screenFragment, uniforms: { uTime: this.time, uA: { value: new THREE.Color(this.o.theme.accent) }, uB: { value: new THREE.Color(this.o.theme.accent2) } }, side: THREE.DoubleSide })
-    for (const s of kit.screens) {
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), screen)
+    const names = new Map<string[], THREE.Texture>()
+    for (const [i, s] of kit.screens.entries()) {
+      if (s.show && !names.has(s.show)) names.set(s.show, this.nameTexture(s.show))
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), new THREE.ShaderMaterial({
+        vertexShader: plainVertex, fragmentShader: screenFragment, side: THREE.DoubleSide,
+        uniforms: {
+          uTime: this.time, uPower: this.screenPower, uA: { value: new THREE.Color(this.o.theme.accent) }, uB: { value: new THREE.Color(this.o.theme.accent2) }, uSeed: { value: s.show ? 0 : (i % 3) + 0.37 },
+          uRatio: { value: s.w / s.h }, uNames: { value: s.show ? names.get(s.show) : null }, uCount: { value: s.show?.length ?? 0 },
+        },
+      }))
       mesh.applyMatrix4(s.matrix)
       this.scene.add(mesh)
     }
+    kit.lamps.slice(0, MAX_LAMPS).forEach((l, i) => {
+      this.glow.uLampAt.value[i].set(l.at.x, l.at.y, l.at.z, l.reach)
+      this.glow.uLampColor.value[i].set(l.color).multiplyScalar(l.power)
+    })
 
     for (const b of kit.beams) {
-      const cone = new THREE.ConeGeometry(b.length * 0.1, b.length, 14, 1, true).rotateX(Math.PI).translate(0, b.length / 2, 0)
+      const cone = new THREE.ConeGeometry(b.length * b.width, b.length, 14, 1, true).rotateX(Math.PI).translate(0, b.length / 2, 0)
       const mesh = new THREE.Mesh(cone, new THREE.ShaderMaterial({
         vertexShader: plainVertex, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-        uniforms: { uTint: { value: new THREE.Color(b.color) }, uPower: this.power },
-        fragmentShader: 'varying vec2 vUv; uniform vec3 uTint; uniform float uPower; void main() { gl_FragColor = vec4(uTint, pow(vUv.y, 1.6) * .34 * uPower); }',
+        uniforms: { uTint: { value: new THREE.Color(b.color) }, uPower: this.power, uThin: { value: b.width < 0.02 ? 5 : 1 } },
+        fragmentShader: 'varying vec2 vUv; uniform vec3 uTint; uniform float uPower; uniform float uThin; void main() { gl_FragColor = vec4(uTint, (1. - pow(clamp(1. - vUv.y, 0., 1.), 2.2)) * .3 * uPower * uThin * smoothstep(0., .5, vUv.y)); }',
       }))
       const pivot = new THREE.Group()
       pivot.applyMatrix4(b.matrix)
@@ -526,27 +589,155 @@ export class FestivalScene {
     const map = new THREE.CanvasTexture(canvas)
     map.colorSpace = THREE.SRGBColorSpace
     map.anisotropy = 8
-    const boards = kit.signs.map((s) => {
-      const g = new THREE.PlaneGeometry(s.w, s.h)
+    // fiecare firmă are și spate, scris corect
+    const boards = kit.signs.flatMap((s) => [0, Math.PI].map((turn) => {
+      const g = new THREE.PlaneGeometry(s.w, s.h).rotateY(turn)
       const [x, y] = spot.get(`${s.text}|${s.back}|${s.ink}`)!
       const uv = g.attributes.uv as THREE.BufferAttribute
       for (let i = 0; i < 4; i++) uv.setXY(i, (x + uv.getX(i) * cell[0]) / canvas.width, 1 - (y + (1 - uv.getY(i)) * cell[1]) / canvas.height)
       return g.applyMatrix4(s.matrix)
-    })
-    this.scene.add(new THREE.Mesh(mergeGeometries(boards), new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, toneMapped: false })))
+    }))
+    this.scene.add(new THREE.Mesh(mergeGeometries(boards), new THREE.MeshBasicMaterial({ map })))
     boards.forEach((g) => g.dispose())
     this.cleanup.push(() => map.dispose())
   }
 
+  private nameTexture(names: string[]) {
+    const canvas = document.createElement('canvas')
+    canvas.width = 1024
+    canvas.height = names.length * 256
+    const c = canvas.getContext('2d')!
+    c.fillStyle = '#000'
+    c.fillRect(0, 0, canvas.width, canvas.height)
+    c.fillStyle = '#fff'
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    names.forEach((name, i) => {
+      let size = 190
+      do c.font = `900 ${size}px "Inter Variable", system-ui, sans-serif`
+      while (c.measureText(name).width > 800 && (size -= 6) > 40)
+      c.fillText(name, 512, i * 256 + 134)
+    })
+    const map = new THREE.CanvasTexture(canvas)
+    this.cleanup.push(() => map.dispose())
+    return map
+  }
+
+  /** Siglele partenerilor: un singur mesh, o singură imagine. */
+  private addLogos(kit: Kit) {
+    if (!kit.logos.length) return
+    const map = new THREE.TextureLoader().load(atlas.url)
+    map.colorSpace = THREE.SRGBColorSpace
+    map.anisotropy = 8
+    const boards = kit.logos.map((l) => {
+      const g = new THREE.PlaneGeometry(l.size, l.size)
+      const [col, row] = cellOf(l.slug)
+      const uv = g.attributes.uv as THREE.BufferAttribute
+      for (let i = 0; i < 4; i++) uv.setXY(i, (col + 0.01 + uv.getX(i) * 0.98) / atlas.cols, 1 - (row + 0.99 - uv.getY(i) * 0.98) / atlas.rows)
+      return g.applyMatrix4(l.matrix)
+    })
+    this.scene.add(new THREE.Mesh(mergeGeometries(boards), new THREE.MeshBasicMaterial({ map })))
+    boards.forEach((g) => g.dispose())
+    this.cleanup.push(() => map.dispose())
+  }
+
+  private addCopies(kit: Kit) {
+    const c = new THREE.Color()
+    for (const { draw, items } of kit.copies.values()) {
+      const proto = new Kit()
+      draw(proto)
+      for (const part of proto.build(this.lit, this.shiny).children as THREE.Mesh[]) {
+        const mesh = new THREE.InstancedMesh(part.geometry, part.material, items.length)
+        items.forEach((x, i) => {
+          mesh.setMatrixAt(i, x.matrix)
+          if (part.material === this.lit) mesh.setColorAt(i, c.set(x.color))
+        })
+        mesh.castShadow = mesh.receiveShadow = part.material === this.lit
+        mesh.frustumCulled = false
+        this.scene.add(mesh)
+      }
+    }
+  }
+
+  /** Muzeul Planetelor: planetele din galaxia WAVEZ, cu scoarța, inelul și sateliții lor. */
+  private addPlanets(kit: Kit) {
+    for (const p of kit.planets) {
+      const group = new THREE.Group()
+      group.position.copy(p.at)
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(p.r, 48, 32), planetMaterial(p, this.museum))
+      ball.castShadow = true
+      ball.rotation.z = 0.2
+      this.moving.push((_, dt) => (ball.rotation.y += dt * 0.12))
+      group.add(ball)
+      if (p.ring) {
+        const ring = new THREE.Mesh(new THREE.RingGeometry(p.r * 1.3, p.r * 2.05, 80, 1), new THREE.ShaderMaterial({
+          side: THREE.DoubleSide, transparent: true, depthWrite: false, uniforms: { uColor: { value: new THREE.Color(p.color) }, uR: { value: p.r } },
+          vertexShader: 'varying vec3 vAt; void main() { vAt = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+          fragmentShader: 'varying vec3 vAt; uniform vec3 uColor; uniform float uR; void main() { float r = (length(vAt) / uR - 1.3) / .75; float b = .72 + .16 * sin(r * 31.) + .12 * sin(r * 83.); float gap = smoothstep(.02, .05, abs(r - .62)); gl_FragColor = vec4(mix(uColor, vec3(1.), .35) * (.5 + b * .6), (.55 + b * .4) * gap * smoothstep(0., .06, r) * smoothstep(1., .92, r)); }',
+        }))
+        ring.rotation.set(-1.25, 0.25, 0)
+        group.add(ring)
+      }
+      for (let i = 0; i < p.moons; i++) {
+        const orbit = new THREE.Group()
+        orbit.rotation.set(0.35 - i * 0.3, i * 2.1 + p.seed, 0)
+        const moon = new THREE.Mesh(new THREE.SphereGeometry(p.r * (0.15 - i * 0.025), 16, 12), new THREE.MeshStandardMaterial({ color: '#d9d4e4', roughness: 0.9 }))
+        moon.position.x = p.r * (p.ring ? 2.3 : 1.35 + i * 0.22)
+        orbit.add(moon)
+        this.moving.push((_, dt) => (orbit.rotation.y += dt * (0.5 - i * 0.14)))
+        group.add(orbit)
+      }
+      this.scene.add(group)
+    }
+  }
+
+  /** Artificii deasupra arenei, din când în când, doar noaptea. */
+  private addFireworks(kit: Kit) {
+    if (this.o.still) return
+    const rand = seeded(44)
+    const colors = ['#ff4fa3', '#ffd27a', '#8ea0ff', '#7ee2ff', '#ff8a5a']
+    for (const [n, base] of kit.fireworks.entries()) for (let i = 0; i < 4; i++) {
+      const dir: number[] = []
+      for (let j = 0; j < 130; j++) dir.push(...new THREE.Vector3(rand() - 0.5, rand() - 0.5, rand() - 0.5).setLength(13 + rand() * 4))
+      const g = new THREE.BufferGeometry()
+      g.setAttribute('position', new THREE.Float32BufferAttribute(new Array(dir.length).fill(0), 3))
+      g.setAttribute('dir', new THREE.Float32BufferAttribute(dir, 3))
+      const age = { value: 2 }
+      const tint = { value: new THREE.Color(colors[0]) }
+      const burst = new THREE.Points(g, new THREE.ShaderMaterial({
+        vertexShader: fireVertex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uAge: age, uScale: this.scale, uTint: tint },
+        fragmentShader: 'varying float vLife; uniform vec3 uTint; void main() { float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(uTint * 2.4, pow(max(0., 1. - d), 2.) * vLife * smoothstep(1., .8, vLife)); }',
+      }))
+      burst.frustumCulled = false
+      let round = -1
+      this.moving.push((t) => {
+        // o salvă de patru, la fiecare 14 secunde
+        const at = t / 14 + n * 0.5
+        age.value = ((at % 1) * 14 - i * 0.7) / 2.2
+        burst.visible = this.sky.uNight.value > 0 && age.value > 0 && age.value < 1
+        if (Math.floor(at) === round) return
+        round = Math.floor(at)
+        burst.position.copy(base).add(new THREE.Vector3(((round * 7 + i * 13) % 11) * 5 - 25, ((round + i * 5) % 7) * 2.6, 0))
+        tint.value.set(colors[(round + i) % colors.length])
+      })
+      this.scene.add(burst)
+    }
+  }
+
   private addRiders(kit: Kit) {
     for (const [i, r] of kit.riders.entries()) {
-      const man = new Kit()
-      man.cyl(0.3, 0.5, 1.5, r.color, 0, -2, 0, 6)
-      man.ball(0.4, '#ffe0c2', 0, -0.1, 0, 0)
-      man.box(0.12, 1, 0.12, '#f6f3fa', 0, 0.2)
-      const group = man.build(this.lit, this.shiny)
-      this.moving.push((t) => { const at = (t * r.speed + i * 0.4) % 1.4; group.visible = at < 1; group.position.lerpVectors(r.from, r.to, Math.min(1, at)) })
-      group.position.lerpVectors(r.from, r.to, 0.35 + i * 0.1)
+      const rider = new Kit()
+      r.draw(rider)
+      const group = rider.build(this.lit, this.shiny)
+      group.traverse((x) => (x.castShadow = false))
+      const step = (t: number) => {
+        const at = t * r.speed + i * 0.4
+        const back = THREE.MathUtils.smoothstep(Math.abs((at % 2) - 1), 0.12, 0.88)
+        group.visible = r.shuttle || at % 1.4 < 1
+        group.position.lerpVectors(r.from, r.to, r.shuttle ? back : Math.min(1, at % 1.4))
+      }
+      step(0.6)
+      this.moving.push(step)
       this.scene.add(group)
     }
   }
@@ -555,13 +746,17 @@ export class FestivalScene {
     const { water } = this.o.world
     if (!water) return
     const g = water.geometry()
-    const material = new THREE.MeshPhongMaterial({ color: water.color, specular: '#9fdcff', shininess: 60, flatShading: true, transparent: true, opacity: 0.9, side: THREE.DoubleSide })
+    const material = new THREE.MeshStandardMaterial({ color: water.color, roughness: 0.22, metalness: 0.1, transparent: true, opacity: 0.94, side: THREE.DoubleSide })
     material.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = this.time
-      shader.vertexShader = `uniform float uTime;\n${shader.vertexShader}`.replace(
+      shader.vertexShader = `uniform float uTime; varying vec3 vSea;\n${shader.vertexShader}`.replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\n if (position.y > -2.) transformed.y += sin(position.x * .16 + uTime * 1.1) * .28 + sin(position.z * .34 - uTime * 1.5 + position.x * .05) * .3;',
+        '#include <begin_vertex>\n vSea = position; if (position.y > -2.) transformed.y += sin(position.x * .16 + uTime * 1.1) * .28 + sin(position.z * .34 - uTime * 1.5 + position.x * .05) * .3;',
       )
+      // valurile mărunte sunt doar în lumină: normala tremură după zgomot
+      shader.fragmentShader = `uniform float uTime; varying vec3 vSea;\n${NOISE}\n${shader.fragmentShader}`
+        .replace('#include <color_fragment>', '#include <color_fragment>\n float swell = fbm(vec3(vSea.xz * .09, uTime * .12)); diffuseColor.rgb *= .62 + swell * .8; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.85, .95, 1.), smoothstep(.66, .8, fbm(vec3(vSea.xz * vec2(.5, .22), uTime * .25))) * .5);')
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n vec2 ripple = vec2(noise(vec3(vSea.xz * .9, uTime * .8)), noise(vec3(vSea.zx * .9 + 9., uTime * .8))) - .5; normal = normalize(normal + (viewMatrix * vec4(ripple.x, 0., ripple.y, 0.)).xyz * .5);')
     }
     const mesh = new THREE.Mesh(g, material)
     mesh.receiveShadow = true
@@ -633,8 +828,11 @@ export class FestivalScene {
 /** Un om: tricou colorat (culoarea vine din instanță) și cap. */
 function personGeometry() {
   const kit = new Kit()
-  kit.cyl(0.24, 0.42, 1.25, '#ffffff', 0, 0, 0, 5)
-  kit.ball(0.32, '#ffe0c2', 0, 1.6, 0, 0)
+  // puține fețe: pe hartă sunt peste o mie de oameni
+  kit.box(0.46, 0.78, 0.26, '#39405e')
+  kit.geo(new THREE.CylinderGeometry(0.4, 0.28, 0.9, 6, 1, true), '#ffffff', 0, 1.2, 0)
+  kit.geo(new THREE.IcosahedronGeometry(0.29, 0), '#f0c9a8', 0, 1.86, 0.03)
+  kit.geo(new THREE.ConeGeometry(0.33, 0.3, 6), '#3a2a24', 0, 2.1, -0.03)
   const mesh = kit.build(new THREE.MeshBasicMaterial(), new THREE.MeshBasicMaterial()).children[0] as THREE.Mesh
   return mesh.geometry
 }

@@ -19,6 +19,8 @@ export interface World {
   water?: { color: Hex; geometry: () => THREE.BufferGeometry }
   /** pământ pe care poate sta un om */
   dry: (x: number, z: number) => boolean
+  /** unde se uită camera la deschidere și cât de lat cuprinde; implicit toată placa */
+  view?: { x: number; z: number; half: number }
 }
 const HALF = 500 * S
 const TOP = Z(-20)
@@ -71,18 +73,41 @@ export function ribbon(line: THREE.Vector2[], width: number): [number, number][]
   return [...sides.map((s) => s[0]), ...sides.toReversed().map((s) => s[1])]
 }
 
+/** O tufă de frunze: sferă cu suprafața neregulată. Normalele rămân de sferă, ca lumina să cadă moale. */
+function leaf(k: Kit, r: number, x: number, y: number, z: number, seed: number) {
+  const g = new THREE.IcosahedronGeometry(r, 1)
+  const at = g.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const [a, b, c] = [at.getX(i), at.getY(i), at.getZ(i)]
+    const n = 1 + 0.13 * Math.sin(a * 3.1 + seed) * Math.cos(b * 2.7 - seed) + 0.1 * Math.sin(c * 4.3 + seed * 2)
+    at.setXYZ(i, a * n, b * n * 0.9, c * n)
+  }
+  k.geo(g, '#ffffff', x, y, z)
+}
+/** O frunză de palmier, arcuită în jos. */
+function frond() {
+  const g = new THREE.PlaneGeometry(3.6, 0.95, 5, 2).rotateX(-Math.PI / 2).translate(1.8, 0, 0)
+  const at = g.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const [x, z] = [at.getX(i), at.getZ(i)]
+    at.setXYZ(i, x * 0.92, 0.55 * Math.sin(x * 0.95) - x * x * 0.13 - Math.abs(z) * 0.45, z * (1 - (x / 3.6) ** 2 * 0.8))
+  }
+  g.computeVertexNormals()
+  return g
+}
+
 export function tree(k: Kit, kind: TreeKind, c: Hex, r: () => number) {
   const trunk = '#6f4a30'
   if (kind === 'round') {
-    k.cyl(0.25, 0.4, 2.2, trunk, 0, 0, 0, 5)
-    k.ball(1.9, c, 0, 3.4, 0, 0)
-    k.ball(1.3, c, 0.9, 4.4, 0.4, 0)
+    k.copy('trunk', trunk, (t) => { t.cyl(0.2, 0.42, 2.6, '#ffffff', 0, 0, 0, 7, { kind: 'wood' }); t.bar([0, 2, 0], [0.8, 3.4, 0.3], 0.14, '#ffffff'); t.bar([0, 2, 0], [-0.7, 3.2, -0.3], 0.13, '#ffffff') })
+    if (r() > 0.5) k.copy('leafA', c, (t) => t.as('leaf', () => { leaf(t, 1.75, 0, 3.9, 0, 1); leaf(t, 1.25, 1.15, 3.3, 0.45, 2); leaf(t, 1.2, -1.05, 3.4, -0.5, 3); leaf(t, 1.15, 0.1, 5, -0.4, 4) }))
+    else k.copy('leafB', c, (t) => t.as('leaf', () => { leaf(t, 1.6, 0, 3.4, 0.2, 5); leaf(t, 1.4, 0.2, 4.7, -0.1, 6); leaf(t, 1.05, -0.9, 3.9, 0.8, 7); leaf(t, 0.95, 0.6, 5.8, 0, 8) }))
   } else if (kind === 'palm') {
-    for (let i = 0; i < 4; i++) k.cyl(0.24, 0.32, 1.5, '#a87a4a', i * i * 0.09, i * 1.4, 0, 5)
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2
-      k.box(3.2, 0.14, 0.8, c, 0.9 + Math.cos(a) * 1.4, 5.4, Math.sin(a) * 1.4, { ry: -a, rz: -0.38 })
-    }
+    k.copy('palmTrunk', '#a87a4a', (t) => { for (let i = 0; i < 5; i++) t.cyl(0.22, 0.31, 1.4, i % 2 ? '#ffffff' : '#d9d0c4', i * i * 0.08, i * 1.25, 0, 8) })
+    k.copy('palmLeaf', c, (t) => t.as('leaf', () => {
+      for (let i = 0; i < 9; i++) t.geo(frond(), i % 2 ? '#ffffff' : '#d4e8c8', 1.4, 6.3, 0, { ry: (i / 9) * Math.PI * 2 })
+      for (let i = 0; i < 3; i++) t.ball(0.24, '#9a6a3c', 1.4 + Math.cos(i * 2) * 0.3, 6, Math.sin(i * 2) * 0.3, 0)
+    }))
   } else if (kind === 'bare') {
     k.cyl(0.14, 0.34, 3.6, trunk, 0, 0, 0, 5)
     for (const s of [-1, 1]) k.cyl(0.07, 0.15, 1.8, trunk, s * 0.6, 2.4, 0, 4, { rz: -s * 0.7 })
