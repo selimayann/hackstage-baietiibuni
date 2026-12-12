@@ -911,3 +911,19 @@ export interface Galaxy {
 export interface PlanetDetail extends Planet {
   events: EventSummary[]
 }
+
+/** Un cont de demo de pe pagina de intrare (doar cu DEMO_SEED=1 pe server). Fără parolă: ea rămâne pe server. */
+export interface DemoAccount {
+  email: string
+  first_name: string
+  last_name: string
+  kind: 'parent' | 'child' | 'adult' | 'artist' | 'organizer'
+  /** „Părinte”, „Copil”, „Adult”, „Turist”, „Artist”, „Organizator (admin)” */
+  label: string
+  about: string
+}
+
+export interface DemoAccounts {
+  enabled: boolean
+  accounts: DemoAccount[]
+}

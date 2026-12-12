@@ -62,7 +62,7 @@ import type {
   RegisterRequest,
   Selection,
   Ticket,
-  User,
+  User, DemoAccounts
 } from './types'
 
 export class ApiError extends Error {
@@ -192,6 +192,10 @@ export const register = (body: RegisterRequest) => api<AuthResult>('/auth/regist
 export const verifyCode = (email: string, code: string) => api<AuthResult>('/auth/verify', post({ email, code }))
 export const resendCode = (email: string) => api<AuthResult>('/auth/resend', post({ email }))
 export const login = (email: string, password: string) => api<AuthResult>('/auth/login', post({ email, password }))
+/** Conturile de demo de pe pagina de intrare; `enabled: false` în afara demo-ului */
+export const getDemoAccounts = () => api<DemoAccounts>('/demo/accounts')
+/** Intră dintr-un click într-un cont de demo (404 în afara demo-ului) */
+export const demoLogin = (email: string) => api<AuthResult>('/demo/login', post({ email }))
 export const logout = () => api<{ ok: boolean }>('/auth/logout', post())
 export const getMe = () => api<{ user: User | null }>('/auth/me')
 /** `birth_date`, `language` și `country` se schimbă doar dacă le trimiți. Data nașterii se pune o singură dată. */

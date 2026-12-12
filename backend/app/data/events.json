@@ -1,5 +1,5 @@
 {
-  "_comment": "Date 100% fictive pentru HACKSTAGE 2026. Fără nume, texte sau mărci reale (Art. 9.1). Owner: Ayan.",
+  "_comment": "Date 100% fictive pentru HACKSTAGE 2026. Fără nume, texte sau mărci reale (Art. 9.1). Owner: Ayan. Artiștii de pe NIBIRU sunt cei reali din line-up-ul 2027 (#197); datele, scenele și prețurile sunt pentru demo. Slug-urile artiștilor au rămas cele vechi (identificatori interni, ca la planete). Pe celelalte planete evenimentele sunt inventate, cu artiști reali.",
   "fee_policy": {
     "issuing_percent": 6,
     "issuing_round_to": 1,
@@ -16,184 +16,280 @@
   "artists": [
     {
       "slug": "luna-valcu",
-      "name": "Luna Vâlcu",
+      "name": "Irina Rimes",
       "genres": [
         "pop"
       ],
-      "bio": "Voce caldă și refrene care se cântă cu toată plaja.",
+      "bio": "Cântă la NIBIRU în 2027.",
       "image_url": null
     },
     {
       "slug": "dj-pescarus",
-      "name": "DJ Pescăruș",
+      "name": "Lucenzo",
       "genres": [
-        "house"
+        "latin",
+        "dance"
       ],
-      "bio": "Seturi lungi de house, de la apus până dimineața.",
+      "bio": "Cântă la NIBIRU în 2027.",
       "image_url": null
     },
     {
       "slug": "corali",
-      "name": "Corali",
+      "name": "Theo Rose",
       "genres": [
-        "indie"
+        "pop"
       ],
-      "bio": "Trupă indie cu chitare luminoase și versuri despre vară.",
+      "bio": "Cântă la NIBIRU în 2027.",
       "image_url": null
     },
     {
       "slug": "nisip-si-sare",
-      "name": "Nisip & Sare",
+      "name": "Alternosfera",
       "genres": [
-        "folk-rock"
+        "rock"
       ],
-      "bio": "Folk-rock acustic, perfect pentru serile pe nisip.",
+      "bio": "Cântă la NIBIRU în 2027.",
       "image_url": null
     },
     {
       "slug": "vant-de-larg",
-      "name": "Vânt de Larg",
+      "name": "Cargo",
       "genres": [
         "rock"
       ],
-      "bio": "Rock cu energie de stadion.",
+      "bio": "Cântă la NIBIRU în 2027.",
       "image_url": null
     },
     {
       "slug": "ana-mares",
-      "name": "Ana Mareș",
+      "name": "Robin Thicke",
       "genres": [
+        "r&b",
         "soul"
       ],
-      "bio": "Soul și R&B cu o trupă live de opt muzicieni.",
+      "bio": "Cântă la NIBIRU în 2027.",
       "image_url": null
     },
     {
       "slug": "echo-delta",
-      "name": "Echo Delta",
+      "name": "Smiley",
       "genres": [
-        "techno"
+        "pop"
       ],
-      "bio": "Techno hipnotic, cunoscut pentru seturile de 6 ore.",
+      "bio": "Cântă la NIBIRU în 2027.",
       "image_url": null
     },
     {
       "slug": "faruri",
-      "name": "Faruri",
+      "name": "PHOENIX",
       "genres": [
-        "synth-pop"
+        "rock"
       ],
-      "bio": "Synth-pop cu lumini și sintetizatoare analogice.",
+      "bio": "Cântă la NIBIRU în 2027.",
       "image_url": null
     },
     {
       "slug": "briza-collective",
-      "name": "Briza Collective",
+      "name": "ATC",
       "genres": [
-        "deep house"
+        "dance"
       ],
-      "bio": "Colectiv de DJ care face sunetul apusului.",
+      "bio": "Cântă la NIBIRU în 2027.",
       "image_url": null
     },
     {
       "slug": "tudor-ancora",
-      "name": "Tudor Ancoră",
+      "name": "Alex Velea",
       "genres": [
+        "pop",
         "hip-hop"
       ],
-      "bio": "Hip-hop cu povești de cartier și de litoral.",
+      "bio": "Cântă la NIBIRU în 2027.",
       "image_url": null
     },
     {
       "slug": "meduza",
-      "name": "Meduza",
+      "name": "INNA",
       "genres": [
-        "drum & bass"
+        "dance",
+        "pop"
       ],
-      "bio": "Drum & bass rapid, cu MC live.",
+      "bio": "Cântă la NIBIRU în 2027.",
       "image_url": null
     },
     {
       "slug": "sara-rasarit",
-      "name": "Sara Răsărit",
+      "name": "Becky G",
       "genres": [
+        "latin",
         "pop"
       ],
-      "bio": "Pop luminos, piese care pornesc direct pe repeat.",
+      "bio": "Cântă la NIBIRU în 2027.",
       "image_url": null
     },
     {
       "slug": "cei-trei-catarge",
-      "name": "Cei Trei Catarge",
+      "name": "Leo de la Roșiori",
       "genres": [
-        "balkan",
-        "brass"
+        "petrecere"
       ],
-      "bio": "Fanfară balkan care ridică toată curtea în picioare.",
+      "bio": "Cântă la NIBIRU în 2027.",
       "image_url": null
     },
     {
       "slug": "orizont",
-      "name": "Orizont",
+      "name": "VITA DE VIE",
       "genres": [
-        "electronica"
+        "rock"
       ],
-      "bio": "Electronica melodică, cu vizualuri generative.",
+      "bio": "Cântă la NIBIRU în 2027.",
       "image_url": null
     },
     {
       "slug": "iris-dunar",
-      "name": "Iris Dunăr Quartet",
+      "name": "IRIS",
       "genres": [
-        "jazz"
+        "rock"
       ],
-      "bio": "Jazz modern, standarde reinterpretate.",
+      "bio": "Cântă la NIBIRU în 2027.",
       "image_url": null
     },
     {
       "slug": "valul-noptii",
-      "name": "Valul Nopții",
+      "name": "Haddaway",
       "genres": [
-        "techno"
+        "dance"
       ],
-      "bio": "Duo techno, rezident la închiderea fiecărui sezon.",
+      "bio": "Cântă la NIBIRU în 2027.",
       "image_url": null
     },
     {
       "slug": "marin-stelian",
-      "name": "Marin Stelian",
+      "name": "2 Unlimited",
       "genres": [
-        "stand-up"
+        "dance"
       ],
-      "bio": "Stand-up despre vacanțele românești, cu tot cu coada la porumb.",
+      "bio": "Cântă la NIBIRU în 2027.",
       "image_url": null
     },
     {
       "slug": "scoica",
-      "name": "Scoica",
+      "name": "Nana",
       "genres": [
-        "lo-fi"
+        "dance"
       ],
-      "bio": "Lo-fi și chill pentru după-amiezile pe plajă.",
+      "bio": "Cântă la NIBIRU în 2027.",
       "image_url": null
     },
     {
       "slug": "delfin-rosu",
-      "name": "Delfin Roșu",
+      "name": "Europe",
       "genres": [
-        "punk"
+        "rock"
       ],
-      "bio": "Punk rapid, scurt și zgomotos.",
+      "bio": "Cântă la NIBIRU în 2027.",
       "image_url": null
     },
     {
       "slug": "alize",
-      "name": "Alizé",
+      "name": "Bosquito",
       "genres": [
-        "electro",
-        "chanson"
+        "rock"
       ],
-      "bio": "Chanson franțuzesc peste beat-uri electro.",
+      "bio": "Cântă la NIBIRU în 2027.",
+      "image_url": null
+    },
+    {
+      "slug": "dua-lipa",
+      "name": "Dua Lipa",
+      "genres": [
+        "pop"
+      ],
+      "bio": "Cap de afiș pe planeta JUPITER (eveniment demo).",
+      "image_url": null
+    },
+    {
+      "slug": "the-weeknd",
+      "name": "The Weeknd",
+      "genres": [
+        "r&b",
+        "pop"
+      ],
+      "bio": "Cap de afiș pe planeta JUPITER (eveniment demo).",
+      "image_url": null
+    },
+    {
+      "slug": "martin-garrix",
+      "name": "Martin Garrix",
+      "genres": [
+        "edm"
+      ],
+      "bio": "Cap de afiș pe planeta SATURN (eveniment demo).",
+      "image_url": null
+    },
+    {
+      "slug": "calvin-harris",
+      "name": "Calvin Harris",
+      "genres": [
+        "edm",
+        "dance"
+      ],
+      "bio": "Cap de afiș pe planeta SATURN (eveniment demo).",
+      "image_url": null
+    },
+    {
+      "slug": "imagine-dragons",
+      "name": "Imagine Dragons",
+      "genres": [
+        "rock"
+      ],
+      "bio": "Cap de afiș pe planeta MARTE (eveniment demo).",
+      "image_url": null
+    },
+    {
+      "slug": "coldplay",
+      "name": "Coldplay",
+      "genres": [
+        "rock",
+        "pop"
+      ],
+      "bio": "Cap de afiș pe planeta NEPTUN (eveniment demo).",
+      "image_url": null
+    },
+    {
+      "slug": "david-guetta",
+      "name": "David Guetta",
+      "genres": [
+        "edm"
+      ],
+      "bio": "Cap de afiș pe planeta MERCUR (eveniment demo).",
+      "image_url": null
+    },
+    {
+      "slug": "ed-sheeran",
+      "name": "Ed Sheeran",
+      "genres": [
+        "pop"
+      ],
+      "bio": "Cap de afiș pe planeta TERRA (eveniment demo).",
+      "image_url": null
+    },
+    {
+      "slug": "billie-eilish",
+      "name": "Billie Eilish",
+      "genres": [
+        "pop"
+      ],
+      "bio": "Cap de afiș pe planeta VENUS (eveniment demo).",
+      "image_url": null
+    },
+    {
+      "slug": "muse",
+      "name": "Muse",
+      "genres": [
+        "rock"
+      ],
+      "bio": "Cap de afiș pe planeta URANUS (eveniment demo).",
       "image_url": null
     }
   ],
@@ -201,8 +297,8 @@
     {
       "slug": "valuri-festival-2027",
       "title": "NIBIRU Festival 2027",
-      "short_description": "Trei nopți, patru scene, douăzeci de artiști, chiar pe plajă.",
-      "description": "<p>Festivalul care deschide vara pe litoral: trei nopți de pop, techno, hip-hop și house, cu scena principală pe Scena Dunelor și after-party pe plajă.</p>",
+      "short_description": "Trei nopți, patru scene, cap de afiș Becky G, INNA și PHOENIX, chiar pe plajă.",
+      "description": "<p>Festivalul care deschide vara pe litoral: trei nopți de pop, latin, dance și rock, cu scena principală pe Scena Dunelor și after-party pe plajă.</p><p>Artiștii sunt cei reali din line-up-ul NIBIRU 2027; datele, scenele și prețurile din aplicație sunt pentru demo.</p>",
       "starts_at": "2027-07-15T18:00:00+03:00",
       "ends_at": "2027-07-18T04:00:00+03:00",
       "location_slug": "scena-dunelor",
@@ -211,8 +307,9 @@
       "tags": [
         "festival",
         "pop",
-        "techno",
-        "hip-hop"
+        "dance",
+        "rock",
+        "techno"
       ],
       "is_featured": true,
       "rules": [
@@ -223,60 +320,60 @@
       ],
       "age_policy": "Acces de la 14 ani; sub 14 ani doar însoțiți.",
       "artists": [
-        "luna-valcu",
-        "echo-delta",
-        "tudor-ancora",
-        "faruri",
         "sara-rasarit",
         "dj-pescarus",
+        "luna-valcu",
+        "echo-delta",
         "corali",
-        "meduza"
+        "tudor-ancora",
+        "meduza",
+        "faruri"
       ],
       "happenings": [
         {
-          "title": "Corali",
+          "title": "Theo Rose",
           "starts_at": "2027-07-15T19:00:00+03:00",
           "ends_at": "2027-07-15T20:00:00+03:00",
           "stage": "Scena Principală"
         },
         {
-          "title": "Luna Vâlcu",
+          "title": "Irina Rimes",
           "starts_at": "2027-07-15T20:30:00+03:00",
           "ends_at": "2027-07-15T22:00:00+03:00",
           "stage": "Scena Principală"
         },
         {
-          "title": "DJ Pescăruș",
+          "title": "Lucenzo",
           "starts_at": "2027-07-15T23:00:00+03:00",
           "ends_at": "2027-07-16T03:00:00+03:00",
           "stage": "Scena Plajei"
         },
         {
-          "title": "Sara Răsărit",
+          "title": "Becky G",
           "starts_at": "2027-07-16T19:00:00+03:00",
           "ends_at": "2027-07-16T20:00:00+03:00",
           "stage": "Scena Principală"
         },
         {
-          "title": "Tudor Ancoră",
+          "title": "Alex Velea",
           "starts_at": "2027-07-16T21:00:00+03:00",
           "ends_at": "2027-07-16T22:30:00+03:00",
           "stage": "Scena Principală"
         },
         {
-          "title": "Meduza",
+          "title": "INNA",
           "starts_at": "2027-07-16T23:30:00+03:00",
           "ends_at": "2027-07-17T03:30:00+03:00",
           "stage": "Scena Plajei"
         },
         {
-          "title": "Faruri",
+          "title": "PHOENIX",
           "starts_at": "2027-07-17T19:30:00+03:00",
           "ends_at": "2027-07-17T21:00:00+03:00",
           "stage": "Scena Principală"
         },
         {
-          "title": "Echo Delta",
+          "title": "Smiley",
           "starts_at": "2027-07-17T22:00:00+03:00",
           "ends_at": "2027-07-18T04:00:00+03:00",
           "stage": "Scena Principală"
@@ -403,9 +500,9 @@
     },
     {
       "slug": "luna-valcu-faleza-10-iul",
-      "title": "Luna Vâlcu: concert pe Faleză",
+      "title": "Irina Rimes: concert pe Faleză",
       "short_description": "Concert acustic la apus, cu marea în spate.",
-      "description": "<p>Un concert intim, cu trupă acustică, pe scena de pe Faleză. Locurile la masă sunt aproape de scenă.</p>",
+      "description": "<p>Un concert intim, cu trupă acustică, pe scena de pe Faleză. Locurile la masă sunt aproape de scenă.</p><p>Artiștii sunt cei reali din line-up-ul NIBIRU 2027; datele, scenele și prețurile din aplicație sunt pentru demo.</p>",
       "starts_at": "2027-07-10T21:00:00+03:00",
       "ends_at": "2027-07-10T23:30:00+03:00",
       "location_slug": "faleza-valurilor",
@@ -428,7 +525,7 @@
       ],
       "happenings": [
         {
-          "title": "Luna Vâlcu (acustic)",
+          "title": "Irina Rimes (acustic)",
           "starts_at": "2027-07-10T21:00:00+03:00",
           "ends_at": "2027-07-10T23:30:00+03:00",
           "stage": "Faleza Valurilor"
@@ -471,16 +568,16 @@
     },
     {
       "slug": "seara-de-jazz-curte-12-iul",
-      "title": "Seară de jazz în Curtea cu Nuci",
-      "short_description": "Iris Dunăr Quartet și bere la halbă.",
-      "description": "<p>Jazz modern în aer liber, cu mese lungi și bere de la producători locali.</p>",
+      "title": "IRIS în Curtea cu Nuci",
+      "short_description": "Rock în aer liber și bere la halbă.",
+      "description": "<p>Rock în aer liber, cu mese lungi și bere de la producători locali.</p><p>Artiștii sunt cei reali din line-up-ul NIBIRU 2027; datele, scenele și prețurile din aplicație sunt pentru demo.</p>",
       "starts_at": "2027-07-12T20:00:00+03:00",
       "ends_at": "2027-07-12T23:00:00+03:00",
       "location_slug": "curtea-cu-nuci",
       "location_name": "Curtea cu Nuci",
       "poster_url": null,
       "tags": [
-        "jazz"
+        "rock"
       ],
       "is_featured": false,
       "rules": [
@@ -495,7 +592,7 @@
       ],
       "happenings": [
         {
-          "title": "Iris Dunăr Quartet",
+          "title": "IRIS",
           "starts_at": "2027-07-12T20:00:00+03:00",
           "ends_at": "2027-07-12T23:00:00+03:00",
           "stage": "Curtea cu Nuci"
@@ -538,16 +635,16 @@
     },
     {
       "slug": "sunset-briza-plaja-13-iul",
-      "title": "Sunset Session: Briza Collective",
-      "short_description": "Deep house de la apus până la miezul nopții.",
-      "description": "<p>Șezlonguri, nisip și deep house. Ideal după o zi la mare.</p>",
+      "title": "Sunset Session: ATC și Nana",
+      "short_description": "Hituri dance din anii ’90, de la apus până la miezul nopții.",
+      "description": "<p>Șezlonguri, nisip și dance din anii ’90. Ideal după o zi la mare.</p><p>Artiștii sunt cei reali din line-up-ul NIBIRU 2027; datele, scenele și prețurile din aplicație sunt pentru demo.</p>",
       "starts_at": "2027-07-13T18:00:00+03:00",
       "ends_at": "2027-07-13T23:59:00+03:00",
       "location_slug": "scena-plajei",
       "location_name": "Scena Plajei",
       "poster_url": null,
       "tags": [
-        "deep house",
+        "dance",
         "sunset"
       ],
       "is_featured": false,
@@ -564,13 +661,13 @@
       ],
       "happenings": [
         {
-          "title": "Scoica (lo-fi)",
+          "title": "Nana",
           "starts_at": "2027-07-13T18:00:00+03:00",
           "ends_at": "2027-07-13T20:00:00+03:00",
           "stage": "Scena Plajei"
         },
         {
-          "title": "Briza Collective",
+          "title": "ATC",
           "starts_at": "2027-07-13T20:00:00+03:00",
           "ends_at": "2027-07-13T23:59:00+03:00",
           "stage": "Scena Plajei"
@@ -613,17 +710,17 @@
     },
     {
       "slug": "balkan-night-curte-19-iul",
-      "title": "Balkan Night cu Cei Trei Catarge",
-      "short_description": "Fanfară, dans și mese lungi.",
-      "description": "<p>O seară balkan cu fanfara Cei Trei Catarge. Se dansează pe mese (metaforic).</p>",
+      "title": "Balkan Fire cu Leo de la Roșiori",
+      "short_description": "Muzică de petrecere, dans și mese lungi.",
+      "description": "<p>O seară de petrecere cu Leo de la Roșiori. Se dansează pe mese (metaforic).</p><p>Artiștii sunt cei reali din line-up-ul NIBIRU 2027; datele, scenele și prețurile din aplicație sunt pentru demo.</p>",
       "starts_at": "2027-07-19T20:30:00+03:00",
       "ends_at": "2027-07-20T00:30:00+03:00",
       "location_slug": "curtea-cu-nuci",
       "location_name": "Curtea cu Nuci",
       "poster_url": null,
       "tags": [
-        "balkan",
-        "brass"
+        "petrecere",
+        "balkan"
       ],
       "is_featured": false,
       "rules": [
@@ -638,7 +735,7 @@
       ],
       "happenings": [
         {
-          "title": "Cei Trei Catarge",
+          "title": "Leo de la Roșiori",
           "starts_at": "2027-07-19T20:30:00+03:00",
           "ends_at": "2027-07-20T00:30:00+03:00",
           "stage": "Curtea cu Nuci"
@@ -664,17 +761,17 @@
     },
     {
       "slug": "stand-up-marin-stelian-20-iul",
-      "title": "Stand-up: Marin Stelian, „Vacanța la mare”",
-      "short_description": "90 de minute despre concediul românesc.",
-      "description": "<p>Show nou de stand-up despre cozi, cearșafuri pe nisip și prețuri de porumb fiert.</p>",
+      "title": "STARDUST: 2 Unlimited",
+      "short_description": "Eurodance din anii ’90, toată seara.",
+      "description": "<p>O seară întreagă de hituri dance din anii ’90.</p><p>Artiștii sunt cei reali din line-up-ul NIBIRU 2027; datele, scenele și prețurile din aplicație sunt pentru demo.</p>",
       "starts_at": "2027-07-20T21:00:00+03:00",
       "ends_at": "2027-07-20T22:30:00+03:00",
       "location_slug": "faleza-valurilor",
       "location_name": "Faleza Valurilor",
       "poster_url": null,
       "tags": [
-        "stand-up",
-        "comedie"
+        "dance",
+        "retro"
       ],
       "is_featured": false,
       "rules": [
@@ -689,7 +786,7 @@
       ],
       "happenings": [
         {
-          "title": "Marin Stelian",
+          "title": "2 Unlimited",
           "starts_at": "2027-07-20T21:00:00+03:00",
           "ends_at": "2027-07-20T22:30:00+03:00",
           "stage": "Faleza Valurilor"
@@ -732,16 +829,17 @@
     },
     {
       "slug": "meduza-drum-and-bass-21-iul",
-      "title": "Meduza: Drum & Bass pe plajă",
-      "short_description": "Bass greu, MC live, până dimineața.",
-      "description": "<p>Cea mai rapidă noapte a verii, pe Scena Plajei.</p>",
+      "title": "INNA pe plajă",
+      "short_description": "Dance și pop, până dimineața.",
+      "description": "<p>Cea mai dansantă noapte a verii, pe Scena Plajei.</p><p>Artiștii sunt cei reali din line-up-ul NIBIRU 2027; datele, scenele și prețurile din aplicație sunt pentru demo.</p>",
       "starts_at": "2027-07-21T22:00:00+03:00",
       "ends_at": "2027-07-22T04:00:00+03:00",
       "location_slug": "scena-plajei",
       "location_name": "Scena Plajei",
       "poster_url": null,
       "tags": [
-        "drum & bass"
+        "dance",
+        "pop"
       ],
       "is_featured": false,
       "rules": [
@@ -756,7 +854,7 @@
       ],
       "happenings": [
         {
-          "title": "Meduza feat. MC Live",
+          "title": "INNA",
           "starts_at": "2027-07-21T22:00:00+03:00",
           "ends_at": "2027-07-22T04:00:00+03:00",
           "stage": "Scena Plajei"
@@ -788,16 +886,16 @@
     },
     {
       "slug": "echo-delta-noaptea-lunga-24-iul",
-      "title": "Echo Delta: Noaptea Lungă",
-      "short_description": "Un singur artist, șapte ore de techno.",
-      "description": "<p>Echo Delta revine cu un set extended, de la 22:00 până la răsărit.</p>",
+      "title": "Smiley: Noaptea Lungă",
+      "short_description": "Un concert lung, cu trupa completă.",
+      "description": "<p>Smiley pe Scena Dunelor, de la 22:00, cu trupa completă.</p><p>Artiștii sunt cei reali din line-up-ul NIBIRU 2027; datele, scenele și prețurile din aplicație sunt pentru demo.</p>",
       "starts_at": "2027-07-24T22:00:00+03:00",
       "ends_at": "2027-07-25T05:00:00+03:00",
       "location_slug": "scena-dunelor",
       "location_name": "Scena Dunelor",
       "poster_url": null,
       "tags": [
-        "techno"
+        "pop"
       ],
       "is_featured": true,
       "rules": [
@@ -812,7 +910,7 @@
       ],
       "happenings": [
         {
-          "title": "Echo Delta (extended set)",
+          "title": "Smiley",
           "starts_at": "2027-07-24T22:00:00+03:00",
           "ends_at": "2027-07-25T05:00:00+03:00",
           "stage": "Scena Principală"
@@ -876,17 +974,16 @@
     },
     {
       "slug": "faruri-si-orizont-31-iul",
-      "title": "Faruri & Orizont: Lumini pe mare",
-      "short_description": "Synth-pop și electronica, cu show de lumini.",
-      "description": "<p>Două proiecte, un singur show vizual sincronizat, pe Scena Dunelor.</p>",
+      "title": "Rock Days: PHOENIX, VITA DE VIE și Bosquito",
+      "short_description": "Rock românesc, o seară întreagă.",
+      "description": "<p>Trei trupe pe Scena Dunelor, într-o singură seară de rock.</p><p>Artiștii sunt cei reali din line-up-ul NIBIRU 2027; datele, scenele și prețurile din aplicație sunt pentru demo.</p>",
       "starts_at": "2027-07-31T21:00:00+03:00",
       "ends_at": "2027-08-01T02:00:00+03:00",
       "location_slug": "scena-dunelor",
       "location_name": "Scena Dunelor",
       "poster_url": null,
       "tags": [
-        "synth-pop",
-        "electronica"
+        "rock"
       ],
       "is_featured": false,
       "rules": [
@@ -903,19 +1000,19 @@
       ],
       "happenings": [
         {
-          "title": "Alizé",
+          "title": "Bosquito",
           "starts_at": "2027-07-31T21:00:00+03:00",
           "ends_at": "2027-07-31T22:00:00+03:00",
           "stage": "Scena Principală"
         },
         {
-          "title": "Orizont",
+          "title": "VITA DE VIE",
           "starts_at": "2027-07-31T22:15:00+03:00",
           "ends_at": "2027-07-31T23:45:00+03:00",
           "stage": "Scena Principală"
         },
         {
-          "title": "Faruri",
+          "title": "PHOENIX",
           "starts_at": "2027-08-01T00:00:00+03:00",
           "ends_at": "2027-08-01T02:00:00+03:00",
           "stage": "Scena Principală"
@@ -958,16 +1055,14 @@
       "slug": "rock-pe-nisip-1-aug",
       "title": "Rock pe Nisip",
       "short_description": "Trei trupe, o scenă, zero scaune.",
-      "description": "<p>Vânt de Larg, Delfin Roșu și Nisip & Sare, într-o seară de rock pe plajă.</p>",
+      "description": "<p>Cargo, Europe și Alternosfera, într-o seară de rock pe plajă.</p><p>Artiștii sunt cei reali din line-up-ul NIBIRU 2027; datele, scenele și prețurile din aplicație sunt pentru demo.</p>",
       "starts_at": "2027-08-01T19:00:00+03:00",
       "ends_at": "2027-08-02T00:00:00+03:00",
       "location_slug": "scena-plajei",
       "location_name": "Scena Plajei",
       "poster_url": null,
       "tags": [
-        "rock",
-        "punk",
-        "folk-rock"
+        "rock"
       ],
       "is_featured": false,
       "rules": [
@@ -984,19 +1079,19 @@
       ],
       "happenings": [
         {
-          "title": "Nisip & Sare",
+          "title": "Alternosfera",
           "starts_at": "2027-08-01T19:00:00+03:00",
           "ends_at": "2027-08-01T20:00:00+03:00",
           "stage": "Scena Plajei"
         },
         {
-          "title": "Delfin Roșu",
+          "title": "Europe",
           "starts_at": "2027-08-01T20:30:00+03:00",
           "ends_at": "2027-08-01T21:30:00+03:00",
           "stage": "Scena Plajei"
         },
         {
-          "title": "Vânt de Larg",
+          "title": "Cargo",
           "starts_at": "2027-08-01T22:00:00+03:00",
           "ends_at": "2027-08-02T00:00:00+03:00",
           "stage": "Scena Plajei"
@@ -1022,9 +1117,9 @@
     },
     {
       "slug": "ana-mares-soul-7-aug",
-      "title": "Ana Mareș: Soul Summer",
-      "short_description": "Soul cu trupă de opt muzicieni, pe Faleză.",
-      "description": "<p>Un concert elegant de soul și R&B, cu mese la scenă.</p>",
+      "title": "Robin Thicke: Soul Summer",
+      "short_description": "Soul și R&B, cu trupă, pe Faleză.",
+      "description": "<p>Un concert elegant de soul și R&B, cu mese la scenă.</p><p>Artiștii sunt cei reali din line-up-ul NIBIRU 2027; datele, scenele și prețurile din aplicație sunt pentru demo.</p>",
       "starts_at": "2027-08-07T21:00:00+03:00",
       "ends_at": "2027-08-07T23:30:00+03:00",
       "location_slug": "faleza-valurilor",
@@ -1047,7 +1142,7 @@
       ],
       "happenings": [
         {
-          "title": "Ana Mareș & band",
+          "title": "Robin Thicke & band",
           "starts_at": "2027-08-07T21:00:00+03:00",
           "ends_at": "2027-08-07T23:30:00+03:00",
           "stage": "Faleza Valurilor"
@@ -1089,8 +1184,8 @@
     {
       "slug": "inchiderea-sezonului-28-aug",
       "title": "Închiderea sezonului NIBIRU",
-      "short_description": "Ultima noapte a verii: techno, house și hip-hop până la 6.",
-      "description": "<p>Petrecerea care închide sezonul: Valul Nopții, DJ Pescăruș și Tudor Ancoră, pe scena mare.</p>",
+      "short_description": "Ultima noapte a verii: dance, latin și hip-hop până la 6.",
+      "description": "<p>Petrecerea care închide sezonul: Haddaway, Lucenzo și Alex Velea, pe scena mare.</p><p>Artiștii sunt cei reali din line-up-ul NIBIRU 2027; datele, scenele și prețurile din aplicație sunt pentru demo.</p>",
       "starts_at": "2027-08-28T21:00:00+03:00",
       "ends_at": "2027-08-29T06:00:00+03:00",
       "location_slug": "scena-dunelor",
@@ -1098,7 +1193,7 @@
       "poster_url": null,
       "tags": [
         "techno",
-        "house",
+        "dance",
         "hip-hop"
       ],
       "is_featured": true,
@@ -1116,19 +1211,19 @@
       ],
       "happenings": [
         {
-          "title": "Tudor Ancoră",
+          "title": "Alex Velea",
           "starts_at": "2027-08-28T21:00:00+03:00",
           "ends_at": "2027-08-28T23:00:00+03:00",
           "stage": "Scena Principală"
         },
         {
-          "title": "DJ Pescăruș",
+          "title": "Lucenzo",
           "starts_at": "2027-08-28T23:00:00+03:00",
           "ends_at": "2027-08-29T02:00:00+03:00",
           "stage": "Scena Principală"
         },
         {
-          "title": "Valul Nopții",
+          "title": "Haddaway",
           "starts_at": "2027-08-29T02:00:00+03:00",
           "ends_at": "2027-08-29T06:00:00+03:00",
           "stage": "Scena Principală"
@@ -1203,9 +1298,9 @@
     },
     {
       "slug": "luna-valcu-lansare-14-aug",
-      "title": "Luna Vâlcu: concertul de lansare",
-      "short_description": "Albumul nou, cântat pentru prima dată în fața publicului.",
-      "description": "<p>Luna Vâlcu își lansează albumul „Ape adânci” pe Scena Plajei, cu trupa completă. Fanii din aplicație cumpără primii: biletele sunt întâi în presale, apoi pentru toată lumea.</p>",
+      "title": "Irina Rimes: concert cu presale",
+      "short_description": "Fanii din aplicație cumpără primii.",
+      "description": "<p>Irina Rimes pe Scena Plajei, cu trupa completă. Fanii din aplicație cumpără primii: biletele sunt întâi în presale, apoi pentru toată lumea.</p><p>Artiștii sunt cei reali din line-up-ul NIBIRU 2027; datele, scenele și prețurile din aplicație sunt pentru demo.</p>",
       "starts_at": "2027-08-14T21:00:00+03:00",
       "ends_at": "2027-08-14T23:30:00+03:00",
       "location_slug": "scena-plajei",
@@ -1213,7 +1308,7 @@
       "poster_url": null,
       "tags": [
         "pop",
-        "lansare"
+        "presale"
       ],
       "is_featured": false,
       "rules": [
@@ -1228,7 +1323,7 @@
       ],
       "happenings": [
         {
-          "title": "Luna Vâlcu: „Ape adânci”",
+          "title": "Irina Rimes",
           "starts_at": "2027-08-14T21:00:00+03:00",
           "ends_at": "2027-08-14T23:30:00+03:00",
           "stage": "Scena Plajei"
@@ -1277,9 +1372,9 @@
     {
       "slug": "echo-delta-zenit-18-sep",
       "planet": "zenit",
-      "title": "JUPITER: Echo Delta și Luna Vâlcu",
+      "title": "JUPITER: Dua Lipa și The Weeknd",
       "short_description": "O singură noapte, pe cea mai mare scenă din București.",
-      "description": "<p>Planeta JUPITER se aprinde o singură noapte pe an. Luna Vâlcu deschide seara, iar Echo Delta o închide cu un set de două ore.</p><p>Eveniment fictiv, făcut pentru demo.</p>",
+      "description": "<p>Planeta JUPITER se aprinde o singură noapte. Dua Lipa deschide seara, iar The Weeknd o închide.</p><p>Eveniment fictiv, făcut pentru demo, cu artiști reali.</p>",
       "starts_at": "2027-09-18T19:30:00+03:00",
       "ends_at": "2027-09-18T23:30:00+03:00",
       "location_slug": "arena-zenit",
@@ -1287,8 +1382,7 @@
       "poster_url": null,
       "tags": [
         "concert",
-        "pop",
-        "electronica"
+        "pop"
       ],
       "is_featured": true,
       "rules": [
@@ -1299,18 +1393,18 @@
       ],
       "age_policy": "Acces de la 14 ani; sub 14 ani doar însoțiți.",
       "artists": [
-        "luna-valcu",
-        "echo-delta"
+        "dua-lipa",
+        "the-weeknd"
       ],
       "happenings": [
         {
-          "title": "Luna Vâlcu",
+          "title": "Dua Lipa",
           "starts_at": "2027-09-18T20:00:00+03:00",
           "ends_at": "2027-09-18T21:15:00+03:00",
           "stage": "Scena Zenit"
         },
         {
-          "title": "Echo Delta",
+          "title": "The Weeknd",
           "starts_at": "2027-09-18T21:30:00+03:00",
           "ends_at": "2027-09-18T23:30:00+03:00",
           "stage": "Scena Zenit"
@@ -1356,7 +1450,7 @@
       "planet": "brumar",
       "title": "SATURN Festival 2027",
       "short_description": "Trei zile de toamnă la Cluj-Napoca, între dealuri și lumini.",
-      "description": "<p>Planeta SATURN: trei zile de concerte în Parcul Brumar, cu Corali și Tudor Ancoră cap de afiș.</p><p>Eveniment fictiv, făcut pentru demo.</p>",
+      "description": "<p>Planeta SATURN: trei zile de concerte în Parcul Brumar, cu Martin Garrix și Calvin Harris cap de afiș.</p><p>Eveniment fictiv, făcut pentru demo, cu artiști reali.</p>",
       "starts_at": "2027-10-15T17:00:00+03:00",
       "ends_at": "2027-10-17T23:30:00+03:00",
       "location_slug": "parcul-brumar",
@@ -1364,8 +1458,8 @@
       "poster_url": null,
       "tags": [
         "festival",
-        "indie",
-        "folk"
+        "edm",
+        "dance"
       ],
       "is_featured": false,
       "rules": [
@@ -1376,18 +1470,18 @@
       ],
       "age_policy": "Acces de la 14 ani; sub 14 ani doar însoțiți.",
       "artists": [
-        "corali",
-        "tudor-ancora"
+        "martin-garrix",
+        "calvin-harris"
       ],
       "happenings": [
         {
-          "title": "Corali",
+          "title": "Martin Garrix",
           "starts_at": "2027-10-15T20:30:00+03:00",
           "ends_at": "2027-10-15T22:00:00+03:00",
           "stage": "Scena Brumar"
         },
         {
-          "title": "Tudor Ancoră",
+          "title": "Calvin Harris",
           "starts_at": "2027-10-16T21:00:00+03:00",
           "ends_at": "2027-10-16T22:30:00+03:00",
           "stage": "Scena Brumar"

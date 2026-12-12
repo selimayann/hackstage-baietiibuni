@@ -344,6 +344,20 @@ class RegisterBody(_Profile):
     password: str = Field(max_length=128)
 
 
+class DemoAccount(BaseModel):
+    email: str
+    first_name: str
+    last_name: str
+    kind: Literal["parent", "child", "adult", "artist", "organizer"]
+    label: str
+    about: str
+
+
+class DemoAccounts(BaseModel):
+    enabled: bool
+    accounts: list[DemoAccount]
+
+
 class LoginBody(BaseModel):
     email: str = Field(max_length=254)
     password: str = Field(max_length=128)

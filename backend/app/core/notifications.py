@@ -3,7 +3,7 @@
 Pentru celelalte module:
 
     from app.core import notifications
-    notifications.notify(user_id, "community", "Luna Vâlcu a postat", "Un sneak peek nou", link="/artist/luna-valcu")
+    notifications.notify(user_id, "community", "Irina Rimes a postat", "Un sneak peek nou", link="/artist/luna-valcu")
     notifications.notify_role("organizer", "safety", "Zona scenei se umple", "Estimare: periculos în 30 de minute")
 
 `kind` e unul dintre KINDS. Frontend-ul ia lista cu GET /api/me/notifications și află pe loc de cele noi

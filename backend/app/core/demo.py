@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 from sqlalchemy import insert, select, update
 
 from app.core import auth, db, docstore, family, location, points, resale, services, subscriptions
+from app.core.errors import NotFound
 from app.core.store import store
 
 DOMAIN = "wavez.demo"
@@ -30,6 +31,35 @@ ACCOUNTS = [
     (f"artist@{DOMAIN}", "Luna", "Vâlcu", "artist", "1995-06-15", "ro", "RO", None),
     (f"organizator@{DOMAIN}", "Radu", "Stan", "organizer", "1988-02-10", "ro", "RO", None),
 ]
+
+
+# Pe pagina de intrare în cont (#205): cine e fiecare cont de demo, ca juriul să intre dintr-un click.
+# Ordinea e cea de pe pagină. Descrierile nu promit nimic ce contul n-are (Ioana, de exemplu, nu e abonată).
+PROFILES = {
+    f"mama@{DOMAIN}": ("parent", "Părinte", "Maria are grijă de Andrei: îi pune bani pe brățară și primește alertele de la poartă."),
+    f"andrei@{DOMAIN}": ("child", "Copil", "Andrei are sub 18 ani: cont protejat, fără alcool în portofel, legat de mama lui."),
+    f"ioana@{DOMAIN}": ("adult", "Adult", "Ioana e fan: puncte, presale, gașca de prieteni pe hartă."),
+    f"lena@{DOMAIN}": ("adult", "Turist", "Lena e din Germania: aplicația și asistentul îi răspund în germană."),
+    f"artist@{DOMAIN}": ("artist", "Artist", "Contul de artist al demo-ului: studioul, postările și abonații din pagina artistului."),
+    f"organizator@{DOMAIN}": ("organizer", "Organizator (admin)", "Radu organizează: reducerile, poarta și editorul de planete."),
+}
+
+
+def accounts() -> list[dict]:
+    """Conturile de demo pentru pagina de intrare. Gol când demo-ul e oprit."""
+    if not enabled():
+        return []
+    rows = {a[0]: a for a in ACCOUNTS}
+    return [{"email": email, "first_name": rows[email][1], "last_name": rows[email][2], "kind": kind, "label": label, "about": about}
+            for email, (kind, label, about) in PROFILES.items() if email in rows]
+
+
+def login(email: str) -> tuple[dict, str | None]:
+    """Intrarea dintr-un click într-un cont de demo. Merge doar cu demo-ul pornit și doar pentru conturile de mai sus."""
+    email = (email or "").strip().lower()
+    if not enabled() or email not in PROFILES:
+        raise NotFound("Contul de demo nu există.")
+    return auth.login(email, os.environ["DEMO_PASSWORD"].strip())
 
 
 def enabled() -> bool:

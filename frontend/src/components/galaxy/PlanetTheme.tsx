@@ -1,4 +1,5 @@
-// Owner: Ayan. Culoarea de accent a aplicației (butoane, prețuri, linkuri active) e culoarea planetei pe care ești.
+// Owner: Ayan. Culoarea de accent a aplicației e culoarea planetei pe care ești: butoanele, meniul (pastila și punctele),
+// linkurile și conturul de focus.
 // Se schimbă pe toate paginile când alegi altă planetă. Fără planete de la server rămâne culoarea din temă.
 import { useEffect } from 'react'
 import { getPlanets } from '../../api/client'
@@ -6,7 +7,8 @@ import type { Planet } from '../../api/types'
 import { PLANET_EVENT, chosenPlanet } from '../hud/people'
 import { hexToRgb } from './planetGL'
 
-const VARS = ['--color-primary', '--color-primary-hover', '--color-on-primary'] as const
+const VARS = ['--color-primary', '--color-primary-hover', '--color-on-primary', '--color-accent', '--color-accent-hover', '--color-on-accent',
+  '--color-pop-coral', '--color-link', '--color-link-hover', '--color-focus'] as const
 
 function apply(color: string | undefined) {
   const root = document.documentElement.style
@@ -16,9 +18,17 @@ function apply(color: string | undefined) {
   }
   const [r, g, b] = hexToRgb(color)
   const light = 0.2126 * r + 0.7152 * g + 0.0722 * b // pe o culoare deschisă textul e închis, și invers
-  root.setProperty('--color-primary', color)
-  root.setProperty('--color-primary-hover', `color-mix(in oklab, ${color} 78%, white)`)
-  root.setProperty('--color-on-primary', light > 0.42 ? '#0a0c05' : '#ffffff')
+  const hover = `color-mix(in oklab, ${color} 78%, white)`
+  const on = light > 0.42 ? '#0a0c05' : '#ffffff'
+  // linkurile stau pe fundal închis: o variantă mai deschisă a culorii, ca să se citească
+  const link = `color-mix(in oklab, ${color} 70%, white)`
+  const set: Record<(typeof VARS)[number], string> = {
+    '--color-primary': color, '--color-primary-hover': hover, '--color-on-primary': on,
+    '--color-accent': color, '--color-accent-hover': hover, '--color-on-accent': on,
+    '--color-pop-coral': color, // meniul folosește coral pentru pastila paginii active și puncte
+    '--color-link': link, '--color-link-hover': hover, '--color-focus': link,
+  }
+  for (const v of VARS) root.setProperty(v, set[v])
 }
 
 export default function PlanetTheme() {

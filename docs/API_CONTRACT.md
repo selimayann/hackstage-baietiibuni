@@ -128,6 +128,8 @@ Checkout-ul **nu procesează plăți**. `payment_method` poate fi:
 | POST | `/api/auth/verify` | `{email, code}` | `AuthResult` cu `user`; pornește sesiunea |
 | POST | `/api/auth/resend` | `{email}` | `AuthResult` (cod nou; cel mult o dată la 30 de secunde) |
 | POST | `/api/auth/login` | `{email, password}` | `AuthResult`: cu `user` dacă a intrat, sau `needs_verification: true` dacă emailul nu e confirmat |
+| GET | `/api/demo/accounts` | — | `DemoAccounts` `{enabled, accounts: [{email, first_name, last_name, kind: parent\|child\|adult\|artist\|organizer, label, about}]}`: conturile de demo pentru pagina de intrare; `enabled: false` și listă goală fără `DEMO_SEED=1`. Fără parolă. |
+| POST | `/api/demo/login` | `{email}` | `AuthResult` și cookie-ul de sesiune: intră într-un cont de demo fără parolă. 404 fără `DEMO_SEED=1` sau pentru alt email decât cele de demo. Limită: 20 pe minut. |
 | POST | `/api/auth/logout` | – | `{ok: true}` |
 | GET | `/api/auth/me` | – | `{user: User \| null}` (200 și pentru vizitator) |
 | PATCH | `/api/auth/me` | `{first_name, last_name, phone?}` | `User` |
