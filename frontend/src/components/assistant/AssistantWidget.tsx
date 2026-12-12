@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ArrowRight, Bot, Check, Loader2, MapPin, Mic, MicOff, Percent, Send, ShoppingCart, Sparkles, Ticket, UserRound, X } from 'lucide-react'
 import { ApiError, chat } from '../../api/client'
-import type { AssistantAction, ChatMessage } from '../../api/types'
+import type { AssistantAction, ChatMessage, User } from '../../api/types'
 import { useAuth } from '../../state/AuthContext'
 import { useCart } from '../../state/CartContext'
 import { BRAND } from '../../brand'
@@ -24,16 +24,33 @@ const GREETING: Turn = {
   role: 'assistant',
   content: `Salut! Sunt ${ASSISTANT_NAME}, asistentul ${BRAND.name}. Îți fac un plan cu buget, îți găsesc prietenii, te duc unde ai nevoie în aplicație și răspund la întrebări din regulament.`,
 }
-const SUGGESTIONS = [
-  'Suntem 4 prieteni, 3 zile, buget 1500 lei de persoană, vrem rock și camping',
-  'Unde e Andrei?',
-  'Ce am voie să aduc?',
-  'Unde e cel mai apropiat punct medical?',
-]
+// Câte mesaje trimitem serverului: el primește cel mult 50, fiecare de cel mult 4000 de caractere
+const MAX_TURNS = 20
+const MAX_CHARS = 4000
 
-function loadHistory(): Turn[] {
+/** Sugestiile de la început, după pagina pe care e omul și după cine e. Cel mult 4. */
+function suggestionsFor(pathname: string, user: User | null): string[] {
+  const s: string[] = []
+  const page = pathname.split('/')[1] ?? ''
+  if (page === 'eveniment' || page === 'artist') s.push('Ce bilete mai sunt și cât costă cu tot cu comisioane?', 'Cum ajung acolo cu autobuzul?')
+  else if (page === 'harta' || page === 'locatie') s.push('Unde e cel mai apropiat punct medical?', 'Unde găsesc apă gratuită?')
+  else if (page === 'prieteni' || page === 'familie') s.push('Unde e Andrei?', 'Unde ne întâlnim dacă ne pierdem?')
+  else if (page === 'cos' || page === 'checkout') s.push('Îmi dai o reducere? Te rog frumos!', 'Ce bilet mi se potrivește mai bine?')
+  else if (page === 'portofel' || page === 'puncte') s.push('Ce pot lua cu punctele mele?', 'Du-mă la portofel')
+  else if (page === 'cazare' || page === 'transport') s.push('Ce cazare găsesc sub 300 de lei pe noapte?', 'Ce autobuze sunt spre festival?')
+  if (user?.role === 'organizer') s.push('Câtă lume e acum la fiecare scenă?')
+  s.push('Suntem 4 prieteni, 3 zile, buget 1500 lei de persoană, vrem rock și camping')
+  if (user && !s.some((x) => x.includes('reducere'))) s.push('Îmi dai o reducere? Te rog frumos!')
+  s.push('Ce am voie să aduc?', 'Unde e cel mai apropiat punct medical?')
+  return [...new Set(s)].filter((x) => !(user?.first_name === 'Andrei' && x.includes('Andrei'))).slice(0, 4)
+}
+
+/** Istoricul fiecărui cont stă separat: după logout, următorul om nu vede conversația celui de dinainte. */
+const storageKey = (userId: number | undefined) => `${STORAGE_KEY}:${userId ?? 'anon'}`
+
+function loadHistory(userId?: number): Turn[] {
   try {
-    const raw = sessionStorage.getItem(STORAGE_KEY)
+    const raw = sessionStorage.getItem(storageKey(userId))
     const parsed = raw ? (JSON.parse(raw) as Turn[]) : null
     return parsed && parsed.length ? parsed : [GREETING]
   } catch {
@@ -43,11 +60,14 @@ function loadHistory(): Turn[] {
 
 export default function AssistantWidget() {
   const [open, setOpen] = useState(false)
-  const [turns, setTurns] = useState<Turn[]>(loadHistory)
+  const { user } = useAuth()
+  const [turns, setTurns] = useState<Turn[]>(() => loadHistory(user?.id))
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [disabledReason, setDisabledReason] = useState<string | null>(null)
   const [done, setDone] = useState<Record<string, 'loading' | 'ok' | string>>({})
+  // răspunsul nou apare treptat, ca scris (sare peste animație cu „mișcare redusă” sau la un clic pe el)
+  const [reveal, setReveal] = useState<{ idx: number; n: number } | null>(null)
   const { cart, addItem, replaceCart } = useCart()
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -56,8 +76,30 @@ export default function AssistantWidget() {
   const bubbleRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(turns.filter((t) => !t.error)))
-  }, [turns])
+    if (!reveal) return
+    const len = turns[reveal.idx]?.content.length ?? 0
+    if (reveal.n >= len) {
+      setReveal(null)
+      return
+    }
+    const id = window.setTimeout(() => setReveal({ idx: reveal.idx, n: reveal.n + Math.max(3, Math.ceil(len / 120)) }), 16)
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight })
+    return () => window.clearTimeout(id)
+  }, [reveal, turns])
+
+  // alt cont (login, logout): altă conversație
+  const shownFor = useRef(user?.id)
+  useEffect(() => {
+    if (shownFor.current === user?.id) return
+    shownFor.current = user?.id
+    setTurns(loadHistory(user?.id))
+    setDone({})
+  }, [user?.id])
+
+  useEffect(() => {
+    if (shownFor.current !== user?.id) return // tocmai s-a schimbat contul: nu scriem conversația veche peste a lui
+    sessionStorage.setItem(storageKey(user?.id), JSON.stringify(turns.filter((t) => !t.error)))
+  }, [turns, user?.id])
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' })
@@ -70,7 +112,6 @@ export default function AssistantWidget() {
   // Alte pagini (de ex. Acasă) deschid asistentul cu un mesaj pregătit:
   // window.dispatchEvent(new CustomEvent('assistant:open', { detail: { prompt } }))
   const sendRef = useRef<(text: string, spoken?: boolean) => Promise<void>>(async () => {})
-  const { user } = useAuth()
   const voice = useZirkaVoice({
     lang: SPEECH_LANG[user?.language ?? 'ro'] ?? 'ro-RO',
     onFinal: (text) => void sendRef.current(text, true),
@@ -86,6 +127,7 @@ export default function AssistantWidget() {
   }, [])
 
   const close = () => {
+    voice.stop() // închis: nu mai ascultă și nu mai vorbește pe ascuns
     setOpen(false)
     bubbleRef.current?.focus()
   }
@@ -98,15 +140,24 @@ export default function AssistantWidget() {
     setInput('')
     setBusy(true)
     try {
+      // ultimele mesaje, începând cu unul de la om (salutul și răspunsurile foarte lungi nu blochează conversația)
+      let recent = next.slice(-MAX_TURNS)
+      while (recent.length > 1 && recent[0].role !== 'user') recent = recent.slice(1)
       const res = await chat(
-        next.map(({ role, content }) => ({ role, content })),
+        recent.map(({ role, content }) => ({ role, content: content.slice(0, MAX_CHARS) })),
         cart?.id,
       )
       if (res.cart) replaceCart(res.cart)
       setTurns([...next, { role: 'assistant', content: res.reply, actions: res.actions }])
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) setReveal({ idx: next.length, n: 0 })
       if (spoken) voice.speak(res.reply) // întrebat cu vocea: răspunde cu vocea
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Ceva n-a mers. Încearcă din nou.'
+      const msg =
+        e instanceof ApiError && e.status === 422
+          ? 'Mesajul e prea lung. Scrie-l mai scurt sau începe o conversație nouă.'
+          : e instanceof Error && e.message && !e.message.includes('[object')
+            ? e.message
+            : 'Ceva n-a mers. Încearcă din nou.'
       if (e instanceof ApiError && e.status === 503 && msg.includes('dezactivat')) setDisabledReason(msg)
       setTurns([...next, { role: 'assistant', content: msg, error: true }])
     } finally {
@@ -143,7 +194,8 @@ export default function AssistantWidget() {
   function reset() {
     setTurns([GREETING])
     setDone({})
-    sessionStorage.removeItem(STORAGE_KEY)
+    sessionStorage.removeItem(storageKey(user?.id))
+    voice.stop()
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -216,9 +268,23 @@ export default function AssistantWidget() {
                       : 'rounded-2xl rounded-bl-sm bg-subtle px-3 py-2 text-sm'
                 }
               >
-                {t.role === 'assistant' && !t.error ? <RichText text={t.content} /> : t.content}
+                {t.role === 'assistant' && !t.error ? (
+                  reveal?.idx === ti ? (
+                    // în timp ce apare, cititorul de ecran primește tot textul o singură dată, nu literă cu literă
+                    <div onClick={() => setReveal(null)}>
+                      <div className="sr-only">{t.content}</div>
+                      <div aria-hidden>
+                        <RichText text={t.content.slice(0, reveal.n)} />
+                      </div>
+                    </div>
+                  ) : (
+                    <RichText text={t.content} />
+                  )
+                ) : (
+                  t.content
+                )}
               </div>
-              {t.actions && t.actions.length > 0 && (
+              {t.actions && t.actions.length > 0 && reveal?.idx !== ti && (
                 <ActionList
                   actions={t.actions}
                   turnIdx={ti}
@@ -241,7 +307,7 @@ export default function AssistantWidget() {
         {onlyGreeting && !busy && !disabledReason && (
           <div className="space-y-2 pt-1">
             <p className="text-xs font-medium text-muted">Încearcă:</p>
-            {SUGGESTIONS.map((s) => (
+            {suggestionsFor(pathname, user).map((s) => (
               <button
                 key={s}
                 type="button"

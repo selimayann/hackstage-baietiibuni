@@ -1,6 +1,8 @@
-// Owner: Petru. Vocea lui Zirka (WAVEZ 2), doar cu ce are browserul: fără servicii plătite.
+// Owner: Petru. Vocea lui Zirka (WAVEZ 2), doar cu ce are telefonul sau browserul: fără servicii plătite.
 // - ascultare: SpeechRecognition (Chrome, Edge, Safari; Firefox nu are) -> textul spus;
-// - rostire: speechSynthesis, în limba omului.
+// - rostire: speechSynthesis, în limba omului, frază cu frază (Chrome taie o rostire lungă după ~15 s);
+// - în aplicația de Android (WebView, fără Web Speech): puntea `window.WavezNative` a lui Ayan,
+//   cu `listen`/`speak` și evenimentele `wavez:speech` și `wavez:spoken`. Restul hook-ului nu știe diferența.
 // Îl folosesc widget-ul de chat (butonul de microfon) și ecranul /zirka al lui Robert.
 //
 //   const voice = useZirkaVoice({ lang: 'ro-RO', onFinal: (text) => send(text) })
@@ -10,6 +12,7 @@
 //   voice.wake        „Hei, Zirka”: ascultare continuă cât timp ecranul e deschis (startWake / stopWake)
 //   Forma cerută de ecranul /zirka (#136): listening, speaking, interim, level (0..1 cât vorbește), listen(): boolean
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { nativeApp } from '../../api/location'
 
 export type ZirkaVoiceState = 'idle' | 'listening' | 'thinking' | 'speaking'
 
@@ -38,10 +41,75 @@ interface Recognition {
 }
 type RecognitionCtor = new () => Recognition
 
+// Erorile punții de Android, traduse în codurile Web Speech de mai jos
+const NATIVE_ERRORS: Record<string, string> = { denied: 'not-allowed', unavailable: 'service-not-allowed', 'no-speech': 'no-speech' }
+
+/** Recunoașterea din aplicația de Android, cu aceeași formă ca SpeechRecognition. */
+function nativeRecognitionCtor(): RecognitionCtor | null {
+  const bridge = nativeApp()
+  if (!bridge) return null
+  return class NativeRecognition implements Recognition {
+    lang = 'ro-RO'
+    continuous = false
+    interimResults = true
+    onresult: Recognition['onresult'] = null
+    onerror: Recognition['onerror'] = null
+    onend: Recognition['onend'] = null
+    private off: (() => void) | null = null
+
+    private finish() {
+      if (!this.off) return
+      this.off()
+      this.off = null
+      // ca la Web Speech, `onend` vine după ce `start()`/`abort()` s-au întors
+      window.setTimeout(() => this.onend?.(), 0)
+    }
+
+    start() {
+      if (this.off) throw new Error('already started')
+      const handler = (e: Event) => {
+        const d = (e as CustomEvent<{ text?: string; final?: boolean; error?: string | null }>).detail ?? {}
+        if (d.error) {
+          this.onerror?.({ error: NATIVE_ERRORS[d.error] ?? 'network' })
+          this.finish()
+          return
+        }
+        const result = { isFinal: !!d.final, 0: { transcript: d.text ?? '' } }
+        this.onresult?.({ resultIndex: 0, results: [result] })
+        if (d.final) this.finish()
+      }
+      window.addEventListener('wavez:speech', handler)
+      this.off = () => window.removeEventListener('wavez:speech', handler)
+      bridge!.listen(this.lang)
+    }
+
+    stop() {
+      bridge!.stopListening()
+    }
+
+    abort() {
+      bridge!.stopListening()
+      this.finish()
+    }
+  }
+}
+
 function recognitionCtor(): RecognitionCtor | null {
   if (typeof window === 'undefined') return null
   const w = window as unknown as { SpeechRecognition?: RecognitionCtor; webkitSpeechRecognition?: RecognitionCtor }
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? nativeRecognitionCtor()
+}
+
+/** Bucăți de cel mult ~220 de caractere, tăiate la final de frază, ca rostirea să nu fie oprită la jumătate. */
+export function sentences(text: string, max = 220): string[] {
+  const parts = text.split(/(?<=[.!?…:;])\s+|\n+/).map((s) => s.trim()).filter(Boolean)
+  const out: string[] = []
+  for (const s of parts) {
+    const last = out.length - 1
+    if (last >= 0 && out[last].length + s.length + 1 <= max) out[last] = `${out[last]} ${s}`
+    else out.push(s)
+  }
+  return out
 }
 
 const WAKE = /\b(hei|hey|hai)[\s,]+zi?rka\b[\s,.!?]*/i
@@ -68,7 +136,8 @@ const ERRORS: Record<string, string> = {
 export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFinal?: (text: string) => void } = {}) {
   const Ctor = recognitionCtor()
   const canListen = Ctor !== null
-  const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window
+  const bridge = nativeApp()
+  const canSpeak = !!bridge || (typeof window !== 'undefined' && 'speechSynthesis' in window)
 
   const [state, setState] = useState<ZirkaVoiceState>('idle')
   const [transcript, setTranscript] = useState('')
@@ -81,6 +150,26 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
   const rec = useRef<Recognition | null>(null)
   const wakeRef = useRef(false)
   const onFinalRef = useRef(onFinal)
+  const voices = useRef<SpeechSynthesisVoice[]>([])
+
+  // Chrome dă lista de voci abia după `voiceschanged`: o ținem minte din timp, ca prima rostire să aibă voce română
+  useEffect(() => {
+    if (bridge || typeof window === 'undefined' || !('speechSynthesis' in window)) return
+    const load = () => {
+      voices.current = window.speechSynthesis.getVoices()
+    }
+    load()
+    window.speechSynthesis.addEventListener('voiceschanged', load)
+    return () => window.speechSynthesis.removeEventListener('voiceschanged', load)
+  }, [bridge])
+
+  const cancelSpeech = useCallback(() => {
+    if (levelTimer.current !== null) window.clearInterval(levelTimer.current)
+    levelTimer.current = null
+    setLevel(0)
+    if (bridge) bridge.stopSpeaking()
+    else if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel()
+  }, [bridge])
   useEffect(() => {
     onFinalRef.current = onFinal
   })
@@ -90,10 +179,10 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
     setWake(false)
     rec.current?.abort()
     rec.current = null
-    if (canSpeak) window.speechSynthesis.cancel()
+    cancelSpeech()
     setInterim('')
     setState('idle')
-  }, [canSpeak])
+  }, [cancelSpeech])
 
   const start = useCallback(
     (continuous: boolean): boolean => {
@@ -101,7 +190,7 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
         setError('Browserul tău nu are recunoaștere vocală. Scrie-i lui Zirka (merge în Chrome, Edge și Safari).')
         return false
       }
-      if (canSpeak) window.speechSynthesis.cancel()
+      cancelSpeech()
       rec.current?.abort()
       const r = new Ctor()
       r.lang = lang
@@ -167,7 +256,7 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
         return false
       }
     },
-    [Ctor, canSpeak, lang],
+    [Ctor, cancelSpeech, lang],
   )
 
   const listen = useCallback((): boolean => start(false), [start])
@@ -183,41 +272,62 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
   const speak = useCallback(
     (text: string) => {
       const clean = speakable(text)
-      if (!canSpeak || !clean) {
-        setState(wakeRef.current ? 'listening' : 'idle')
-        return
-      }
-      const synth = window.speechSynthesis
-      synth.cancel()
-      const u = new SpeechSynthesisUtterance(clean)
-      u.lang = lang
-      const base = lang.slice(0, 2).toLowerCase()
-      const voice = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith(base))
-      if (voice) u.voice = voice
-      const stopLevel = () => {
+      const done = () => {
         if (levelTimer.current !== null) window.clearInterval(levelTimer.current)
         levelTimer.current = null
         setLevel(0)
+        setState(wakeRef.current ? 'listening' : 'idle')
       }
-      // speechSynthesis nu dă volumul: îl aproximăm din cuvinte (un puls pe fiecare) care scade lin
-      u.onboundary = () => setLevel(0.6 + Math.random() * 0.4)
-      u.onstart = () => {
-        stopLevel()
+      if (!canSpeak || !clean) {
+        done()
+        return
+      }
+      cancelSpeech()
+      // nici speechSynthesis, nici puntea nu dau volumul: îl aproximăm cu pulsuri care scad lin
+      const pulse = () => setLevel(0.6 + Math.random() * 0.4)
+      const startLevel = (auto: boolean) => {
+        if (levelTimer.current !== null) window.clearInterval(levelTimer.current)
         setLevel(0.5)
-        levelTimer.current = window.setInterval(() => setLevel((l) => Math.max(0.15, l * 0.85)), 80)
-      }
-      u.onend = () => {
-        stopLevel()
-        setState(wakeRef.current ? 'listening' : 'idle')
-      }
-      u.onerror = () => {
-        stopLevel()
-        setState(wakeRef.current ? 'listening' : 'idle')
+        let tick = 0
+        levelTimer.current = window.setInterval(() => {
+          tick++
+          if (auto && tick % 3 === 0) pulse()
+          else setLevel((l) => Math.max(0.15, l * 0.85))
+        }, 80)
       }
       setState('speaking')
-      synth.speak(u)
+
+      if (bridge) {
+        const onSpoken = () => {
+          window.removeEventListener('wavez:spoken', onSpoken)
+          done()
+        }
+        window.addEventListener('wavez:spoken', onSpoken)
+        startLevel(true)
+        bridge.speak(clean, lang)
+        return
+      }
+
+      const synth = window.speechSynthesis
+      const base = lang.slice(0, 2).toLowerCase()
+      const list = voices.current.length ? voices.current : synth.getVoices()
+      const voice =
+        list.find((v) => v.lang.toLowerCase() === lang.toLowerCase()) ?? list.find((v) => v.lang.toLowerCase().startsWith(base))
+      const parts = sentences(clean)
+      parts.forEach((part, k) => {
+        const u = new SpeechSynthesisUtterance(part)
+        u.lang = lang
+        if (voice) u.voice = voice
+        u.onboundary = pulse
+        if (k === 0) u.onstart = () => startLevel(false)
+        if (k === parts.length - 1) {
+          u.onend = done
+          u.onerror = done
+        }
+        synth.speak(u) // browserul le pune la coadă și le spune una după alta
+      })
     },
-    [canSpeak, lang],
+    [bridge, canSpeak, cancelSpeech, lang],
   )
 
   // ecranul se închide: nimic nu mai ascultă și nu mai vorbește
@@ -225,10 +335,9 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
     () => () => {
       wakeRef.current = false
       rec.current?.abort()
-      if (levelTimer.current !== null) window.clearInterval(levelTimer.current)
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel()
+      cancelSpeech()
     },
-    [],
+    [cancelSpeech],
   )
 
   return {
