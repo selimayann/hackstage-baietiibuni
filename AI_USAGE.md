@@ -38,6 +38,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `backend/tests/*`, `.github/workflows/ci.yml` | Teste automate și verificări la fiecare PR (Claude Code) | da (15 teste trec) |
 | 2026-12-12 | `frontend/src/state/AuthContext.tsx`, `frontend/src/pages/account/*`, `frontend/src/components/account/*` | Paginile de intrare în cont, cont nou și contul meu (Claude Code) | da (testat în browser) |
 | 2026-12-12 | `Dockerfile` (rădăcină), `render.yaml`, `.dockerignore`, `backend/app/main.py` | Configurarea de deploy: un singur container care servește aplicația și API-ul, plus blueprint pentru Render (Claude Code) | da (imaginea testată local cu PostgreSQL) |
+| 2026-12-12 | `backend/app/data/events.json`, `docs/API_CONTRACT.md` | Nume și slug-uri noi pentru locații, ca să nu semene cu cele reale (Art. 9.1, issue #30) (Claude Code) | da (toate evenimentele își găsesc locația) |
 | 2026-12-12 | `backend/app/core/services.py` | Locurile pentru camping, mese și padel se verifică pe fiecare noapte sau slot (prin `check_availability` al lui Onete), nu din stocul global; stocul global nu mai scade pentru ele (Claude Code) | da (testat) |
 
 ## Robert
