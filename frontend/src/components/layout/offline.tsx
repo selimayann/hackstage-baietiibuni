@@ -33,7 +33,7 @@ export function OfflineBanner() {
     // Jos, deasupra barei de pe telefon: nu acoperă antetul și nu împinge pagina (fără layout shift).
     <div
       role="status"
-      className="fixed inset-x-4 bottom-[calc(var(--bottom-nav-h,0px)+0.75rem)] z-50 mx-auto flex w-fit max-w-xl items-center gap-2 rounded-2xl bg-slate-900/95 px-4 py-2.5 text-sm font-semibold text-warning shadow-2xl ring-1 ring-warning/40 backdrop-blur"
+      className="fixed inset-x-4 bottom-[calc(var(--bottom-nav-h,0px)+0.75rem)] z-50 mx-auto flex w-fit max-w-xl items-center gap-2 rounded-card bg-slate-900/95 px-4 py-2.5 text-sm font-semibold text-warning shadow-2xl ring-1 ring-warning/40 backdrop-blur"
     >
       <WifiOff aria-hidden="true" className="size-4 shrink-0" />
       <span>Fără semnal. Vezi ultimele date salvate: biletele, programul și harta deschise înainte merg.</span>

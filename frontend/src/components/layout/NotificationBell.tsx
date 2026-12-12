@@ -54,7 +54,7 @@ export function NotificationRow({ n, highlight, onNavigate }: { n: AppNotificati
       {highlight && <span className="sr-only">(necitită)</span>}
     </>
   )
-  const cls = cn('flex w-full items-start gap-3 rounded-2xl px-3 py-3 text-left', highlight && 'bg-primary/5')
+  const cls = cn('flex w-full items-start gap-3 rounded-card px-3 py-3 text-left', highlight && 'bg-primary/5')
   return link ? (
     <Link to={link} onClick={onNavigate} className={cn(cls, 'hover:bg-subtle')}>
       {content}
@@ -129,7 +129,7 @@ export default function NotificationBell() {
           id={panelId}
           role="region"
           aria-label="Ultimele notificări"
-          className="popover-in absolute inset-x-2 top-full mt-2 rounded-2xl bg-raised p-2 shadow-card ring-1 ring-line-strong sm:inset-x-auto sm:right-0 sm:w-96"
+          className="popover-in absolute inset-x-2 top-full mt-2 rounded-card bg-raised p-2 shadow-card ring-1 ring-line-strong sm:inset-x-auto sm:right-0 sm:w-96"
         >
           <div className="flex items-center justify-between px-3 pt-2 pb-1">
             <h2 className="text-lg">Notificări</h2>

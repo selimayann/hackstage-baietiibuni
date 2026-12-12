@@ -53,7 +53,7 @@ function ToastCard({ t }: { t: ToastItem }) {
 
   const Icon = t.tone === 'success' ? CheckCircle2 : Bell
   return (
-    <li className="toast pointer-events-auto flex w-full items-start gap-3 rounded-2xl bg-raised p-4 shadow-card ring-1 ring-line-strong">
+    <li className="toast pointer-events-auto flex w-full items-start gap-3 rounded-card bg-raised p-4 shadow-card ring-1 ring-line-strong">
       <Icon aria-hidden="true" className={cn('mt-0.5 size-5 shrink-0', t.tone === 'success' ? 'text-success' : 'text-primary')} />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-bold text-ink">{t.title}</p>

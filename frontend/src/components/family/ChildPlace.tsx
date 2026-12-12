@@ -20,7 +20,7 @@ export default function ChildPlace({ child, person, unavailable }: { child: Fami
 
   if (!person || !person.sharing) {
     return (
-      <div className="flex items-start gap-3 rounded-2xl bg-subtle p-4">
+      <div className="flex items-start gap-3 rounded-card bg-subtle p-4">
         <MapPinOff aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-muted" />
         <p className="text-sm text-ink">
           <span className="font-semibold">{name} nu își împarte locația.</span>{' '}
@@ -32,7 +32,7 @@ export default function ChildPlace({ child, person, unavailable }: { child: Fami
 
   const p = person.place
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-subtle p-4">
+    <div className="flex flex-wrap items-center gap-3 rounded-card bg-subtle p-4">
       <MapPin aria-hidden="true" className="size-5 shrink-0 text-primary" />
       <div className="min-w-0 flex-1 basis-[calc(100%-2rem)] sm:basis-0">
         <p className="text-xs font-bold tracking-[0.15em] text-muted uppercase">Ultimul loc</p>
