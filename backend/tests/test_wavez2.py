@@ -467,6 +467,7 @@ def test_planetele_si_evenimentele_lor(client):
     assert first["has_map"] is True and first["artists"][0]["name"]
     by = {p["slug"]: p for p in g["planets"]}
     assert by["zenit"]["status"] == "live" and by["zenit"]["events_count"] == 1 and by["zenit"]["has_map"] is True
+    assert by["zenit"]["name"] == "VÂRTEJ"      # `zenit` e doar identificator intern (#154: există un festival real „Zenit”)
     assert by["amurg"]["status"] == "soon" and by["amurg"]["events_count"] == 0
     assert [p["status"] for p in g["planets"]] == sorted((p["status"] for p in g["planets"]), key=lambda s: s != "live")
     detail = client.get("/api/planets/valuri").json()

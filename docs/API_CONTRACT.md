@@ -423,7 +423,7 @@ Toate întorc lista mea de grupuri (`FriendGroup[]`).
 | GET | `/zones?planet=` | (Onete) `Zone[]`: zonele unei planete, cu aglomerația de acum. Fără `planet`: `valuri`. O planetă fără zone întoarce `[]`. `slug` e unic pe toate planetele. |
 | GET | `/events?planet=` | Filtrul nou pe lista de evenimente. `EventSummary.planet` spune de ce planetă ține evenimentul. |
 
-- O planetă e un festival sau un concert mare: `valuri` (Constanța), `zenit` (București) și `brumar` (Cluj-Napoca) sunt `live`, cu bilete; `amurg` (Timișoara) și `crivat` (Iași) sunt anunțate (`soon`). Datele sunt în `backend/app/data/planets.json`.
+- O planetă e un festival sau un concert mare: `valuri` (Constanța), `zenit` (București, afișată ca **VÂRTEJ**; `zenit` a rămas doar identificator intern) și `brumar` (Cluj-Napoca) sunt `live`, cu bilete; `amurg` (Timișoara) și `crivat` (Iași) sunt anunțate (`soon`). Datele sunt în `backend/app/data/planets.json`.
 - Un eveniment ține de o planetă prin câmpul `planet` din `events.json`. Fără câmp, e pe `valuri`.
 
 ### Acțiunile noi ale asistentului
