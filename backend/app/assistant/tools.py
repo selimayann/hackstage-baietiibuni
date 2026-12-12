@@ -224,6 +224,20 @@ TOOLS: list[dict] = [
         },
     },
     {
+        "name": "presale",
+        "description": (
+            "Presale-ul (vânzarea înainte de public, pentru fanii cu acces): pentru un eveniment (slug) sau, fără slug, "
+            "toate cele care n-au trecut. Întoarce state (upcoming = nu a început, presale = doar cu acces, "
+            "public = oricine), starts_at, public_sale_at, eligible (are omul acces), reason (text gata de spus, "
+            "de ex. cum obține accesul), max_per_account și bought. Răspunsul ține cont de contul omului."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {"slug": {"type": "string", "description": "Slug-ul evenimentului. Gol = toate."}},
+            "additionalProperties": False,
+        },
+    },
+    {
         "name": "list_lodging",
         "description": (
             "Cazările verificate din jurul festivalului (pensiuni, apartamente): nume, distanță, preț de la, ce s-a "
@@ -418,6 +432,15 @@ def _bus_trips(ctx: ToolContext, day: str, from_city: str | None = None):
     return out
 
 
+def _presale(ctx: ToolContext, slug: str | None = None):
+    """Presale (Ayan): starea, dacă omul are acces și de ce, cu contul din conversație."""
+    from app.core import presale  # Ayan
+
+    if slug:
+        return presale.for_event(slug, ctx.user_id)
+    return presale.all_for(ctx.user_id) or {"note": "Acum nu e niciun eveniment cu presale."}
+
+
 def _list_lodging(ctx: ToolContext):
     from app.festival import store as festival  # Onete
 
@@ -515,6 +538,7 @@ _HANDLERS: dict[str, Callable[..., Any]] = {
     "crowd_status": _crowd_status,
     "bus_trips": _bus_trips,
     "list_lodging": _list_lodging,
+    "presale": _presale,
 }
 
 

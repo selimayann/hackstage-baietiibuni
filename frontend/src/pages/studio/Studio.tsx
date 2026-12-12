@@ -18,6 +18,7 @@ import {
 } from "../../components/ui";
 import BarList from "../../components/studio/BarList";
 import BroadcastPanel from "../../components/studio/BroadcastPanel";
+import DailySummary from "../../components/studio/DailySummary";
 import InsightCard from "../../components/studio/InsightCard";
 
 const DemandMap = lazy(() => import("../../components/studio/DemandMap"));
@@ -132,6 +133,8 @@ export default function Studio() {
           Cine sunt fanii tăi, ce îi aduce înapoi și unde te așteaptă.
         </p>
       </header>
+
+      <DailySummary />
 
       <section aria-label="Pe scurt" className="grid gap-4 sm:grid-cols-3">
         <Stat label="Urmăritori" value={num(o.followers)} />

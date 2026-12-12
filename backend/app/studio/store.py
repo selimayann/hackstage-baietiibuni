@@ -267,3 +267,142 @@ def broadcast(artist_slug: str, artist_name: str, text: str) -> dict:
     }
     _save(b)
     return b
+
+
+# ---------- rezumatul zilnic (P3) ----------
+
+from zoneinfo import ZoneInfo  # noqa: E402
+
+_TZ = ZoneInfo("Europe/Bucharest")
+_summaries: dict[str, dict] = {}  # fără docstore
+_snapshots: dict[str, dict] = {}
+
+_SUMMARY_SYSTEM = """Scrii rezumatul de dimineață pentru un artist, în aplicația lui de festival: ce s-a schimbat
+de la ultima privire și un singur lucru concret de făcut azi.
+- 3 sau 4 propoziții scurte, în română, la persoana a doua, pe ton cald și direct;
+- folosește DOAR cifrele din date, fără să inventezi altele și fără nume de câmpuri JSON;
+- dacă nu s-a schimbat nimic, spune-o simplu și propune totuși un pas mic;
+- mesajul din studio ajunge la toți abonații deodată (nu se poate trimite doar unui oraș): nu propune altceva;
+- `title` are cel mult 60 de caractere."""
+
+_SUMMARY_SCHEMA = {
+    "type": "object",
+    "properties": {"title": {"type": "string"}, "text": {"type": "string"}},
+    "required": ["title", "text"],
+    "additionalProperties": False,
+}
+
+
+def _doc_get(collection: str, key: str, memory: dict) -> dict | None:
+    try:
+        from app.core import docstore
+
+        return docstore.get(collection, key)
+    except (ImportError, AttributeError):
+        return memory.get(key)
+
+
+def _doc_put(collection: str, key: str, value: dict, memory: dict) -> None:
+    try:
+        from app.core import docstore
+
+        docstore.put(collection, key, value)
+    except (ImportError, AttributeError):
+        memory[key] = value
+
+
+def _previous_snapshot(artist_slug: str, today: str) -> dict | None:
+    try:
+        from app.core import docstore
+
+        items = docstore.find("studio_snapshots", artist_slug=artist_slug)
+    except (ImportError, AttributeError):
+        items = [s for s in _snapshots.values() if s["artist_slug"] == artist_slug]
+    older = [s for s in items if s["date"] < today]
+    return max(older, key=lambda s: s["date"]) if older else None
+
+
+def _snapshot(artist_slug: str, today: str) -> dict:
+    try:
+        from app.core import subscriptions
+
+        subs = len(subscriptions.subscribers(artist_slug))
+    except (ImportError, AttributeError):
+        subs = 0
+    return {
+        "artist_slug": artist_slug,
+        "date": today,
+        "votes": {c["city"]: c["votes"] for c in _demand(artist_slug)},
+        "subscribers_app": subs,
+        "broadcasts": len(broadcasts(artist_slug)),
+    }
+
+
+def _changes(artist_slug: str, now: dict, before: dict | None) -> dict:
+    """Ce s-a schimbat de la snapshot-ul anterior; fără el, față de voturile de săptămâna trecută din seed."""
+    if before:
+        since = f"de pe {before['date']}"
+        old_votes = before["votes"]
+        old_subs = before["subscribers_app"]
+    else:
+        since = "de săptămâna trecută"
+        old_votes = {c["city"]: c["votes_last_week"] for c in _demand(artist_slug)}
+        old_subs = now["subscribers_app"]
+    cities = sorted(
+        ({"city": c, "votes": v, "new_votes": v - old_votes.get(c, 0)} for c, v in now["votes"].items()),
+        key=lambda c: -c["new_votes"],
+    )
+    f = _facts(artist_slug)
+    return {
+        "since": since,
+        "new_votes_total": sum(max(c["new_votes"], 0) for c in cities),
+        "cities_up": [c for c in cities if c["new_votes"] > 0][:3],
+        "new_subscribers_in_app": now["subscribers_app"] - old_subs,
+        "subscribers_in_app": now["subscribers_app"],
+        "followers": f["followers"],
+        "messages_sent_total": now["broadcasts"],
+        "fans_drifting_away": f["inactive_since_last_tour"],
+    }
+
+
+def _rule_summary(c: dict) -> dict:
+    parts = []
+    if c["cities_up"]:
+        top = c["cities_up"][0]
+        parts.append(f"Ai {c['new_votes_total']} voturi noi „Vreau concert aici” {c['since']}; cel mai mult a urcat {top['city']} (+{top['new_votes']}).")
+    else:
+        parts.append(f"Nu ai voturi noi „Vreau concert aici” {c['since']}.")
+    if c["new_subscribers_in_app"] > 0:
+        parts.append(f"Ai {c['new_subscribers_in_app']} abonați noi în aplicație.")
+    parts.append(f"{c['fans_drifting_away']} de fani nu au mai revenit de la ultimul turneu: un mesaj scurt către ei e pasul de azi.")
+    return {"title": "Rezumatul zilei", "text": " ".join(parts), "ai": False}
+
+
+def daily_summary(artist_slug: str, artist_name: str, user_id: int | None = None) -> dict:
+    """Rezumatul de azi: o dată pe zi pe artist, ținut în docstore; la prima generare îi vine și ca notificare."""
+    today = datetime.now(_TZ).date().isoformat()
+    key = f"{artist_slug}:{today}"
+    saved = _doc_get("studio_summaries", key, _summaries)
+    if saved:
+        return saved
+    now = _snapshot(artist_slug, today)
+    changes = _changes(artist_slug, now, _previous_snapshot(artist_slug, today))
+    data = ask_json(
+        _SUMMARY_SYSTEM,
+        f"Artistul: {artist_name}. Datele, calculate de aplicație:\n{json.dumps(changes, ensure_ascii=False)}",
+        _SUMMARY_SCHEMA,
+        max_tokens=1500,
+    )
+    out = {"title": data["title"][:60], "text": data["text"], "ai": True} if data else _rule_summary(changes)
+    summary = out | {"artist_slug": artist_slug, "date": today, "facts": changes}
+    _doc_put("studio_snapshots", key, now, _snapshots)
+    _doc_put("studio_summaries", key, summary, _summaries)
+    if user_id is not None:
+        try:
+            from app.core.notifications import notify
+
+            notify(user_id, "community", summary["title"], summary["text"], link="/studio")
+        except ImportError:
+            pass
+    return summary
+

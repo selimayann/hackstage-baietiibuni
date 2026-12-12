@@ -16,3 +16,5 @@ Studioul artistului: cifrele, recomandările AI și mesajele traduse. Contract: 
 Codul folosește automat funcțiile lui Ayan când apar, fără alte schimbări.
 
 **Voturile „Vreau concert aici”** vin din `app.community.store.demand` (Robert), deci un vot nou apare imediat în studio. `demand` din `studio_seed.json` e doar rezervă și dă `votes_last_week` (creșterea pe săptămână). Recomandările AI sunt ținute 10 minute, dar se refac când se schimbă voturile.
+
+**Rezumatul zilei** (`GET /api/studio/summary`, `daily_summary`): la prima deschidere a studioului dintr-o zi se ia un snapshot (voturi pe orașe, abonați în aplicație, mesaje trimise) în docstore (`studio_snapshots`) și se compară cu cel din ziua anterioară; prima dată, cu voturile de săptămâna trecută din seed. Claude scrie 3–4 propoziții (fără cifre inventate), cu rezervă pe reguli. Rezumatul se ține o zi (`studio_summaries`) și îi vine artistului ca notificare.

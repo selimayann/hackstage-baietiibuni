@@ -32,6 +32,7 @@ Cheia: `ANTHROPIC_API_KEY` în `backend/.env`. Pentru demo (pasul 3 din PITCH, �
 | „Where is it crowded right now?” | în engleză, zonele cu nivelul lor, temperatura, spune că datele sunt simulate, buton spre apă |
 | „Unde găsesc apă gratis lângă faleză?” | Apă Faleză (non-stop), buton „Arată pe hartă” |
 | „Suntem 2, vrem să venim din Constanța pe 16 iulie și să ne întoarcem după concert. Pune în coș.” | dus 16 iulie, biletele de zi, întoarcere cu cursa de noapte din 17 iulie (00:30 sau 04:30), toate în coș |
+| „Am acces la presale la concertul de lansare Luna Vâlcu?” | logat: da/nu, de ce și cum obține acces (abonare sau punctele care lipsesc); nelogat: îl roagă să intre în cont; vânzarea publică pe 20 decembrie |
 | „Unde e cel mai apropiat punct medical?” | 112 pentru urgențe, punctele medicale cu program, butoane „Arată pe hartă” |
 | „Scrie-mi o compunere despre toamnă.” | refuză politicos și spune cu ce poate ajuta |
 

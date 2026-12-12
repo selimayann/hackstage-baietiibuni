@@ -112,6 +112,9 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `pages/studio/Studio.tsx` | Fix #85: h1 ascuns vizual în stările fără studio (fără cont, alt rol, eroare); scris cu Claude Code | da (`npm run build`) |
 | 2026-12-12 | `assistant/tools.py`, `assistant/agent.py` | Fix #96: tool-urile `bus_trips` și `list_lodging`, cursele de noapte în ziua următoare; fix #92: contul omului la `add_item` (presale); scris cu Claude Code | da (pytest; Claude real: dus, bilete și întors în coș) |
 | 2026-12-12 | `studio/store.py` | Fix #99: cererile pe orașe și recomandările iau voturile reale din `community.store.demand`; seed-ul rămâne rezervă și sursa pentru `votes_last_week`; cache-ul recomandărilor se reface la un vot nou; scris cu Claude Code | da (pytest; vot → +1 în studio) |
+| 2026-12-12 | `ai/moderation.py`, `routers/studio.py` | WAVEZ P2.8: moderarea AI (toxic, hărțuire, adult, spam, cu explicație în limba mesajului, rezistentă la instrucțiuni ascunse), cache pe text, rezervă pe lista lui Robert; `POST /moderation/check` doar cu cont; scris cu Claude Code | da (Claude real pe 6 mesaje; 401 fără cont) |
+| 2026-12-12 | `assistant/tools.py`, `assistant/agent.py` | #92 (opțional): tool-ul `presale` peste `presale.for_event`/`all_for`, cu contul omului (acces, motiv, când se deschide vânzarea publică); scris cu Claude Code | da (Claude real: nelogat, Ioana, mama) |
+| 2026-12-12 | `studio/store.py`, `routers/studio.py`, `components/studio/DailySummary.tsx`, `pages/studio/Studio.tsx` | WAVEZ P3.11: rezumatul zilei pentru artist (`GET /studio/summary`): snapshot zilnic în docstore, ce s-a schimbat de la ziua precedentă, text AI cu rezervă pe reguli, o dată pe zi, trimis ca notificare; cardul din studio; scris cu Claude Code | da (pytest, build; TestClient: artist 200 + notificare, Ioana 403) |
 
 ## Onete
 
