@@ -16,7 +16,7 @@ import json
 import logging
 import threading
 import uuid
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -400,6 +400,23 @@ def _clean_url(url: str) -> str:
     return u
 
 
+def _clip_identity(link: str) -> str:
+    """Același clip, oricum ar arăta linkul: fără schemă, www, parametri de urmărire și fragment.
+    La YouTube păstrăm doar id-ul clipului (`v=` sau youtu.be/ID)."""
+    p = urlparse(link)
+    host = p.netloc.casefold().removeprefix("www.").removeprefix("m.")
+    path = p.path.rstrip("/")
+    if host in ("youtube.com", "music.youtube.com"):
+        q = parse_qs(p.query).get("v")
+        if q:
+            return f"youtube:{q[0]}"
+        if path.startswith("/shorts/"):
+            return f"youtube:{path.split('/')[2]}"
+    if host == "youtu.be":
+        return f"youtube:{path.lstrip('/')}"
+    return f"{host}{path.casefold()}"
+
+
 def add_clip(artist_slug: str, title: str, url: str, user: dict, event_slug: str | None = None) -> dict:
     """Doar un link (nu urcăm fișiere). Trece prin moderare; aprobat dă puncte, o singură dată pe link."""
     _artist(artist_slug)
@@ -409,23 +426,29 @@ def add_clip(artist_slug: str, title: str, url: str, user: dict, event_slug: str
     t = title.strip()
     if not t:
         raise Invalid("Dă-i clipului un titlu.")
-    key = f"{user['id']}:{hashlib.sha1(link.casefold().encode()).hexdigest()[:20]}"
+    key = f"{user['id']}:{hashlib.sha1(_clip_identity(link).encode()).hexdigest()[:20]}"
     if _get("clips", key):
         raise Conflict("Ai trimis deja clipul ăsta.")
     r = moderation.check(f"{t}\n{link}")
     c = {"id": uuid.uuid4().hex[:12], "artist_slug": artist_slug, "event_slug": event_slug, "user_id": user["id"],
          "author_first_name": user.get("first_name") or "Fan", "title": t, "url": link,
          "status": "approved" if r["allowed"] else "rejected", "created_at": _iso(_now())}
-    _put("clips", key, c)
+    # cel refuzat se păstrează (pentru moderatori), dar nu blochează linkul: omul îl poate retrimite cu alt titlu
+    _put("clips", key if r["allowed"] else f"refuzat:{c['id']}", c)
     if not r["allowed"]:
         raise Blocked(r.get("reason") or "Clipul nu respectă regulile comunității.")
+    _award_clip(user["id"], t)
+    return _clip_out(c)
+
+
+def _award_clip(user_id: int, title: str) -> bool:
+    """Punctele pentru clip se dau cel mult o dată pe zi, ca să nu poată fi strânse cu linkuri la rând."""
     try:
         from app.core import points  # type: ignore[attr-defined]
-        amount = points.CLIP
-    except (ImportError, AttributeError):
-        amount = 50
-    _award(user["id"], "clip", amount, f"Clip aprobat: {t[:60]}")
-    return _clip_out(c)
+    except ImportError:
+        log.info("puncte neacordate (app.core.points lipsește): %s clip", user_id)
+        return False
+    return points.award_once_per_day(user_id, "clip", points.CLIP, f"Clip aprobat: {title[:60]}")
 
 
 def create_post(artist_slug: str, user: dict, *, kind: str, title: str, body: str, media_url: str | None = None,

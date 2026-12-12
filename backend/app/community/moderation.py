@@ -18,7 +18,7 @@ _TOXIC = (
 _HARASS = ("te omor", "omoara-te", "omoară-te", "kill yourself", "kys", "te gasesc", "te găsesc", "știu unde stai", "stiu unde stai")
 _ADULT = ("porno", "porn", "xxx", "nud", "nude", "onlyfans")
 _SPAM = ("bitcoin", "crypto", "câștigă bani", "castiga bani", "promo code", "cod promo", "click aici", "free money")
-_LINK = re.compile(r"https?://|www\.", re.I)
+_LINK = re.compile(r"(?:https?://|www\.)\S+", re.I)
 _WORD = re.compile(r"[\wăâîșşțţ-]+", re.I)
 
 _REASONS = {
