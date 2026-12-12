@@ -51,6 +51,9 @@ const int      EXIT_RSSI       = -65;    // mai mare (ex. -55) = trebuie sa vina
 const uint32_t EXIT_CONFIRM_MS = 1500;
 const uint32_t MIN_INSIDE_MS   = 10000;
 const uint32_t ZONE_REPEAT_MS  = 60000;  // punct de zona: acelasi fan cel mult o data pe minut
+const uint32_t ZONE_RETRY_MS   = 10000;  // punct de zona: trimiterea a esuat -> mai incercam peste 10 s
+const uint16_t HTTP_TIMEOUT_MS = 12000;  // serverul gratuit (Render) se trezeste greu: 5 s implicit nu ajung
+const uint32_t KEEPALIVE_MS    = 600000; // la 10 minute un GET /api/health, ca serverul sa nu adoarma (doarme dupa 15)
 const uint16_t COMPANY_ID      = 0xFFFF;
 const int      LED_PIN         = 2;
 
@@ -104,6 +107,7 @@ void supabase(const String& fanName, const char* ev, const char* gate) {
   client.setInsecure();
   HTTPClient http;
   http.begin(client, String(SUPABASE_URL) + "/rest/v1/gate_events");
+  http.setTimeout(HTTP_TIMEOUT_MS);
   http.addHeader("apikey", SUPABASE_KEY);
   if (strncmp(SUPABASE_KEY, "eyJ", 3) == 0) http.addHeader("Authorization", String("Bearer ") + SUPABASE_KEY);
   http.addHeader("Content-Type", "application/json");
@@ -111,8 +115,25 @@ void supabase(const String& fanName, const char* ev, const char* gate) {
   String body = String("{\"fan_name\":\"") + fanName + "\",\"event\":\"" + ev +
                 "\",\"gate\":\"" + gate + "\"}";
   int code = http.POST(body);
+  if (code <= 0) {  // n-a raspuns deloc (server adormit, retea): inca o incercare, ca intrarea sa nu se piarda
+    delay(500);
+    code = http.POST(body);
+  }
   http.end();
   Serial.printf("   supabase -> %d\n", code);
+}
+
+// Tine serverul treaz: pe planul gratuit Render adoarme dupa 15 minute, iar prima intrare dupa aceea s-ar pierde.
+void keepAlive() {
+  if (strlen(SUPABASE_URL) == 0 || WiFi.status() != WL_CONNECTED) return;
+  WiFiClientSecure client;
+  client.setInsecure();
+  HTTPClient http;
+  http.begin(client, String(SUPABASE_URL) + "/api/health");
+  http.setTimeout(HTTP_TIMEOUT_MS);
+  int code = http.GET();
+  http.end();
+  Serial.printf("   health -> %d\n", code);
 }
 
 // Punct de zona (WAVEZ 2): POST /rest/v1/zone_sightings {"fan_name","zone"}, aceeasi cheie ca la poarta. Raspuns 201.
@@ -122,6 +143,7 @@ bool zoneSighting(const String& fanName) {
   client.setInsecure();
   HTTPClient http;
   http.begin(client, String(SUPABASE_URL) + "/rest/v1/zone_sightings");
+  http.setTimeout(HTTP_TIMEOUT_MS);
   http.addHeader("apikey", SUPABASE_KEY);
   http.addHeader("Content-Type", "application/json");
   String body = String("{\"fan_name\":\"") + fanName + "\",\"zone\":\"" + ZONA + "\"}";
@@ -213,9 +235,11 @@ void processBluetooth() {
       if (t.zoneSentAt == 0 || now - t.zoneSentAt > ZONE_REPEAT_MS) {
         Serial.printf(">> %s vazut in zona %s\n", FANS[f].name, ZONA);
         digitalWrite(LED_PIN, HIGH);
-        zoneSighting(FANS[f].name);
+        bool ok = zoneSighting(FANS[f].name);
         digitalWrite(LED_PIN, LOW);
-        t.zoneSentAt = now;
+        // doar un 201 conteaza ca trimis; altfel reincercam peste ZONE_RETRY_MS, nu peste un minut
+        t.zoneSentAt = ok ? now : now - ZONE_REPEAT_MS + ZONE_RETRY_MS;
+        if (t.zoneSentAt == 0) t.zoneSentAt = 1;
       }
       continue;
     }
@@ -270,7 +294,7 @@ void setup() {
 }
 
 void loop() {
-  static uint32_t lastBt = 0, lastStatus = 0, lastReconnect = 0;
+  static uint32_t lastBt = 0, lastStatus = 0, lastReconnect = 0, lastAlive = 0;
   uint32_t now = millis();
 
   while (Serial2.available()) {
@@ -289,6 +313,7 @@ void loop() {
 
   if (now - lastBt >= 300)      { lastBt = now; processBluetooth(); }
   if (now - lastStatus >= 3000) { lastStatus = now; printStatus(); }
+  if (lastAlive == 0 || now - lastAlive >= KEEPALIVE_MS) { lastAlive = now ? now : 1; keepAlive(); }
 
   if (WiFi.status() != WL_CONNECTED && now - lastReconnect > 15000) {
     lastReconnect = now;

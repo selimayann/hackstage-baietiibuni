@@ -134,7 +134,11 @@ export default function AssistantWidget() {
 
   async function send(text: string, spoken = false) {
     const content = text.trim()
-    if (!content || busy || disabledReason) return
+    if (!content || disabledReason) return
+    if (busy) {
+      setInput(content) // Zirka încă răspunde: întrebarea venită de pe altă pagină așteaptă în câmp, nu se pierde
+      return
+    }
     const next: Turn[] = [...turns.filter((t) => !t.error), { role: 'user', content }]
     setTurns(next)
     setInput('')
