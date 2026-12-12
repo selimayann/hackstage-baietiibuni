@@ -43,7 +43,7 @@ export async function demoPresales(user: User | null): Promise<Presale[]> {
     },
     {
       event_slug: 'seara-de-jazz-curte-12-iul',
-      event_title: 'Seară de jazz în Curtea cu Nuci',
+      event_title: 'Seară de jazz la Berăria NIBIRU',
       starts_at: iso(now - 5 * DAY),
       public_sale_at: iso(now - 2 * DAY),
       state: 'public',
