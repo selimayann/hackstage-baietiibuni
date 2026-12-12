@@ -392,7 +392,7 @@ export interface Wallet {
   /** doar la răspunsul plății: voucherul folosit (titlul) și cât ai economisit */
   voucher?: string | null
   saved?: number
-  /** doar la răspunsul plății: punctele primite (duble în zonele libere) */
+  /** doar la răspunsul plății: punctele primite (1 la 10 lei, ×1,5 în zonele libere) */
   points_earned?: number
 }
 
@@ -491,7 +491,7 @@ export interface PointsEconomy {
   /** cât s-a dat înapoi prin vouchere, lei */
   given_back: number
   given_back_percent: number
-  rules: { lei_per_point: number; quiet_multiplier: number; voucher_days: number }
+  rules: { lei_per_point: number; quiet_multiplier: number; voucher_days: number; points_per_leu_of_reward: number }
 }
 
 // ---------- Abonamente la artiști (Ayan). Plata e SIMULATĂ.
