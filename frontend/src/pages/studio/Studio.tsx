@@ -127,7 +127,7 @@ export default function Studio() {
   return shell(
     <>
       <header className="flex flex-col gap-2">
-        <h1 className="font-display text-4xl uppercase tracking-wide text-ink">
+        <h1 className="text-4xl text-ink">
           Studioul tău
         </h1>
         <p className="text-muted">

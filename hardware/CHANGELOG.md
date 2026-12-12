@@ -2,6 +2,11 @@
 
 Orice schimbare de pini, de protocol (mesajele UNO → ATmega + ESP32) sau de format trimis de ESP32 (`gate_events`) se notează aici și în tabelele din `hardware/README.md`.
 
+## 2026-12-12 (noaptea): cititorul de la stand
+
+- **Placă nouă, `WAVEZ_ESP32_Stand.ino`:** ESP32 + RC522 la un stand. La un card citit trimite `POST /api/wallet/band-pay` cu `{"rfid_uid", "sku", "qty", "stand"}` și antetul `apikey` (cheia porții), apoi arată rezultatul (LCD I2C, LED-uri și buzzer, toate opționale). Pinii sunt în `README.md`, 7.1c.
+- Poarta nu se schimbă: pinii, protocolul UNO → ATmega + ESP32 și formatul `gate_events` rămân la fel.
+
 ## 2026-12-12 (noaptea): poarta mai sigură la demo
 
 - **ESP32:** cererile către server au timeout de 12 s (`HTTP_TIMEOUT_MS`; implicit erau 5 s, prea puțin pentru Render trezit din somn), iar o intrare/ieșire fără niciun răspuns se mai încearcă o dată.

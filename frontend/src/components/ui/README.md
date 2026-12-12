@@ -40,7 +40,7 @@ Folosiți tokenii, nu culori brute (`slate-*`, `amber-*`, `sky-*`), ca să arate
 | `text-success` / `bg-success-soft`, `warning`, `danger` | | stări |
 
 **Forme:** butoane `rounded-full` (deja în `Button`), carduri `rounded-3xl ring-1 ring-line` (deja în `Card`).
-**Titluri:** `h1` și `h2` primesc automat fontul Anton, majuscule și litere strânse. Pentru alt element: `font-[family-name:var(--font-display)] uppercase`.
+**Titluri:** tot site-ul folosește Inter (`font-sans`). `h1`, `h2` sunt automat groase (800), cu litere mari și mici, strânse (−0.035em / −0.03em); `h3` 700. Nu mai puneți `uppercase` pe titluri. Anton (`font-display`) rămâne doar pentru afiș: logo, cifre mari, numărătoare, line-up.
 **Fundal decorativ:** clasa `bg-waves` (apus auriu peste mare).
 **Pe Acasă** header-ul e transparent și fix peste banner: banner-ul trebuie să înceapă de sus, cu `pt-20` sau mai mult ca textul să nu intre sub header.
 
