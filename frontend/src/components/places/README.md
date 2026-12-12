@@ -18,3 +18,4 @@ const ZoneMap = lazy(() => import('../../components/places/ZoneMap'))
 - Oamenii fără zonă nu apar pe hartă: arată-i în listă. `live: false` (ultimul loc cunoscut) e desenat cu contur întrerupt.
 - VALURI are desenul ei și drumul merge pe alei. Celelalte planete primesc un desen simplu, iar drumul e drept.
 - Componenta nu cere date. `routeBetween` din `route.ts` dă și minutele, dacă vrei să le scrii în pagină.
+- **„Du-mă la Andrei”:** un link spre `/harta?spre=<zona lui>` arată drumul pe harta VALURI, din locul pe care omul îl împarte sau dintr-unul ales. Nu pune numele omului în link.
