@@ -1,7 +1,10 @@
 """Owner: Onete. Aglomerația simulată: avertizarea vine cu 30 de minute înainte, nu după."""
+import math
+
 import pytest
 
 from app.festival import store
+from tests.test_wavez import with_role
 
 
 @pytest.fixture
@@ -63,17 +66,35 @@ def test_canicula_si_revenire(at):
     assert s["alerts"] == [] and s["temperature_c"] == 29
 
 
-def test_rute(client, at):
+def test_vizitatorii_nu_vad_estimarea(client, at):
     live = client.get("/api/live").json()
     assert len(live["zones"]) == 6 and "forecast_density" not in live["zones"][0]
-    if not store_has_roles():
-        assert client.post("/api/organizer/simulate", json={"scenario": "surge"}).status_code == 200
-        assert "forecast_level" in client.get("/api/organizer/live").json()["zones"][0]
-        assert client.post("/api/organizer/simulate", json={"scenario": "x"}).status_code == 422
-    else:
-        assert client.get("/api/organizer/live").status_code == 401
 
 
-def store_has_roles():
-    from app.core import auth
-    return hasattr(auth, "require_role")
+def test_doar_organizatorul_porneste_scenarii_si_primeste_notificarea(client, at):
+    body = {"scenario": "surge"}
+    assert client.get("/api/organizer/live").status_code == 401
+    assert client.post("/api/organizer/simulate", json=body).status_code == 401
+    fan, _ = with_role("fan")
+    assert fan.get("/api/organizer/live").status_code == 403
+    assert fan.post("/api/organizer/simulate", json=body).status_code == 403
+
+    organizer, _ = with_role("organizer")
+    assert organizer.post("/api/organizer/simulate", json={"scenario": "x"}).status_code == 422
+    assert organizer.post("/api/organizer/simulate", json=body).status_code == 200
+    for _ in range(20):
+        at(1)
+        status = organizer.get("/api/organizer/live").json()
+    assert "forecast_level" in status["zones"][0] and status["alerts"][0]["severity"] == "critical"
+    notes = [n for n in organizer.get("/api/me/notifications").json() if "fața scenei" in n["title"]]
+    assert len(notes) == 1 and notes[0]["kind"] == "safety" and notes[0]["link"] == "/organizator"
+
+
+def test_harta_desenata_are_toate_locurile(client):
+    places = client.get("/api/places").json()
+    at = {p["slug"]: (p["map_xy"][0] * 10, p["map_xy"][1] * 6.4) for p in places}  # în pixelii desenului, 1000 × 640
+    assert all(30 <= x <= 970 and 30 <= y <= 610 for x, y in at.values())
+    slugs = list(at)
+    for i, a in enumerate(slugs):
+        for b in slugs[:i]:
+            assert math.dist(at[a], at[b]) >= 50, (a, b)  # pe telefon rămân la 38 px, iar pinii au 32

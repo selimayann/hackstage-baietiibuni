@@ -6,7 +6,8 @@
     "lat": 44.381662,
     "lng": 28.711739,
     "description": "Scena mare a stațiunii, în capătul de nord. Are zonă de acces general, zonă Golden Circle în fața scenei și platformă ridicată pentru persoane cu mobilitate redusă.",
-    "location_slug": "scena-dunelor"
+    "location_slug": "scena-dunelor",
+    "map_xy": [86.0, 50.0]
   },
   {
     "slug": "faleza-valurilor",
@@ -16,7 +17,8 @@
     "lng": 28.709335,
     "description": "Aleea pietonală de pe malul mării, cu food-truck-uri, ateliere și concerte mici seara. Leagă Scena Dunelor de Scena Plajei și se parcurge pe jos în aproximativ 15 minute.",
     "location_slug": "faleza-valurilor",
-    "open_hours": "non-stop"
+    "open_hours": "non-stop",
+    "map_xy": [54.5, 68.8]
   },
   {
     "slug": "curtea-cu-nuci",
@@ -26,7 +28,8 @@
     "lng": 28.707619,
     "description": "Mese lungi sub nuci și beculețe, bucătărie deschisă și muzică live de câteva ori pe săptămână. Masa se rezervă pe intervale de două ore.",
     "location_slug": "curtea-cu-nuci",
-    "open_hours": "12:00–01:00"
+    "open_hours": "12:00–01:00",
+    "map_xy": [33.5, 51.6]
   },
   {
     "slug": "scena-plajei",
@@ -35,7 +38,8 @@
     "lat": 44.370987,
     "lng": 28.706417,
     "description": "Scenă mică, direct pe nisip. Aici sunt petrecerile de la apus și nopțile de drum and bass.",
-    "location_slug": "scena-plajei"
+    "location_slug": "scena-plajei",
+    "map_xy": [18.5, 71.1]
   },
   {
     "slug": "camping-pescarusul",
@@ -45,7 +49,8 @@
     "lng": 28.704872,
     "description": "Camping păzit, la câteva minute de plajă, cu dușuri calde, prize la fiecare parcelă și bucătărie comună. Poți veni cu cortul tău sau poți sta într-unul gata montat.",
     "location_slug": "camping-pescarusul",
-    "open_hours": "non-stop"
+    "open_hours": "non-stop",
+    "map_xy": [33.5, 22.7]
   },
   {
     "slug": "terenuri-padel",
@@ -55,7 +60,8 @@
     "lng": 28.706417,
     "description": "Trei terenuri de padel cu nocturnă, lângă camping. Rachetele și mingile se pot lua de la recepția terenurilor.",
     "location_slug": "terenuri-padel",
-    "open_hours": "08:00–23:00"
+    "open_hours": "08:00–23:00",
+    "map_xy": [62.5, 26.6]
   },
   {
     "slug": "intrarea-nord",
@@ -65,7 +71,8 @@
     "lng": 28.710709,
     "description": "Intrarea principală la Scena Dunelor. Are culoar separat pentru cei cu check-in făcut online.",
     "location_slug": "scena-dunelor",
-    "open_hours": "de la 16:00, în zilele cu evenimente"
+    "open_hours": "de la 16:00, în zilele cu evenimente",
+    "map_xy": [88.5, 25.8]
   },
   {
     "slug": "intrarea-golden-circle",
@@ -75,7 +82,8 @@
     "lng": 28.712769,
     "description": "Acces doar cu bilet Golden Circle.",
     "location_slug": "scena-dunelor",
-    "open_hours": "de la 16:00, în zilele cu evenimente"
+    "open_hours": "de la 16:00, în zilele cu evenimente",
+    "map_xy": [96.0, 50.8]
   },
   {
     "slug": "intrarea-faleza",
@@ -85,7 +93,8 @@
     "lng": 28.707962,
     "description": "Acces liber dinspre camping și parcare.",
     "location_slug": "faleza-valurilor",
-    "open_hours": "non-stop"
+    "open_hours": "non-stop",
+    "map_xy": [47.5, 39.8]
   },
   {
     "slug": "intrarea-plaja-sud",
@@ -95,7 +104,8 @@
     "lng": 28.704529,
     "description": "Intrarea dinspre sud, cea mai apropiată de Scena Plajei.",
     "location_slug": "scena-plajei",
-    "open_hours": "10:00–02:00"
+    "open_hours": "10:00–02:00",
+    "map_xy": [5.0, 62.5]
   },
   {
     "slug": "receptia-campingului",
@@ -105,7 +115,8 @@
     "lng": 28.704014,
     "description": "Aici faci check-in-ul și primești brățara de camping.",
     "location_slug": "camping-pescarusul",
-    "open_hours": "non-stop"
+    "open_hours": "non-stop",
+    "map_xy": [45.5, 16.4]
   },
   {
     "slug": "toalete-scena-dunelor-est",
@@ -114,7 +125,8 @@
     "lat": 44.381294,
     "lng": 28.713112,
     "description": "Include o cabină accesibilă și masă de înfășat.",
-    "location_slug": "scena-dunelor"
+    "location_slug": "scena-dunelor",
+    "map_xy": [90.5, 71.1]
   },
   {
     "slug": "toalete-scena-dunelor-vest",
@@ -123,7 +135,8 @@
     "lat": 44.381294,
     "lng": 28.710537,
     "description": "Include două cabine accesibile.",
-    "location_slug": "scena-dunelor"
+    "location_slug": "scena-dunelor",
+    "map_xy": [74.5, 36.7]
   },
   {
     "slug": "toalete-faleza",
@@ -133,7 +146,8 @@
     "lng": 28.70882,
     "description": "Include o cabină accesibilă.",
     "location_slug": "faleza-valurilor",
-    "open_hours": "non-stop"
+    "open_hours": "non-stop",
+    "map_xy": [45.5, 49.2]
   },
   {
     "slug": "toalete-scena-plajei",
@@ -142,7 +156,8 @@
     "lat": 44.370496,
     "lng": 28.705559,
     "description": "Lângă dușurile de plajă.",
-    "location_slug": "scena-plajei"
+    "location_slug": "scena-plajei",
+    "map_xy": [10.0, 68.8]
   },
   {
     "slug": "toalete-si-dusuri-camping",
@@ -152,7 +167,8 @@
     "lng": 28.704357,
     "description": "Dușuri calde, chiuvete și oglinzi.",
     "location_slug": "camping-pescarusul",
-    "open_hours": "non-stop"
+    "open_hours": "non-stop",
+    "map_xy": [21.5, 30.5]
   },
   {
     "slug": "punct-medical-scena-dunelor",
@@ -162,7 +178,8 @@
     "lng": 28.711052,
     "description": "Echipă de prim ajutor prezentă pe toată durata evenimentelor.",
     "location_slug": "scena-dunelor",
-    "open_hours": "în zilele cu evenimente, până la o oră după final"
+    "open_hours": "în zilele cu evenimente, până la o oră după final",
+    "map_xy": [73.5, 46.9]
   },
   {
     "slug": "punct-medical-plaja",
@@ -172,7 +189,8 @@
     "lng": 28.706932,
     "description": "Prim ajutor și umbră. Lângă postul de salvamar.",
     "location_slug": "scena-plajei",
-    "open_hours": "09:00–21:00"
+    "open_hours": "09:00–21:00",
+    "map_xy": [27.5, 75.8]
   },
   {
     "slug": "punct-medical-camping",
@@ -182,7 +200,8 @@
     "lng": 28.705387,
     "description": "Prim ajutor pentru cei cazați în camping.",
     "location_slug": "camping-pescarusul",
-    "open_hours": "non-stop"
+    "open_hours": "non-stop",
+    "map_xy": [45.5, 27.3]
   },
   {
     "slug": "terasa-trei-scoici",
@@ -192,7 +211,8 @@
     "lng": 28.709679,
     "description": "Pește la grătar, midii și salate.",
     "location_slug": "faleza-valurilor",
-    "open_hours": "11:00–23:00"
+    "open_hours": "11:00–23:00",
+    "map_xy": [67.5, 61.7]
   },
   {
     "slug": "placinte-la-nisip",
@@ -202,7 +222,8 @@
     "lng": 28.708992,
     "description": "Plăcinte calde cu brânză, dovleac sau mere.",
     "location_slug": "faleza-valurilor",
-    "open_hours": "08:00–02:00"
+    "open_hours": "08:00–02:00",
+    "map_xy": [44.5, 67.2]
   },
   {
     "slug": "burger-dig",
@@ -212,7 +233,8 @@
     "lng": 28.711395,
     "description": "Burgeri, cartofi și o variantă vegană.",
     "location_slug": "scena-dunelor",
-    "open_hours": "16:00–04:00"
+    "open_hours": "16:00–04:00",
+    "map_xy": [77.5, 68.8]
   },
   {
     "slug": "wok-meduza",
@@ -222,7 +244,8 @@
     "lng": 28.708477,
     "description": "Tăiței și orez la wok, cu opțiuni fără gluten.",
     "location_slug": "faleza-valurilor",
-    "open_hours": "12:00–00:00"
+    "open_hours": "12:00–00:00",
+    "map_xy": [43.0, 57.8]
   },
   {
     "slug": "cantina-camping",
@@ -232,7 +255,8 @@
     "lng": 28.705559,
     "description": "Mic dejun, ciorbă și meniul zilei.",
     "location_slug": "camping-pescarusul",
-    "open_hours": "07:30–22:00"
+    "open_hours": "07:30–22:00",
+    "map_xy": [27.0, 38.3]
   },
   {
     "slug": "cafeneaua-farul-mic",
@@ -242,7 +266,8 @@
     "lng": 28.709507,
     "description": "Espresso, cafea la rece și limonadă.",
     "location_slug": "faleza-valurilor",
-    "open_hours": "07:00–22:00"
+    "open_hours": "07:00–22:00",
+    "map_xy": [66.5, 80.8]
   },
   {
     "slug": "cafea-pe-roti",
@@ -252,7 +277,8 @@
     "lng": 28.712082,
     "description": "Cafea la pahar, până târziu.",
     "location_slug": "scena-dunelor",
-    "open_hours": "16:00–05:00"
+    "open_hours": "16:00–05:00",
+    "map_xy": [83.5, 71.9]
   },
   {
     "slug": "ceainaria-alge",
@@ -262,7 +288,8 @@
     "lng": 28.705902,
     "description": "Ceaiuri, kombucha și prăjituri de casă.",
     "location_slug": "camping-pescarusul",
-    "open_hours": "08:00–21:00"
+    "open_hours": "08:00–21:00",
+    "map_xy": [40.0, 37.5]
   },
   {
     "slug": "magazinul-valuri",
@@ -272,7 +299,8 @@
     "lng": 28.710022,
     "description": "Tricouri, șepci și pelerine de ploaie.",
     "location_slug": "faleza-valurilor",
-    "open_hours": "10:00–23:00"
+    "open_hours": "10:00–23:00",
+    "map_xy": [70.5, 71.1]
   },
   {
     "slug": "bacania-din-camping",
@@ -282,7 +310,8 @@
     "lng": 28.704529,
     "description": "Apă, fructe, gheață și cartușe de gaz pentru primus.",
     "location_slug": "camping-pescarusul",
-    "open_hours": "07:00–23:00"
+    "open_hours": "07:00–23:00",
+    "map_xy": [23.5, 9.4]
   },
   {
     "slug": "targul-de-atelier",
@@ -292,7 +321,8 @@
     "lng": 28.709164,
     "description": "Ceramică, bijuterii și afișe făcute de artizani.",
     "location_slug": "faleza-valurilor",
-    "open_hours": "17:00–23:00"
+    "open_hours": "17:00–23:00",
+    "map_xy": [42.5, 80.8]
   },
   {
     "slug": "barul-contracurent",
@@ -302,7 +332,8 @@
     "lng": 28.707275,
     "description": "Cocktailuri și seturi de DJ pe nisip. Acces 18+ după ora 23:00.",
     "location_slug": "scena-plajei",
-    "open_hours": "18:00–05:00"
+    "open_hours": "18:00–05:00",
+    "map_xy": [33.5, 71.1]
   },
   {
     "slug": "clubul-geamandura",
@@ -312,7 +343,8 @@
     "lng": 28.710709,
     "description": "Club acoperit, deschis și când plouă. Acces 18+.",
     "location_slug": "faleza-valurilor",
-    "open_hours": "23:00–06:00"
+    "open_hours": "23:00–06:00",
+    "map_xy": [72.8, 81.2]
   },
   {
     "slug": "cinema-sub-stele",
@@ -322,7 +354,8 @@
     "lng": 28.708649,
     "description": "Filme în aer liber. Adu-ți o pătură.",
     "location_slug": "faleza-valurilor",
-    "open_hours": "de la 21:30"
+    "open_hours": "de la 21:30",
+    "map_xy": [59.0, 56.2]
   },
   {
     "slug": "roata-orizont",
@@ -332,7 +365,8 @@
     "lng": 28.710365,
     "description": "Roată panoramică, cu vedere la toată plaja.",
     "location_slug": "faleza-valurilor",
-    "open_hours": "12:00–00:00"
+    "open_hours": "12:00–00:00",
+    "map_xy": [73.5, 58.6]
   },
   {
     "slug": "sala-de-jocuri-pixel",
@@ -342,7 +376,8 @@
     "lng": 28.709679,
     "description": "Jocuri arcade și mese de air hockey.",
     "location_slug": "faleza-valurilor",
-    "open_hours": "12:00–00:00"
+    "open_hours": "12:00–00:00",
+    "map_xy": [65.5, 53.4]
   },
   {
     "slug": "scoala-de-surf-creasta",
@@ -352,7 +387,8 @@
     "lng": 28.708305,
     "description": "Lecții de surf și SUP, cu echipament inclus.",
     "location_slug": "faleza-valurilor",
-    "open_hours": "09:00–19:00"
+    "open_hours": "09:00–19:00",
+    "map_xy": [37.2, 81.1]
   },
   {
     "slug": "yoga-la-rasarit",
@@ -362,7 +398,8 @@
     "lng": 28.70573,
     "description": "Ședințe pe plajă. Saltelele sunt asigurate.",
     "location_slug": "scena-plajei",
-    "open_hours": "06:30–08:00"
+    "open_hours": "06:30–08:00",
+    "map_xy": [7.0, 78.1]
   },
   {
     "slug": "teren-de-volei-pe-plaja",
@@ -372,7 +409,8 @@
     "lng": 28.707962,
     "description": "Două terenuri, acces liber.",
     "location_slug": "scena-plajei",
-    "open_hours": "08:00–21:00"
+    "open_hours": "08:00–21:00",
+    "map_xy": [32.0, 80.8]
   },
   {
     "slug": "amfiteatrul-mic",
@@ -381,7 +419,8 @@
     "lat": 44.376754,
     "lng": 28.70882,
     "description": "Stand-up, lecturi și discuții cu artiștii.",
-    "location_slug": "faleza-valurilor"
+    "location_slug": "faleza-valurilor",
+    "map_xy": [53.0, 52.3]
   },
   {
     "slug": "info-point-faleza",
@@ -391,7 +430,8 @@
     "lng": 28.70985,
     "description": "Hărți, obiecte pierdute și ajutor cu biletele.",
     "location_slug": "faleza-valurilor",
-    "open_hours": "09:00–00:00"
+    "open_hours": "09:00–00:00",
+    "map_xy": [64.5, 70.3]
   },
   {
     "slug": "info-point-scena-dunelor",
@@ -401,7 +441,8 @@
     "lng": 28.711224,
     "description": "Ajutor cu biletele, brățări și obiecte pierdute.",
     "location_slug": "scena-dunelor",
-    "open_hours": "de la 16:00, în zilele cu evenimente"
+    "open_hours": "de la 16:00, în zilele cu evenimente",
+    "map_xy": [82.0, 30.5]
   },
   {
     "slug": "parcarea-camp",
@@ -411,7 +452,8 @@
     "lng": 28.703499,
     "description": "Parcare păzită. Cinci minute pe jos până la camping.",
     "location_slug": "camping-pescarusul",
-    "open_hours": "non-stop"
+    "open_hours": "non-stop",
+    "map_xy": [53.0, 9.4]
   },
   {
     "slug": "statia-de-autocar",
@@ -420,7 +462,8 @@
     "lat": 44.380803,
     "lng": 28.708305,
     "description": "Sosiri și plecări ale autocarelor de festival.",
-    "location_slug": "scena-dunelor"
+    "location_slug": "scena-dunelor",
+    "map_xy": [76.5, 14.1]
   },
   {
     "slug": "apa-scena-dunelor",
@@ -430,7 +473,8 @@
     "lng": 28.713026,
     "description": "Apă potabilă gratuită, opt robinete. Vino cu sticla ta.",
     "location_slug": "scena-dunelor",
-    "open_hours": "în zilele cu evenimente, până la o oră după final"
+    "open_hours": "în zilele cu evenimente, până la o oră după final",
+    "map_xy": [95.5, 63.3]
   },
   {
     "slug": "apa-intrarea-nord",
@@ -440,7 +484,8 @@
     "lng": 28.711567,
     "description": "Apă potabilă gratuită, imediat după intrare.",
     "location_slug": "scena-dunelor",
-    "open_hours": "în zilele cu evenimente"
+    "open_hours": "în zilele cu evenimente",
+    "map_xy": [95.0, 30.5]
   },
   {
     "slug": "apa-faleza",
@@ -450,7 +495,8 @@
     "lng": 28.70908,
     "description": "Apă potabilă gratuită și umbră.",
     "location_slug": "faleza-valurilor",
-    "open_hours": "non-stop"
+    "open_hours": "non-stop",
+    "map_xy": [58.0, 45.3]
   },
   {
     "slug": "apa-curtea-cu-nuci",
@@ -460,7 +506,8 @@
     "lng": 28.70685,
     "description": "Apă potabilă gratuită, lângă intrarea în curte.",
     "location_slug": "curtea-cu-nuci",
-    "open_hours": "10:00–24:00"
+    "open_hours": "10:00–24:00",
+    "map_xy": [23.5, 51.6]
   },
   {
     "slug": "apa-scena-plajei",
@@ -470,7 +517,8 @@
     "lng": 28.705902,
     "description": "Apă potabilă gratuită, patru robinete și un duș de picioare.",
     "location_slug": "scena-plajei",
-    "open_hours": "non-stop"
+    "open_hours": "non-stop",
+    "map_xy": [27.5, 66.4]
   },
   {
     "slug": "apa-camping",
@@ -480,7 +528,8 @@
     "lng": 28.70385,
     "description": "Apă potabilă gratuită, lângă bucătăria comună.",
     "location_slug": "camping-pescarusul",
-    "open_hours": "non-stop"
+    "open_hours": "non-stop",
+    "map_xy": [20.5, 18.8]
   },
   {
     "slug": "punct-medical-faleza",
@@ -490,6 +539,7 @@
     "lng": 28.70855,
     "description": "Prim ajutor, umbră și apă.",
     "location_slug": "faleza-valurilor",
-    "open_hours": "10:00–02:00"
+    "open_hours": "10:00–02:00",
+    "map_xy": [64.5, 45.3]
   }
 ]

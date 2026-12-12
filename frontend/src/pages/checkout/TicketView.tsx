@@ -9,6 +9,7 @@ import type { Ticket } from '../../api/types'
 import StatusBadge from '../../components/checkout/StatusBadge'
 import { formatDateTime, formatValidOn, parseValidOn } from '../../components/checkout/format'
 import { Button, Card, Dialog, ErrorState, Input, PageSpinner } from '../../components/ui'
+import ResaleTicket from '../../components/wallet/ResaleTicket'
 import { BRAND } from '../../brand'
 
 /** Fișier .ics de o zi, generat local, fără backend. */
@@ -261,6 +262,8 @@ export default function TicketView() {
             Check-in online
           </Button>
         )}
+
+        {canManage && !used && <ResaleTicket ticket={ticket} />}
 
         {actionError && !editing && !confirmCheckin && (
           <p className="text-center text-sm font-medium text-danger" role="alert">

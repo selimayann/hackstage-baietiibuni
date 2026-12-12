@@ -9,8 +9,7 @@ from app.festival import store
 
 router = APIRouter(tags=["festival"])
 
-# Rolurile vin de la Ayan. Cât timp `require_role` lipsește, rutele organizatorului sunt deschise; se închid singure când apare.
-organizer_only = [Depends(auth.require_role("organizer"))] if hasattr(auth, "require_role") else []
+organizer_only = [Depends(auth.require_role("organizer"))]
 
 Level = Literal["ok", "busy", "crowded", "danger"]
 

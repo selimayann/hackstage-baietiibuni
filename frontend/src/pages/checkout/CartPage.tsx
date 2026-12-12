@@ -184,6 +184,14 @@ export default function CartPage() {
             {error && (
               <p className="text-sm font-medium text-danger" role="alert">
                 {error}
+                {/presale/i.test(error) && (
+                  <>
+                    {' '}
+                    <Link to="/presale" className="link">
+                      Vezi cine are acces la presale
+                    </Link>
+                  </>
+                )}
               </p>
             )}
           </div>
