@@ -5,7 +5,7 @@ Plată SIMULATĂ la abonamente.
 """
 from fastapi import APIRouter, Depends
 
-from app.core import auth, points, subscriptions
+from app.core import auth, perks, points, subscriptions
 from app.core.models import ReferralBody, SubscribeBody
 
 router = APIRouter(tags=["loyalty"])
@@ -56,3 +56,18 @@ def unsubscribe(slug: str, user: dict = Depends(auth.require_user)) -> dict:
 @router.get("/me/subscriptions")
 def my_subscriptions(user: dict = Depends(auth.require_user)) -> list[dict]:
     return subscriptions.mine(user["id"])
+
+
+# ------------------------------------------------ puncte la standuri și vouchere (core/perks.py)
+
+
+@router.get("/me/vouchers")
+def my_vouchers(user: dict = Depends(auth.require_user)) -> list[dict]:
+    """Voucherele luate pe puncte: se aplică singure la plata la standul lor, până expiră."""
+    return perks.mine(user["id"])
+
+
+@router.get("/organizer/points")
+def points_economy(user: dict = Depends(auth.require_role("organizer"))) -> dict:
+    """Cât costă programul de puncte: puncte date și cheltuite, vouchere, cât s-a dat înapoi din încasările standurilor."""
+    return perks.economy()

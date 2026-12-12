@@ -1,12 +1,61 @@
 {
-  "_comment": "Owner: Ayan. Recompensele pe puncte. Totul e FICTIV. `stock` lipsă înseamnă nelimitat.",
+  "_comment": "Owner: Ayan. Recompensele pe puncte. Totul e FICTIV. `stock` lipsă înseamnă nelimitat. o recompensă cu `vendor` e un voucher care se aplică singur la plata la standul acela (core/perks.py): `free_sku` = o bucată gratuită, `percent` + `max_lei` = reducere cu plafon. Fără alcool.",
   "rewards": [
+    {
+      "id": "apa-gratuita",
+      "title": "Apă plată din partea casei",
+      "description": "O apă de 0,5 l la Limonăria. Se aplică singur la plată.",
+      "cost": 40,
+      "kind": "discount",
+      "vendor": "Limonăria",
+      "free_sku": "apa-plata",
+      "valid_days": 7,
+      "subscribers_only": false
+    },
+    {
+      "id": "limonada-gratuita",
+      "title": "Limonadă din partea casei",
+      "description": "O limonadă cu mentă la Limonăria. Se aplică singur la plată.",
+      "cost": 120,
+      "kind": "discount",
+      "vendor": "Limonăria",
+      "free_sku": "limonada",
+      "valid_days": 7,
+      "subscribers_only": false
+    },
+    {
+      "id": "cartofi-gratuiti",
+      "title": "Cartofi din partea casei",
+      "description": "O porție de cartofi la Bucătăria de pe plajă.",
+      "cost": 100,
+      "kind": "discount",
+      "vendor": "Bucătăria de pe plajă",
+      "free_sku": "cartofi",
+      "valid_days": 7,
+      "subscribers_only": false
+    },
+    {
+      "id": "bucatarie-20",
+      "title": "−20% la Bucătăria de pe plajă",
+      "description": "La o comandă, până la 15 lei reducere.",
+      "cost": 150,
+      "kind": "discount",
+      "vendor": "Bucătăria de pe plajă",
+      "percent": 20,
+      "max_lei": 15,
+      "valid_days": 7,
+      "subscribers_only": false
+    },
     {
       "id": "reducere-10",
       "title": "Reducere de 10% la merch",
-      "description": "Valabilă o dată, la Standul de merch.",
+      "description": "La Standul de merch, până la 20 lei reducere. Se aplică singur la plată.",
       "cost": 200,
       "kind": "discount",
+      "vendor": "Standul de merch",
+      "percent": 10,
+      "max_lei": 20,
+      "valid_days": 7,
       "subscribers_only": false
     },
     {

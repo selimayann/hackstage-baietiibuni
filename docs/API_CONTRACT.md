@@ -341,6 +341,20 @@ Content-Type: application/json
   - campaniile programate pleacă singure, la ora lor (verificarea rulează la 15 secunde).
 - **Unde se vede:** încasările de la standuri se adună în `revenue`, la fel ca la ofertele automate.
 
+### Puncte la standuri și vouchere din puncte (server: Denis în locul lui Ayan; pagini: Alex)
+
+- **Puncte la standuri:** fiecare plată la stand, cu portofelul sau brățara, dă 1 punct la 5 lei plătiți. La standurile din zonele libere (nivel `ok` acum) punctele sunt duble, ca să împrăștie mulțimea. Răspunsul plății are `points_earned`.
+- **Vouchere:** o recompensă cu `vendor` (în `GET /rewards`) e un voucher. După `POST /rewards/{id}/redeem` devine un voucher personal, care se aplică singur la următoarea plată la standul acela. Răspunsul plății are `voucher` (titlul) și `saved` (lei).
+  - **Feluri:** `free_sku` dă o bucată gratuită; `percent` + `max_lei` dă o reducere cu plafon.
+  - **Valabilitate:** expiră în 7 zile.
+- **Un avantaj pe plată:** voucherul sau oferta anti-aglomerație, cel care dă mai mult, niciodată amândouă.
+- **Ca festivalul să nu piardă:** recompensele sunt pe produse ieftine sau cu adaos mare (apă, limonadă, cartofi, merch), fără alcool, cu plafon în lei. Voucherele nefolosite expiră.
+
+| Metodă | Rută | Ce face |
+|---|---|---|
+| GET | `/me/vouchers` | `Voucher[]`: `usable`, `expired`, `saved` |
+| GET | `/organizer/points` | `PointsEconomy`: puncte date, cheltuite și rămase; vouchere date, folosite și expirate; `stand_revenue`, `given_back` și `given_back_percent` (cât s-a dat înapoi din încasările standurilor) |
+
 ### Comunitate (Robert)
 
 | Metodă | Rută | Ce face |
