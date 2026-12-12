@@ -60,6 +60,7 @@ public class BeaconService extends Service {
     private static final int MANUFACTURER = 0xFFFF;            // identificatorul rezervat pentru teste
     private static final byte[] MAGIC = {'W', 'Z'};            // ca să ascultăm doar telefoanele cu WAVEZ
     private static final long TICK_MS = 15_000;
+    private static final long PAGE_TICK_MS = 2_000;             // cât de des află pagina cine e aproape (fără rețea, doar pe telefon)
     private static final long HEARD_FOR_MS = 45_000;           // un cod auzit acum mai mult de atât nu mai e „aproape”
 
     private final Map<String, long[]> heard = new ConcurrentHashMap<>();  // cod → {când, rssi}
@@ -117,6 +118,7 @@ public class BeaconService extends Service {
             startScanning();
             startLocation();
             handler.postDelayed(this::tick, 3_000);
+            handler.postDelayed(this::pageTick, PAGE_TICK_MS);
         }
         return START_NOT_STICKY;   // repornit din fundal, Android nu l-ar lăsa să ceară locația; îl repornește pagina
     }
@@ -315,6 +317,18 @@ public class BeaconService extends Service {
         } catch (Exception ignored) {   // o cerere eșuată nu oprește serviciul
         }
         handler.postDelayed(this::tick, TICK_MS);
+    }
+
+    /** Doar pentru pagina deschisă: cine e aproape și cât de tare se aude, des, ca distanța să se vadă schimbându-se. */
+    private void pageTick() {
+        if (!running) return;
+        try {
+            long now = System.currentTimeMillis();
+            heard.values().removeIf(v -> now - v[0] > HEARD_FOR_MS);
+            tellPage(now);
+        } catch (Exception ignored) {
+        }
+        handler.postDelayed(this::pageTick, PAGE_TICK_MS);
     }
 
     private static JSONObject point(Location fix) throws Exception {

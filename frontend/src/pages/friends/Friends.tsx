@@ -10,6 +10,7 @@ import {
 import { getPeopleOffline, startLocationSharing, stopLocationSharing, type LocationProblem } from '../../api/location'
 import type { FriendGroup, LocationStatus, Person, Zone } from '../../api/types'
 import RadarMap, { type RadarDot } from '../../components/hud/RadarMap'
+import BluetoothNearby from './BluetoothNearby'
 import '../../components/hud/hud.css'
 import '../../components/community/community.css'
 import { PersonAvatar } from '../../components/community/Avatar'
@@ -215,6 +216,9 @@ export default function Friends() {
             )}
           </div>
         )}
+
+        {/* doar în aplicația de Android: prietenii auziți direct prin Bluetooth, și fără internet */}
+        <BluetoothNearby />
 
         <AddFriends groups={groups} active={group} onActive={setActiveId} onGroups={keepGroups}
           startOpen={params.get('adauga') === '1'} prefill={params.get('cod') ?? ''} />
