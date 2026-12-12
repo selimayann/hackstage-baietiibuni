@@ -11,7 +11,7 @@ export const X = (px: number) => (px - 500) * S
 export const Z = (px: number) => (px - 320) * S
 /** Placa unei planete: jumătate din lățime, marginile de sus și de jos, colțul. */
 export interface Plate { half: number; top: number; bottom: number; corner: number }
-export interface Walk { line: THREE.Vector2[]; length: number }
+export interface Walk { line: THREE.Vector2[]; length: number; /** lățimea aleii */ width?: number }
 /** Tot ce trebuie să știe motorul despre un teren. */
 export interface World {
   plate: Plate
@@ -100,8 +100,8 @@ export function tree(k: Kit, kind: TreeKind, c: Hex, r: () => number) {
   const trunk = '#6f4a30'
   if (kind === 'round') {
     k.copy('trunk', trunk, (t) => { t.cyl(0.2, 0.42, 2.6, '#ffffff', 0, 0, 0, 7, { kind: 'wood' }); t.bar([0, 2, 0], [0.8, 3.4, 0.3], 0.14, '#ffffff'); t.bar([0, 2, 0], [-0.7, 3.2, -0.3], 0.13, '#ffffff') })
-    if (r() > 0.5) k.copy('leafA', c, (t) => t.as('leaf', () => { leaf(t, 1.75, 0, 3.9, 0, 1); leaf(t, 1.25, 1.15, 3.3, 0.45, 2); leaf(t, 1.2, -1.05, 3.4, -0.5, 3); leaf(t, 1.15, 0.1, 5, -0.4, 4) }))
-    else k.copy('leafB', c, (t) => t.as('leaf', () => { leaf(t, 1.6, 0, 3.4, 0.2, 5); leaf(t, 1.4, 0.2, 4.7, -0.1, 6); leaf(t, 1.05, -0.9, 3.9, 0.8, 7); leaf(t, 0.95, 0.6, 5.8, 0, 8) }))
+    if (r() > 0.5) k.copy('leafA', c, (t) => t.as('leaf', () => { leaf(t, 1.75, 0, 3.9, 0, 1); leaf(t, 1.25, 1.15, 3.3, 0.45, 2); if (!t.lite) leaf(t, 1.2, -1.05, 3.4, -0.5, 3); leaf(t, 1.15, 0.1, 5, -0.4, 4) }))
+    else k.copy('leafB', c, (t) => t.as('leaf', () => { leaf(t, 1.6, 0, 3.4, 0.2, 5); leaf(t, 1.4, 0.2, 4.7, -0.1, 6); leaf(t, 1.05, -0.9, 3.9, 0.8, 7); if (!t.lite) leaf(t, 0.95, 0.6, 5.8, 0, 8) }))
   } else if (kind === 'palm') {
     k.copy('palmTrunk', '#a87a4a', (t) => { for (let i = 0; i < 5; i++) t.cyl(0.22, 0.31, 1.4, i % 2 ? '#ffffff' : '#d9d0c4', i * i * 0.08, i * 1.25, 0, 8) })
     k.copy('palmLeaf', c, (t) => t.as('leaf', () => {

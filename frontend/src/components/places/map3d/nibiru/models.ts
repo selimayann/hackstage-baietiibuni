@@ -26,6 +26,14 @@ const truss = (k: Kit, x: number, z: number, h: number, w = 1.3) => k.as('metal'
     for (const a of [-e, e]) k.bar([x + a, y, z - e * s], [x + a, top, z + e * s], 0.07, c)
   }
 })
+/** Tobele, cu toboșarul în spate. */
+const drums = (k: Kit, x: number, y: number, z: number, scale: number, ry = 0) => k.at(x, y, z, ry, scale, () => {
+  k.rbox(4, 0.4, 3, '#2b2544', 0, 0, 0, 0.1)
+  k.geo(new THREE.CylinderGeometry(0.75, 0.75, 0.8, 18).rotateX(Math.PI / 2), '#f6f3fa', 0, 1.1, 0.6)
+  for (const [a, b, r] of [[-1, 0.3, 0.42], [1, 0.3, 0.42], [-0.45, 0.2, 0.34], [0.45, 0.2, 0.34]]) k.cyl(r, r, 0.5, PINK, a, 1.5, b, 14)
+  for (const a of [-1.5, 1.5]) { k.cyl(0.04, 0.04, 2.2, STEEL, a, 0.4, 0.5, 6); k.cyl(0.6, 0.6, 0.05, GOLD, a, 2.5, 0.5, 16) }
+  k.performer('dj', 0, 0.5, -0.8, 1, '#f6f3fa')
+})
 /** Șir de boxe atârnate, curbat ca o banană. */
 const speakers = (k: Kit, x: number, top: number, z: number, n: number) => {
   for (let i = 0; i < n; i++) k.rbox(2.5, 1.15, 1.9, '#23203a', x, top - i * 1.22, z - (i / n) ** 2 * 1.6, 0.15, { rx: (i / n) * 0.45 })
@@ -118,6 +126,14 @@ const arena: Model = (k) => {
   for (const s of [-1, 1]) k.box(0.2, 0.25, 17, PINK, s * 2.3, 1.9, 16, { glow: true })
   k.cyl(5, 5, 2.2, black, 0, 0, 25, 40)
   k.geo(new THREE.TorusGeometry(5.1, 0.2, 8, 48).rotateX(Math.PI / 2), PINK, 0, 2.1, 25, { glow: true })
+  // artistul, dansatorii și DJ-ul
+  k.performer('singer', 0, 2.2, 25, 2.1, '#ff4fa3')
+  ;[-7.5, -4.2, 4.2, 7.5].forEach((x, i) => k.performer('dancer', x, 2.7, 5.4 + (i % 3) * 0.8, 1.8, i % 2 ? '#5ad8f2' : '#f6f3fa', i * 0.2 - 0.3))
+  k.performer('guitar', -13.5, 2.7, 3.6, 1.9, '#2b2544', 0.3); k.performer('guitar', 13.5, 2.7, 3.6, 1.9, '#c8202f', -0.3)
+  k.performer('dj', 0, 5, -2.6, 2, '#d6ff3d')
+  k.rbox(8, 2.4, 3, black, 0, 2.6, -2.6, 0.2)
+  k.rbox(7.4, 2.6, 1.2, '#2b1a4a', 0, 5, -0.8, 0.2); k.box(7, 0.3, 0.2, '#7ee2ff', 0, 6.2, -0.15, { glow: true })
+  for (const x of [-2.2, 2.2]) k.cyl(0.8, 0.8, 0.12, '#7ee2ff', x, 7.6, -0.8, 20, { glow: true })
   // regia
   k.at(0, 0, 45, 0, 1, () => { k.rbox(9, 1, 6, black); k.rbox(9.6, 0.5, 6.6, '#2b2544', 0, 5.6); for (const x of [-4.2, 4.2]) for (const z of [-2.6, 2.6]) k.cyl(0.14, 0.14, 5, STEEL, x, 0.8, z, 8); k.box(7, 0.8, 0.2, '#7ee2ff', 0, 2, -1.4, { glow: true }) })
   ;[-27, -21, -15, -9, 9, 15, 21, 27].forEach((x, i) => { k.beam(x, 30, 9, i % 2 ? PINK : '#9d6bff', 74, i * 1.1, 0.07); k.light(x, 29, 10, i % 2 ? PINK : GOLD, 12) })
@@ -169,6 +185,9 @@ const centralStage: Model = (k) => {
     k.at(s * 34, 0, 4, -s * 0.3, 1, () => { k.rbox(11, 12, 1, DARK, 0, 1.4, 0, 0.25); k.screen(10, 8.6, 0, 3.8, 0.65, 0, ON_SCREEN.central); k.box(11, 0.25, 0.3, PINK, 0, 13.2, 0.5, { glow: true }); for (const x of [-5, 5]) truss(k, x, -1.2, 14) })
     speakers(k, s * 16.6, 18, 7.2, 8)
   }
+  k.performer('singer', 0, 2.2, 5.6, 2, '#ffd84a')
+  for (const [i, x] of [-9.5, -5.5, 5.5, 9.5].entries()) k.performer(i % 3 ? 'dancer' : 'guitar', x, 2.2, 3 + (i % 2) * 1.4, 1.75, ['#2b2544', '#ff4fa3', '#5ad8f2', '#c8202f'][i])
+  drums(k, 0, 2.2, -1.6, 1.7)
   k.sign('NIBIRU CENTRAL STAGE', 26, 3, 0, 22.2, 1, '#2a1650')
   for (const x of [-13, -6, 6, 13]) k.beam(x, 17, 4, x % 4 ? PINK : '#8ea0ff', 60, x, 0.07)
   for (const x of [-9, 9]) { k.beam(x, 18, 4, '#7ee2ff', 75, x, 0.004); k.beam(x, 18, 4, '#7dffb0', 75, x + 0.6, 0.004) }
@@ -206,12 +225,14 @@ const beerGarden: Model = (k) => {
   k.rbox(20, 1.2, 6, DARK, 0, 0.2, 15, 0.2)
   k.box(20, 9, 0.6, DARK, 0, 1.2, 17.8)
   k.screen(16, 6.4, 0, 2.6, 17.4, Math.PI, ON_SCREEN.berarie)
-  k.screen(16, 5.4, 0, 2.8, 18.2, 0, ON_SCREEN.berarie)
+  k.as('wood', () => k.box(20.2, 9.2, 0.3, '#8a5a34', 0, 1.2, 18.2))
   const edge = vault(k, 22, 3, 7.4, 10, 15, '#8f1a28')
   edge(11.2, 0.22, GOLD); edge(18.8, 0.22, GOLD)
   for (const s of [-1, 1]) { truss(k, s * 10, 12, 10.4); speakers(k, s * 8, 9, 11.4, 4) }
-  k.sign('BERĂRIA NIBIRU', 18, 2.6, 0, 13.4, 18.9, '#b3202c')
-  k.sign('BERĂRIA NIBIRU', 18, 2.6, 0, 13.4, 11, '#b3202c', '#ffffff', Math.PI)
+  k.rbox(19, 3, 0.5, '#b3202c', 0, 13.1, 11.3, 0.2)
+  k.sign('BERĂRIA NIBIRU', 18, 2.6, 0, 13.3, 11, '#b3202c', '#ffffff', Math.PI)
+  k.performer('singer', 0, 1.4, 13.2, 1.5, '#ffd84a', Math.PI); k.performer('guitar', -4.6, 1.4, 14.2, 1.5, '#2f5bd6', Math.PI + 0.3); k.performer('guitar', 4.6, 1.4, 14.2, 1.5, '#f6f3fa', Math.PI - 0.3)
+  drums(k, 0, 1.4, 15.8, 1.2, Math.PI)
   k.light(0, 5, 12, '#ff8a3d', 28)
   k.lamp(0, 8, 2, '#ffb056', 2, 34)
 }
@@ -260,9 +281,7 @@ const lidlStore: Model = (k) => {
   for (const [x, z] of [[-6, -3], [2, -4], [7, 2]]) k.rbox(3, 1, 2, '#c9ccd8', x, 6.3, z, 0.2, { kind: 'metal' })
   k.rbox(6.4, 6.4, 0.6, WHITE, 4, 5, 9, 0.25)
   k.logo('lidl', 5.9, 4, 5.3, 9.35)
-  k.rbox(1.2, 13, 1.2, '#0050aa', -14, 0, 8, 0.3)
-  for (const r of [0, Math.PI]) k.logo('lidl', 4.6, -14, 11, r ? 7.35 : 8.65, r)
-  k.rbox(5, 5, 1.1, '#0050aa', -14, 10.8, 8, 0.2)
+  for (const x of [-9, -7, -5]) k.rbox(1.2, 1, 1.8, '#c9ccd8', x, 0, 10.4, 0.2, { kind: 'metal' })
   k.light(0, 3, 10, '#9fe3ff', 18)
 }
 
@@ -479,23 +498,43 @@ const entrance: Model = (k) => {
   k.rbox(16, 3.6, 1.2, DARK, 0, 9.2, 0, 0.3)
   k.sign('NIBIRU', 13, 3.1, 0, 9.45, 0.75, PINK)
   k.sign('NIBIRU', 13, 3.1, 0, 9.45, -0.75, PINK, '#ffffff', Math.PI)
+  for (const s of [-1, 1]) {
+    // casa de bilete, lipită de gard
+    k.at(s * 15.5, 0, 1.5, 0, 1, () => {
+      k.rbox(7.4, 4.4, 5, '#3a1f5c', 0, 0, 0, 0.3); k.rbox(8, 0.5, 5.8, PINK, 0, 4.4, 0.2, 0.2)
+      for (const x of [-1.8, 1.8]) { k.rbox(2.4, 1.6, 0.2, '#ffe0a3', x, 1.7, 2.5, 0.08, { glow: true }); k.box(2.6, 0.2, 0.8, WHITE, x, 1.5, 2.9) }
+      k.sign(s < 0 ? 'BILETE' : 'CHECK-IN', 5.4, 1.2, 0, 5, 2.7, '#3a1f5c')
+      k.light(0, 3, 3.6, '#ffe0a3', 8)
+    })
+    for (let i = 0; i < 2; i++) { const z = 6 + i * 4.4; k.cyl(0.1, 0.14, 8.5, WHITE, s * 10, 0, z, 8); k.box(0.08, 5.4, 1.9, i % 2 ? VIOLET : PINK, s * 10, 2.8, z + 1.1) }
+  }
+  // culoarele de așteptare
+  for (const x of [-7.5, -4.5, -1.5, 1.5, 4.5, 7.5]) for (const y of [0.7, 1.4]) k.bar([x, y, 4], [x, y, 11.5], 0.08, '#cfd3e2', { kind: 'metal' })
+  for (const x of [-7.5, -4.5, -1.5, 1.5, 4.5, 7.5]) for (const z of [4, 7.7, 11.5]) k.cyl(0.1, 0.1, 1.5, '#cfd3e2', x, 0, z, 6)
+  for (let i = 0; i < 16; i++) k.at((i % 5) * 3 - 6, 0, 4.4 + i * 0.44, Math.PI, 1, () => k.copy('guest', SHIRTS[i % 5], guest))
   for (const x of [-6, -3, 0, 3, 6]) { k.rbox(0.7, 2.2, 2.6, '#e8e6f0', x, 0, 0, 0.2, { kind: 'metal' }); k.box(0.5, 0.15, 1.7, '#7ee2a8', x, 2.2, 0, { glow: true }) }
 }
 /** Tirolianele Lidl: turnuri, cablu și oameni care coboară. `at` e turnul de sus. */
 const zipline = (dx: number, dz: number): Model => (k) => {
-  truss(k, 0, 0, 24, 2.4)
-  k.box(4.4, 0.5, 4.4, '#ffe500', 0, 20, 0)
-  k.box(4.6, 0.3, 4.6, '#0050aa', 0, 24)
-  truss(k, dx, dz, 9, 2)
-  k.box(4, 0.4, 4, '#0050aa', dx, 6, dz)
-  const length = Math.hypot(dx, dz, 14)
-  const cable = new THREE.CylinderGeometry(0.1, 0.1, length, 4)
-  cable.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx, -14, dz).normalize()))
-  k.geo(cable, WHITE, dx / 2, 15.8, dz / 2, { glow: true })
-  for (const s of [0.16, 0.22]) k.rider([0, 22.4, 0], [dx, 8.4, dz], s, (m) => { m.cyl(0.4, 0.3, 1.1, s > 0.2 ? PINK : '#ffe500', 0, -1.8, 0, 10); m.ball(0.4, WHITE, 0, -0.4, 0, 1); for (const x of [-0.2, 0.2]) m.bar([x, -1.7, 0], [x, -2.5, 0.7], 0.13, '#39405e'); m.bar([0, -0.6, 0], [0, 1, 0], 0.06, WHITE) })
-  k.rbox(4.6, 4.6, 0.4, '#0050aa', 0, 15, 2.2, 0.2)
-  k.logo('lidl', 4.2, 0, 15.2, 2.45)
-  k.light(0, 24, 0, '#ffe500', 12)
+  const turn = Math.atan2(dx, dz)
+  const tower = (x: number, z: number, h: number, roof: Hex) => k.at(x, 0, z, turn, 1, () => {
+    for (const a of [-2, 2]) for (const b of [-2, 2]) k.bar([a * 1.25, 0, b * 1.25], [a, h + 4.4, b], 0.24, '#8a5a34', { kind: 'wood' })
+    for (let y = 3; y < h - 1; y += 4.5) for (const s of [-2.3, 2.3]) { k.bar([-2.3, y, s], [2.3, y + 3.4, s], 0.1, '#8a5a34'); k.bar([s, y, -2.3], [s, y + 3.4, 2.3], 0.1, '#8a5a34') }
+    k.rbox(5.6, 0.5, 5.6, '#b98a5e', 0, h, 0, 0.1, { kind: 'wood' })
+    for (const s of [-2.6, 2.6]) for (const y of [0.9, 1.6]) { k.bar([s, h + y, -2.6], [s, h + y, 2.6], 0.07, WHITE); k.bar([-2.6, h + y, -2.6], [2.6, h + y, -2.6], 0.07, WHITE) }
+    k.geo(new THREE.ConeGeometry(4.4, 2.2, 4).rotateY(Math.PI / 4), roof, 0, h + 5.5, 0)
+    // scara
+    for (let i = 0; i < h / 0.9; i++) k.box(1.7, 0.14, 0.7, '#b98a5e', i % 12 < 6 ? (i % 6) * 0.1 : 0, i * 0.9, -3.4)
+    for (const s of [-0.9, 0.9]) k.bar([s, 0, -3.5], [s, h + 1, -3.3], 0.09, STEEL)
+  })
+  tower(0, 0, 19, '#0050aa')
+  tower(dx, dz, 5, '#ffe500')
+  k.bar([0, 23, 0], [dx, 8.8, dz], 0.08, WHITE, { glow: true })
+  k.at(0, 0, 0, turn, 1, () => k.sign('TIROLIANA', 5.4, 1.2, 0, 17.2, 2.9, '#0050aa'))
+  // plasa de sosire
+  k.at(dx, 0, dz, turn, 1, () => k.rbox(6, 0.8, 5, '#2f5bd6', 0, 0, 6, 0.3, { kind: 'gloss' }))
+  for (const s of [0.16, 0.22]) k.rider([0, 22.2, 0], [dx, 8.2, dz], s, (m) => { m.cyl(0.4, 0.3, 1.1, s > 0.2 ? PINK : '#ffe500', 0, -1.8, 0, 10); m.ball(0.4, WHITE, 0, -0.4, 0, 1); for (const x of [-0.2, 0.2]) m.bar([x, -1.7, 0], [x, -2.5, 0.7], 0.13, '#39405e'); m.bar([0, -0.6, 0], [0, 0.8, 0], 0.06, WHITE) })
+  k.light(0, 24, 0, '#fff1c4', 12)
 }
 const beachBasket: Model = (k) => {
   k.rbox(14, 0.2, 11, '#c4602c', 0, 0, 0, 0.08)
@@ -531,26 +570,22 @@ const wreck: Model = (k) => {
   k.bar([-15, 5, 0], [-16, 16, 0], 0.22, '#5a3a2c')
   k.bar([-16, 14, 0], [-7, 7, 0], 0.06, '#3a2a24')
 }
-const station: Model = (k) => {
-  k.as('paving', () => k.box(7, 1, 44, '#cfc9dc'))
-  k.box(0.3, 0.1, 44, '#ffe500', 3.2, 1, 0, { glow: true })
-  k.rbox(7.4, 0.5, 34, '#5a4a86', 0, 6, 0, 0.2)
-  for (const z of [-14, -7, 0, 7, 14]) { k.cyl(0.2, 0.2, 5.2, WHITE, 0, 1, z, 10); k.rbox(1, 0.5, 3, WOOD, -1.4, 1, z + 3, 0.12, { kind: 'wood' }); k.light(0, 5.4, z, '#ffe0a3', 8) }
-  k.rbox(8, 6, 13, '#f3e3c8', -8.4, 0, 0, 0.3, { kind: 'house' })
-  k.geo(new THREE.CylinderGeometry(0.02, 8, 3, 4).rotateY(Math.PI / 4).toNonIndexed(), '#b5523c', -8.4, 7.4, 0)
-  k.sign('GARA COSTINEȘTI', 15, 1.8, 3.8, 5.1, 0, '#0e4a8a', '#ffffff', Math.PI / 2)
-}
+const SHIRTS = ['#ff7a59', '#5ad8f2', '#ffd84a', '#f8fafc', '#a78bfa']
+/** Un om care stă pe loc: la coadă, la bar. */
+const guest = (k: Kit) => { k.box(0.46, 0.78, 0.26, '#39405e'); k.cyl(0.4, 0.28, 0.9, '#ffffff', 0, 0.75, 0, 6); k.ball(0.29, '#f0c9a8', 0, 1.9, 0, 0) }
+/** Un om așezat pe jos sau pe bancă. */
+const sitter = (k: Kit) => { k.cyl(0.4, 0.3, 0.85, '#ffffff', 0, 0.15, 0, 6); k.ball(0.28, '#f0c9a8', 0, 1.25, 0, 0); k.box(0.5, 0.22, 1, '#39405e', 0, 0.1, 0.55) }
 /** Parcarea: rânduri marcate, mașini, lămpi, barieră și totemul cu P. Ocupă 78 × 64 unități. */
 const CARS = ['#e8e8ee', '#c9ced8', '#2b2f3a', '#b3202c', '#2f5bd6', '#7d8494', '#f4f4f6', '#14395e', '#d98a1f', '#3f6f5a']
 const car = (k: Kit) => {
   const side = new THREE.Shape([[-1.95, 0.35], [-1.95, 0.85], [-1.45, 0.98], [-0.95, 1.5], [0.45, 1.5], [1.05, 1.02], [1.85, 0.88], [1.98, 0.6], [1.9, 0.35]].map(([x, y]) => new THREE.Vector2(x, y)))
-  k.geo(new THREE.ExtrudeGeometry(side, { depth: 1.5, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.1, bevelSegments: 1 }).translate(0, 0, -0.75), '#ffffff', 0, 0, 0, { kind: 'gloss' })
+  k.geo(new THREE.ExtrudeGeometry(side, { depth: 1.5, bevelEnabled: !k.lite, bevelSize: 0.08, bevelThickness: 0.1, bevelSegments: 1 }).translate(0, 0, -0.75), '#ffffff', 0, 0, 0, { kind: 'gloss' })
   const glass = new THREE.Shape([[-1.28, 1.02], [-0.88, 1.43], [0.4, 1.43], [0.86, 1.04]].map(([x, y]) => new THREE.Vector2(x, y)))
   k.geo(new THREE.ExtrudeGeometry(glass, { depth: 1.74, bevelEnabled: false }).translate(0, 0, -0.87), '#1a2233', 0, 0, 0, { kind: 'gloss' })
-  for (const x of [-1.2, 1.2]) k.geo(new THREE.CylinderGeometry(0.38, 0.38, 1.76, 10).rotateX(Math.PI / 2), '#17151d', x, 0.38, 0)
+  for (const x of [-1.2, 1.2]) k.geo(new THREE.CylinderGeometry(0.38, 0.38, 1.76, k.lite ? 6 : 10).rotateX(Math.PI / 2), '#17151d', x, 0.38, 0)
 }
-const parkingLot = (name: string): Model => (k) => {
-  const rand = seeded(name.length * 31 + name.charCodeAt(name.length - 1))
+const parkingLot = (seed: number): Model => (k) => {
+  const rand = seeded(seed)
   const [w, d] = [78, 64]
   k.as('asphalt', () => k.box(w, 0.3, d, '#6d7088'))
   for (const [x, z, a, b] of [[0, -d / 2, w, 0.5], [0, d / 2, w, 0.5], [-w / 2, 0, 0.5, d]]) k.box(a, 0.6, b, '#d9d5e4', x, 0, z)
@@ -572,35 +607,99 @@ const parkingLot = (name: string): Model => (k) => {
     k.rbox(2.4, 3, 2.4, PINK, 0, 0.3, 3.2, 0.3); k.rbox(1.9, 1.1, 1.9, '#9fe3ff', 0, 1.7, 3.25, 0.1, { glow: true })
     k.bar([0, 1.6, 1.6], [0, 1.6, -4.6], 0.14, '#ff3b4e', { glow: true })
   })
-  k.rbox(1.4, 13, 1.4, DARK, 37, 0, -9, 0.2)
+  k.cyl(0.35, 0.45, 11.5, '#cfd3e2', 37, 0, -9, 12, { kind: 'metal' })
   k.rbox(6, 6, 1.3, '#1f6fe0', 37, 11, -9, 0.5)
   for (const r of [0, Math.PI]) k.at(37, 14, -9, r, 1, () => { k.box(0.8, 4, 0.2, WHITE, -0.9, -2, 0.68, { glow: true }); k.geo(new THREE.TorusGeometry(0.95, 0.38, 8, 20, Math.PI).rotateZ(-Math.PI / 2), WHITE, 0, 0.7, 0.68, { glow: true }); for (const y of [-0.63, 1.27]) k.box(1, 0.76, 0.2, WHITE, -0.4, y, 0.68, { glow: true }) })
-  k.sign(name, 13, 2, 37, 8, -8.2, DARK)
 }
-/** Autogara: copertina lungă și autobuzele spre festival. */
+/** Autogara: peronul acoperit în spate, autobuzele trase la rând în față, spre drum (+z). */
 const busStation: Model = (k) => {
-  k.as('asphalt', () => k.box(26, 0.25, 22, '#6d7088'))
-  k.as('paving', () => k.box(22, 0.5, 4.4, '#cfc9dc'))
-  for (const x of [-9, -3, 3, 9]) k.cyl(0.16, 0.16, 4.6, WHITE, x, 0.4, 0, 10)
-  k.rbox(22, 0.4, 5, VIOLET, 0, 5, 0, 0.15, { kind: 'gloss' })
-  k.box(22.1, 0.16, 0.2, PINK, 0, 5, 2.5, { glow: true })
-  k.sign('AUTOGARĂ', 9, 1.6, 0, 5.4, 2.4, DARK)
-  for (const [i, c] of [PINK, WHITE, VIOLET].entries()) k.at(i * 2 - 2, 0, (i - 1) * 7 + (i === 1 ? 14 : 0), i % 2 ? Math.PI : 0, 1, () => {
-    k.rbox(11, 3, 2.8, c, 0, 0.5, 0, 0.45, { kind: 'gloss' }); k.rbox(10.2, 1.2, 2.86, '#1a2233', 0, 1.8, 0, 0.2, { kind: 'gloss' })
-    for (const x of [-3.4, 3.4]) k.geo(new THREE.CylinderGeometry(0.6, 0.6, 2.9, 14).rotateX(Math.PI / 2), '#17151d', x, 0.6, 0)
-    for (const z of [-0.8, 0.8]) k.ball(0.22, '#fff1d0', 5.5, 1.2, z, 0, { glow: true })
+  k.as('asphalt', () => k.box(46, 0.25, 17, '#6d7088', 0, 0, 3))
+  k.as('paving', () => k.box(46, 0.6, 6, '#cfc9dc', 0, 0, -6.5))
+  k.box(46, 0.1, 0.35, '#ffe500', 0, 0.6, -3.7)
+  for (let x = -20; x <= 20; x += 8) { k.cyl(0.18, 0.18, 4.8, WHITE, x, 0.5, -8, 10); k.bar([x, 5.2, -8], [x, 5.6, -3.6], 0.14, WHITE); if (x < 20) k.rbox(4.6, 0.5, 1.1, WOOD, x + 4, 0.95, -8, 0.12, { kind: 'wood' }) }
+  k.rbox(44, 0.35, 6, VIOLET, 0, 5.5, -6, 0.15, { kind: 'gloss' })
+  k.box(44, 0.16, 0.2, PINK, 0, 5.5, -2.95, { glow: true })
+  k.rbox(12, 2, 0.4, DARK, 0, 5.9, -3.2, 0.15)
+  k.sign('AUTOGARĂ', 10, 1.6, 0, 6.1, -2.95, DARK)
+  for (const [i, c] of [PINK, WHITE, VIOLET].entries()) k.at(i * 14 - 14, 0.2, -1, 0, 1, () => {
+    k.rbox(11.4, 3.3, 3, c, 0, 0.55, 0, 0.45, { kind: 'gloss' }); k.rbox(10.8, 1.3, 3.06, '#1a2233', 0, 2, 0, 0.2, { kind: 'gloss' }); k.rbox(0.3, 1.8, 2.5, '#1a2233', 5.65, 1.6, 0, 0.1, { kind: 'gloss' })
+    for (const x of [-3.6, 3.6]) k.geo(new THREE.CylinderGeometry(0.62, 0.62, 3.1, 14).rotateX(Math.PI / 2), '#17151d', x, 0.62, 0)
+    for (const z of [-0.9, 0.9]) k.ball(0.22, '#fff1d0', 5.75, 1.1, z, 0, { glow: true })
   })
-  k.light(0, 4.6, 0, '#ffe0a3', 18)
+  for (let i = 0; i < 12; i++) k.at(i * 3.6 - 20, 0.6, -5 - (i % 3), i, 1, () => k.copy('guest', SHIRTS[i % 5], guest))
+  for (const x of [-14, 0, 14]) k.light(x, 5, -5, '#ffe0a3', 14)
 }
+/** Corturile campingului: iglu, cort clasic și clopot. Pânza ia culoarea instanței. */
+const igloo = (k: Kit) => {
+  k.dome(1.7, '#ffffff', 0, 0, 0, 0.95, 12)
+  k.geo(new THREE.CircleGeometry(0.75, 10, 0, Math.PI), '#2b2340', 0, 0.02, 1.62, { rx: -0.4 })
+  k.box(2, 0.06, 1.3, '#4a4460', 0, 0, 2)
+}
+const ridge = (k: Kit) => {
+  for (const s of [-1, 1]) k.geo(new THREE.PlaneGeometry(3.6, 2.5), '#ffffff', 0, 1.02, s * 0.76, { rx: -s * 0.66 })
+  k.geo(new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-1.5, 0), new THREE.Vector2(1.5, 0), new THREE.Vector2(0, 2.05)])), '#e9e2f2', -1.78, 0, 0, { ry: Math.PI / 2 })
+  k.geo(new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-0.6, 0), new THREE.Vector2(0.6, 0), new THREE.Vector2(0, 1.5)])), '#ffcf7a', 1.8, 0, 0, { ry: Math.PI / 2, glow: true })
+  k.geo(new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-1.5, 0), new THREE.Vector2(1.5, 0), new THREE.Vector2(0, 2.05)])), '#e9e2f2', 1.76, 0, 0, { ry: Math.PI / 2 })
+}
+const bellTent = (k: Kit, x: number, z: number) => k.at(x, 0, z, 0, 1, () => {
+  k.cyl(4.4, 4.4, 0.3, '#b98a5e', 0, 0, 0, 20, { kind: 'wood' })
+  k.geo(new THREE.CylinderGeometry(3.5, 3.6, 1.5, 18, 1, true), '#f6ead2', 0, 1.05, 0)
+  k.geo(new THREE.ConeGeometry(4.1, 3.6, 18, 1, true), '#fff6e4', 0, 3.6, 0)
+  k.geo(new THREE.CircleGeometry(1.1, 12, 0, Math.PI).scale(1, 1.7, 1), '#ffcf7a', 0, 0.35, 3.75, { rx: -0.1, glow: true })
+  k.ball(0.22, GOLD, 0, 5.5, 0, 0, { glow: true })
+  k.light(0, 1.6, 4, '#ffc27a', 9)
+})
 const campingField: Model = (k) => {
-  const colors = [PINK, '#b79bff', '#ffc6e0', '#8ea0ff', WHITE]
-  for (let row = 0; row < 4; row++) {
-    const z = row * 12 - 18
-    for (let i = 0; i < 22; i++) k.at(i * 3 - 30 + (i > 10 ? 4 : 0), 0, z, (i % 3) * 0.12, 1, () => k.copy('tent', colors[(i + row) % 5], (t) => { t.dome(1.35, '#ffffff', 0, 0, 0, 1.05, 14); t.geo(new THREE.CircleGeometry(0.62, 12, 0, Math.PI), '#3a3350', 0, 0.02, 1.3, { rx: -0.35 }) }))
-    for (const x of [-36, 0.5, 39]) { k.geo(new THREE.ConeGeometry(4.4, 4, 24, 4, true), '#f3e6cc', x, 4.2, z); k.ball(0.3, GOLD, x, 6.3, z, 0, { glow: true }); for (const s of [-1, 1]) k.cyl(0.12, 0.12, 2.4, WOOD, x + s * 2.4, 0, z, 4) }
-    for (let i = 0; i < 6; i++) { k.cyl(0.12, 0.16, 3, DARK, i * 12 - 30, 0, z + 5, 4); k.light(i * 12 - 30, 3, z + 5, '#ffc861', 8) }
+  const rand = seeded(8)
+  const cloth = [PINK, '#b79bff', '#ff9a5a', '#5ad8f2', '#ffd84a', '#7ee2a8', '#f6f3fa']
+  // aleile: una lungă pe mijloc și trei scurte
+  k.as('paving', () => { k.box(118, 0.14, 3.4, '#e9d9b4'); for (const x of [-38, 0, 38]) k.box(3, 0.16, 38, '#e9d9b4', x, 0, 0) })
+  for (const s of [-1, 1]) for (let block = 0; block < 4; block++) {
+    const cx = [-48, -19, 19, 48][block]
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 5; i++) {
+      const [x, z] = [cx + i * 4.5 - 9 + (rand() - 0.5) * 0.7, s * (5.2 + r * 5.2) + (rand() - 0.5) * 0.6]
+      if ((block === 1 && s > 0) || (block === 2 && s < 0) || rand() < 0.08) continue
+      const c = cloth[Math.floor(rand() * cloth.length)]
+      const classic = (r + block) % 3 === 1
+      k.at(x, 0.05, z, classic ? Math.PI / 2 * -s + (rand() - 0.5) * 0.2 : (s > 0 ? Math.PI : 0) + (rand() - 0.5) * 0.5, 1, () => k.copy(classic ? 'ridge' : 'igloo', c, classic ? ridge : igloo))
+    }
   }
-  k.sign('CAMPING NIBIRU', 20, 3, 0, 4, 22, VIOLET)
+  // glamping: corturi clopot pe platforme
+  for (const [x, z] of [[11, -7], [20, -7], [29, -7], [15.5, -15.5], [24.5, -15.5]]) bellTent(k, x, z)
+  // focul de tabără, cu bușteni și oameni
+  k.at(-19, 0, 11, 0, 1, () => {
+    k.disc(7.6, '#d9b98a', 0, 0.18, 0, { kind: 'sand' })
+    for (let i = 0; i < 9; i++) { const a = i * 0.7; k.ball(0.45, '#8d8798', Math.cos(a) * 1.5, 0.3, Math.sin(a) * 1.5, 0) }
+    for (let i = 0; i < 4; i++) k.bar([Math.cos(i * 1.57) * 1, 0.2, Math.sin(i * 1.57) * 1], [0, 1.5, 0], 0.16, '#5a3a20')
+    k.geo(new THREE.ConeGeometry(0.8, 2.4, 8), '#ff8a2a', 0, 1.4, 0, { glow: true }); k.geo(new THREE.ConeGeometry(0.42, 1.5, 8), '#ffe27a', 0, 1.2, 0.2, { glow: true })
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283; k.at(Math.cos(a) * 5, 0, Math.sin(a) * 5, -a - Math.PI / 2, 1, () => { k.geo(new THREE.CylinderGeometry(0.42, 0.42, 3.2, 10).rotateZ(Math.PI / 2), '#8a5a34', 0, 0.42, 0, { kind: 'wood' }); for (const x of [-0.8, 0.7]) k.at(x, 0.65, 0.1, 0, 1, () => k.copy('sitter', SHIRTS[(i + (x > 0 ? 2 : 0)) % 5], sitter)) }) }
+    k.light(0, 1.6, 0, '#ff9a3d', 30)
+  })
+  // dușuri și toalete, rulote, hamace
+  for (const x of [-61, 61]) k.at(x, 0, 0, 0, 1, () => { k.rbox(4.4, 3.6, 15, '#f6f3fa', 0, 0, 0, 0.2); k.rbox(5.2, 0.4, 16, VIOLET, 0, 3.6, 0, 0.15); for (let i = 0; i < 5; i++) k.box(0.1, 2.5, 1.4, '#2f86c9', x > 0 ? -2.25 : 2.25, 0.2, i * 2.8 - 5.6); k.at(x > 0 ? -2.4 : 2.4, 0, 0, x > 0 ? -Math.PI / 2 : Math.PI / 2, 1, () => k.sign('DUȘURI', 5, 1.1, 0, 4, 0.2, VIOLET)) })
+  for (const [i, x] of [-57, -48, 48, 57].entries()) k.at(x, 0, 24.5, 0, 1, () => { k.rbox(6, 2.8, 2.6, WHITE, 0, 0.5, 0, 0.5, { kind: 'gloss' }); k.box(6.04, 0.5, 2.64, cloth[i], 0, 1.1, 0); k.rbox(1.6, 0.9, 2.66, '#1a2233', -1, 1.9, 0, 0.1); for (const a of [-1.8, 1.8]) k.geo(new THREE.CylinderGeometry(0.45, 0.45, 2.7, 10).rotateX(Math.PI / 2), '#17151d', a, 0.45, 0); k.box(4, 0.1, 2.4, cloth[(i + 2) % 7], 0, 3, 2.4, { rx: 0.14 }) })
+  // ghirlandele
+  for (const z of [-2.4, 2.4]) for (let i = 0; i <= 52; i++) {
+    const x = i * 2.2 - 57
+    k.ball(0.2, i % 2 ? '#ffd98a' : PINK, x, 4.2 - Math.sin(((i % 4) / 4) * Math.PI) * 0.7, z, 0, { glow: true })
+    if (i % 4 === 0) { k.cyl(0.08, 0.1, 4.3, WOOD, x, 0, z, 6); k.light(x, 4, z, '#ffc861', 7) }
+  }
+  // intrarea dinspre festival
+  for (const x of [-7, 7]) k.cyl(0.3, 0.36, 7.4, '#8a5a34', x, 0, 21, 10, { kind: 'wood' })
+  k.rbox(16, 2.4, 0.5, '#8a5a34', 0, 5.2, 21, 0.2, { kind: 'wood' })
+  k.sign('CAMPING NIBIRU', 14.4, 1.9, 0, 5.45, 21.3, VIOLET)
+}
+/** Barul de pe plajă: acoperiș de stuf, terasă, fotolii moi. Marea e spre +z. */
+const beachBar: Model = (k) => {
+  k.as('wood', () => k.box(24, 0.5, 13, '#c99a66'))
+  const hut = (x: number, r: number) => { for (let i = 0; i < 6; i++) { const a = i * 1.047; k.cyl(0.16, 0.16, 4, '#8a5a34', x + Math.cos(a) * r * 0.8, 0.4, -2 + Math.sin(a) * r * 0.8, 8) } k.geo(new THREE.ConeGeometry(r * 1.2, 3.6, 18, 3, true), '#d9b26a', x, 6, -2, { kind: 'leaf' }); k.geo(new THREE.ConeGeometry(r * 0.7, 2.2, 14), '#c79c52', x, 7.6, -2, { kind: 'leaf' }) }
+  hut(0, 5.4); hut(-8.8, 3.6); hut(8.8, 3.6)
+  k.cyl(3, 3, 1.5, '#f6f3fa', 0, 0.5, -2, 24); k.cyl(3.4, 3.4, 0.22, '#8a5a34', 0, 2, -2, 24, { kind: 'wood' })
+  for (let i = 0; i < 8; i++) { const a = i * 0.785; k.cyl(0.36, 0.3, 1.2, PINK, Math.cos(a) * 4.4, 0.5, -2 + Math.sin(a) * 4.4, 10); if (i % 2) k.at(Math.cos(a) * 4.4, 1.5, -2 + Math.sin(a) * 4.4, -a - Math.PI / 2, 1, () => k.copy('sitter', SHIRTS[i % 5], sitter)) }
+  for (let i = 0; i < 14; i++) { const a = i * 0.449; k.ball(0.18, '#ffd98a', Math.cos(a) * 5.6, 4.2, -2 + Math.sin(a) * 5.6, 0, { glow: true }) }
+  for (let i = 0; i < 10; i++) k.geo(new THREE.SphereGeometry(0.95, 10, 7).scale(1, 0.62, 1), [PINK, '#5ad8f2', '#ffd84a', WHITE][i % 4], i * 2.4 - 10.8, 1, 4.6 - (i % 2) * 1.5)
+  k.sign('BEACH BAR', 8, 1.5, 0, 4.4, 3.2, '#0e7f9a')
+  k.light(0, 3.4, -2, '#ffb056', 26)
 }
 const promoTruck: Model = (k) => {
   k.rbox(7, 3.4, 3, VIOLET, 0, 0.6, 0, 0.35, { kind: 'gloss' })
@@ -609,10 +708,11 @@ const promoTruck: Model = (k) => {
   for (const x of [-2.4, 2.4, 4.8]) k.geo(new THREE.CylinderGeometry(0.6, 0.6, 3.2, 10).rotateX(Math.PI / 2), '#0b0f1c', x, 0.6, 0)
 }
 
+export { guest, sitter, SHIRTS }
 export const NIBIRU_MODELS = {
   arena, vip, centralStage, beerGarden, spaceTheater, foolHall, lidlStore, hypePlay, umbrellaRink, rides, museum, balloon, domes, hospital, toiletBlock, entrance,
-  ziplineNorth: zipline(47, 56), ziplineSouth: zipline(28, 27), basket: beachBasket, wreck, station, campingField, promoTruck,
-  bigWheel, parkingNorth: parkingLot('PARCAREA 2'), parkingSouth: parkingLot('PARCAREA 1'), busStation,
+  ziplineNorth: zipline(47, 56), ziplineSouth: zipline(28, 27), basket: beachBasket, wreck, campingField, promoTruck, beachBar,
+  bigWheel, parkingNorth: parkingLot(12), parkingSouth: parkingLot(5), busStation,
   /** o planetă din muzeu: motorul o desenează, aici e doar soclul */
   exhibit: (k) => { k.cyl(2.6, 3.2, 0.9, '#3a2a5c', 0, 0, 0, 32); k.geo(new THREE.TorusGeometry(2.9, 0.14, 8, 40).rotateX(Math.PI / 2), PINK, 0, 0.9, 0, { glow: true }) },
 } satisfies Record<string, Model>

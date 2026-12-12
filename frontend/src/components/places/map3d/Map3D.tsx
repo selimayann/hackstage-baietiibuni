@@ -29,7 +29,7 @@ interface Props {
 }
 
 /** Cât de sus stă pinul deasupra clădirii. */
-const HEIGHT: Partial<Record<Spot3D['model'], number>> = { mainStage: 29, bowl: 25, ferris: 28, bigTent: 13, hall: 14, sledding: 15, shellStage: 14, lightsCourt: 11, cinema: 10, bigWheel: 36, parkingNorth: 16, parkingSouth: 16, busStation: 8, exhibit: 12, arena: 55, centralStage: 33, beerGarden: 15, spaceTheater: 16, foolHall: 13, lidlStore: 11, hypePlay: 14, rides: 14, museum: 17, balloon: 30, wreck: 12, campingField: 9, entrance: 15, ziplineNorth: 26, ziplineSouth: 26, umbrellaRink: 10, hospital: 10, namedStand: 8, vip: 10, gate: 11, terrace: 9, bridge: 11, lanterns: 7, club: 9, arcade: 9 }
+const HEIGHT: Partial<Record<Spot3D['model'], number>> = { mainStage: 29, bowl: 25, ferris: 28, bigTent: 13, hall: 14, sledding: 15, shellStage: 14, lightsCourt: 11, cinema: 10, bigWheel: 36, parkingNorth: 16, parkingSouth: 16, busStation: 11, beachBar: 12, exhibit: 12, arena: 55, centralStage: 33, beerGarden: 15, spaceTheater: 16, foolHall: 13, lidlStore: 11, hypePlay: 14, rides: 14, museum: 17, balloon: 30, wreck: 12, campingField: 9, entrance: 15, ziplineNorth: 26, ziplineSouth: 26, umbrellaRink: 10, hospital: 10, namedStand: 8, vip: 10, gate: 11, terrace: 9, bridge: 11, lanterns: 7, club: 9, arcade: 9 }
 /** Un om face cam 75 m pe minut; o unitate din hartă are aproximativ 2 m. */
 const UNITS_PER_MINUTE = 36
 const rank = (s: Spot3D) => (s.major ? 0 : MINOR.includes(s.category) ? 2 : 1)
@@ -51,8 +51,9 @@ export default function Map3D({ planet, spots, shown = () => true, selected, onS
     if (!canvas.current || !theme || !spots.length) return
     const at = { x: 0, y: 0, far: 0, on: false }
     let tick = 0
-    let engine: FestivalScene
+    let engine: FestivalScene | undefined
     const place = () => {
+      if (!engine) return
       const { shown, selected } = now.current
       const sorting = tick++ % 10 === 0 // suprapunerile se refac de câteva ori pe secundă
       const taken: [number, number, number, number][] = []
@@ -78,22 +79,28 @@ export default function Map3D({ planet, spots, shown = () => true, selected, onS
         el.tabIndex = visible ? 0 : -1
       }
     }
+    let timer: ReturnType<typeof setInterval> | undefined
+    // construcția ține sub o secundă pe laptop și câteva pe telefon: întâi lăsăm pagina să deseneze mesajul de încărcare
+    const start = setTimeout(() => {
     try {
-      engine = new FestivalScene(canvas.current, {
+      engine = new FestivalScene(canvas.current!, {
         theme, spots, world: planet === 'valuri' ? nibiruWorld : themeWorld(theme), night: true, still: matchMedia('(prefers-reduced-motion: reduce)').matches,
         onPick: (slug) => now.current.onSelect(slug),
         onFrame: place,
+        onLost: () => setBroken(true),
       })
     } catch {
       setBroken(true) // fără WebGL; pagina poate arăta harta 2D
       return
     }
     setScene(engine)
-    const timer = onStats && setInterval(() => onStats({ ...engine.stats }), 1000)
+    if (onStats) timer = setInterval(() => engine && onStats({ ...engine.stats }), 1000)
+    }, 60)
     return () => {
+      clearTimeout(start)
       clearInterval(timer)
       setScene(null)
-      engine.dispose()
+      engine?.dispose()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [planet, order])
@@ -121,6 +128,7 @@ export default function Map3D({ planet, spots, shown = () => true, selected, onS
     <div role="group" aria-label="Harta 3D" onPointerDownCapture={(e) => { if (!(e.target as Element).closest('[data-tour]')) setTour(false) }} className={cn('map3d relative isolate overflow-hidden bg-canvas', className)}>
       {/* un canvas nou pentru fiecare planetă: contextul WebGL vechi se eliberează */}
       <canvas key={planet} ref={canvas} aria-hidden className="block size-full touch-none" />
+      {!scene && <p role="status" className="absolute inset-0 grid place-items-center bg-canvas font-semibold text-muted"><span className="animate-pulse motion-reduce:animate-none">Se pregătește harta…</span></p>}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         {spots.map((s) => {
           const { color, icon: Icon, label } = CATEGORIES[s.category]

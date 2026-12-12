@@ -34,7 +34,7 @@ function exhibits(planets: Planet[]): Spot3D[] {
 const LANDMARKS: Spot3D[] = [
   { slug: 'nibiru-arena', name: 'NIBIRU Arena', category: 'evenimente', ...at(743, 1052), model: 'arena', scale: 0.9, ry: PI, major: true, program: PROGRAM.arena, description: 'Scena centrală a stațiunii, cu două platforme VIP.' },
   { slug: 'central-stage', name: 'NIBIRU Central Stage', category: 'evenimente', ...at(1165, 388), model: 'centralStage', ry: -0.62, scale: 0.84, major: true, program: PROGRAM.central, description: 'Concertele de seară de pe Promenada NIBIRU.' },
-  { slug: 'beraria-nibiru', name: 'Berăria NIBIRU', category: 'evenimente', ...at(254, 440), model: 'beerGarden', scale: 0.95, view: 2.6, major: true, program: PROGRAM.berarie, description: '1000 de locuri și muzică live în fiecare seară.' },
+  { slug: 'beraria-nibiru', name: 'Berăria NIBIRU by Ursus', category: 'evenimente', ...at(254, 440), model: 'beerGarden', scale: 0.95, view: 2.6, major: true, program: PROGRAM.berarie, description: '1000 de locuri și muzică live în fiecare seară.' },
   { slug: 'space-theater', name: 'NIBIRU Space Theater', category: 'entertainment', ...at(893, 680), model: 'spaceTheater', major: true },
   { slug: 'the-fool', name: 'The Fool Stand-up Comedy', category: 'entertainment', ...at(945, 778), model: 'foolHall', scale: 0.9, major: true },
   { slug: 'hype-play', name: 'Hype Play', category: 'activitati', ...at(990, 962), model: 'hypePlay', scale: 0.92, major: true },
@@ -49,14 +49,14 @@ const LANDMARKS: Spot3D[] = [
   { slug: 'baschet', name: 'Terenul de baschet by BT', category: 'activitati', ...at(580, 497), model: 'basket', scale: 0.92 },
   { slug: 'balon', name: 'Balonul din parc', category: 'activitati', ...at(258, 1018), model: 'balloon' },
   { slug: 'domuri', name: 'Domurile', category: 'activitati', ...at(775, 680), model: 'domes', scale: 0.9 },
-  { slug: 'camping', name: 'Camping NIBIRU', category: 'info', ...at(430, 112), model: 'campingField', major: true },
+  { slug: 'camping', name: 'Camping NIBIRU', category: 'info', ...at(430, 118), model: 'campingField', scale: 0.92, view: 0.35, major: true },
   { slug: 'parcare-1', name: 'Parcarea 1', category: 'info', ...at(...PARKS[0]), model: 'parkingSouth', major: true, description: 'Parcarea principală. De aici mergi pe jos peste calea ferată, până la Poarta de acces 1.' },
   { slug: 'parcare-2', name: 'Parcarea 2', category: 'info', ...at(...PARKS[1]), model: 'parkingNorth', major: true, description: 'A doua parcare, pentru când prima e plină.' },
-  { slug: 'autogara', name: 'Autogara', category: 'info', ...at(-18, 400), model: 'busStation', scale: 0.6 },
-  { slug: 'gara', name: 'Gara Costinești', category: 'info', ...at(0, 780), model: 'station', scale: 0.9 },
-  { slug: 'epava', name: 'Epava Evanghelia', category: 'activitati', ...at(1440, 1035), model: 'wreck', ry: -0.85, major: true },
-  { slug: 'poarta-vest', name: 'Poarta de acces 1', category: 'intrari', ...at(128, 318), model: 'entrance', ry: PI / 2, scale: 0.85, major: true },
-  { slug: 'poarta-sud', name: 'Poarta de acces 2', category: 'intrari', ...at(1215, 1095), model: 'entrance', ry: 0, scale: 0.85, major: true },
+  { slug: 'autogara', name: 'Autogara', category: 'info', ...at(-18, 455), model: 'busStation', ry: -PI / 2, scale: 0.78 },
+  { slug: 'plaja', name: 'Plaja Costinești', category: 'activitati', ...at(1364, 760), model: 'beachBar', ry: PI / 2, scale: 0.8, major: true, view: 1.2, description: 'Faleza, șezlongurile și barul de pe nisip. Pe hartă e adusă aproape, ca în planul oficial; pe teren mai ai de mers câteva minute.' },
+  { slug: 'epava', name: 'Epava Evanghelia', category: 'activitati', ...at(1492, 1020), model: 'wreck', ry: -0.85, major: true },
+  { slug: 'poarta-vest', name: 'Poarta de acces 1', category: 'intrari', ...at(128, 318), model: 'entrance', ry: -PI / 2, scale: 0.85, view: -0.9, major: true },
+  { slug: 'poarta-sud', name: 'Poarta de acces 2', category: 'intrari', ...at(1215, 1095), model: 'entrance', ry: 0, scale: 0.85, view: 0.4, major: true },
   { slug: 'uvip', name: 'Platforma UVIP', category: 'evenimente', ...at(622, 925), model: 'vip', ry: PI },
   { slug: 'vip', name: 'Platforma VIP', category: 'evenimente', ...at(864, 925), model: 'vip', ry: PI },
   { slug: 'spital', name: 'Spital', category: 'medical', ...at(160, 577), model: 'hospital', scale: 0.85 },
@@ -107,9 +107,12 @@ export function nibiruSpots(planets: Planet[]): Spot3D[] {
   return [...LANDMARKS, ...exhibits(planets), ...spread(small)]
 }
 
-const zone = (slug: string, x: number, y: number, r: number, level: CrowdSpot['level']): CrowdSpot => ({ slug, x: (x - OX) / 10, y: (y - OY) / 6.4, size: r / 10, level })
+const zone = (slug: string, x: number, y: number, r: number, level: CrowdSpot['level'], area?: [number, number][]): CrowdSpot => ({ slug, x: (x - OX) / 10, y: (y - OY) / 6.4, size: r / 10, level, area: area?.map(([a, b]) => [a - OX, b - OY]) })
+/** Dreptunghiul din fața unei scene, în pixeli din plan: jumătatea lățimii și distanțele de la scenă. */
+const front = (x: number, y: number, ry: number, half: number, from: number, to: number): [number, number][] =>
+  [[-half, from], [half, from], [half * 1.15, to], [-half * 1.15, to]].map(([a, b]) => [x + a * Math.cos(ry) + b * Math.sin(ry), y - a * Math.sin(ry) + b * Math.cos(ry)])
 /** Zonele de aglomerație ale NIBIRU. Nivelurile sunt de exemplu, până le leagă backendul de date live. */
 export const NIBIRU_ZONES: CrowdSpot[] = [
-  zone('arena', 743, 880, 84, 'crowded'), zone('central', 1075, 455, 66, 'busy'), zone('berarie', 254, 440, 60, 'crowded'), zone('food-corner', 1030, 630, 62, 'ok'),
-  zone('fashion-street', 790, 556, 70, 'ok'), zone('promenada', 560, 408, 60, 'ok'), zone('hype-play', 985, 905, 60, 'ok'), zone('poarta-sud', 1190, 1060, 40, 'ok'),
+  zone('arena', 743, 910, 70, 'crowded', front(743, 1052, PI, 66, 52, 208)), zone('central', 1094, 488, 60, 'crowded', front(1165, 388, -0.62, 78, 36, 150)), zone('berarie', 254, 428, 52, 'crowded', front(254, 440, PI, 50, -36, 62)), zone('food-corner', 1030, 630, 62, 'ok'),
+  zone('fashion-street', 790, 556, 70, 'ok'), zone('promenada', 560, 408, 60, 'ok'), zone('hype-play', 985, 905, 60, 'ok'), zone('poarta-sud', 1215, 1150, 34, 'ok'),
 ]

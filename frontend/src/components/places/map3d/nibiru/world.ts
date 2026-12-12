@@ -4,14 +4,15 @@ import { seeded, type Hex, type Kit } from '../kit'
 import { RADIUS } from '../models'
 import type { Spot3D } from '../planets'
 import { edgeX, inside, plateOutline, ribbon, rocks, S, tree, X, Z, type Walk, type World } from '../scenery'
+import { guest, SHIRTS, sitter } from './models'
 import { EXHIBITS, OX, OY, PARKS } from './places'
 
 type P = [number, number]
-const plate = { half: 237, top: -158, bottom: 142, corner: 20 }
+const plate = { half: 237, top: -158, bottom: 162, corner: 20 }
 const wx = (px: number) => X(px - OX)
 const wz = (py: number) => Z(py - OY)
 
-const COAST: P[] = [[-60, 1352], [150, 1392], [290, 1396], [480, 1352], [650, 1328], [830, 1336], [1000, 1350], [1260, 1322]]
+const COAST: P[] = [[-60, 1408], [150, 1436], [290, 1444], [480, 1440], [650, 1424], [830, 1428], [1000, 1420], [1340, 1402]]
 /** Linia mării, în unități 3D, la un z dat. */
 const coast = (z: number) => {
   const y = z / S + 320 + OY
@@ -39,7 +40,7 @@ const GREENS: P[][] = [
   [[694, 826], [722, 826], [724, 890], [694, 920]], [[808, 826], [892, 828], [890, 1046], [872, 1060], [872, 905], [808, 892]],
   [[545, 1050], [600, 1060], [880, 1070], [1040, 1078], [1160, 1150], [1080, 1172], [880, 1120], [600, 1112]],
   [[124, 370], [198, 372], [190, 400], [128, 520], [116, 600]],
-  [[-425, -60], [4, -60], [4, 1260], [-425, 1260]], [[78, 1180], [330, 1186], [640, 1168], [900, 1172], [1060, 1215], [1080, 1260], [78, 1260]],
+  [[-425, -60], [4, -60], [4, 1340], [-425, 1340]], [[78, 1176], [330, 1182], [640, 1180], [900, 1180], [1190, 1186], [1250, 1230], [1250, 1340], [78, 1340]],
 ]
 /** Platformele de lemn de sub standuri. */
 const DECKS: P[][] = [
@@ -47,11 +48,15 @@ const DECKS: P[][] = [
   [[700, 570], [890, 566], [888, 616], [700, 612]], [[760, 500], [900, 486], [930, 520], [880, 552], [764, 550]], [[900, 478], [1000, 530], [1062, 610], [1066, 690], [1020, 760], [962, 740], [990, 650], [960, 560]],
   [[597, 640], [672, 640], [672, 808], [612, 808], [604, 720]],
 ]
+/** Marginea nisipului dinspre festival; de-a lungul ei merge faleza de lemn. */
+const FALEZA: P[] = [[1244, -60], [1262, 150], [1292, 320], [1322, 440], [1324, 560], [1282, 660], [1274, 900], [1284, 1060], [1262, 1180], [1250, 1330]]
 /** Aleile: puncte, lățime în unități. Pe ele merg oamenii și rutele. */
 const LANES: { at: P[]; w: number }[] = [
+  { at: [[430, 120], [430, 200], [430, 290]], w: 5 },
   { at: [[-400, 326], [-200, 326], [-62, 326], [50, 318]], w: 4 },
   { at: [[-74, 180], [-74, 326], [-74, 470]], w: 3.4 },
-  { at: [[50, 318], [130, 318], [230, 340], [330, 352], [400, 402], [520, 414], [690, 418], [800, 424], [900, 440], [985, 468], [1050, 530], [1085, 620], [1088, 720], [1082, 826], [1072, 920], [1096, 1000], [1150, 1070], [1215, 1095]], w: 8 },
+  { at: [[50, 318], [130, 318], [230, 340], [330, 352], [400, 402], [520, 414], [690, 418], [800, 424], [900, 440], [985, 468], [1050, 530], [1085, 620], [1088, 720], [1082, 826], [1072, 920], [1096, 1000], [1160, 1050], [1215, 1085], [1215, 1150]], w: 8 },
+  { at: [[1215, 1150], [1240, 1180], ...FALEZA.slice(0, -2).toReversed()], w: 4.4 },
   { at: [[684, 330], [684, 418], [680, 520], [645, 592], [683, 655], [683, 740], [683, 822]], w: 6 },
   { at: [[330, 352], [342, 430], [328, 500], [338, 557]], w: 5 },
   { at: [[338, 557], [330, 640], [345, 720], [373, 770], [430, 840], [520, 895], [612, 920], [612, 822]], w: 5.4 },
@@ -68,14 +73,43 @@ const LANES: { at: P[]; w: number }[] = [
 ]
 /** Drumul din parcări și autogară, peste calea ferată. */
 const ROADS: P[][] = [[[-425, 305], [-250, 305], [-60, 305], [10, 310], [128, 318]], [[-62, -60], [-62, 120], [-62, 305], [-62, 480], [-62, 700]]]
-const STREET: P[] = [[1258, 300], [1292, 400], [1302, 500], [1268, 620], [1252, 760], [1262, 930], [1262, 1080], [1235, 1260]]
+/** Strada Henri Coandă, cu pensiunile ei: sunt reale, imediat la sud de festival. */
+const COANDA: P[] = [[84, 1212], [400, 1204], [800, 1208], [1240, 1216]]
+/** Gardul festivalului: două bucăți, între Poarta 1 (vest) și Poarta 2 (sud-est). */
+const FENCE: P[][] = [
+  [[128, 236], [240, 232], [330, 226], [412, 226]],
+  [[448, 226], [540, 268], [610, 316], [930, 320], [1060, 292], [1170, 288], [1282, 322], [1306, 430], [1306, 566], [1262, 640], [1250, 760], [1252, 930], [1272, 1030], [1290, 1096]],
+  [[1140, 1096], [1150, 1166], [1040, 1172], [880, 1172], [600, 1172], [420, 1172], [210, 1172], [116, 1150], [94, 1040], [90, 800], [90, 560], [104, 420], [128, 400]],
+]
 /** Șirurile de copaci de pe margini. */
 const HEDGES: P[][] = [
-  [[170, 272], [240, 256], [330, 236], [450, 236], [520, 282], [580, 330], [680, 336]], [[700, 336], [920, 338]], [[1060, 306], [1120, 312], [1230, 330], [1270, 400], [1286, 460]],
-  [[1292, 560], [1230, 590], [1206, 660], [1208, 800], [1222, 900], [1212, 1000]], [[118, 400], [104, 560], [104, 760], [108, 960], [130, 1120], [220, 1160]],
+  [[170, 272], [240, 256], [330, 236], [450, 236], [520, 282], [580, 330], [680, 336]], [[700, 336], [920, 338]], [[1060, 306], [1120, 306], [1230, 316], [1290, 400]],
+  [[1290, 590], [1236, 620], [1216, 700], [1222, 800], [1226, 900], [1226, 1000]], [[118, 400], [104, 560], [104, 760], [108, 960], [130, 1120], [220, 1160]],
   [[590, 1100], [596, 1040], [592, 940]], [[892, 1000], [890, 1080], [1000, 1096], [1100, 1120], [1170, 1150]], [[350, 420], [400, 424], [560, 432], [672, 436]], [[694, 626], [760, 632], [850, 622]],
   [[694, 812], [900, 812]], [[4, -30], [0, 260]], [[0, 380], [2, 900]], [[92, -30], [96, 240]],
 ]
+
+const LAVENDER = { color: '#9a7be0', tall: 1 }
+const WHEAT = { color: '#e0bd62', tall: 0.8 }
+const SUN = { color: '#5f9a44', tall: 1.5, head: true }
+const VINE = { color: '#4f8f4a', tall: 1.1 }
+type Crop = { color: Hex; tall: number; head?: boolean }
+const FIELDS: { at: P[]; plants: Crop[] }[] = [
+  { at: [[730, 2], [1190, 2], [1190, 250], [730, 250]], plants: [LAVENDER, SUN, LAVENDER] },
+  { at: [[-400, 650], [-88, 650], [-88, 1290], [-400, 1290]], plants: [WHEAT, VINE, LAVENDER, WHEAT, SUN] },
+]
+const sunflower = (k: Kit) => { k.cyl(0.07, 0.07, 1, '#4f8f3a', 0, 0, 0, 4); k.geo(new THREE.CircleGeometry(0.62, 8), '#ffc928', 0, 1.2, 0.1, { rx: -0.5 }); k.geo(new THREE.CircleGeometry(0.28, 6), '#5a3a1c', 0, 1.22, 0.14, { rx: -0.5 }) }
+const fencePanel = (k: Kit) => { k.box(0.18, 2.6, 0.18, '#2b2544', -2); k.box(3.9, 1.7, 0.06, '#ffffff', 0, 0.3); for (const y of [0.2, 2.1, 2.5]) k.box(4, 0.08, 0.1, '#3a3350', 0, y) }
+const tuft = (k: Kit) => k.as('grass', () => { for (let i = 0; i < 4; i++) { const g = new THREE.BufferGeometry(); const a = i * 1.7; const [x, z] = [Math.cos(a) * 0.3, Math.sin(a) * 0.3]; g.setAttribute('position', new THREE.Float32BufferAttribute([x - 0.12, 0, z, x + 0.12, 0, z, x * 1.9, 0.75 + (i % 2) * 0.3, z * 1.9], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); k.geo(g, '#ffffff') } })
+const flowers = (k: Kit) => k.as('grass', () => { for (let i = 0; i < 7; i++) { const a = i * 2.4; const r = 0.2 + i * 0.13; k.geo(new THREE.OctahedronGeometry(0.22), '#ffffff', Math.cos(a) * r, 0.3 + (i % 3) * 0.12, Math.sin(a) * r) } })
+const bush = (k: Kit) => k.as('leaf', () => { for (const [x, z, r] of [[0, 0, 1], [0.9, 0.3, 0.7], [-0.8, -0.2, 0.75]]) k.geo(new THREE.IcosahedronGeometry(r, 1), '#ffffff', x, r * 0.6, z) })
+const bench = (k: Kit) => k.as('wood', () => { k.box(2.8, 0.14, 0.8, '#ffffff', 0, 0.6); k.box(2.8, 0.7, 0.12, '#ffffff', 0, 0.8, -0.42, { rx: -0.2 }); for (const x of [-1.1, 1.1]) k.box(0.16, 0.6, 0.7, '#4a4460', x) })
+const blanket = (k: Kit) => { k.box(3.2, 0.06, 2.6, '#ffffff', 0, 0.1); for (const x of [-1, 0, 1]) k.box(0.3, 0.07, 2.6, '#f6f3fa', x, 0.1); k.box(0.8, 0.5, 0.6, '#b98a5e', 1, 0.15, -0.7); k.cyl(0.12, 0.12, 0.5, '#7ee2a8', 0.2, 0.15, -0.6, 6) }
+const parasol = (k: Kit) => { k.cyl(0.08, 0.08, 2.9, '#f6f3fa', 0, 0, 0, 6); k.geo(new THREE.ConeGeometry(2, 0.95, 12, 1, true), '#ffffff', 0, 2.9, 0); k.geo(new THREE.CylinderGeometry(2, 2, 0.28, 12, 1, true), '#f2ecdd', 0, 2.3, 0) }
+const thatch = (k: Kit) => { k.cyl(0.11, 0.13, 2.8, '#8a5a34', 0, 0, 0, 6); k.as('leaf', () => { k.geo(new THREE.ConeGeometry(2.1, 1.2, 12, 1, true), '#e6c27c', 0, 2.9, 0); k.geo(new THREE.ConeGeometry(1.2, 0.8, 10, 1, true), '#d0a75c', 0, 3.4, 0) }) }
+const lounger = (k: Kit) => { k.box(0.85, 0.12, 1.5, '#ffffff', 0, 0.42, 0.35); k.box(0.85, 0.12, 0.9, '#ffffff', 0, 0.62, -0.75, { rx: 0.55 }); for (const z of [-0.5, 0.95]) k.box(0.8, 0.42, 0.08, '#b98a5e', 0, 0, z) }
+const sunbather = (k: Kit) => { k.box(0.5, 0.22, 0.95, '#ffffff', 0, 0.56, -0.1); k.box(0.42, 0.18, 0.9, '#e8b890', 0, 0.56, 0.75); k.ball(0.24, '#e8b890', 0, 0.98, -0.85, 0) }
+const swimmer = (k: Kit) => { k.geo(new THREE.TorusGeometry(0.75, 0.26, 6, 14).rotateX(Math.PI / 2), '#ffffff', 0, 0.2, 0); k.cyl(0.3, 0.3, 0.6, '#e8b890', 0, 0.1, 0, 6); k.ball(0.28, '#e8b890', 0, 0.95, 0, 0) }
 
 /** Acoperiș în patru ape. */
 const roof = (r: number) => { const g = new THREE.ConeGeometry(r, 2.2, 4).toNonIndexed(); g.deleteAttribute('normal'); return g }
@@ -96,8 +130,12 @@ function ground(k: Kit, spots: Spot3D[], few: boolean): Walk[] {
   k.flat(plateOutline(plate), '#6b5a70', -7, 4)
   rocks(k, plate, '#6b5a70')
   k.as('paving', () => k.flat(land(0), '#e2cfae', -3, 3))
-  // plaja
-  k.flat([...rows.map((z): P => [coast(z) - 17, z]), ...rows.toReversed().map((z): P => [coast(z), z])].filter(([x, z]) => inside(x, z, plate, -0.1)), '#f3d79c', 0.05, 0, { kind: 'sand' })
+  // plaja: nisipul de la faleză până la mare, cu fâșia udă de la mal
+  const inner = smooth(FALEZA, false, 80)
+  const sand = (from: (z: number) => number, to: (z: number) => number, color: Hex, y: number) => k.flat([...rows.map((z): P => [from(z), z]), ...rows.toReversed().map((z): P => [to(z), z])].filter(([x, z]) => inside(x, z, plate, -0.1)), color, y, 0, { kind: 'sand' })
+  const shore = (z: number) => inner.reduce((a, p) => (Math.abs(p.y - z) < Math.abs(a.y - z) ? p : a)).x
+  sand(shore, coast, '#f6dda6', 0.1)
+  sand((z) => coast(z) - 3.4, coast, '#cfae78', 0.14)
 
   const greens = GREENS.map((g) => smooth(g, true, 60).map((p) => new THREE.Vector2(THREE.MathUtils.clamp(p.x, -edgeX(p.y, plate), edgeX(p.y, plate)), THREE.MathUtils.clamp(p.y, plate.top + 0.5, plate.bottom - 0.5))))
   greens.forEach((g, i) => k.flat(g.map((p): P => [p.x, p.y]), i > 1 && i < 16 ? '#6fb85f' : '#5da653', 0.08 + i * 0.004, 0, { kind: 'grass' }))
@@ -107,7 +145,7 @@ function ground(k: Kit, spots: Spot3D[], few: boolean): Walk[] {
     const line = smooth(at, false, Math.max(14, at.length * 7)).filter((p) => inside(p.x, p.y, plate, 1))
     k.flat(ribbon(line, w + 0.7), '#b79a6c', 0.28 + i * 0.008)
     k.flat(ribbon(line, w), '#f1e0be', 0.3 + i * 0.008, 0, { kind: 'paving' })
-    return { line, length: line.slice(1).reduce((n, p, j) => n + p.distanceTo(line[j]), 0) }
+    return { line, width: w, length: line.slice(1).reduce((n, p, j) => n + p.distanceTo(line[j]), 0) }
   })
   for (const [x, y, r] of [[338, 557, 5], [373, 770, 7.4], [645, 592, 6.4], [740, 733, 4.4], [785, 644, 3.6], [930, 587, 4.2]]) {
     k.disc(r, '#f1e0be', wx(x), 0.46, wz(y), { kind: 'paving' })
@@ -119,12 +157,9 @@ function ground(k: Kit, spots: Spot3D[], few: boolean): Walk[] {
   k.disc(17.5, '#e8cf9f', wx(745), 0.5, wz(900), { kind: 'paving' })
   for (const a of [0, 2.1, 4.2]) k.geo(new THREE.RingGeometry(6, 14.5, 30, 1, a, 1.5).rotateX(-Math.PI / 2), '#f8ecd2', wx(745), 0.53, wz(900))
 
-  // strada de pe malul mării și calea ferată
-  const street = smooth(STREET, false, 50).filter((p) => inside(p.x, p.y, plate, 1))
-  k.flat(ribbon(street, 6), '#6d7088', 0.3, 0, { kind: 'asphalt' })
-  const roads = ROADS.map((r) => smooth(r, false, 50).filter((p) => inside(p.x, p.y, plate, 0.6)))
+  // drumurile și calea ferată
+  const roads = [...ROADS, COANDA].map((r) => smooth(r, false, 50).filter((p) => inside(p.x, p.y, plate, 0.6)))
   roads.forEach((r, i) => { k.flat(ribbon(r, 6.4), '#6d7088', 0.2 + i * 0.01, 0, { kind: 'asphalt' }); r.forEach((p, n) => { const q = r[n + 1]; if (q && n % 2) k.strip(0.22, 1.8, '#f6f3fa', p.x, 0.26, p.y, { ry: Math.atan2(q.x - p.x, q.y - p.y) }) }) })
-  street.forEach((p, i) => { const n = street[i + 1]; if (n && i % 2) k.box(0.22, 0.04, 1.6, '#f6f3fa', p.x, 0.31, p.y, { ry: Math.atan2(n.x - p.x, n.y - p.y) }) })
   for (const x of [32, 62]) {
     const [len, mid] = [plate.bottom - plate.top - 3, (plate.bottom + plate.top) / 2]
     k.box(4, 0.35, len, '#8d8496', wx(x), 0, mid)
@@ -144,11 +179,30 @@ function ground(k: Kit, spots: Spot3D[], few: boolean): Walk[] {
   }, true)
   k.box(16, 0.5, 10, '#6d7088', wx(47), 0.3, wz(314), { kind: 'asphalt' }) // trecerea peste linii
 
+  // gardul, din panouri de 4 unități cu pânză
+  const fence = FENCE.flatMap((f) => { const line = smooth(f, false, Math.round(new THREE.CatmullRomCurve3(f.map(([x, y]) => new THREE.Vector3(wx(x), 0, wz(y)))).getLength() / 4)); line.forEach((p, i) => {
+    const q = line[i + 1]
+    if (q) k.at((p.x + q.x) / 2, 0.1, (p.y + q.y) / 2, -Math.atan2(q.y - p.y, q.x - p.x), p.distanceTo(q) / 4, () => k.copy('fence', i % 4 ? '#4b2f78' : '#ff4fa3', fencePanel))
+  }); return line })
+
+  // câmpurile din jur: rânduri de lavandă, floarea-soarelui și grâu, cum sunt și pe teren
+  const fields = FIELDS.map(({ at }) => at.map(([x, y]) => new THREE.Vector2(wx(x), wz(y))))
+  FIELDS.forEach(({ at: [[x0, y0], [x1], [, y1]], plants }) => {
+    const [a, b, c, d] = [Math.max(wx(x0), -plate.half + 4), wx(x1), wz(y0), Math.min(wz(y1), plate.bottom - 4)]
+    k.box(b - a, 0.12, d - c, '#7a5a3c', (a + b) / 2, 0.1, (c + d) / 2, { kind: 'sand' })
+    for (let z = c + 1.2, i = 0; z < d - 0.8; z += few ? 3.4 : 2.3, i++) {
+      const plant = plants[Math.floor(i / 5) % plants.length]
+      const [from, to] = [Math.max(a, -edgeX(z, plate) + 2), Math.min(b, edgeX(z, plate) - 2)]
+      k.geo(new THREE.CylinderGeometry(0.72, 0.95, to - from, few ? 5 : 7, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).scale(1, plant.tall, 1), plant.color, (from + to) / 2, 0.15, z, { kind: 'leaf' })
+      if (plant.head) for (let x = from + 1; x < to; x += few ? 5 : 2.6) k.at(x + rand(), plant.tall * 0.9, z, rand() * 0.6, 1, () => k.copy('sunflower', '#ffffff', sunflower))
+    }
+  })
+
   const near = (x: number, z: number, r: number) =>
     !inside(x, z, plate, r + 1) || x + r > coast(z) - 2 ||
-    PARKS.some(([a, b]) => Math.abs(x - wx(a)) < 41 + r && Math.abs(z - wz(b)) < 34 + r) || spots.some((s) => s.model !== 'museum' && Math.hypot(X(s.x) - x, Z(s.y) - z) < (RADIUS[s.model] ?? 3.4) * (s.scale ?? 1) + r) ||
+    x > shore(z) - 3.5 || fence.some((p) => Math.hypot(p.x - x, p.y - z) < 1 + r) || Math.hypot(wx(430) - x, (wz(118) - z) * 2.4) < 66 || fields.some((f) => within(x, z, f)) || PARKS.some(([a, b]) => Math.abs(x - wx(a)) < 41 + r && Math.abs(z - wz(b)) < 34 + r) || spots.some((s) => s.model !== 'museum' && Math.hypot(X(s.x) - x, Z(s.y) - z) < (RADIUS[s.model] ?? 3.4) * (s.scale ?? 1) + r) ||
     walks.some((w, i) => w.line.some((p) => Math.hypot(p.x - x, p.y - z) < LANES[i].w / 2 + r + 0.6)) ||
-    EXHIBITS.some(([a, b, size]) => Math.hypot(wx(a) - x, wz(b) - z) < size * 1.15 + r) || [street, ...roads].some((l) => l.some((p) => Math.hypot(p.x - x, p.y - z) < 4.6 + r)) || (x > wx(16) && x < wx(78))
+    EXHIBITS.some(([a, b, size]) => Math.hypot(wx(a) - x, wz(b) - z) < size * 1.15 + r) || roads.some((l) => l.some((p) => Math.hypot(p.x - x, p.y - z) < 4.6 + r)) || (x > wx(16) && x < wx(78))
   const used: [number, number, number][] = []
   const free = (x: number, z: number, r: number) => !near(x, z, r) && used.every(([a, b, c]) => Math.hypot(a - x, b - z) > c + r) && !!used.push([x, z, r])
   const colors = ['#3f9a58', '#57b26a', '#2f8050', '#7fbf5c', '#8a9a3f']
@@ -165,26 +219,80 @@ function ground(k: Kit, spots: Spot3D[], few: boolean): Walk[] {
   // palmierii arenei
   for (const [x, y] of [[682, 900], [672, 940], [676, 985], [690, 1012], [806, 900], [812, 940], [810, 985], [798, 1012], [712, 868], [776, 868], [600, 985], [884, 985]]) k.at(wx(x), 0.2, wz(y), rand() * 6, 1.25, () => tree(k, 'palm', '#3f9a58', rand))
 
-  // satul, umbrelele de pe plajă și parcarea
-  for (let i = 0; i < 220; i++) {
-    const south = rand() > 0.4
-    const [x, z] = south ? [wx(90 + rand() * 1130), wz(1176 + rand() * 60)] : [wx(1215 + rand() * 30 + (rand() > 0.5 ? 78 : 0)), wz(330 + rand() * 860)]
-    if (x + 5 > coast(z) - 17 || !free(x, z, 4.2)) continue
-    const [w, h, d] = [5 + rand() * 2, 3 + rand() * 3, 4.6 + rand() * 2]
-    k.box(w, h, d, ['#f6efe2', '#e9dcd0', '#dfe6ee', '#f3d9c4'][i % 4], x, 0, z, { kind: 'house' })
-    k.geo(roof(Math.max(w, d) * 0.8), ['#c25a3c', '#a8473a', '#8a5a6a'][i % 3], x, h + 1, z, { ry: Math.PI / 4 })
-    k.box(0.7, 1.6, 0.7, '#b98a78', x + 1, h + 0.6, z - 0.8)
+  // pensiunile de pe Strada Henri Coandă
+  for (let i = 0; i < 12; i++) {
+    const [x, z] = [wx(130 + i * 92), wz(1262 + (i % 2) * 8)]
+    const [w, d, h] = [10 + rand() * 2, 7.6, 6 + (i % 3) * 2]
+    k.rbox(w, h, d, ['#f6efe2', '#f3d9c4', '#dfe6ee', '#fbe7b8'][i % 4], x, 0, z, 0.25, { kind: 'house' })
+    k.geo(roof(w * 0.76).scale(1, 1.2, 0.78), ['#c25a3c', '#a8473a', '#8a4a5a'][i % 3], x, h + 1.3, z, { ry: Math.PI / 4 })
+    for (let y = 2.6; y < h - 1; y += 2) { k.box(w * 0.8, 0.14, 1.1, '#f6f3fa', x, y, z - d / 2 - 0.5); k.box(w * 0.8, 0.6, 0.08, '#cfd3e2', x, y + 0.1, z - d / 2 - 1) }
+    k.box(1.4, 2, 0.1, '#8a5a34', x, 0, z - d / 2 - 0.05)
+    if (i % 3 === 1) { k.rbox(6, 0.3, 4, '#f6f3fa', x + 9.6, 0.1, z + 2, 0.1); k.box(5.2, 0.1, 3.2, '#5ad8f2', x + 9.6, 0.4, z + 2, { kind: 'gloss' }) }
   }
-  for (let z = plate.top + 10; z < plate.bottom - 8; z += 5.2) for (const off of [13, 8.6]) {
-    if (rand() > 0.7) continue
-    const x = coast(z) - off
-    const c = ['#ff4fa3', '#f6f3fa', '#5ad8f2', '#ffc53d'][Math.floor(rand() * 4)]
-    k.cyl(0.08, 0.08, 2.4, '#f6f3fa', x, 0, z, 4)
-    k.cyl(0.05, 1.8, 0.8, c, x, 2.1, z, 14)
-    k.box(2, 0.12, 0.9, c, x, 0.1, z + 1.5)
+
+  // ---------- plaja: sectoare cu umbrele aliniate, loc de volei, salvamar, ponton
+  const busy = (z: number) => [[760, 13], [905, 12], [600, 7], [430, 4.5], [1065, 4.5], [215, 4.5]].some(([y, r]) => Math.abs(z - wz(y)) < r)
+  const sectors = ['#ff4fa3', '', '#f6f3fa', '#5ad8f2', '', '#ffc53d']
+  for (let z = plate.top + 9; z < plate.bottom - 10; z += few ? 6.6 : 5) {
+    const color = sectors[Math.floor((z - plate.top) / 34) % sectors.length]
+    const room = coast(z) - 5.5 - (shore(z) + 4)
+    for (let n = 0; n < Math.floor(room / 5) && !busy(z); n++) {
+      const x = coast(z) - 6.5 - n * 5
+      k.at(x, 0.1, z, 0, 1, () => (color ? k.copy('parasol', color, parasol) : k.copy('thatch', '#ffffff', thatch)))
+      for (const s of [-1.25, 1.25]) k.at(x + 0.6, 0.1, z + s, Math.PI / 2, 1, () => { k.copy('lounger', color || '#fff6e4', lounger); if (rand() < (few ? 0.25 : 0.4)) k.copy('sunbather', ['#ff4fa3', '#2f5bd6', '#ffd84a', '#7c3aed'][Math.floor(rand() * 4)], sunbather) })
+    }
   }
+  const beach = (y: number, off: number) => [coast(wz(y)) - off, wz(y)] as const
+  { // volei
+    const [x, z] = beach(905, 11.5)
+    k.box(9, 0.08, 17, '#fbe8bd', x, 0.14, z, { kind: 'sand' })
+    for (const s of [-1, 1]) { k.box(0.2, 0.05, 17, '#2f5bd6', x + s * 4.5, 0.22, z); k.box(9, 0.05, 0.2, '#2f5bd6', x, 0.22, z + s * 8.5); k.cyl(0.12, 0.12, 3.4, '#ffc53d', x + s * 5.2, 0, z, 8) }
+    for (const y of [1.9, 2.4, 2.9]) k.box(10.4, 0.06, 0.06, '#f6f3fa', x, y, z)
+    for (let i = 0; i < 8; i++) k.at(x + ((i * 5) % 7) - 3, 0.15, z + (i < 4 ? -1 : 1) * (2.4 + (i % 3) * 2), i < 4 ? 0 : Math.PI, 1, () => k.copy('guest', SHIRTS[i % 5], guest))
+    k.ball(0.35, '#ffd84a', x + 1, 4.2, z - 0.6, 1)
+  }
+  for (const y of [430, 1065, 215]) { // foișorul salvamarului
+    const [x, z] = beach(y, 7)
+    k.at(x, 0.1, z, Math.PI / 2, 1, () => { for (const a of [-1.3, 1.3]) for (const b of [-1.3, 1.3]) k.bar([a * 1.3, 0, b * 1.3], [a, 3, b], 0.14, '#f6f3fa'); k.rbox(3.6, 0.3, 3.6, '#f6f3fa', 0, 3, 0, 0.08); k.rbox(2.8, 2.2, 2.6, '#ff3b4e', 0, 3.3, -0.3, 0.15); k.geo(new THREE.ConeGeometry(2.8, 1.2, 4).rotateY(Math.PI / 4), '#f6f3fa', 0, 6.1, -0.2); k.bar([0, 0, 3.6], [0, 3, 1.8], 0.3, '#f6f3fa'); k.cyl(0.05, 0.05, 3, '#f6f3fa', 1.7, 5.4, 1.2, 6); k.box(0.05, 0.9, 1.4, '#7ee2a8', 1.7, 7.4, 1.9) })
+  }
+  { // pontonul, cu hidrobiciclete și plăci SUP
+    const z = wz(600)
+    const x0 = coast(z) - 7
+    k.box(24, 0.4, 3.4, '#c99a66', x0 + 12, 0.5, z, { kind: 'wood' }); k.box(8, 0.4, 10, '#c99a66', x0 + 26, 0.5, z, { kind: 'wood' })
+    for (let i = 0; i < 6; i++) for (const s of [-1.5, 1.5]) { k.cyl(0.18, 0.18, 4, '#8a5a34', x0 + i * 4.4, -2, z + s, 6); if (i % 2) { k.ball(0.22, '#ffd98a', x0 + i * 4.4, 2.3, z + s, 0, { glow: true }); k.light(x0 + i * 4.4, 2.3, z + s, '#ffc861', 6) } }
+    for (let i = 0; i < 4; i++) k.at(x0 + 15 + i * 4, -0.8, z + (i % 2 ? 7.4 : -7.4), 0.3 * i, 1, () => { for (const s of [-0.8, 0.8]) k.rbox(0.7, 0.7, 3.6, ['#ffd84a', '#ff4fa3', '#5ad8f2', '#7ee2a8'][i], s, 0, 0, 0.3, { kind: 'gloss' }); k.rbox(1.9, 0.5, 1.6, '#f6f3fa', 0, 0.7, 0, 0.15) })
+    for (let i = 0; i < 6; i++) k.geo(new THREE.SphereGeometry(1, 10, 6).scale(0.5, 0.12, 2), ['#ff7a59', '#f6f3fa', '#5ad8f2'][i % 3], x0 - 2 - i * 1.3, 0.35, z - 4.6)
+  }
+  for (let i = 0; i < (few ? 16 : 34); i++) { const z = plate.top + 14 + rand() * (plate.bottom - plate.top - 28); k.at(coast(z) + 2.5 + rand() * 9, -0.9, z, rand() * 6, 1, () => k.copy('swimmer', ['#ff4fa3', '#ffd84a', '#f6f3fa', '#5ad8f2'][i % 4], swimmer)) }
+  for (let z = plate.top + 8; z < plate.bottom - 8; z += 7) k.ball(0.42, '#ff5a3c', Math.min(coast(z) + 15, edgeX(z, plate) - 2), -0.6, z, 0)
+
+  // ---------- viața din iarbă: flori, tufe, bănci, pături de picnic
+  const petals = ['#ff6fae', '#ffd84a', '#f6f3fa', '#b79bff', '#ff8a5a']
+  const meadow = (x: number, z: number) => greens.findIndex((g) => within(x, z, g))
+  for (let i = 0, n = 0; i < 9000 && n < (few ? 420 : 1500); i++) {
+    const [x, z] = [(rand() - 0.5) * 2 * plate.half, plate.top + rand() * (plate.bottom - plate.top)]
+    if (meadow(x, z) < 0 || near(x, z, 0.3)) continue
+    n++
+    // florile cresc în pâlcuri
+    const patch = Math.sin(x * 0.11 + 2) * Math.cos(z * 0.13) + Math.sin(x * 0.05 - z * 0.07)
+    if (patch > 0.75) k.at(x, 0.15, z, rand() * 6, 0.9 + rand() * 0.6, () => k.copy('flowers', petals[Math.floor(Math.abs(Math.sin(x * 0.04) * 3 + z * 0.02)) % 5], flowers))
+    else k.at(x, 0.12, z, rand() * 6, 0.9 + rand(), () => k.copy('tuft', rand() > 0.5 ? '#7cc45e' : '#4f9a48', tuft))
+  }
+  for (let i = 0, n = 0; i < 3000 && n < (few ? 60 : 150); i++) {
+    const [x, z] = [(rand() - 0.5) * 2 * plate.half, plate.top + rand() * (plate.bottom - plate.top)]
+    if (meadow(x, z) < 0 || !free(x, z, 1.6)) continue
+    n++
+    k.at(x, 0, z, rand() * 6, 0.6 + rand() * 0.5, () => k.copy('bush', colors[Math.floor(rand() * 4)], bush))
+  }
+  for (let i = 0, n = 0; i < 3000 && n < (few ? 18 : 38); i++) { // picnic în parc
+    const [x, z] = [wx(115 + rand() * 480), wz(600 + rand() * 540)]
+    if (meadow(x, z) < 0 || !free(x, z, 2.6)) continue
+    n++
+    k.at(x, 0.1, z, rand() * 6, 1, () => { k.copy('blanket', ['#ff4fa3', '#5ad8f2', '#ffc53d', '#c8202f'][n % 4], blanket); for (const [a, b, t] of [[-0.9, 0.5, 2.4], [0.7, 0.8, -2.6]]) k.at(a, 0.1, b, t, 1, () => k.copy('sitter', SHIRTS[(n + (a > 0 ? 1 : 0)) % 5], sitter)) })
+  }
+
   // bărci pe mare
-  for (const [i, [x, y]] of [[1440, 300], [1500, 620], [1460, 820]].entries()) k.rider([wx(x), -0.9, wz(y - 70)], [wx(x + 20), -0.9, wz(y + 70)], 0.02 + i * 0.006, (b) => {
+  for (const [i, [x, y]] of [[1500, 300], [1522, 480], [1496, 800]].entries()) k.rider([wx(x), -0.9, wz(y - 70)], [wx(x + 20), -0.9, wz(y + 70)], 0.02 + i * 0.006, (b) => {
     b.geo(new THREE.SphereGeometry(2, 18, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).scale(0.55, 0.5, 1.6), '#f6f3fa', 0, 1, 0, { kind: 'gloss' })
     b.box(1.6, 0.12, 4.6, '#b98a5e', 0, 1, 0, { kind: 'wood' })
     b.cyl(0.08, 0.08, 7.5, '#d9d5e4', 0, 1, 0.3, 8)
@@ -197,7 +305,8 @@ function ground(k: Kit, spots: Spot3D[], few: boolean): Walk[] {
     if (!next || n % 5 !== 2) return
     const side = new THREE.Vector2(p.y - next.y, next.x - p.x).normalize().multiplyScalar((LANES[i].w / 2 + 0.9) * (n % 2 ? 1 : -1))
     const [x, z] = [p.x + side.x, p.y + side.y]
-    if (spots.some((s) => Math.hypot(X(s.x) - x, Z(s.y) - z) < 3.2)) return
+    if (spots.some((s) => Math.hypot(X(s.x) - x, Z(s.y) - z) < (s.model === 'entrance' ? 17 : 3.2))) return
+    if (n % 3 === 0 && i !== 3) k.at(x - side.x * 0.1 + (next.x - p.x) * 0.5, 0.2, z - side.y * 0.1 + (next.y - p.y) * 0.5, Math.atan2(-side.x, -side.y), 1, () => k.copy('bench', '#b98a5e', bench))
     const c: Hex = n % 2 ? '#ff6fae' : '#ffe1a3'
     k.cyl(0.08, 0.13, 3.4, '#2b2544', x, 0, z, 8)
     k.ball(0.34, c, x, 3.7, z, 0, { glow: true })

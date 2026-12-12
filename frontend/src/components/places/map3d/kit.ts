@@ -18,6 +18,7 @@ interface Opts {
 }
 /** Suprafețele pe care le știe materialul. */
 export const SURFACES = { plain: 0, grass: 1, paving: 2, wood: 3, asphalt: 4, sand: 5, leaf: 6, metal: 7, gloss: 8, house: 9 } as const
+export type Role = 'singer' | 'dancer' | 'guitar' | 'dj'
 export type Surface = keyof typeof SURFACES
 
 export class Kit {
@@ -55,20 +56,35 @@ export class Kit {
   }
 
   geo(source: THREE.BufferGeometry, color: Hex, x = 0, y = 0, z = 0, { ry = 0, rx = 0, rz = 0, glow, kind }: Opts = {}) {
-    const g = source.index ? source.toNonIndexed() : source
+    const g = source
     g.deleteAttribute('uv')
+    g.clearGroups()
     g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')).setPosition(x, y, z).premultiply(this.base))
     if (!g.attributes.normal) g.computeVertexNormals()
     const c = new THREE.Color(color)
     const n = g.attributes.position.count
-    const colors = new Float32Array(n * 3)
-    for (let i = 0; i < n; i++) c.toArray(colors, i * 3)
-    g.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-    g.setAttribute('kind', new THREE.BufferAttribute(new Float32Array(n).fill(SURFACES[kind ?? this.surface]), 1))
+    // index și numere mici: harta întreagă ocupă de câteva ori mai puțină memorie pe telefon
+    if (!g.index) g.setIndex(Array.from({ length: n }, (_, i) => i))
+    const colors = new Uint16Array(n * 3)
+    for (let i = 0; i < n; i++) colors.set([c.r * 65535, c.g * 65535, c.b * 65535], i * 3)
+    g.setAttribute('color', new THREE.BufferAttribute(colors, 3, true))
+    const normal = g.attributes.normal
+    const normals = new Int8Array(n * 4)
+    for (let i = 0; i < n; i++) normals.set([normal.getX(i) * 127, normal.getY(i) * 127, normal.getZ(i) * 127], i * 4)
+    g.setAttribute('normal', new THREE.BufferAttribute(normals, 4, true))
+    g.setAttribute('kind', new THREE.BufferAttribute(new Uint8Array(n).fill(SURFACES[kind ?? this.surface]), 1))
     ;(glow ? this.shiny : this.lit).push(g)
   }
 
   private surface: Surface = 'plain'
+  /** pe telefon: mai puține fețe la formele rotunde */
+  lite = false
+  /** artiștii de pe scene, pe roluri */
+  cast = new Map<Role, { matrix: THREE.Matrix4; color: Hex }[]>()
+  performer(role: Role, x: number, y: number, z: number, scale: number, color: Hex, ry = 0) {
+    const m = this.base.clone().multiply(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(scale, scale, scale)))
+    this.cast.set(role, [...(this.cast.get(role) ?? []), { matrix: m, color }])
+  }
   /** Tot ce se adaugă în `draw` e din materialul ăsta. */
   as(kind: Surface, draw: () => void) {
     const before = this.surface
@@ -84,7 +100,7 @@ export class Kit {
 
   /** Cutie cu muchii rotunjite, pentru ce se vede de aproape. */
   rbox(w: number, h: number, d: number, color: Hex, x = 0, y = 0, z = 0, r = 0.3, o?: Opts) {
-    this.geo(new RoundedBoxGeometry(w, h, d, 1, Math.min(r, w / 2.1, h / 2.1, d / 2.1)), color, x, y + h / 2, z, o)
+    this.geo(this.lite && Math.max(w, h, d) < 5 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 1, Math.min(r, w / 2.1, h / 2.1, d / 2.1)), color, x, y + h / 2, z, o)
   }
   /** Dreptunghi pe jos: marcaje, pete de culoare. */
   strip(w: number, d: number, color: Hex, x: number, y: number, z: number, o?: Opts) {
@@ -93,7 +109,7 @@ export class Kit {
   /** Bară rotundă între două puncte. */
   bar(a: [number, number, number], b: [number, number, number], r: number, color: Hex, o?: Opts) {
     const [p, q] = [new THREE.Vector3(...a), new THREE.Vector3(...b)]
-    const g = new THREE.CylinderGeometry(r, r, p.distanceTo(q), 6)
+    const g = new THREE.CylinderGeometry(r, r, p.distanceTo(q), this.lite ? 4 : 6, 1, true)
     g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), q.clone().sub(p).normalize()))
     this.geo(g, color, ...p.add(q).multiplyScalar(0.5).toArray(), o)
   }
@@ -103,12 +119,12 @@ export class Kit {
     this.geo(new THREE.BoxGeometry(w, h, d), color, x, y + h / 2, z, o)
   }
   cyl(top: number, bottom: number, h: number, color: Hex, x = 0, y = 0, z = 0, seg = 12, o?: Opts) {
-    const g = new THREE.CylinderGeometry(top, bottom, h, seg)
+    const g = new THREE.CylinderGeometry(top, bottom, h, this.lite && seg > 8 ? Math.ceil(seg * 0.6) : seg)
     if (seg < 6) g.deleteAttribute('normal') // prismele și piramidele rămân cu fețe drepte
     this.geo(seg < 6 ? g.toNonIndexed() : g, color, x, y + h / 2, z, o)
   }
   ball(r: number, color: Hex, x = 0, y = 0, z = 0, detail = 1, o?: Opts) {
-    this.geo(new THREE.SphereGeometry(r, [7, 14, 30, 40][detail], [5, 9, 18, 24][detail]), color, x, y, z, o)
+    this.geo(new THREE.SphereGeometry(r, ...((this.lite ? [[5, 4], [9, 6], [18, 12]] : [[7, 5], [14, 9], [28, 18]])[detail] as [number, number])), color, x, y, z, o)
   }
   dome(r: number, color: Hex, x = 0, y = 0, z = 0, flat = 1, seg = 22) {
     const g = new THREE.SphereGeometry(r, seg, 8, 0, Math.PI * 2, 0, Math.PI / 2)
@@ -156,19 +172,34 @@ export class Kit {
   /** `swing`: se leagănă până la unghiul ăsta, în loc să se învârtă. */
   wheel(x: number, y: number, z: number, speed: number, draw: (k: Kit) => void, axis: 'x' | 'y' | 'z' = 'z', swing = 0) {
     const kit = new Kit()
+    kit.lite = this.lite
     draw(kit)
     this.wheels.push({ matrix: this.base.clone().multiply(new THREE.Matrix4().setPosition(x, y, z)), kit, speed, axis, swing })
   }
 
-  /** Lipește tot. După asta trusa e goală. */
-  build(lit: THREE.Material, shiny: THREE.Material) {
+  /** Lipește tot. După asta trusa e goală. Cu `cell`, bucățile se grupează pe pătrate de latura asta: ce nu e în cadru nu se mai desenează. */
+  build(lit: THREE.Material, shiny: THREE.Material, cell = 0) {
     const group = new THREE.Group()
     for (const [list, material] of [[this.lit, lit], [this.shiny, shiny]] as const) {
-      if (!list.length) continue
-      const mesh = new THREE.Mesh(mergeGeometries(list.reverse()), material) // ce e deasupra se desenează întâi, iar ce e acoperit nu mai costă
-      list.forEach((g) => g.dispose())
-      mesh.castShadow = mesh.receiveShadow = material === lit
-      group.add(mesh)
+      const cells = new Map<string, THREE.BufferGeometry[]>()
+      for (const g of list.reverse()) { // ce e deasupra se desenează întâi, iar ce e acoperit nu mai costă
+        let key = ''
+        if (cell) {
+          g.computeBoundingSphere()
+          const { center, radius } = g.boundingSphere!
+          if (radius < cell * 0.6) key = `${Math.floor(center.x / cell)},${Math.floor(center.z / cell)}`
+        }
+        const same = cells.get(key)
+        if (same) same.push(g)
+        else cells.set(key, [g])
+      }
+      for (const [key, some] of cells) {
+        const mesh = new THREE.Mesh(mergeGeometries(some), material)
+        some.forEach((g) => g.dispose())
+        mesh.castShadow = mesh.receiveShadow = material === lit
+        mesh.renderOrder = key || !cell ? 0 : 1 // terenul, după clădiri
+        group.add(mesh)
+      }
     }
     this.lit = []
     this.shiny = []
