@@ -9,13 +9,13 @@ import { CATEGORIES } from './categories'
 const FOCUS_ZOOM = 17
 
 function pinIcon(color: string, selected: boolean) {
-  const size = selected ? 30 : 20
+  const size = selected ? 40 : 28 // ținta de atins are minimum 24 px (WCAG 2.5.8)
   return L.divIcon({
     className: '',
     iconSize: [size, size],
     html: `<span style="display:block;width:100%;height:100%;border-radius:9999px;background:${color};border:${
-      selected ? 4 : 3
-    }px solid #fff;box-shadow:0 1px 4px rgb(0 0 0 / .55)"></span>`,
+      selected ? 5 : 3
+    }px solid #020617;box-shadow:0 0 0 2px #fff"></span>`,
   })
 }
 

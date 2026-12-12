@@ -2,9 +2,9 @@
 import { lazy, Suspense } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ApiError, getLocation, getLocations, getPlaces } from '../../api/client'
-import { LoadError, Loading } from '../../components/places/Status'
 import { useLoad } from '../../components/places/useLoad'
-import { formatDateTime, formatPrice } from '../../components/places/utils'
+import { formatDateTime } from '../../components/places/utils'
+import { Button, ErrorState, PageSpinner, Price } from '../../components/ui'
 
 const PlacesMap = lazy(() => import('../../components/places/PlacesMap'))
 
@@ -31,12 +31,12 @@ export default function LocationPage() {
     return (
       <section className="mx-auto max-w-5xl p-6">
         <h1 className="text-2xl font-bold">Locația nu există</h1>
-        <Link to="/harta" className="mt-3 inline-block font-semibold text-sky-800 underline">Caută pe hartă</Link>
+        <Link to="/harta" className="link mt-3 inline-block">Caută pe hartă</Link>
       </section>
     )
   }
-  if (error !== undefined) return <section className="mx-auto max-w-5xl p-6"><LoadError error={error} onRetry={reload} /></section>
-  if (loading || !data) return <section className="mx-auto max-w-5xl p-6"><Loading label="Se încarcă locația…" /></section>
+  if (error !== undefined) return <section className="mx-auto max-w-5xl p-6"><ErrorState error={error} onRetry={reload} /></section>
+  if (loading || !data) return <section className="mx-auto max-w-5xl p-6"><PageSpinner label="Se încarcă locația…" /></section>
 
   const { location, children, parent, places } = data
   const booking = BOOKING[slug]
@@ -45,7 +45,7 @@ export default function LocationPage() {
     <article className="mx-auto max-w-5xl p-4 sm:p-6">
       {parent && (
         <p className="mb-1 text-sm">
-          Parte din <Link to={`/locatie/${parent.slug}`} className="font-semibold text-sky-800 underline">{parent.name}</Link>
+          Parte din <Link to={`/locatie/${parent.slug}`} className="link">{parent.name}</Link>
         </p>
       )}
       <h1 className="text-3xl font-bold">{location.name}</h1>
@@ -53,18 +53,16 @@ export default function LocationPage() {
         <div>
           <p className="text-lg leading-relaxed">{location.description}</p>
           {booking && (
-            <Link to={booking.to} className="mt-5 inline-block rounded-lg bg-sky-800 px-5 py-3 font-semibold text-white hover:bg-sky-900">
-              {booking.label}
-            </Link>
+            <Button to={booking.to} size="lg" className="mt-5">{booking.label}</Button>
           )}
         </div>
         <div>
-          <div className="h-72 overflow-hidden rounded-xl border border-slate-300">
-            <Suspense fallback={<Loading label="Se încarcă harta…" />}>
+          <div className="h-72 overflow-hidden rounded-3xl border border-line">
+            <Suspense fallback={<PageSpinner label="Se încarcă harta…" />}>
               <PlacesMap key={slug} places={places} />
             </Suspense>
           </div>
-          <Link to={`/harta?place=${slug}`} className="mt-2 inline-block text-sm font-semibold text-sky-800 underline">
+          <Link to={`/harta?place=${slug}`} className="link mt-2 inline-block text-sm">
             Deschide pe harta mare
           </Link>
         </div>
@@ -76,9 +74,9 @@ export default function LocationPage() {
           <ul className="mt-3 grid gap-3 sm:grid-cols-2">
             {children.map((c) => (
               <li key={c.slug}>
-                <Link to={`/locatie/${c.slug}`} className="block h-full rounded-xl border border-slate-300 p-4 hover:border-sky-800">
+                <Link to={`/locatie/${c.slug}`} className="block h-full rounded-3xl bg-surface p-5 ring-1 ring-line ring-inset hover:ring-line-strong">
                   <span className="font-semibold">{c.name}</span>
-                  <span className="mt-1 block text-sm text-slate-600">{c.description}</span>
+                  <span className="mt-1 block text-sm text-muted">{c.description}</span>
                 </Link>
               </li>
             ))}
@@ -89,19 +87,19 @@ export default function LocationPage() {
       <section className="mt-8">
         <h2 className="text-xl font-bold">Evenimente aici</h2>
         {location.events.length === 0 ? (
-          <p className="mt-2 text-slate-600">
-            Niciun eveniment programat. <Link to="/evenimente" className="font-semibold text-sky-800 underline">Vezi toate evenimentele</Link>
+          <p className="mt-2 text-muted">
+            Niciun eveniment programat. <Link to="/evenimente" className="link">Vezi toate evenimentele</Link>
           </p>
         ) : (
-          <ul className="mt-3 divide-y divide-slate-200 rounded-xl border border-slate-300">
+          <ul className="mt-3 divide-y divide-line overflow-hidden rounded-3xl bg-surface ring-1 ring-line ring-inset">
             {location.events.map((e) => (
               <li key={e.slug}>
-                <Link to={`/eveniment/${e.slug}`} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 p-4 hover:bg-slate-100">
+                <Link to={`/eveniment/${e.slug}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 p-5 hover:bg-surface focus-visible:-outline-offset-3">
                   <span>
                     <span className="block font-semibold">{e.title}</span>
-                    <span className="block text-sm text-slate-600">{formatDateTime(e.starts_at)}</span>
+                    <span className="block text-sm text-muted">{formatDateTime(e.starts_at)}</span>
                   </span>
-                  <span className="text-sm">de la <strong>{formatPrice(e.min_price)}</strong>, cu comisioane</span>
+                  <Price from amount={e.min_price} size="sm" />
                 </Link>
               </li>
             ))}
