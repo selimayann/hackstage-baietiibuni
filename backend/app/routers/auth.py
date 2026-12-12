@@ -7,7 +7,7 @@ import os
 from fastapi import APIRouter, Depends, Request, Response
 
 from app.core import auth, services
-from app.core.models import AuthResult, EmailBody, LoginBody, Me, Order, PasswordBody, ProfileBody, RegisterBody, User, VerifyBody
+from app.core.models import AuthResult, ClaimOrderBody, EmailBody, LoginBody, Me, Order, PasswordBody, ProfileBody, RegisterBody, User, VerifyBody
 
 router = APIRouter(tags=["auth"])
 
@@ -70,3 +70,9 @@ def change_password(body: PasswordBody, user: dict = Depends(auth.require_user))
 @router.get("/me/orders", response_model=list[Order])
 def my_orders(user: dict = Depends(auth.require_user)):
     return services.list_user_orders(user["id"])
+
+
+@router.post("/me/orders/claim", response_model=Order)
+def claim_order(body: ClaimOrderBody, user: dict = Depends(auth.require_user)):
+    """Leagă de cont o comandă făcută ca vizitator. Dovada că e a ta e tokenul primit la checkout."""
+    return services.claim_order(user["id"], body.number, body.token)

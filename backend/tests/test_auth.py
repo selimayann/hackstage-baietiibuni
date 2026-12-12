@@ -62,11 +62,15 @@ def test_otp_attempts_are_limited(client):
 
 
 def test_orders_belong_to_account(client, cart):
-    # comandă ca vizitator, înainte de cont: se leagă de cont când emailul e confirmat
+    # comandă ca vizitator, înainte de cont: se leagă de cont cu tokenul ei, nu după email
     client.post(f"/api/cart/{cart}/items", json={"sku": "VF27-GA3", "qty": 1})
-    guest_order = pay(client, cart, contact={**CONTACT, "email": "legat@exemplu.ro"}).json()["number"]
+    guest = pay(client, cart, contact={**CONTACT, "email": "legat@exemplu.ro"}).json()
+    guest_order = guest["number"]
 
     make_user(client, "legat@exemplu.ro")
+    assert client.get("/api/me/orders").json() == []  # în demo, emailul nu e dovedit: nimic nu se preia singur
+    assert client.post("/api/me/orders/claim", json={"number": guest_order, "token": "gresit"}).status_code == 404
+    assert client.post("/api/me/orders/claim", json={"number": guest_order, "token": guest["access_token"]}).status_code == 200
     cart2 = client.post("/api/cart").json()["id"]
     client.post(f"/api/cart/{cart2}/items", json={"sku": "VF27-GA3", "qty": 2})
     own_order = pay(client, cart2).json()["number"]  # alt email de contact, dar e logat
@@ -78,6 +82,8 @@ def test_orders_belong_to_account(client, cart):
     client.post("/api/auth/logout")
     make_user(client, "altcineva@exemplu.ro")
     assert client.get("/api/me/orders").json() == []  # nu vezi comenzile altui cont
+    # și nu poți lua o comandă deja legată de alt cont, nici cu tokenul ei
+    assert client.post("/api/me/orders/claim", json={"number": guest_order, "token": guest["access_token"]}).status_code == 409
 
 
 def test_profile_update(client):

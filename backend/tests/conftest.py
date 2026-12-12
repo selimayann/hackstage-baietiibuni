@@ -42,3 +42,8 @@ def make_user(client, email, password="parola123"):
 def pay(client, cart_id, **extra):
     body = {"contact": CONTACT, "accept_terms": True, "payment_method": "mock_card", **extra}
     return client.post(f"/api/checkout/{cart_id}", json=body)
+
+
+def tok(order):
+    """Antetul cu tokenul comenzii: dovada că ești cumpărătorul."""
+    return {"X-Order-Token": order["access_token"]}

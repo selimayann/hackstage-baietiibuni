@@ -91,7 +91,7 @@ export default function Register() {
           {busy && <Loader2 size={18} className="animate-spin" aria-hidden />} Continuă
         </button>
       </form>
-      <p className="mt-5 text-sm text-slate-600">
+      <p className="mt-5 text-sm text-muted">
         Ai deja cont?{' '}
         <Link to={`/autentificare${params.get('next') ? `?next=${encodeURIComponent(next)}` : ''}`} className={linkClass}>
           Intră în cont

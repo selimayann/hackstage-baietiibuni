@@ -33,13 +33,21 @@ def enabled() -> bool:
 
 
 def client_ip(request: Request) -> str:
-    # Antetele de proxy le credem doar când rulăm în spatele unui proxy al nostru (TRUST_PROXY=1):
-    # X-Real-IP de la nginx-ul din docker-compose, CF-Connecting-IP sau X-Forwarded-For de la platforma de deploy.
-    if os.environ.get("TRUST_PROXY", "0") == "1":
-        h = request.headers
-        real = h.get("x-real-ip") or h.get("cf-connecting-ip") or h.get("x-forwarded-for", "").split(",")[0].strip()
-        if real:
-            return real
+    # Antetele cu IP le poate trimite și clientul, deci credem UNUL singur: cel pe care proxy-ul nostru îl
+    # suprascrie (TRUSTED_IP_HEADER). În docker compose: x-real-ip (pus de nginx). Pe Render: cf-connecting-ip
+    # (pus de Cloudflare, care respinge cererile ce îl trimit de mână). Fără setare: adresa conexiunii.
+    header = os.environ.get("TRUSTED_IP_HEADER", "").strip().lower()
+    if header:
+        value = request.headers.get(header, "").strip()
+        if header == "x-forwarded-for":  # doar ultimele intrări sunt adăugate de proxy-urile noastre
+            parts = [p.strip() for p in value.split(",") if p.strip()]
+            try:
+                hops = max(1, int(os.environ.get("TRUSTED_PROXY_HOPS", "1")))
+            except ValueError:
+                hops = 1
+            value = parts[-hops] if len(parts) >= hops else ""
+        if value:
+            return value
     return request.client.host if request.client else "necunoscut"
 
 

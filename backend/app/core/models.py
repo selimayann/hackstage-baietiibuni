@@ -202,6 +202,7 @@ class Ticket(_Out):
     status: TicketStatus
     qr_payload: str
     can_personalize: bool
+    can_manage: bool = False
     checked_in_at: str | None = None
 
 
@@ -225,6 +226,7 @@ class Order(_Out):
     payment_method: PaymentMethod
     installments: OrderInstallments | None = None
     tickets: list[Ticket]
+    access_token: str | None = None
 
 
 # Conturi
@@ -286,6 +288,17 @@ class LoginBody(BaseModel):
 class VerifyBody(BaseModel):
     email: str = Field(max_length=254)
     code: str = Field(min_length=4, max_length=12)
+
+
+class ClaimOrderBody(BaseModel):
+    number: str = Field(max_length=32)
+    token: str = Field(max_length=128)
+
+
+class CheckinBody(BaseModel):
+    """Doar pentru check-in-ul la poartă (personal): conținutul QR-ului scanat."""
+
+    qr_payload: str | None = Field(default=None, max_length=128)
 
 
 class EmailBody(BaseModel):
