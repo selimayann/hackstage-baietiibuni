@@ -23,7 +23,7 @@ export default function TicketTierCard({ product, qty, onQty }: { product: Produ
           <div className="flex flex-wrap items-center gap-2">
             <h3 id={`${id}-name`} className="font-semibold text-ink">{product.name}</h3>
             {product.badge && (
-              <span className="rounded-full px-2 py-0.5 text-xs font-semibold text-ink" style={{ background: accent }}>{product.badge}</span>
+              <span className="rounded-full px-2 py-0.5 text-xs font-semibold" style={{ background: accent, color: readableOn(accent) }}>{product.badge}</span>
             )}
             {product.wave && <span className="rounded-full bg-subtle px-2 py-0.5 text-xs text-muted">{product.wave.current}</span>}
           </div>
@@ -84,4 +84,16 @@ export default function TicketTierCard({ product, qty, onQty }: { product: Produ
       )}
     </article>
   )
+}
+
+/** Negru sau alb, după care are contrast mai mare cu fundalul (luminanța relativă WCAG). */
+function readableOn(hex: string) {
+  const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(hex)
+  if (!m) return '#ffffff'
+  const [r, g, b] = m.slice(1).map((h) => {
+    const c = parseInt(h, 16) / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  const L = 0.2126 * r + 0.7152 * g + 0.0722 * b
+  return (L + 0.05) / 0.05 > 1.05 / (L + 0.05) ? '#0b1020' : '#ffffff'
 }

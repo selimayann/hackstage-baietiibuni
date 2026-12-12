@@ -115,7 +115,7 @@ function CalendarRow({ event: e, day }: { event: EventSummary; day: string }) {
   const continues = toDayKey(new Date(e.starts_at)) !== day
   return (
     <li className="group flex flex-col gap-4 rounded-3xl border border-line bg-surface p-3 transition hover:border-line-strong hover:bg-surface sm:flex-row sm:items-center">
-      <Link to={`/eveniment/${e.slug}`} className="flex min-w-0 flex-1 items-center gap-4" aria-label={`${e.title}, detalii`}>
+      <Link to={`/eveniment/${e.slug}`} className="flex min-w-0 flex-1 items-center gap-4">
         <span className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl">
           {e.poster_url ? <img src={e.poster_url} alt="" className="h-full w-full object-cover" /> : <PosterArt seed={e.slug} className="h-full w-full" />}
         </span>

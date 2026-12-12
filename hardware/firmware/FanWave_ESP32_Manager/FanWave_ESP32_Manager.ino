@@ -1,5 +1,5 @@
 /*
-  FanWave - ESP32 = MANAGERUL (notificari in aplicatie + iesire prin Bluetooth)
+  WAVEZ - ESP32 = MANAGERUL (notificari in aplicatie + iesire prin Bluetooth)
   ----------------------------------------------------------------------------
   Asculta (doar asculta) mesajele trimise de UNO:
      "OK:Nume" -> notificare parinti: "Nume a intrat in festival"
@@ -85,7 +85,7 @@ bool ntfy(const char* topic, const String& msg, const char* tags, const char* pr
   client.setInsecure();
   HTTPClient http;
   http.begin(client, String("https://ntfy.sh/") + topic);
-  http.addHeader("Title", "FanWave");
+  http.addHeader("Title", "WAVEZ");
   http.addHeader("Tags", tags);
   http.addHeader("Priority", prio);
   int code = http.POST(msg);
@@ -213,7 +213,7 @@ void setup() {
   memset(tracks, 0, sizeof(tracks));
   for (int i = 0; i < 256; i++) bestRssi[i] = -128;
   delay(500);
-  Serial.println("\n=== FanWave ESP32 - Manager ===");
+  Serial.println("\n=== WAVEZ ESP32 - Manager ===");
 
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASS);
@@ -234,7 +234,7 @@ void setup() {
   scan->start(0, false, true);
 
   digitalWrite(LED_PIN, LOW);
-  ntfy(NTFY_PARINTI, "FanWave este online. Porțile sunt monitorizate.", "rocket", "default");
+  ntfy(NTFY_PARINTI, "WAVEZ este online. Porțile sunt monitorizate.", "rocket", "default");
   Serial.println("Gata.");
 }
 

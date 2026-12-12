@@ -13,8 +13,9 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from typing import Any, Callable
+from zoneinfo import ZoneInfo
 
 from app.content import store
 from app.core import services
@@ -200,6 +201,26 @@ TOOLS: list[dict] = [
             "additionalProperties": False,
         },
     },
+    {
+        "name": "whats_on",
+        "description": (
+            "Cine cântă acum și ce urmează, din programul evenimentelor (happenings: titlu, scenă, oră). "
+            "Fără `at` folosește ora de acum (Europe/Bucharest). Dacă sezonul nu a început sau s-a terminat, "
+            "playing_now e gol, iar `next` arată primele momente care urmează după `at`. "
+            "Folosește-l pentru „cine cântă acum?”, „ce urmează?”, „ce e diseară pe scenă?”."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "at": {
+                    "type": "string",
+                    "description": "Momentul de referință, ISO: 2027-07-17T22:00 sau 2027-07-17 (atunci ora 00:00). Opțional.",
+                },
+                "limit": {"type": "integer", "minimum": 1, "maximum": 10, "description": "Câte momente din „next”. Implicit 5."},
+            },
+            "additionalProperties": False,
+        },
+    },
 ]
 
 
@@ -322,6 +343,43 @@ def _show_on_map(ctx: ToolContext, slug: str, label: str):
     return {"status": "proposed"}
 
 
+_TZ = ZoneInfo("Europe/Bucharest")
+
+
+def _parse_at(at: str | None) -> datetime:
+    if not at:
+        return datetime.now(_TZ)
+    try:
+        moment = datetime.fromisoformat(at.strip())
+    except ValueError as e:
+        raise ToolError(f"Nu înțeleg momentul „{at}”. Folosește formatul 2027-07-17T22:00.") from e
+    return moment if moment.tzinfo else moment.replace(tzinfo=_TZ)
+
+
+def _whats_on(ctx: ToolContext, at: str | None = None, limit: int = 5):
+    moment = _parse_at(at)
+    limit = max(1, min(int(limit or 5), 10))
+    now_playing, upcoming = [], []
+    for summary in services.list_events():
+        event = services.get_event(summary["slug"]) or {}
+        for h in event.get("happenings", []):
+            start, end = datetime.fromisoformat(h["starts_at"]), datetime.fromisoformat(h["ends_at"])
+            item = {
+                "title": h["title"],
+                "stage": h.get("stage") or summary["location_name"],
+                "starts_at": h["starts_at"],
+                "ends_at": h["ends_at"],
+                "event_slug": summary["slug"],
+                "event_title": summary["title"],
+            }
+            if start <= moment < end:
+                now_playing.append(item)
+            elif start > moment:
+                upcoming.append(item)
+    upcoming.sort(key=lambda i: i["starts_at"])
+    return {"at": moment.isoformat(timespec="minutes"), "playing_now": now_playing, "next": upcoming[:limit]}
+
+
 _HANDLERS: dict[str, Callable[..., Any]] = {
     "search_events": _search_events,
     "get_event": _get_event,
@@ -333,6 +391,7 @@ _HANDLERS: dict[str, Callable[..., Any]] = {
     "add_to_cart": _add_to_cart,
     "open_event": _open_event,
     "show_on_map": _show_on_map,
+    "whats_on": _whats_on,
 }
 
 

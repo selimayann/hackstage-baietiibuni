@@ -56,6 +56,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `components/discovery/PosterArt.tsx`, `motion.css`, `Reveal.tsx`, `pages/discovery/Home.tsx`, `EventDetail.tsx` | Soare nou fără bare, valuri animate, sclipiri pe apă, titlu care urcă, bandă aurie care curge singură, apariție la scroll (toate oprite la prefers-reduced-motion) | da |
 | 2026-12-12 | `components/discovery/photos.ts`, `media/` (+ `CREDITS.md`), `EventCard.tsx`, `pages/discovery/Home.tsx`, `EventDetail.tsx` | Redesign „mai puțin template”: fotografii libere de pe Wikimedia Commons (autor și licență în CREDITS.md), line-up ca afiș, countdown, cifre mari, secțiune foto pe toată lățimea, asistent în negru/auriu cu exemplu de conversație, program ca linie de timp | da |
 | 2026-12-12 | `components/discovery/SeasonBar.tsx`, `PriceToast.tsx`, `VisitInfo.tsx`, `motion.css`, `TicketTierCard.tsx`, `useCatalog.ts`, `pages/discovery/Home.tsx` | Idei de interacțiune reimplementate de la zero: lumini care curg pe banner, punct „în vânzare acum”, notificare cu creșterea reală de preț (o dată pe sesiune), bara sezonului „Tu ești aici”, prețul în rate (aceeași formulă ca backend-ul), „Cum ajungi” cu Google Maps/Waze și întrebări frecvente din API | da |
+| 2026-12-12 | `components/discovery/media/` (beach-party înlocuită, variante 640/800/1280 px), `photos.ts`, `motion.css`, `SeasonBar.tsx`, `TicketTierCard.tsx`, `pages/discovery/Home.tsx`, `EventDetail.tsx`, `Calendar.tsx` | Issue-urile #52 și #53: poză fără nume de DJ real; srcSet și variante mici, fără zoom și lumini pe telefon, loc rezervat pentru countdown (CLS 0), aria-label scos, contrast la badge. Lighthouse mobil Acasă: performanță 65 → 82, accesibilitate 100 | da |
 
 ## Alex
 
@@ -82,6 +83,9 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `frontend/src/components/assistant/AssistantWidget.tsx`, `backend/app/assistant/agent.py`, `docs/demo/asistent-pasii-7-8.md` | Widget pe tema de festival (tokenii lui Denis), deschidere din Acasă (`assistant:open`), sugestiile din pitch, prompt care caută și în descrierile locurilor, transcrierea pașilor 7–8 | da (testat cu Claude real) |
 | 2026-12-12 | `backend/app/assistant/{tools,agent}.py`, `docs/demo/asistent-pasii-7-8.md` | Ziua săptămânii calculată în Python (câmpuri `*_zi` și calendarul sezonului în prompt), regula de vârstă pentru tot planul (#14, #39), transcrierea refăcută | da (testat cu Claude real) |
 | 2026-12-12 | `hardware/CHANGELOG.md`, `hardware/ROADMAP.md`, secțiunea „Hardware FanWave” din `CLAUDE.md` | Scrise cu Claude Code din documentația hardware a lui Petru. `hardware/README.md`, firmware-ul și SQL-ul sunt copiate exact, fără modificări | da |
+| 2026-12-12 | `hardware/` (WAVEZ) | Numele WAVEZ în documente și în textele de pe plăci, nota despre backend-ul nostru în locul Supabase, fără festivalul real; scris cu Claude Code | da (sketch-ul ATmega compilat și testat pe PC și pe placă) |
+| 2026-12-12 | `frontend/src/pages/gate/*` | Simulatorul de poartă (aceeași cerere ca ESP32, cheia doar în sessionStorage) și „Brățara mea”; scris cu Claude Code | da (`npm run build`) |
+| 2026-12-12 | `assistant/agent.py`, `assistant/tools.py`, `routers/assistant.py` | Asistentul răspunde în limba omului (și pornește de la `User.language` pentru omul logat), regulile pentru minori și tool-ul `whats_on`; scris cu Claude Code | da (pytest + Claude real în engleză și germană) |
 
 ## Onete
 

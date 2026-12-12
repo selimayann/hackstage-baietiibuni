@@ -1,0 +1,119 @@
+// Owner: Petru. „Brățara mea”: numele de pe brățară (identic cu FANS din firmware), ble_id-ul și pașii pentru nRF Connect.
+import { useEffect, useState, type FormEvent } from 'react'
+import { Bluetooth } from 'lucide-react'
+import { ApiError, getWristband, setWristband } from '../../api/client'
+import type { Wristband } from '../../api/types'
+import { useAuth } from '../../state/AuthContext'
+import { Button, Card, EmptyState, Input, Spinner } from '../../components/ui'
+
+type Load = { state: 'loading' } | { state: 'ready'; band: Wristband | null } | { state: 'missing' } | { state: 'error' }
+
+const hex = (n: number) => n.toString(16).toUpperCase().padStart(2, '0')
+
+export default function MyWristband() {
+  const { user, loading: authLoading } = useAuth()
+  const [load, setLoad] = useState<Load>({ state: 'loading' })
+  const [name, setName] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const userId = user?.id
+  useEffect(() => {
+    if (userId === undefined) return
+    let alive = true
+    getWristband()
+      .then((band) => {
+        if (!alive) return
+        setLoad({ state: 'ready', band })
+        setName((n) => n || band?.display_name || '')
+      })
+      .catch((e) => alive && setLoad(e instanceof ApiError && e.status === 404 ? { state: 'missing' } : { state: 'error' }))
+    return () => {
+      alive = false
+    }
+  }, [userId])
+
+  useEffect(() => {
+    if (user && !name) setName(user.first_name)
+  }, [user, name])
+
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    setSaving(true)
+    setError(null)
+    try {
+      const band = await setWristband(name.trim())
+      setLoad({ state: 'ready', band })
+    } catch (err) {
+      setError(
+        err instanceof ApiError && err.status === 409
+          ? 'Numele ăsta e deja pe brățara altcuiva. Alege altul.'
+          : err instanceof ApiError
+            ? err.message
+            : 'Serverul nu răspunde. Mai încearcă.',
+      )
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Card as="section" aria-labelledby="wristband-title" className="flex flex-col gap-5">
+      <h2 id="wristband-title" className="text-xl font-bold text-ink">
+        Brățara mea
+      </h2>
+
+      {authLoading ? (
+        <Spinner label="Se încarcă" />
+      ) : !user ? (
+        <EmptyState
+          title="Intră în cont ca să-ți vezi brățara"
+          description="Brățara îți leagă contul de poartă: la intrare și la ieșire, cine e legat de tine primește notificarea."
+          action={<Button to="/autentificare">Intră în cont</Button>}
+        />
+      ) : load.state === 'loading' ? (
+        <Spinner label="Se încarcă brățara" />
+      ) : load.state === 'missing' ? (
+        <p className="text-sm text-muted">Brățările nu sunt încă pornite pe server. Revino puțin mai târziu.</p>
+      ) : load.state === 'error' ? (
+        <p className="text-sm text-danger">Nu am putut încărca brățara. Reîncarcă pagina.</p>
+      ) : (
+        <>
+          <form onSubmit={save} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <Input
+              label="Numele de pe brățară"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+              maxLength={30}
+              error={error ?? undefined}
+              hint="Trebuie să fie exact numele din lista de pe plăcile porții."
+              className="sm:min-w-64"
+            />
+            <Button type="submit" loading={saving} disabled={!name.trim() || name.trim() === load.band?.display_name}>
+              {load.band ? 'Schimbă numele' : 'Leagă brățara'}
+            </Button>
+          </form>
+
+          {load.band && (
+            <div className="flex flex-col gap-3 rounded-2xl bg-subtle p-4 text-sm">
+              <p className="flex items-center gap-2 font-semibold text-ink">
+                <Bluetooth aria-hidden="true" className="size-4" />
+                Codul tău Bluetooth: {load.band.ble_id} (hexa {hex(load.band.ble_id)})
+              </p>
+              <p className="text-muted">Pentru demo, telefonul ține locul brățării la ieșire:</p>
+              <ol className="list-decimal space-y-1 pl-5 text-ink">
+                <li>Instalează nRF Connect (Android) și deschide fila Advertiser.</li>
+                <li>Apasă +, apoi Add record și alege Manufacturer Data.</li>
+                <li>
+                  Company ID: <code>0xFFFF</code>. Data: <code>{hex(load.band.ble_id)}</code>.
+                </li>
+                <li>Pornește reclama și apropie telefonul de poartă, la cel puțin 10 secunde după ce ai intrat.</li>
+              </ol>
+            </div>
+          )}
+        </>
+      )}
+    </Card>
+  )
+}

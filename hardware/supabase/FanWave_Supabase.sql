@@ -1,4 +1,4 @@
--- FanWave - tabelele pentru demo
+-- WAVEZ - tabelele pentru demo
 -- Ruleaza in Supabase: SQL Editor -> New query -> Paste -> Run
 
 create table if not exists gate_events (

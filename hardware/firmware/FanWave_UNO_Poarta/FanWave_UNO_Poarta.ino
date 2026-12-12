@@ -1,5 +1,5 @@
 /*
-  FanWave - ARDUINO UNO = stalpul cu CITITORUL (RC522 + LCD + fotorezistor)
+  WAVEZ - ARDUINO UNO = stalpul cu CITITORUL (RC522 + LCD + fotorezistor)
   -------------------------------------------------------------------------
   Flux:
     1. Cineva intrerupe raza laser  -> LCD: "Scaneaza bratara"   -> trimite "WAIT"
@@ -60,7 +60,7 @@ void lcdShow(const char* l1, const char* l2) {
 
 void goIdle() {
   state = IDLE;
-  lcdShow("FanWave Poarta 1", "Apropie-te...");
+  lcdShow("WAVEZ Poarta 1", "Apropie-te...");
 }
 
 void send(const String& msg) {
@@ -92,9 +92,9 @@ void setup() {
   lcd.begin(16, 2);
   pinMode(BEAM_PIN, INPUT);
 
-  Serial.println(F("=== FanWave UNO - stalpul cu cititorul ==="));
+  Serial.println(F("=== WAVEZ UNO - stalpul cu cititorul ==="));
   rfid.PCD_DumpVersionToSerial();   // "0x00" sau "0xFF" = RC522 legat gresit
-  lcdShow("FanWave", "Pornire...");
+  lcdShow("WAVEZ", "Pornire...");
   delay(1000);
   goIdle();
 }
