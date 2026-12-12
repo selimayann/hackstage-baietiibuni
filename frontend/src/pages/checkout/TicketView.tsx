@@ -1,6 +1,6 @@
 // Owner: Alex. Task: docs/team/alex.md
 // Biletul ca în portofel: QR mare, personalizare, check-in online, partajare și „mod poartă” pentru scanare.
-import { CalendarPlus, Check, Maximize2, Pencil, Share2, UserCheck, X } from 'lucide-react'
+import { CalendarPlus, Check, Info, Maximize2, Pencil, Share2, UserCheck, X } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -159,6 +159,8 @@ export default function TicketView() {
   }
 
   const used = ticket.status !== 'valid'
+  // false = biletul a fost deschis dintr-un link primit: se vede QR-ul, dar îl schimbă doar cumpărătorul.
+  const canManage = ticket.can_manage !== false
 
   return (
     <section className="mx-auto max-w-md px-4 py-8">
@@ -209,7 +211,7 @@ export default function TicketView() {
           </Button>
         )}
 
-        {ticket.can_personalize && !used && (
+        {canManage && ticket.can_personalize && !used && (
           <Card padding="sm" className="space-y-2 px-4">
             <Button
               variant="secondary"
@@ -247,7 +249,14 @@ export default function TicketView() {
           </p>
         )}
 
-        {!used && (
+        {!canManage && (
+          <p className="flex gap-2 rounded-2xl bg-subtle p-4 text-sm text-muted">
+            <Info className="mt-0.5 size-4 shrink-0 text-link" aria-hidden />
+            Ai primit acest bilet printr-un link. Doar cumpărătorul îl poate personaliza sau poate face check-in online.
+          </p>
+        )}
+
+        {canManage && !used && (
           <Button variant="ghost" fullWidth onClick={() => setConfirmCheckin(true)} icon={<UserCheck className="size-4" aria-hidden />}>
             Check-in online
           </Button>
