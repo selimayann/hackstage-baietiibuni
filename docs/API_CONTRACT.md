@@ -188,6 +188,146 @@ Camping-ul, mesele și padel-ul sunt `Product` normale, cu `sku`, definite în `
 
 Dacă primește `cart_id`, asistentul poate adăuga direct în coș și întoarce `cart` actualizat.
 
+## WAVEZ (extinderea din 12 dec)
+
+Povestea, rolurile și prioritățile sunt în `docs/WAVEZ.md`. Aici e doar contractul. Forma exactă a fiecărui obiect e în `frontend/src/api/types.ts`, partea „WAVEZ”; funcțiile gata scrise sunt în `frontend/src/api/client.ts`.
+
+**Reguli comune**
+- **Cont:** tot ce e sub `/me`, `/family`, `/wallet`, `/studio`, `/organizer` și orice `POST` / `DELETE` cere cont (401 fără). Rutele marcate „public” merg și fără cont; cu cont, răspunsul ține seama de om (`following`, `locked`, `eligible`, `voted`).
+- **Roluri:** `User.role` e `fan` (implicit), `artist` sau `organizer`. `/studio/*` cere `artist`, `/organizer/*` cere `organizer` (403 altfel).
+- **Minori:** `User.is_minor` rezultă din data nașterii. Fără dată a nașterii, contul e tratat ca adult.
+- **Bani simulați:** portofel, abonamente, revânzare. Nicio rută nu primește date de card.
+- **Rutele care nu sunt gata** răspund 404. Paginile arată o stare goală, nu o eroare.
+
+### Roluri și profil (Ayan)
+
+| Metodă | Rută | Ce face |
+|---|---|---|
+| POST | `/auth/register` | Primește în plus, opțional, `birth_date`, `language`, `country`. |
+| PATCH | `/auth/me` | Primește în plus `language`, `country`, `birth_date`. |
+| GET | `/auth/me` | `User` are acum `role`, `artist_slug`, `is_minor`, `language`, `country`. |
+
+Rolurile `artist` și `organizer` nu se pot alege la înregistrare. Le au doar conturile demo (`DEMO_SEED=1`).
+
+### Familie, brățară, poartă și notificări (Ayan)
+
+| Metodă | Rută | Ce face |
+|---|---|---|
+| GET | `/family` | `FamilyMember[]`: copiii mei (cu `inside` și `last_event`) sau părinții mei. |
+| POST | `/family/invite` | Părintele primește un `FamilyInvite` (cod de 6 caractere, valabil 30 de minute). |
+| POST | `/family/join` `{code}` | Copilul introduce codul. Legătura se face doar așa, cu acordul amândurora. |
+| DELETE | `/family/{user_id}` | Rupe legătura. O poate face oricare dintre cei doi. |
+| GET | `/family/{child_id}/events` | `GateEvent[]`, cele mai noi primele. Doar pentru părintele legat (403 altfel). |
+| GET | `/me/wristband` | `Wristband` sau `null`. |
+| POST | `/me/wristband` `{display_name}` | Leagă numele de pe brățară de cont. 409 dacă numele e luat. |
+| GET | `/me/notifications` | `AppNotification[]`, cele mai noi primele (cel mult 50). |
+| POST | `/me/notifications/read` `{ids?}` | Le marchează citite. Fără `ids`: pe toate. |
+| GET | `/organizer/gate` | `GateOverview`: câți sunt înăuntru, ultimele evenimente, trecerile fără scanare. |
+| POST | `/tickets/{code}/assign` `{user_id}` | Cumpărătorul dă biletul unui copil legat de contul lui. |
+
+**Poarta (ruta apelată de ESP32).** Formatul e fix în firmware, deci nu se schimbă fără Petru. Sursa de adevăr: `hardware/README.md`, secțiunea 7.1.
+
+```
+POST /rest/v1/gate_events            (atenție: NU e sub /api)
+apikey: <GATE_API_KEY>
+Content-Type: application/json
+
+{"fan_name": "Andrei", "event": "intrat", "gate": "Poarta 1"}
+```
+- `event` ∈ `intrat`, `iesit`, `trecere_fara_scanare` (atunci `fan_name` e `necunoscut`).
+- Răspuns: **201 fără corp**. 401 dacă cheia lipsește sau e greșită. Ruta e oprită (404) când `GATE_API_KEY` e gol. Poate doar să adauge, nu să citească.
+- Serverul caută contul după `fan_name` în brățări (fără diferență de majuscule). Un nume necunoscut se salvează, fără notificare.
+- `intrat` / `iesit`: fiecare părinte legat primește notificarea „Andrei a intrat în festival · Poarta 1 · 18:42”.
+- `trecere_fara_scanare`: primesc notificare conturile cu rol `organizer`.
+- Aplicația **nu folosește Supabase**. Backend-ul nostru răspunde pe aceeași rută, ca firmware-ul să rămână neschimbat: în `.ino`, `SUPABASE_URL` devine adresa site-ului, iar `SUPABASE_KEY` devine `GATE_API_KEY`.
+
+**Notificările** sunt doar în aplicație. Pagina le cere din nou la 5 secunde cât timp fila e vizibilă. `kind` ∈ `gate`, `family`, `community`, `wallet`, `presale`, `resale`, `points`, `safety`, `system`.
+
+### Portofelul de festival (Ayan; paginile: Alex)
+
+| Metodă | Rută | Ce face |
+|---|---|---|
+| GET | `/wallet` | `Wallet`: sold, `can_buy_alcohol`, tranzacții. |
+| POST | `/wallet/topup` `{amount, for_user_id?}` | Alimentare simulată, între 10 și 1000 lei. Cu `for_user_id`, părintele alimentează portofelul copilului. |
+| GET | `/wallet/menu` | public. `WalletMenuItem[]`: ce se poate cumpăra la standuri. |
+| POST | `/wallet/pay` `{sku, qty}` | Plată din sold. 409 dacă nu ajung banii. **403 dacă produsul e `adults_only` și contul e de minor.** |
+| POST | `/wallet/refund` | Întoarce soldul rămas „pe card” (simulat) și îl aduce la zero. |
+
+### Puncte, recompense și abonamente (Ayan; paginile: Alex și Robert)
+
+| Metodă | Rută | Ce face |
+|---|---|---|
+| GET | `/me/points` | `PointsSummary`: sold, nivel, codul de recomandare, istoric. |
+| GET | `/rewards` | public. `Reward[]`. |
+| POST | `/rewards/{id}/redeem` | Cheltuie puncte. 409 dacă nu ajung sau stocul e zero; 403 dacă e doar pentru abonați. |
+| POST | `/referral/claim` `{code}` | Codul unui prieten: amândoi primesc puncte. O singură dată pe cont. |
+| GET | `/artists/{slug}/tiers` | public. `SubscriptionTier[]`. |
+| POST | `/artists/{slug}/subscribe` `{tier_id}` | Abonare cu plată simulată. Întoarce `Subscription`. |
+| DELETE | `/artists/{slug}/subscribe` | Renunță la abonament. |
+| GET | `/me/subscriptions` | `Subscription[]`. |
+
+**Cum se câștigă puncte:** intrare la festival (`intrat` la poartă) 100, prieten adus 150, clip aprobat 50, abonare 200, vot „Vreau concert aici” 10, comandă plătită 1 punct la 10 lei. **Niveluri:** Val (0), Maree (500), Furtună (1500).
+
+### Presale și revânzare (Ayan; paginile: Alex)
+
+| Metodă | Rută | Ce face |
+|---|---|---|
+| GET | `/presales` | public. `Presale[]`. |
+| GET | `/events/{slug}/presale` | public. `Presale` sau 404 dacă evenimentul nu are presale. |
+| GET | `/resale?event=` | public. `ResaleListing[]` active. |
+| POST | `/resale` `{ticket_code, price}` | Pune biletul la revânzare. 422 dacă `price` trece de prețul plătit. Doar cumpărătorul, doar un bilet `valid`. |
+| DELETE | `/resale/{id}` | Retrage anunțul. |
+| POST | `/resale/{id}/buy` | Plată simulată. Biletul vechi e anulat, cumpărătorul primește unul nou (întoarce `Order`), iar banii ajung în portofelul vânzătorului. |
+
+**Presale, împotriva boților:** în fereastra de presale cumpără doar conturile cu email confirmat care sunt abonate la un artist din lineup sau au cel puțin nivelul Maree, cel mult 2 bilete pe cont. Coșul refuză restul cu 403 și un mesaj clar.
+
+### Comunitate (Robert)
+
+| Metodă | Rută | Ce face |
+|---|---|---|
+| GET | `/artists/{slug}/hub` | public. `ArtistHub`: artistul, urmăritori, postări, turneu, cererea pe orașe, nivelurile de abonament. |
+| POST / DELETE | `/artists/{slug}/follow` | Urmărește / nu mai urmări. Întoarce `{following, followers}`. |
+| GET | `/feed` | `Post[]` de la artiștii urmăriți, cele mai noi primele. |
+| GET | `/posts/{id}` | public. `Post`. |
+| POST | `/posts/{id}/like` | Like sau anulare. Întoarce `Post`. |
+| GET | `/posts/{id}/comments` | public. `Comment[]`. |
+| POST | `/posts/{id}/comments` `{body}` | Trece prin moderarea AI. **422 cu explicația în `detail` dacă mesajul e oprit.** |
+| POST | `/artists/{slug}/posts` | Doar contul artistului. `early_access_hours` îl ține în premieră pentru abonați. |
+| GET | `/clips?artist=` | public. Doar clipurile aprobate. |
+| POST | `/clips` `{artist_slug, event_slug?, title, url}` | Doar un link (nu urcăm fișiere). Trece prin moderare; aprobat dă puncte. |
+| GET | `/tour?artist=&from=&to=` | public. `TourDate[]`: concertele de pe WAVEZ și cele din alte orașe, într-o singură listă. |
+| GET | `/artists/{slug}/demand` | public. `CityDemand[]`. |
+| POST | `/artists/{slug}/demand` `{city}` | „Vreau concert aici”. Un vot pe oraș și pe cont. |
+
+**Postările în premieră:** cât timp `early_access_until` e în viitor și omul nu e abonat, `locked` e `true`, iar `body` și `media_url` vin goale. Lacătul se aplică în backend, nu doar în pagină.
+
+### Ziua festivalului (Onete)
+
+| Metodă | Rută | Ce face |
+|---|---|---|
+| GET | `/transport/trips?date=&from=` | public. `TransportTrip[]`. Locul se cumpără prin coș: `addItem(trip.product.sku, qty, trip.selection)`. |
+| GET | `/lodging` | public. `Lodging[]`, cu `verified` și `verified_checks`. |
+| GET | `/live` | public. `LiveStatus` pentru vizitatori: aglomerația pe zone și avertizările care îi privesc. Fără estimare. |
+| GET | `/organizer/live` | Rol `organizer`. `LiveStatus` cu estimarea pe 30 de minute și toate avertizările. |
+| POST | `/organizer/simulate` `{scenario}` | Rol `organizer`. `normal`, `surge` (o zonă se umple) sau `heat` (caniculă). Pentru demo. |
+
+- **Datele live sunt simulate** și pagina spune asta. `level`: `ok` sub 60% din capacitate, `busy` sub 80%, `crowded` sub 95%, `danger` peste.
+- **Avertizarea cu 30 de minute înainte:** apare când estimarea pentru o zonă ajunge la `danger`, sau când temperatura și aglomerația trec împreună de prag (`kind: 'heat'`). O avertizare `critical` creează și o notificare pentru organizatori.
+- Apa și primul ajutor sunt categorii din `Place` (`water`, `first_aid`), pe harta existentă.
+
+### AI și studioul artistului (Petru)
+
+| Metodă | Rută | Ce face |
+|---|---|---|
+| POST | `/moderation/check` `{text}` | `ModerationResult`. Pentru previzualizare în formulare. |
+| GET | `/studio/overview` | Rol `artist`. `StudioOverview`: fani pe țări și pe limbi, cât revin, ce îi aduce înapoi, cererea pe orașe. |
+| GET | `/studio/insights` | Rol `artist`. `StudioInsight[]`: fani care se îndepărtează, unde ar merita un concert, ce lansare a mers bine. Fiecare are cifrele pe care se bazează. |
+| POST | `/studio/broadcast` `{text}` | Rol `artist`. Trimite mesajul urmăritorilor, fiecăruia tradus în limba lui, ca notificare. Întoarce `Broadcast`. |
+| GET | `/studio/broadcasts` | Rol `artist`. Mesajele trimise. |
+
+- **Asistentul** (`POST /assistant/chat`, neschimbat) răspunde în limba în care i se scrie; pentru un om logat, pornește de la `User.language`.
+- **Fără cheie API totul merge în continuare:** moderarea cade pe o listă de cuvinte, traducerea pe textul original cu o notă, iar recomandările pe reguli simple peste aceleași cifre.
+
 ## Interfața Python internă (pentru tool-urile asistentului)
 
 Petru nu apelează HTTP-ul propriu, ci importă direct funcțiile de mai jos.
@@ -212,6 +352,53 @@ camping_availability(date_from, date_to, guests) -> list[dict]
 ```
 
 Până când implementările reale sunt gata, funcțiile pot întoarce date fixe (stub). Semnăturile nu se schimbă.
+
+### Pentru WAVEZ
+
+**`app/core/` (Ayan).** Astea apar primele, ca să nu blocheze pe nimeni. Până apar, lucrează cu date din JSON și ține-ți lucrurile în memorie.
+```python
+# auth.py: dependențe FastAPI
+optional_user, require_user                        # ca până acum; user-ul are role, artist_slug, is_minor, language, country
+require_role("artist")                             # 401 fără cont, 403 cu alt rol
+get_user(user_id) -> dict | None
+
+# notifications.py
+notify(user_id, kind, title, body, link=None) -> None
+notify_role(role, kind, title, body, link=None) -> None      # de ex. toți organizatorii
+
+# points.py
+award(user_id, reason, amount, description) -> None
+
+# subscriptions.py
+is_subscribed(user_id, artist_slug) -> bool
+subscribers(artist_slug) -> list[int]
+
+# docstore.py: loc generic în baza de date, pentru date care trebuie păstrate între reporniri
+put(collection, key, value: dict) -> None
+get(collection, key) -> dict | None
+find(collection, **equals) -> list[dict]           # find("follows", artist_slug="corali")
+delete(collection, key) -> None
+```
+Numele colecțiilor încep cu modulul tău (`community.follows`, `festival.trips`, `studio.broadcasts`), ca să nu se calce.
+
+**`app/community/store.py` (Robert)**, folosit de studioul lui Petru:
+```python
+followers(artist_slug) -> list[int]                # id-urile conturilor care urmăresc artistul
+demand(artist_slug) -> list[dict]                  # CityDemand, fără `voted`
+posts(artist_slug) -> list[dict]                   # Post, cu likes și comments_count
+```
+
+**`app/ai/` (Petru)**, folosit de comunitatea lui Robert:
+```python
+moderation.check(text) -> dict                     # ModerationResult
+translate.translate(text, target_language) -> str  # întoarce textul original dacă nu poate traduce
+```
+
+**`app/festival/store.py` (Onete)**, folosit de asistentul lui Petru:
+```python
+live_status() -> dict                              # LiveStatus pentru vizitatori
+list_trips(date=None, origin=None) -> list[dict]   # TransportTrip
+```
 
 ## Tipurile
 

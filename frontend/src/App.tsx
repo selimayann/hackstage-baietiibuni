@@ -26,6 +26,19 @@ import Login from './pages/account/Login'
 import Register from './pages/account/Register'
 import Account from './pages/account/Account'
 
+// WAVEZ
+import Feed from './pages/community/Feed'
+import Rewards from './pages/wallet/Rewards'
+import WalletPage from './pages/wallet/WalletPage'
+import Presale from './pages/wallet/Presale'
+import Resale from './pages/wallet/Resale'
+import Transport from './pages/festival/Transport'
+import Organizer from './pages/festival/Organizer'
+import Studio from './pages/studio/Studio'
+import Gate from './pages/gate/Gate'
+import Family from './pages/family/Family'
+import Notifications from './pages/general/Notifications'
+
 import About from './pages/general/About'
 import NotFound from './pages/general/NotFound'
 
@@ -56,6 +69,19 @@ export default function App() {
             <Route path="autentificare" element={<Login />} />
             <Route path="inregistrare" element={<Register />} />
             <Route path="cont" element={<Account />} />
+
+            {/* WAVEZ: paginile noi, câte una pe owner (docs/WAVEZ.md) */}
+            <Route path="comunitate" element={<Feed />} />
+            <Route path="puncte" element={<Rewards />} />
+            <Route path="portofel" element={<WalletPage />} />
+            <Route path="presale" element={<Presale />} />
+            <Route path="revanzare" element={<Resale />} />
+            <Route path="transport" element={<Transport />} />
+            <Route path="organizator" element={<Organizer />} />
+            <Route path="studio" element={<Studio />} />
+            <Route path="poarta" element={<Gate />} />
+            <Route path="familie" element={<Family />} />
+            <Route path="notificari" element={<Notifications />} />
 
             <Route path="despre" element={<About />} />
             <Route path="*" element={<NotFound />} />

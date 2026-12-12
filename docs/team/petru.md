@@ -23,6 +23,46 @@
 - **pune planul în coș** după confirmarea omului (acțiuni `add_to_cart`);
 - **arată pe hartă** („unde e cel mai apropiat punct medical?”, cu `show_place`).
 
+## WAVEZ: task-urile tale noi (12 dec)
+
+**Astea au prioritate față de tot ce e mai jos în fișier.** Aplicația devine WAVEZ, locul în care artiștii se întâlnesc cu fanii lor.
+
+**Citește întâi:**
+- `docs/WAVEZ.md`: povestea, rolurile, cine ce face și drumul de demo;
+- `docs/API_CONTRACT.md`, partea „WAVEZ”: „AI și studioul artistului”, plus „Familie, brățară, poartă și notificări”;
+- `frontend/src/api/types.ts` și `client.ts`, partea „WAVEZ”: tipurile și funcțiile sunt deja scrise.
+
+**Reguli:** fă P1 cap-coadă înainte de P2. Banii sunt simulați, numele sunt fictive, iar paginile arată o stare goală cât timp un backend nu e gata (rutele răspund 404).
+
+**Partea ta: AI-ul și hardware-ul.** Faci și backend-ul, și paginile.
+
+**Fișierele tale noi:** `hardware/**`, `backend/app/ai/**`, `backend/app/studio/**`, `backend/app/routers/studio.py` (deja înregistrat), `frontend/src/pages/studio/**`, `frontend/src/pages/gate/**`, `frontend/src/components/studio/**`. Rămân ale tale și `assistant/**`.
+
+**Despre montajul tău (răspunsul din issue #48)**
+- **Ruta rămâne cea din firmware:** Ayan face `POST /rest/v1/gate_events` în backend-ul nostru, cu antetul `apikey` verificat față de `GATE_API_KEY`. Nu reflash-uiești formatul.
+- **Aplicația nu folosește Supabase.** În `.ino` schimbi doar două valori, local, înainte de upload: `SUPABASE_URL` devine `https://valuri.onrender.com`, iar `SUPABASE_KEY` devine cheia porții (ți-o dă Ayan; nu începe cu `eyJ`, deci firmware-ul nu trimite `Authorization`).
+- **Numele** din `FANS` trebuie să fie numele brățării din contul demo al copilului: `Andrei`.
+- Legătura părinte–copil, brățările, notificările și istoricul sunt la Ayan, în baza noastră de date (fără RLS: accesul e verificat în backend).
+
+**P1: intră în demo**
+1. **Numele WAVEZ în `hardware/`:** înlocuiește „FanWave” în `README.md`, `ROADMAP.md`, `CHANGELOG.md` și în textele de pe LCD. Notează în README că backend-ul e al nostru și că Supabase a rămas doar ca variantă veche. Numele fișierelor `.ino` pot rămâne.
+2. **Simulatorul de poartă** (`/poarta`, `Gate.tsx`): trei butoane mari, „A intrat”, „A ieșit” și „Trecere fără scanare”, cu numele fanului și poarta. Trimite exact cererea plăcii, prin `sendGateEvent(apiKey, ...)`. E plasa de siguranță dacă montajul sau WiFi-ul cedează în demo și felul în care testează ceilalți fără hardware. Cheia se scrie în pagină și rămâne doar în `sessionStorage`.
+3. **„Brățara mea”,** în aceeași pagină, pentru omul logat: numele de pe brățară (`getWristband`, `setWristband`), `ble_id`-ul și pașii pentru nRF Connect, pe scurt.
+4. **Asistentul în limba omului:** răspunde în limba în care i se scrie; pentru un om logat, pornește de la `User.language`. Adaugă tool-ul „cine cântă acum și ce urmează”, din programul evenimentelor (`services.get_event`).
+5. **Studioul artistului** (`/studio`, `Studio.tsx`, doar rol `artist`) și `GET /studio/overview`: fani pe țări și pe limbi, cât revin, ce îi aduce înapoi, harta orașelor care îl cer. Cifrele vin din `community.store` (Robert), din abonamente (Ayan) și dintr-un fișier de pornire fictiv al tău, ca pagina să nu fie goală.
+6. **Recomandările AI** (`GET /studio/insights`): trei carduri, „Fani care se îndepărtează”, „Unde ar merita un concert” și „Ce lansare a mers bine”. Fiecare arată cifrele pe care se bazează și un pas concret. Fără cheie API, cad pe reguli simple peste aceleași cifre.
+7. **Mesajul tradus** (`POST /studio/broadcast`): artistul scrie o dată, iar fiecare urmăritor primește notificarea în limba lui (`ai.translate.translate`, apoi `notifications.notify`). În pagină, arată traducerile trimise.
+
+**P2: întregește promisiunea**
+8. **Moderarea** (`app/ai/moderation.py` și `POST /moderation/check`): oprește mesajele toxice, hărțuirea și spamul, cu o explicație scurtă pentru om. Fără cheie, cade pe o listă de cuvinte. Robert o cheamă la comentarii și la clipuri.
+9. **Asistentul în ziua festivalului:** tool-uri peste `festival.store.live_status()` și `list_trips()` (Onete): „unde e aglomerat?”, „unde e apă?”, „când pleacă autobuzul?”.
+10. **Asistentul și minorii:** pentru un cont cu `is_minor`, nu recomandă alcool și nu trimite spre produse `adults_only`.
+
+**P3**
+11. Sumarul zilnic pentru artist, generat de AI, ca notificare.
+
+**Depinzi de:** Ayan (ruta porții, `require_role`, `notify`, `get_user`), Robert (`community.store`), Onete (`festival.store`, doar la P2).
+
 ## Schimbări din core care te privesc (de la Ayan, 12 dec)
 
 Citește-le înainte de task-uri. Nu ai niciun issue deschis de la Ayan.

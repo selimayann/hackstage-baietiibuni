@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles  # noqa: E402
 from app.core import ratelimit  # noqa: E402
 from app.core.errors import CoreError  # noqa: E402
 from app.routers import assistant, auth, bookings, cart, catalog, checkout, content, places, tickets  # noqa: E402
+from app.routers import community, family, festival, loyalty, market, studio, wallet  # noqa: E402  (WAVEZ)
 
 app = FastAPI(title="VALURI API", description="Proiect de hackathon. Date fictive, plăți simulate.")
 
@@ -56,7 +57,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for module in (catalog, cart, checkout, tickets, auth, places, bookings, content, assistant):
+for module in (catalog, cart, checkout, tickets, auth, places, bookings, content, assistant,
+               community, family, festival, loyalty, market, studio, wallet):
     app.include_router(module.router, prefix="/api")
 
 
