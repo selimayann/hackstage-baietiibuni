@@ -50,7 +50,7 @@ export default function Dialog({ open, onClose, title, description, children, fo
         if (e.target === ref.current) onClose()
       }}
       className={cn(
-        'm-auto w-[calc(100%-2rem)] rounded-3xl bg-raised p-0 text-ink shadow-2xl ring-1 ring-line-strong backdrop:bg-black/70 backdrop:backdrop-blur-sm',
+        'm-auto w-[calc(100%-2rem)] rounded-2xl bg-raised p-0 text-ink shadow-xl ring-1 ring-line-strong backdrop:bg-black/70 backdrop:backdrop-blur-sm',
         widths[size],
       )}
     >

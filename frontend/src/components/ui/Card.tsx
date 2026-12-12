@@ -1,4 +1,4 @@
-// Owner: Denis. Panou cu fundal, bordură și umbră discretă.
+// Owner: Denis. Panou cu fundal și bordură discretă, fără umbră când stă pe loc (stil curat, minimalist).
 import type { HTMLAttributes } from 'react'
 import { cn } from './cn'
 
@@ -16,8 +16,8 @@ export default function Card({ interactive, padding = 'md', as: Tag = 'div', cla
   return (
     <El
       className={cn(
-        'rounded-3xl bg-surface text-ink ring-1 ring-line ring-inset shadow-[var(--shadow-card)]',
-        interactive && 'transition hover:-translate-y-0.5 hover:ring-line-strong focus-within:-translate-y-0.5',
+        'rounded-2xl bg-surface text-ink ring-1 ring-line ring-inset',
+        interactive && 'transition-colors hover:bg-subtle hover:ring-line-strong',
         pad[padding],
         className,
       )}

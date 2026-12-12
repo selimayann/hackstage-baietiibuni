@@ -1,13 +1,15 @@
 // Owner: Denis. Cardul copilului (WAVEZ P1.4): starea la poartă, ultima trecere, istoricul.
 // Se actualizează singur: când brățara trece pe la poartă, cardul se schimbă sub ochii juriului.
 import { useEffect, useRef, useState } from 'react'
-import { Bus, ChevronDown, DoorOpen, LogOut, ShieldAlert, Ticket } from 'lucide-react'
+import { Bus, ChevronDown, DoorOpen, LogOut, Plus, ShieldAlert, Ticket } from 'lucide-react'
 import { getChildGateEvents } from '../../api/client'
 import type { FamilyMember, GateEvent, Person } from '../../api/types'
 import { Button, Card, Spinner, cn, formatRON } from '../ui'
 import AssignTicketDialog from './AssignTicketDialog'
 import ChildPlace from './ChildPlace'
 import GivenTickets from './GivenTickets'
+import TopUpDialog from './TopUpDialog'
+import { toast } from '../ui/Toast'
 import { EVENT_LABEL, STATUS_LABEL, formatDay, formatTime, statusOf } from './gate'
 import { REFRESH_ON, usePoll } from './usePoll'
 
@@ -61,17 +63,23 @@ export default function ChildCard({
   person,
   placeUnavailable,
   onRemove,
+  onWalletChange,
 }: {
   child: FamilyMember
   /** din getPeople(): ultimul loc, doar dacă și copilul își împarte locația (WAVEZ 2) */
   person?: Person
   placeUnavailable?: boolean
   onRemove?: () => void
+  /** după ce părintele pune bani: reîncarcă familia ca soldul să fie cel de pe server */
+  onWalletChange?: () => void
 }) {
   const status = statusOf(child)
   const [open, setOpen] = useState(false)
   const [giving, setGiving] = useState(0)
   const [given, setGiven] = useState(0)
+  const [toppingUp, setToppingUp] = useState(false)
+  // Soldul afișat imediat după alimentare, până vine familia nouă de la server.
+  const [added, setAdded] = useState<{ base: number; amount: number } | null>(null)
   // Când starea se schimbă (a intrat / a ieșit), cardul „pulsează” o dată.
   const prev = useRef(status)
   const [flash, setFlash] = useState(0)
@@ -126,9 +134,14 @@ export default function ChildCard({
         )}
       </div>
       {child.wallet_balance !== undefined && (
-        <div className="rounded-2xl bg-subtle p-4 sm:min-w-44">
-          <p className="text-xs font-bold tracking-[0.15em] text-muted uppercase">În portofel</p>
-          <p className="mt-1 text-lg font-bold text-price tabular-nums">{formatRON(child.wallet_balance)}</p>
+        <div className="flex flex-col items-start rounded-2xl bg-subtle p-4 sm:min-w-44">
+          <p className="text-xs font-bold tracking-[0.15em] text-muted uppercase">Pe brățară</p>
+          <p className="mt-1 text-lg font-bold text-price tabular-nums" aria-live="polite">
+            {formatRON(added && added.base === child.wallet_balance ? child.wallet_balance + added.amount : child.wallet_balance)}
+          </p>
+          <Button variant="secondary" size="sm" className="mt-2" onClick={() => setToppingUp(true)} icon={<Plus aria-hidden="true" className="size-4" />}>
+            Pune bani
+          </Button>
         </div>
       )}
       </div>
@@ -166,6 +179,18 @@ export default function ChildCard({
         )}
       </div>
       <GivenTickets child={child} version={given} />
+      {toppingUp && (
+        <TopUpDialog
+          child={child}
+          onClose={() => setToppingUp(false)}
+          onDone={(amount) => {
+            setToppingUp(false)
+            setAdded({ base: child.wallet_balance ?? 0, amount })
+            toast({ title: `Ai pus ${formatRON(amount)} pe brățara lui ${child.first_name}`, body: `${child.first_name} a primit notificare.` })
+            onWalletChange?.()
+          }}
+        />
+      )}
       {giving > 0 && (
         <AssignTicketDialog key={giving} child={child} open onClose={() => setGiving(0)} onGiven={() => setGiven((g) => g + 1)} />
       )}

@@ -129,7 +129,7 @@ export default function NotificationBell() {
           id={panelId}
           role="region"
           aria-label="Ultimele notificări"
-          className="popover-in absolute inset-x-2 top-full mt-2 rounded-3xl bg-raised p-2 shadow-card ring-1 ring-line-strong sm:inset-x-auto sm:right-0 sm:w-96"
+          className="popover-in absolute inset-x-2 top-full mt-2 rounded-2xl bg-raised p-2 shadow-card ring-1 ring-line-strong sm:inset-x-auto sm:right-0 sm:w-96"
         >
           <div className="flex items-center justify-between px-3 pt-2 pb-1">
             <h2 className="text-lg">Notificări</h2>
