@@ -5,6 +5,7 @@
 //   stopBeacon()       le oprește
 //   listen(lang)       ascultă o propoziție; rezultatul vine ca eveniment `wavez:speech` {text, final, error}
 //   speak(text, lang)  rostește textul; la final vine evenimentul `wavez:spoken`
+//   speakAs(text, lang, gender)  la fel, cu vocea aleasă de om: "m" (masculină) sau "f" (feminină)
 //   stopSpeaking()
 package ro.wavez.app;
 
@@ -20,6 +21,7 @@ import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+import android.speech.tts.Voice;
 import android.webkit.CookieManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
@@ -53,6 +55,8 @@ public class MainActivity extends Activity {
     private String pendingListenLang;
     private SpeechRecognizer recognizer;
     private TextToSpeech tts;
+    /** Vocea aleasă în aplicație: "m" sau "f" (implicit masculină, Helios e nume masculin). */
+    private String voiceGender = "m";
     private boolean ttsReady;
 
     @Override
@@ -258,6 +262,15 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> speakNow(text, lang));
         }
 
+        /** Ca `speak`, cu vocea aleasă de om (#206): gender = "m" sau "f". */
+        @JavascriptInterface
+        public void speakAs(String text, String lang, String gender) {
+            runOnUiThread(() -> {
+                voiceGender = "f".equals(gender) ? "f" : "m";
+                speakNow(text, lang);
+            });
+        }
+
         @JavascriptInterface
         public void stopSpeaking() {
             runOnUiThread(() -> {
@@ -366,6 +379,36 @@ public class MainActivity extends Activity {
         }
         if (!ttsReady) return;
         tts.setLanguage(locale(lang));
+        // vocea de genul cerut, dacă motorul o numește („male” / „female” în nume sau în trăsături);
+        // altfel aceeași voce, cu tonul mai jos sau mai sus
+        boolean exact = chooseVoice(locale(lang), voiceGender);
+        tts.setPitch(exact ? 1.0f : ("f".equals(voiceGender) ? 1.15f : 0.8f));
+        tts.setSpeechRate(0.95f);
         tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "wavez");
+    }
+
+    private boolean chooseVoice(Locale want, String gender) {
+        try {
+            java.util.Set<Voice> voices = tts.getVoices();
+            if (voices == null) return false;
+            String tag = "f".equals(gender) ? "female" : "male";
+            for (Voice v : voices) {
+                if (v.getLocale() == null || !v.getLocale().getLanguage().equals(want.getLanguage())) continue;
+                String name = v.getName().toLowerCase(Locale.ROOT);
+                boolean match = name.contains("#" + tag) || name.contains("-" + tag) || name.contains("_" + tag);
+                if (!match && v.getFeatures() != null) {
+                    for (String f : v.getFeatures()) {
+                        if (f != null && f.toLowerCase(Locale.ROOT).contains("gender=" + tag)) match = true;
+                    }
+                }
+                if (match) {
+                    tts.setVoice(v);
+                    return true;
+                }
+            }
+        } catch (RuntimeException e) {
+            // unele motoare TTS nu dau lista de voci: rămâne vocea implicită, cu tonul ajustat
+        }
+        return false;
     }
 }
