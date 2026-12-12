@@ -1,10 +1,9 @@
 // Owner: Denis. Părintele cere un cod (createFamilyInvite) și i-l dă copilului.
 import { useEffect, useRef, useState } from 'react'
-import { Copy } from 'lucide-react'
+import { Check, Copy } from 'lucide-react'
 import { createFamilyInvite } from '../../api/client'
 import type { FamilyInvite } from '../../api/types'
 import { Button, Dialog, Spinner } from '../ui'
-import { toast } from '../ui/Toast'
 
 function useCountdown(until: string | undefined) {
   const [now, setNow] = useState(() => Date.now())
@@ -54,11 +53,19 @@ export default function InviteDialog({ open, onClose }: { open: boolean; onClose
     }
   }, [open])
 
+  // Confirmarea stă pe buton: dialogul e modal (top layer), deci un toast ar apărea sub el, nevăzut.
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!copied) return
+    const t = window.setTimeout(() => setCopied(false), 2000)
+    return () => window.clearTimeout(t)
+  }, [copied])
+
   const copy = async () => {
     if (!invite) return
     try {
       await navigator.clipboard.writeText(invite.code)
-      toast({ tone: 'success', title: 'Cod copiat', duration: 2500 })
+      setCopied(true)
     } catch {
       /* fără clipboard: codul e oricum pe ecran */
     }
@@ -95,9 +102,17 @@ export default function InviteDialog({ open, onClose }: { open: boolean; onClose
             >
               {invite.code}
             </output>
-            <Button variant="ghost" size="sm" onClick={copy} icon={<Copy aria-hidden="true" className="size-4" />}>
-              Copiază
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={copy}
+              icon={copied ? <Check aria-hidden="true" className="size-4 text-success" /> : <Copy aria-hidden="true" className="size-4" />}
+            >
+              {copied ? 'Copiat' : 'Copiază'}
             </Button>
+            <span className="sr-only" aria-live="polite">
+              {copied ? 'Codul a fost copiat.' : ''}
+            </span>
           </div>
           <p className="mt-2 text-sm text-muted" aria-live="polite">
             {left?.expired ? (

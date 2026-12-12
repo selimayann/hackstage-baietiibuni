@@ -4,6 +4,8 @@ import { Suspense, useEffect, useRef, useState, type CSSProperties } from 'react
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   ArrowLeftRight,
+  AudioLines,
+  BadgePercent,
   Bell,
   CalendarDays,
   Map as MapIcon,
@@ -13,6 +15,8 @@ import {
   HeartHandshake,
   Home,
   MessagesSquare,
+  Orbit,
+  Radar,
   Mic2,
   Search,
   ShoppingBag,
@@ -35,7 +39,8 @@ import { NotificationsProvider } from './notifications'
 import PageErrorBoundary from './PageErrorBoundary'
 import SearchDialog from './SearchDialog'
 import Sponsors from './Sponsors'
-import Welcome from './Welcome'
+import Welcome, { welcomePending } from './Welcome'
+import { PermissionHost, isTouchDevice, primeAll } from '../ui/permissions'
 
 // Aplicația merge și fără semnal (public/sw.js). O singură dată, la încărcarea modulului.
 registerServiceWorker()
@@ -52,16 +57,24 @@ const PUBLIC_NAV: NavItem[] = [
   { to: '/calendar', label: 'Calendar', icon: CalendarDays },
   { to: '/comunitate', label: 'Comunitate', icon: MessagesSquare },
   { to: '/harta', label: 'Hartă', icon: MapIcon },
+  // WAVEZ 2: fiecare festival e o planetă (publice, ca evenimentele).
+  { to: '/planete', label: 'Planete', icon: Orbit },
 ]
 
 /** Pentru omul logat. */
 const TICKETS: NavItem = { to: '/biletele-mele', label: 'Bilete', icon: Ticket }
 const WALLET: NavItem = { to: '/portofel', label: 'Portofel', icon: Wallet }
 const FAMILY: NavItem = { to: '/familie', label: 'Familie', icon: HeartHandshake }
+// WAVEZ 2: găsește-ți oamenii (harta-radar) și Zirka, asistentul cu voce.
+const FRIENDS: NavItem = { to: '/prieteni', label: 'Prietenii', icon: Radar }
+const ZIRKA: NavItem = { to: '/zirka', label: 'Zirka', icon: AudioLines }
 const PERSONAL_NAV: NavItem[] = [
+  FRIENDS,
+  ZIRKA,
   TICKETS,
   WALLET,
   { to: '/puncte', label: 'Puncte', icon: Star },
+  { to: '/reduceri', label: 'Reduceri', icon: BadgePercent },
   // Biletele înaintea boților și revânzarea la preț corect (issue #107: să se găsească din meniu).
   { to: '/presale', label: 'Presale', icon: Zap },
   { to: '/revanzare', label: 'Revânzare', icon: ArrowLeftRight },
@@ -82,8 +95,9 @@ function bottomNav(user: User | null): NavItem[] {
   if (!user) return [home, events, PUBLIC_NAV[2], PUBLIC_NAV[3], { to: '/autentificare', label: 'Cont', icon: UserRound }]
   const role = roleNav(user)
   if (role) return [home, role, events, PUBLIC_NAV[2], { to: '/cont', label: 'Cont', icon: UserRound }]
-  // Fanul: comunitatea e jumătate din poveste (#115). Familia rămâne în meniul complet.
-  return [home, events, PUBLIC_NAV[2], TICKETS, WALLET]
+  // Fanul: comunitatea (#115) și prietenii (WAVEZ 2) sunt cele două povești din demo. Evenimentele sunt pe Acasă,
+  // Familia și restul rămân în meniul complet.
+  return [home, PUBLIC_NAV[2], FRIENDS, TICKETS, WALLET]
 }
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -255,6 +269,13 @@ export default function Layout() {
 function Shell() {
   const location = useLocation()
   const { user } = useAuth()
+  // Primul pas pe telefon: de ce cerem locația, Bluetooth-ul și microfonul (WAVEZ 2). O dată pe dispozitiv,
+  // după login, nu peste ecranul de bun venit (acela îl pornește singur când se închide).
+  useEffect(() => {
+    if (!user || !isTouchDevice() || welcomePending(user)) return
+    const t = window.setTimeout(() => primeAll(), 1200)
+    return () => window.clearTimeout(t)
+  }, [user])
   const nav = [...PUBLIC_NAV, ...(roleNav(user) ? [roleNav(user)!] : [])]
   const mobileNav = [...PUBLIC_NAV, ...(user ? PERSONAL_NAV : []), ...(roleNav(user) ? [roleNav(user)!] : [])]
   const tabs = bottomNav(user)
@@ -487,6 +508,7 @@ function Shell() {
                 ['/cazare', 'Cazare și camping'],
                 ['/despre', 'Despre proiect'],
                 ['/despre#credite-foto', 'Credite foto'],
+                ['/confidentialitate', 'Confidențialitate'],
               ].map(([to, label]) => (
                 <li key={to}>
                   <Link to={to} className="inline-flex min-h-9 items-center text-muted hover:text-ink">
@@ -538,11 +560,15 @@ function Shell() {
 
       <SearchDialog open={searchOpen} onClose={() => setSearchOpenFor(null)} />
       <Welcome />
+      <PermissionHost />
 
       {/* Și asistentul e protejat: dacă el crapă, dispare doar butonul lui, restul merge. */}
-      <PageErrorBoundary fallback={null}>
-        <AssistantWidget />
-      </PageErrorBoundary>
+      {/* Pe /zirka asistentul e chiar pagina (Robert): fără al doilea buton plutitor peste el. */}
+      {location.pathname !== '/zirka' && (
+        <PageErrorBoundary fallback={null}>
+          <AssistantWidget />
+        </PageErrorBoundary>
+      )}
     </div>
   )
 }
