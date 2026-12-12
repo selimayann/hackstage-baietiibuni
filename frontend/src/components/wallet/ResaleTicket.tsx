@@ -30,7 +30,9 @@ export default function ResaleTicket({ ticket }: { ticket: Ticket }) {
     try {
       const all = await getResale(ticket.event_slug)
       setDemo(false)
-      setListing(all.find((l) => l.mine && l.product_name === ticket.product_name) ?? null)
+      // `ticket_code` vine din PR-ul #87 (Ayan); până atunci potrivim după numele biletului
+      const mine = all.filter((l) => l.mine) as (ResaleListing & { ticket_code?: string | null })[]
+      setListing(mine.find((l) => l.ticket_code === ticket.code) ?? mine.find((l) => !l.ticket_code && l.product_name === ticket.product_name) ?? null)
     } catch (e) {
       if (isNotReady(e)) {
         setDemo(true)

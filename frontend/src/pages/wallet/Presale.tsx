@@ -90,10 +90,10 @@ export default function Presale() {
                   <p
                     className={cn(
                       'flex items-start gap-2 rounded-2xl px-4 py-3 text-sm font-medium',
-                      p.eligible ? 'bg-success-soft text-success' : 'bg-subtle text-ink',
+                      p.eligible || full ? 'bg-success-soft text-success' : 'bg-subtle text-ink',
                     )}
                   >
-                    {p.eligible ? <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden /> : <Lock className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />}
+                    {p.eligible || full ? <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden /> : <Lock className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />}
                     {p.reason}
                   </p>
 
