@@ -29,6 +29,7 @@ SURGE_ZONE = "fata-scenei"
 
 BUSY, CROWDED, DANGER = 0.60, 0.80, 0.95
 CLEAR = 0.90  # o avertizare pornită se stinge abia sub pragul ăsta, ca să nu clipească
+CROWD_CLEAR = 0.80  # avertizarea de zonă: până zona și prognoza ei coboară sub „aglomerat”
 HOT, HOT_CROWD = 35.0, 0.60  # caniculă periculoasă: ambele praguri trecute deodată
 
 # Oferta anti-aglomerație: când o zonă se umple, trimitem o parte din oameni la mâncare, în altă zonă
@@ -188,7 +189,8 @@ def _alerts(zones: list[dict], temp: float, temp_slope: float, doors: list[dict]
         id_ = f"crowd-{z['slug']}"
         m = _first_minute(lambda m: z["density"] + z["_slope"] * m >= DANGER)
         if m is None:
-            if id_ not in _active or z["forecast_density"] < CLEAR:
+            # Rămâne aprinsă cât zona e încă aglomerată: oferta simulată aplatizează prognoza și o făcea să clipească.
+            if id_ not in _active or max(z["forecast_density"], z["density"]) < CROWD_CLEAR:
                 continue
             m = HORIZON
         add(id_, "crowd", "critical", z, m,
