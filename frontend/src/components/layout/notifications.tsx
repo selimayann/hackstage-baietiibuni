@@ -1,8 +1,9 @@
 // Owner: Denis. Notificările din aplicație (docs/API_CONTRACT.md, „Familie, brățară, poartă și notificări”).
-// Un singur loc care le cere: la 5 secunde, cât timp fila e vizibilă și omul e logat.
+// Un singur loc care le primește: pe loc, prin fluxul SSE (`watchNotifications`), cu o cerere
+// periodică de rezervă: la 30 s cât timp fluxul merge, la 5 s dacă a căzut. Doar cu fila vizibilă.
 // Clopoțelul din antet și pagina /notificari citesc de aici.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ApiError, getNotifications, markNotificationsRead } from '../../api/client'
+import { ApiError, getNotifications, markNotificationsRead, watchNotifications } from '../../api/client'
 import type { AppNotification } from '../../api/types'
 import { useAuth } from '../../state/AuthContext'
 import { toast } from '../ui/Toast'
@@ -25,7 +26,13 @@ const Ctx = createContext<NotificationsState>({
   markRead: async () => {},
 })
 
+/** fără flux: cererea periodică e singura sursă */
 const POLL_MS = 5000
+/** anunțat pe `window` la fiecare notificare nouă, ca paginile să-și ceară datele pe loc (de ex. /familie) */
+export const NOTIFICATION_EVENT = 'wavez:notification'
+const announce = (n: AppNotification) => window.dispatchEvent(new CustomEvent<AppNotification>(NOTIFICATION_EVENT, { detail: n }))
+/** cu fluxul pornit, cererea doar împacă starea (citite în altă filă, ceva pierdut la reconectare) */
+const BACKUP_POLL_MS = 30000
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth()
@@ -44,6 +51,13 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     if (userId === null) return
     let alive = true
     let timer: number | undefined
+    let streamUp = true
+    // Venite pe flux, dar încă absente dintr-o listă cerută: nu le pierdem dacă o cerere pornită
+    // înaintea lor se întoarce după ele.
+    const pending = new Map<string, AppNotification>()
+
+    const showToast = (n: AppNotification) =>
+      toast({ title: n.title, body: n.body, action: n.link ? { to: n.link, label: 'Vezi' } : undefined })
 
     const tick = async () => {
       window.clearTimeout(timer)
@@ -54,12 +68,14 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
           if (seen.current) {
             const fresh = list.filter((n) => !n.read && !seen.current!.has(n.id))
             // Cel mult două toast-uri odată, ca să nu acopere ecranul.
-            fresh.slice(0, 2).forEach((n) =>
-              toast({ title: n.title, body: n.body, action: n.link ? { to: n.link, label: 'Vezi' } : undefined }),
-            )
+            fresh.slice(0, 2).forEach(showToast)
+            fresh.forEach(announce)
           }
-          seen.current = new Set(list.map((n) => n.id))
-          setState({ for: userId, items: list, loaded: true, unavailable: false })
+          const ids = new Set(list.map((n) => n.id))
+          for (const id of ids) pending.delete(id)
+          const items = [...pending.values(), ...list]
+          seen.current = new Set(items.map((n) => n.id))
+          setState({ for: userId, items, loaded: true, unavailable: false })
         } catch (e) {
           if (!alive) return
           // 404: backend-ul notificărilor nu e gata. Încercăm mai rar, fără să stricăm pagina.
@@ -71,14 +87,39 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
           }
         }
       }
-      if (alive) timer = window.setTimeout(tick, POLL_MS)
+      if (alive) timer = window.setTimeout(tick, streamUp ? BACKUP_POLL_MS : POLL_MS)
     }
+
+    const stopStream = watchNotifications(
+      (n) => {
+        if (!alive) return
+        streamUp = true
+        if (seen.current?.has(n.id)) return
+        seen.current?.add(n.id)
+        pending.set(n.id, n)
+        showToast(n)
+        announce(n)
+        setState((s) => ({
+          for: userId,
+          items: [n, ...(s.for === userId ? s.items : []).filter((x) => x.id !== n.id)],
+          loaded: true,
+          unavailable: false,
+        }))
+      },
+      () => {
+        // Fluxul nu mai poate fi deschis: revenim la cererea la 5 secunde, începând de acum.
+        if (!alive || !streamUp) return
+        streamUp = false
+        tick()
+      },
+    )
 
     const onVisible = () => document.visibilityState === 'visible' && tick()
     tick()
     document.addEventListener('visibilitychange', onVisible)
     return () => {
       alive = false
+      stopStream()
       window.clearTimeout(timer)
       document.removeEventListener('visibilitychange', onVisible)
     }

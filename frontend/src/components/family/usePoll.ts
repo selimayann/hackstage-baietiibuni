@@ -1,6 +1,11 @@
 // Owner: Denis. Cere datele din nou la un interval, doar cât timp fila e vizibilă.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '../../api/client'
+import type { AppNotification } from '../../api/types'
+import { NOTIFICATION_EVENT } from '../layout/notifications'
+
+/** pentru /familie: o trecere pe la poartă sau o schimbare în familie */
+export const REFRESH_ON = ['gate', 'family'] as const
 
 export interface PollState<T> {
   data?: T
@@ -11,7 +16,15 @@ export interface PollState<T> {
   reload: () => void
 }
 
-export function usePoll<T>(fetcher: (() => Promise<T>) | null, ms = 5000): PollState<T> {
+/**
+ * `refreshOn`: tipurile de notificări după care datele se cer imediat, fără să aștepte intervalul
+ * (de ex. `['gate']`: cardul copilului se schimbă odată cu notificarea de la poartă).
+ */
+export function usePoll<T>(
+  fetcher: (() => Promise<T>) | null,
+  ms = 5000,
+  refreshOn?: readonly AppNotification['kind'][],
+): PollState<T> {
   const [state, setState] = useState<{ data?: T; error: string | null; unavailable: boolean; loading: boolean }>({
     error: null,
     unavailable: false,
@@ -54,5 +67,16 @@ export function usePoll<T>(fetcher: (() => Promise<T>) | null, ms = 5000): PollS
   }, [enabled, ms, nonce])
 
   const reload = useCallback(() => setNonce((n) => n + 1), [])
+
+  const kinds = refreshOn?.join(',') ?? ''
+  useEffect(() => {
+    if (!enabled || !kinds) return
+    const wanted = kinds.split(',')
+    const onNotification = (e: Event) => {
+      if (wanted.includes((e as CustomEvent<AppNotification>).detail.kind)) reload()
+    }
+    window.addEventListener(NOTIFICATION_EVENT, onNotification)
+    return () => window.removeEventListener(NOTIFICATION_EVENT, onNotification)
+  }, [enabled, kinds, reload])
   return { ...state, reload }
 }
