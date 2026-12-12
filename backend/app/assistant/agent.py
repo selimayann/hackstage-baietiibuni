@@ -13,6 +13,7 @@ from pathlib import Path
 
 import anthropic
 
+from app.core import planets
 from app.assistant.tools import TOOLS, ZILE, ToolContext, run_tool
 
 # Sonnet: răspunde mai repede, iar la voce asta se simte (WAVEZ 2, docs/team/petru.md).
@@ -94,7 +95,7 @@ def _other_planets() -> str:
     """
     try:
         data = json.loads((Path(__file__).resolve().parent.parent / "data" / "planets.json").read_text(encoding="utf-8"))
-        others = [f"{p['name']}, în {p['city']}" for p in data["planets"] if p["slug"] != "valuri"]
+        others = [f"{p['name']}, în {p['city']}" for p in data["planets"] if p["slug"] != planets.DEFAULT]
     except (OSError, ValueError, KeyError):
         others = []
     return "de exemplu " + "; ".join(others) if others else "în alte orașe din țară"
