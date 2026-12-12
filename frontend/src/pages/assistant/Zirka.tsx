@@ -39,10 +39,12 @@ export default function Zirka() {
       const r = await chat(next)
       setMessages([...next, { role: 'assistant', content: r.reply }])
       setActions(r.actions)
+      setThinking(false)
+      // întâi „nu mai gândește”, apoi vorbește: altfel starea „vorbește” e suprascrisă cu „idle” (#157)
+      voiceRef.current?.setThinking(false)
       voiceRef.current?.speak(r.reply)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Zirka nu răspunde acum. Încearcă din nou.')
-    } finally {
       setThinking(false)
       voiceRef.current?.setThinking(false)
     }
@@ -59,10 +61,25 @@ export default function Zirka() {
 
   const state: OrbState = voice.listening ? 'listening' : thinking ? 'thinking' : voice.speaking ? 'speaking' : 'idle'
   const voiceError = voice.error
+  // #157: cât vorbește Zirka, o apăsare îl oprește și ascultă imediat (omul vrea să-i răspundă).
+  // Pauza scurtă lasă browserul să închidă vocea înainte să pornească microfonul.
   const mic = () => {
-    if (voice.listening || voice.speaking) return voice.stop()
+    if (voice.listening) return voice.stop()
+    if (voice.speaking) {
+      voice.stop()
+      window.setTimeout(() => { if (!voice.listen()) setTyping(true) }, 250)
+      return
+    }
     if (!voice.listen()) setTyping(true)
   }
+
+  // dacă browserul nu anunță finalul vocii (Chrome, la texte lungi), nu lăsăm sfera blocată pe „vorbește”
+  const lastReply = [...messages].reverse().find((m) => m.role === 'assistant')?.content ?? ''
+  useEffect(() => {
+    if (!voice.speaking) return
+    const t = window.setTimeout(() => voice.stop(), 6000 + lastReply.length * 90)
+    return () => window.clearTimeout(t)
+  }, [voice, voice.speaking, lastReply])
   const send = (e: FormEvent) => {
     e.preventDefault()
     void ask(text)
@@ -114,9 +131,9 @@ export default function Zirka() {
             <Keyboard size={20} aria-hidden="true" /><span className="sr-only">Scrie în loc să vorbești</span>
           </button>
           <button type="button" onClick={mic} disabled={thinking}
-            className={`grid size-20 place-items-center rounded-full shadow-[0_0_40px_-8px_#22d3ee] transition-colors disabled:opacity-60 ${voice.listening || voice.speaking ? 'bg-danger text-white' : 'bg-[#22d3ee] text-[#020617] hover:bg-[#67e8f9]'}`}>
-            {voice.listening || voice.speaking ? <Square size={28} aria-hidden="true" /> : <Mic size={32} aria-hidden="true" />}
-            <span className="sr-only">{voice.listening ? 'Oprește ascultarea' : voice.speaking ? 'Oprește vocea' : 'Vorbește cu Zirka'}</span>
+            className={`grid size-20 place-items-center rounded-full shadow-[0_0_40px_-8px_#22d3ee] transition-colors disabled:opacity-60 ${voice.listening ? 'bg-danger text-white' : 'bg-[#22d3ee] text-[#020617] hover:bg-[#67e8f9]'}`}>
+            {voice.listening ? <Square size={28} aria-hidden="true" /> : <Mic size={32} aria-hidden="true" />}
+            <span className="sr-only">{voice.listening ? 'Oprește ascultarea' : voice.speaking ? 'Răspunde-i lui Zirka' : 'Vorbește cu Zirka'}</span>
           </button>
           <span className="size-12" aria-hidden="true" />
         </div>

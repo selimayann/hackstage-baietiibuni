@@ -36,7 +36,7 @@ class Blocked(CoreError):
 POST_KINDS = ("news", "sneak_peek", "listening_party", "behind_scenes", "merch_drop")
 
 # punctele pentru prima urmărire a unui artist (points.FOLLOW); vezi follow()
-FOLLOW_POINTS = False  # pornite după ce testul lui Ayan verifică și soldul cu ele (#145)
+FOLLOW_POINTS = True  # testul lui Ayan verifică și soldul cu ele (#145)
 _DATA_FILE = Path(__file__).resolve().parent.parent / "data" / "community.json"
 _RESORT = {"city": "Stațiunea VALURI", "country": "România"}
 
