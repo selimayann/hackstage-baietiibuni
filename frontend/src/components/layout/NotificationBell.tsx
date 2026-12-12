@@ -1,12 +1,18 @@
 // Owner: Denis. Clopoțelul din antet: numărul celor necitite și un panou cu ultimele.
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Bell, CalendarClock, Coins, DoorOpen, HeartHandshake, MessageCircle, Repeat, ShieldAlert, Star, Ticket, type LucideIcon } from 'lucide-react'
+import { Bell, CalendarClock, Coins, DoorOpen, HeartHandshake, MapPin, MessageCircle, Repeat, ShieldAlert, Star, Ticket, type LucideIcon } from 'lucide-react'
 import type { AppNotification, NotificationKind } from '../../api/types'
 import { cn } from '../ui'
 import { timeAgo, useNotifications } from './notifications'
 
-const ICONS: Record<NotificationKind, LucideIcon> = {
+/**
+ * WAVEZ 2: `location` (copilul a oprit împărțirea locației, a intrat într-un grup). Îl tratăm de pe acum,
+ * chiar dacă `NotificationKind` din types.ts nu îl are încă (#127): merge din clipa în care îl trimite serverul.
+ */
+export type AnyNotificationKind = NotificationKind | 'location'
+
+const ICONS: Record<AnyNotificationKind, LucideIcon> = {
   gate: DoorOpen,
   family: HeartHandshake,
   community: MessageCircle,
@@ -16,11 +22,15 @@ const ICONS: Record<NotificationKind, LucideIcon> = {
   points: Star,
   safety: ShieldAlert,
   system: CalendarClock,
+  location: MapPin,
 }
 
 /** Un rând de notificare (în panou și pe pagina /notificari). */
 export function NotificationRow({ n, highlight, onNavigate }: { n: AppNotification; highlight?: boolean; onNavigate?: () => void }) {
-  const Icon = ICONS[n.kind] ?? Bell
+  const kind = n.kind as AnyNotificationKind
+  const Icon = ICONS[kind] ?? Bell
+  // Notificările despre locația copilului duc la familie, chiar dacă serverul nu a pus link.
+  const link = n.link ?? (kind === 'location' ? '/familie' : null)
   const content = (
     <>
       <span
@@ -45,8 +55,8 @@ export function NotificationRow({ n, highlight, onNavigate }: { n: AppNotificati
     </>
   )
   const cls = cn('flex w-full items-start gap-3 rounded-2xl px-3 py-3 text-left', highlight && 'bg-primary/5')
-  return n.link ? (
-    <Link to={n.link} onClick={onNavigate} className={cn(cls, 'hover:bg-subtle')}>
+  return link ? (
+    <Link to={link} onClick={onNavigate} className={cn(cls, 'hover:bg-subtle')}>
       {content}
     </Link>
   ) : (

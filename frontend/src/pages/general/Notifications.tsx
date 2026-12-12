@@ -2,15 +2,14 @@
 // Datele vin din NotificationsProvider (Layout), care le cere din nou la 5 secunde.
 import { useState } from 'react'
 import { Bell } from 'lucide-react'
-import type { NotificationKind } from '../../api/types'
-import { NotificationRow } from '../../components/layout/NotificationBell'
+import { NotificationRow, type AnyNotificationKind } from '../../components/layout/NotificationBell'
 import { useNotifications } from '../../components/layout/notifications'
 import { Button, EmptyState, PageSpinner, Tabs } from '../../components/ui'
 import { useAuth } from '../../state/AuthContext'
 
-const FILTERS: { id: string; label: string; kinds?: NotificationKind[] }[] = [
+const FILTERS: { id: string; label: string; kinds?: AnyNotificationKind[] }[] = [
   { id: 'toate', label: 'Toate' },
-  { id: 'familie', label: 'Familie', kinds: ['gate', 'family'] },
+  { id: 'familie', label: 'Familie', kinds: ['gate', 'family', 'location'] },
   { id: 'artisti', label: 'Artiști', kinds: ['community', 'presale'] },
   { id: 'bani', label: 'Bani și puncte', kinds: ['wallet', 'points', 'resale'] },
   { id: 'siguranta', label: 'Siguranță', kinds: ['safety', 'system'] },
@@ -37,7 +36,7 @@ export default function Notifications() {
   }
 
   const kinds = FILTERS.find((f) => f.id === filter)?.kinds
-  const shown = kinds ? items.filter((n) => kinds.includes(n.kind)) : items
+  const shown = kinds ? items.filter((n) => kinds.includes(n.kind as AnyNotificationKind)) : items
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">

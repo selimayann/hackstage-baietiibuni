@@ -1,17 +1,11 @@
 // Owner: Petru. Istoricul propriu la poartă: fiecare fan își vede intrările și ieșirile (CLAUDE.md, GDPR).
 import { useEffect, useState } from 'react'
 import { DoorOpen } from 'lucide-react'
+import { getMyGateEvents } from '../../api/client'
 import type { GateEvent } from '../../api/types'
 import { useAuth } from '../../state/AuthContext'
 import { Card, EmptyState, Spinner } from '../../components/ui'
 import { EVENT_LABEL, formatDay, formatTime } from '../../components/family/gate'
-
-// Fallback local până apare getMyGateEvents în api/client.ts (Ayan): același cookie de sesiune.
-async function getMyGateEvents(): Promise<GateEvent[]> {
-  const res = await fetch('/api/me/gate_events')
-  if (!res.ok) throw new Error(String(res.status))
-  return res.json()
-}
 
 const REFRESH_MS = 5000
 
