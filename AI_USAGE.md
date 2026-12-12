@@ -55,6 +55,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `frontend/src/components/checkout/*`, `frontend/src/pages/checkout/CartPage.tsx` | Coșul grupat pe eveniment, cronometrul rezervării cu prelungire, cupon, total defalcat (Claude Code) | da (testat în browser pe API-ul real) |
 | 2026-12-12 | `frontend/src/pages/checkout/Checkout.tsx` | Checkout simulat: formular cu validare, card sau rate cu taxa afișată, sumar pe mobil și desktop (Claude Code) | da (testat în browser pe API-ul real) |
 | 2026-12-12 | `frontend/src/pages/checkout/{Confirmation,TicketView,MyTickets}.tsx` | Confirmarea cu graficul de rate, biletul tip portofel (QR, mod poartă, personalizare, check-in, partajare, calendar) și biletele mele (Claude Code) | da (testat în browser pe API-ul real) |
+| 2026-12-12 | `frontend/src/pages/checkout/{Checkout,MyTickets}.tsx` | Precompletarea checkout-ului din cont și biletele din contul utilizatorului, plus cele de vizitator din browser (Claude Code) | da (testat în browser cu cont nou) |
 
 ## Petru
 
