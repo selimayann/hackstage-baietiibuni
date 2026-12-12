@@ -30,7 +30,7 @@ export default function Price({ amount, oldAmount, showFeesNote = true, from, si
     <span className={cn('inline-flex flex-col', className)}>
       <span className="inline-flex flex-wrap items-baseline gap-x-2">
         {from && <span className="text-sm text-muted">de la</span>}
-        <span className={cn('font-bold tabular-nums text-ink', sizes[size])}>{formatRON(amount)}</span>
+        <span className={cn('font-extrabold tabular-nums text-price', sizes[size])}>{formatRON(amount)}</span>
         {oldAmount !== undefined && oldAmount > amount && (
           <s className="text-sm text-muted tabular-nums">
             <span className="sr-only">preț vechi </span>
@@ -68,7 +68,7 @@ export function PriceBreakdown({ base, fees, total, qty = 1, className }: Breakd
         </div>
       ))}
       <dt className="mt-1 border-t border-line pt-2 font-semibold">Total</dt>
-      <dd className="mt-1 border-t border-line pt-2 text-right font-bold tabular-nums">{formatRON(sum * qty)}</dd>
+      <dd className="mt-1 border-t border-line pt-2 text-right font-extrabold text-price tabular-nums">{formatRON(sum * qty)}</dd>
     </dl>
   )
 }

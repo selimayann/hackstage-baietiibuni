@@ -16,7 +16,7 @@ type Props = {
 
 export default function QuantityStepper({ value, onChange, min = 0, max = 10, label, disabled, size = 'md', className }: Props) {
   const btn = cn(
-    'flex items-center justify-center rounded-full border border-line bg-surface text-ink hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-40',
+    'flex items-center justify-center rounded-full bg-surface text-ink ring-1 ring-line-strong ring-inset hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-40',
     size === 'sm' ? 'size-9' : 'size-11',
   )
   const set = (n: number) => onChange(Math.min(max, Math.max(min, n)))

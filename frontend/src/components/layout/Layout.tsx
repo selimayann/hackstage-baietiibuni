@@ -2,8 +2,9 @@
 // Header, footer și locul unde e montat asistentul (componenta e a lui Petru).
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { Menu, Moon, ShoppingBag, Sun, X } from 'lucide-react'
-import { BRAND, applyTheme, resolvedTheme } from '../../brand'
+import { Menu, ShoppingBag, UserRound, X } from 'lucide-react'
+import { BRAND } from '../../brand'
+import { useAuth } from '../../state/AuthContext'
 import { useCart } from '../../state/CartContext'
 import { Button, cn } from '../ui'
 import AssistantWidget from '../assistant/AssistantWidget'
@@ -18,27 +19,9 @@ const NAV = [
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
-    'flex min-h-11 items-center rounded-full px-3 text-sm font-medium transition-colors',
-    isActive ? 'bg-subtle text-primary' : 'text-ink hover:bg-subtle',
+    'flex min-h-11 items-center rounded-full px-3 text-sm font-semibold uppercase tracking-wide transition-colors',
+    isActive ? 'text-primary' : 'text-muted hover:text-ink',
   )
-
-function ThemeToggle() {
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => resolvedTheme())
-  const next = theme === 'dark' ? 'light' : 'dark'
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        applyTheme(next)
-        setTheme(next)
-      }}
-      aria-label={next === 'dark' ? 'Activează tema întunecată' : 'Activează tema luminoasă'}
-      className="flex size-11 items-center justify-center rounded-full text-ink hover:bg-subtle"
-    >
-      {theme === 'dark' ? <Sun aria-hidden="true" className="size-5" /> : <Moon aria-hidden="true" className="size-5" />}
-    </button>
-  )
-}
 
 function CartLink() {
   const { itemCount } = useCart()
@@ -52,10 +35,29 @@ function CartLink() {
       {itemCount > 0 && (
         <span
           aria-hidden="true"
-          className="absolute top-0.5 right-0.5 flex min-w-5 items-center justify-center rounded-full bg-accent px-1 text-xs font-bold text-on-accent tabular-nums"
+          className="absolute top-0.5 right-0.5 flex min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-bold text-on-primary tabular-nums"
         >
           {itemCount > 99 ? '99+' : itemCount}
         </span>
+      )}
+    </Link>
+  )
+}
+
+function AccountLink() {
+  const { user } = useAuth()
+  return (
+    <Link
+      to={user ? '/cont' : '/autentificare'}
+      aria-label={user ? `Contul meu (${user.first_name})` : 'Intră în cont'}
+      className="flex size-11 items-center justify-center rounded-full text-ink hover:bg-subtle"
+    >
+      {user ? (
+        <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-full bg-subtle text-sm font-bold">
+          {user.first_name.charAt(0).toUpperCase()}
+        </span>
+      ) : (
+        <UserRound aria-hidden="true" className="size-5" />
       )}
     </Link>
   )
@@ -65,9 +67,20 @@ function Logo() {
   return (
     <Link to="/" className="flex min-h-11 items-center gap-2 rounded-lg" aria-label={`${BRAND.name}, acasă`}>
       <img src={BRAND.logo} alt="" width={36} height={36} className="size-9" />
-      <span className="font-[family-name:var(--font-display)] text-xl font-extrabold tracking-tight">{BRAND.name}</span>
+      <span className="font-[family-name:var(--font-display)] text-2xl tracking-tight uppercase">{BRAND.name}</span>
     </Link>
   )
+}
+
+/** true după ce pagina a fost derulată puțin (header-ul devine opac). */
+function useScrolled(threshold = 16) {
+  const [scrolled, setScrolled] = useState(() => typeof window !== 'undefined' && window.scrollY > threshold)
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > threshold)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [threshold])
+  return scrolled
 }
 
 export default function Layout() {
@@ -78,6 +91,11 @@ export default function Layout() {
   const setMenuOpen = (open: boolean) => setMenuOpenFor(open ? location.pathname : null)
   const mainRef = useRef<HTMLElement>(null)
   const firstRender = useRef(true)
+  const scrolled = useScrolled()
+
+  // Pe Acasă, header-ul stă transparent peste banner până derulezi (sau deschizi meniul).
+  const isHome = location.pathname === '/'
+  const overlay = isHome && !scrolled && !menuOpen
 
   // La schimbarea paginii: urcăm sus și mutăm focusul pe conținut
   // (cititoarele de ecran află că s-a schimbat pagina).
@@ -101,8 +119,12 @@ export default function Layout() {
   return (
     <div className="flex min-h-dvh flex-col bg-canvas text-ink">
       {/* React 19 mută <meta> în <head>. */}
-      <meta name="description" content={`${BRAND.name}: ${BRAND.tagline.toLowerCase()}. Bilete cu prețul final de la început, calendar, hartă, cazare și asistent AI.`} />
-      <meta name="theme-color" content="#0a6873" />
+      <meta
+        name="description"
+        content={`${BRAND.name}: ${BRAND.tagline.toLowerCase()}. Bilete cu prețul final de la început, calendar, hartă, cazare și asistent AI.`}
+      />
+      <meta name="theme-color" content="#020617" />
+
       <a
         href="#continut"
         className="sr-only-focusable fixed top-2 left-2 z-50 rounded-full bg-primary px-4 py-3 font-semibold text-on-primary"
@@ -110,7 +132,16 @@ export default function Layout() {
         Sari la conținut
       </a>
 
-      <header className="sticky top-0 z-40 border-b border-line bg-canvas/90 backdrop-blur supports-[backdrop-filter]:bg-canvas/75">
+      <header
+        className={cn(
+          'top-0 z-40 transition-colors duration-300',
+          // Pe Acasă header-ul e fixed (nu ocupă loc), ca banner-ul să urce sub el.
+          isHome ? 'fixed inset-x-0' : 'sticky',
+          overlay
+            ? 'border-b border-transparent bg-gradient-to-b from-canvas/80 to-transparent'
+            : 'border-b border-line bg-canvas/90 backdrop-blur supports-[backdrop-filter]:bg-canvas/75',
+        )}
+      >
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-2">
           <Logo />
 
@@ -127,11 +158,12 @@ export default function Layout() {
           </nav>
 
           <div className="flex items-center gap-1">
-            <ThemeToggle />
+            <AccountLink />
             <CartLink />
-            <Button variant="accent" to="/evenimente" className="ml-1 hidden sm:inline-flex">
-              Cumpără bilet
-            </Button>
+            {/* Ascuns pe telefon (e în meniu). Învelit, pentru că inline-flex din Button ar bate `hidden`. */}
+            <span className="ml-1 hidden sm:block">
+              <Button to="/evenimente">Cumpără bilet</Button>
+            </span>
             <button
               type="button"
               onClick={() => setMenuOpen(!menuOpen)}
@@ -145,7 +177,7 @@ export default function Layout() {
           </div>
         </div>
 
-        <nav id="meniu-mobil" aria-label="Navigare principală" hidden={!menuOpen} className="border-t border-line lg:hidden">
+        <nav id="meniu-mobil" aria-label="Navigare principală" hidden={!menuOpen} className="border-t border-line bg-raised lg:hidden">
           <ul className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-3">
             {NAV.map((n) => (
               <li key={n.to}>
@@ -160,7 +192,7 @@ export default function Layout() {
               </NavLink>
             </li>
             <li className="pt-2 sm:hidden">
-              <Button variant="accent" to="/evenimente" fullWidth>
+              <Button to="/evenimente" fullWidth>
                 Cumpără bilet
               </Button>
             </li>
@@ -173,28 +205,41 @@ export default function Layout() {
         <Outlet />
       </main>
 
-      <footer className="mt-16 border-t border-line bg-subtle">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-3">
-          <div className="flex flex-col gap-2">
+      <footer className="mt-16 border-t border-line bg-canvas">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-3">
+          <div className="flex flex-col gap-3">
             <Logo />
-            <p className="text-sm text-muted">{BRAND.tagline}. Ediția {BRAND.edition}.</p>
+            <p className="text-sm text-muted">
+              {BRAND.tagline}. Ediția {BRAND.edition}.
+            </p>
           </div>
           <nav aria-label="Linkuri utile">
-            <h2 className="mb-2 text-sm font-semibold">Info</h2>
+            <h2 className="mb-3 text-lg">Info</h2>
             <ul className="flex flex-col text-sm">
-              <li><Link to="/biletele-mele" className="inline-flex min-h-9 items-center text-muted hover:text-ink">Biletele mele</Link></li>
-              <li><Link to="/intrebari-frecvente" className="inline-flex min-h-9 items-center text-muted hover:text-ink">Întrebări frecvente</Link></li>
-              <li><Link to="/harta" className="inline-flex min-h-9 items-center text-muted hover:text-ink">Harta stațiunii</Link></li>
-              <li><Link to="/cazare" className="inline-flex min-h-9 items-center text-muted hover:text-ink">Cazare și camping</Link></li>
-              <li><Link to="/despre" className="inline-flex min-h-9 items-center text-muted hover:text-ink">Despre proiect</Link></li>
+              {[
+                ['/biletele-mele', 'Biletele mele'],
+                ['/intrebari-frecvente', 'Întrebări frecvente'],
+                ['/harta', 'Harta stațiunii'],
+                ['/cazare', 'Cazare și camping'],
+                ['/despre', 'Despre proiect'],
+              ].map(([to, label]) => (
+                <li key={to}>
+                  <Link to={to} className="inline-flex min-h-9 items-center text-muted hover:text-ink">
+                    {label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </nav>
           <div className="text-sm text-muted">
-            <h2 className="mb-2 text-sm font-semibold text-ink">Despre</h2>
-            <p>
-              Proiect de hackathon (HACKSTAGE 2026). Brand, artiști și locații fictive. Plățile sunt simulate. Fără trackere.
-            </p>
+            <h2 className="mb-3 text-lg text-ink">Despre</h2>
+            <p>Proiect de hackathon (HACKSTAGE 2026). Brand, artiști și locații fictive. Plățile sunt simulate. Fără trackere.</p>
           </div>
+        </div>
+        <div className="border-t border-line">
+          <p className="mx-auto max-w-6xl px-4 py-4 text-xs text-muted">
+            © {BRAND.edition} {BRAND.name} · proiect demonstrativ
+          </p>
         </div>
       </footer>
 

@@ -19,7 +19,7 @@ export default function Checkbox({ label, hint, error, id, className, ...rest }:
         <input
           id={fieldId}
           type="checkbox"
-          className="mt-0.5 size-5 shrink-0 cursor-pointer accent-[var(--color-primary)]"
+          className="mt-0.5 size-5 shrink-0 cursor-pointer accent-[var(--color-primary)] [color-scheme:dark]"
           aria-invalid={error ? true : undefined}
           aria-describedby={[hintId, errorId].filter(Boolean).join(' ') || undefined}
           {...rest}

@@ -22,10 +22,23 @@ import { Button, Card, Badge, Price, PriceBreakdown, QuantityStepper, EmptyState
 | `PriceBreakdown` | Defalcarea: bază + comisioane = total. | `<PriceBreakdown base={p.base_price} fees={p.fees} qty={2} />` |
 | `formatRON` | Formatare simplă. | `formatRON(149.5)` → „149,50 RON” |
 
-## Culori (tokeni din `index.css`)
+## Tema (festival pe litoral, închisă la culoare)
 
-Folosiți tokenii, nu culori brute, ca tema dark să meargă singură:
-`bg-canvas`, `bg-surface`, `bg-subtle`, `text-ink`, `text-muted`, `border-line`,
-`bg-primary` + `text-on-primary`, `text-primary`, `bg-accent` + `text-on-accent`,
-`text-success` / `bg-success-soft`, `text-warning` / `bg-warning-soft`, `text-danger` / `bg-danger-soft`.
-Fundal decorativ cu valuri: clasa `bg-waves` (text alb pe ea).
+Folosiți tokenii, nu culori brute (`slate-*`, `amber-*`, `sky-*`), ca să arate la fel peste tot și să treacă contrastul:
+
+| Token | Valoare | La ce |
+|---|---|---|
+| `bg-canvas` | slate-950 | fundalul paginii |
+| `bg-surface` / `bg-subtle` | alb 5% / 10% | carduri, zone discrete |
+| `bg-raised` | slate-900 | meniuri, dialoguri (opac) |
+| `text-ink` / `text-muted` | alb / alb 70% | text principal / secundar |
+| `border-line`, `ring-line` / `ring-line-strong` | alb 10% / 20% | contururi |
+| `bg-primary` + `text-on-primary` | amber-400 + negru | butoanele principale, CTA |
+| `text-price` | amber-300 | prețuri |
+| `text-link` sau clasa `link` | sky-400, subliniat | linkuri în text |
+| `text-success` / `bg-success-soft`, `warning`, `danger` | | stări |
+
+**Forme:** butoane `rounded-full` (deja în `Button`), carduri `rounded-3xl ring-1 ring-line` (deja în `Card`).
+**Titluri:** `h1` și `h2` primesc automat fontul Anton, majuscule și litere strânse. Pentru alt element: `font-[family-name:var(--font-display)] uppercase`.
+**Fundal decorativ:** clasa `bg-waves` (apus auriu peste mare).
+**Pe Acasă** header-ul e transparent și fix peste banner: banner-ul trebuie să înceapă de sus, cu `pt-20` sau mai mult ca textul să nu intre sub header.

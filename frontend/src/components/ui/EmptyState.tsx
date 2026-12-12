@@ -14,7 +14,7 @@ type Props = {
 
 export default function EmptyState({ title, description, icon, action, className }: Props) {
   return (
-    <div className={cn('flex flex-col items-center gap-3 rounded-[var(--radius-card)] border border-dashed border-line px-6 py-12 text-center', className)}>
+    <div className={cn('flex flex-col items-center gap-3 rounded-3xl border border-dashed border-line-strong px-6 py-12 text-center', className)}>
       <div aria-hidden="true" className="flex size-14 items-center justify-center rounded-full bg-subtle text-primary">
         {icon ?? <Waves className="size-7" />}
       </div>

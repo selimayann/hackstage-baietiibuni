@@ -16,8 +16,8 @@ export default function Card({ interactive, padding = 'md', as: Tag = 'div', cla
   return (
     <El
       className={cn(
-        'rounded-[var(--radius-card)] border border-line bg-surface text-ink shadow-[var(--shadow-card)]',
-        interactive && 'transition-transform hover:-translate-y-0.5 focus-within:-translate-y-0.5',
+        'rounded-3xl bg-surface text-ink ring-1 ring-line ring-inset shadow-[var(--shadow-card)]',
+        interactive && 'transition hover:-translate-y-0.5 hover:ring-line-strong focus-within:-translate-y-0.5',
         pad[padding],
         className,
       )}

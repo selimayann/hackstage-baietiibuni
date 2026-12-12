@@ -23,7 +23,7 @@ function messageOf(error: unknown): string | undefined {
 export default function ErrorState({ title = 'Ceva n-a mers', error, description, onRetry, className }: Props) {
   const msg = messageOf(error)
   return (
-    <div role="alert" className={cn('flex flex-col items-center gap-3 rounded-[var(--radius-card)] bg-danger-soft px-6 py-10 text-center', className)}>
+    <div role="alert" className={cn('flex flex-col items-center gap-3 rounded-3xl bg-danger-soft ring-1 ring-danger/30 ring-inset px-6 py-10 text-center', className)}>
       <AlertTriangle aria-hidden="true" className="size-8 text-danger" />
       <h2 className="text-lg font-semibold text-ink">{title}</h2>
       <div className="max-w-md text-sm text-ink">

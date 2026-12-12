@@ -40,7 +40,7 @@ const PRINCIPLES: { icon: ReactNode; title: string; text: string; criteria: stri
   {
     icon: <Gauge className="size-6" />,
     title: 'Ușoară și accesibilă',
-    text: 'Fără niciun tracker, fonturi de sistem, puțin JavaScript. Construită pe WCAG 2.2 AA: contrast, focus vizibil, tastatură.',
+    text: 'Fără niciun tracker, font găzduit de noi, puțin JavaScript. Construită pe WCAG 2.2 AA: contrast, focus vizibil, tastatură.',
     criteria: 'impact · prezentare',
   },
 ]
@@ -61,7 +61,7 @@ export default function About() {
         <div className="mx-auto max-w-6xl px-4 py-16 sm:py-20">
           <Badge tone="accent">HACKSTAGE 2026</Badge>
           <h1 className="mt-4 max-w-3xl text-4xl font-extrabold sm:text-5xl">Despre {BRAND.name}</h1>
-          <p className="mt-4 max-w-2xl text-lg text-white/90">
+          <p className="mt-4 max-w-2xl text-lg text-muted">
             Versiunea noastră a unei aplicații de stațiune și festival pe litoral: bilete, calendar, hartă, un singur coș,
             checkout simulat și un asistent AI. Construită în 24 de ore.
           </p>
@@ -78,7 +78,7 @@ export default function About() {
           fișiere JavaScript și opt servicii de tracking. Noi am reconstruit experiența de la zero, cu șase principii.
         </p>
         <div className="mt-4">
-          <a href={RECON_URL} className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4 hover:no-underline">
+          <a href={RECON_URL} className="link inline-flex min-h-11 items-center">
             Citește analiza completă (RECON)
           </a>
         </div>

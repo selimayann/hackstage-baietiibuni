@@ -45,7 +45,7 @@ restul (91–97) au probleme de contrast raportate ownerilor și în curs de rep
 
 **[3:15 – 3:45] Cifrele** *(Denis, tabelul de mai sus pe ecran)*
 > „De 14 ori mai puține request-uri, de 100 de ori mai puține date, conținutul în 0,8 secunde în loc de 5,4. Zero trackere.
-> Accesibilitate WCAG 2.2 AA din prima zi: contrast, focus vizibil, navigare din tastatură, temă light și dark.”
+> Accesibilitate WCAG 2.2 AA din prima zi: contrast, focus vizibil, navigare din tastatură.”
 
 **[3:45 – 4:00] Aplicabilitate și încheiere** *(Denis)*
 > „Tot ce ați văzut se poate aplica mâine pe orice platformă de ticketing: transparența prețului e o schimbare de afișare, nu de business.
@@ -65,7 +65,7 @@ restul (91–97) au probleme de contrast raportate ownerilor și în curs de rep
 
 ## 3. Scriptul demo-ului (pas cu pas, ~2 min 15 s)
 
-**Înainte:** `docker compose up --build`, browser pe `http://localhost:8080`, zoom 125%, tema light, coșul gol, `localStorage` curat
+**Înainte:** `docker compose up --build`, browser pe `http://localhost:8080`, zoom 125%, coșul gol, `localStorage` curat
 (fereastră nouă, incognito). Pe al doilea tab: `/despre`, pentru cifre.
 
 | # | Timp | Cine | Ce face | Ce spune |
@@ -78,7 +78,7 @@ restul (91–97) au probleme de contrast raportate ownerilor și în curs de rep
 | 6 | 1:30 | **Alex** | Confirmare → bilet: QR, personalizare pe nume, „Trimite unui prieten” | „Biletul e în portofel: QR, nume, check-in, partajare cu grupul.” |
 | 7 | 1:45 | **Petru** | Asistentul: „Suntem 4 prieteni, 3 zile, buget 1500 lei de persoană, vrem rock și camping” → „Pune în coș” | „Asistentul face planul și îl pune în coș cu un click.” |
 | 8 | 2:05 | **Petru** | Întrebare din regulament: „Pot intra cu cort propriu?” | „Răspunde din regulament, cu citat.” |
-| 9 | 2:15 | **Denis** | Apasă Tab de pe pagina de start (apare „Sari la conținut”), comută tema dark | „Accesibilă din tastatură, light și dark.” |
+| 9 | 2:15 | **Denis** | Apasă Tab de pe pagina de start (apare „Sari la conținut”), navighează doar din tastatură până la un bilet | „Accesibilă complet din tastatură, cu focus vizibil.” |
 
 ---
 
@@ -99,3 +99,4 @@ restul (91–97) au probleme de contrast raportate ownerilor și în curs de rep
 - [ ] înregistrarea video a asistentului (pașii 7–8) și screenshot-uri cu fiecare pas
 - [ ] o repetiție completă cronometrată, cu toți cei 6
 - [ ] tabelul cu cifre deschis într-un tab separat
+- [ ] **remăsurat** tabelul de la §1 pe versiunea finală din `main` (Lighthouse mobil pe `/`): fontul Anton și paginile noi adaugă câteva request-uri și KB

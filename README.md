@@ -7,7 +7,7 @@ Proiect HACKSTAGE 2026: aplicație de stațiune și festival pe litoral, cu bile
 - **un singur coș** pentru bilet, masă, camping și padel, cu verificarea conflictelor de program;
 - **asistent AI (Claude)** care răspunde din regulament și face un plan de vacanță pus direct în coș;
 - **bilet digital** cu QR, personalizare, check-in și partajare;
-- **ușoară și accesibilă:** zero trackere, fonturi de sistem, WCAG 2.2 AA (contrast, focus vizibil, tastatură, temă light/dark).
+- **ușoară și accesibilă:** zero trackere, font găzduit de noi (fără request-uri la terți), WCAG 2.2 AA (contrast, focus vizibil, tastatură).
 
 ## Pentru echipă
 
