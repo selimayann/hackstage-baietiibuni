@@ -4,9 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Bus, ChevronDown, DoorOpen, LogOut, ShieldAlert, Ticket } from 'lucide-react'
 import { getChildGateEvents } from '../../api/client'
 import type { FamilyMember, GateEvent } from '../../api/types'
-import { Button, Card, Spinner, cn } from '../ui'
+import { Button, Card, Spinner, cn, formatRON } from '../ui'
 import AssignTicketDialog from './AssignTicketDialog'
-import { DEMO_EVENTS } from './demo'
 import { EVENT_LABEL, STATUS_LABEL, formatDay, formatTime, statusOf } from './gate'
 import { usePoll } from './usePoll'
 
@@ -31,10 +30,10 @@ function EventIcon({ e }: { e: GateEvent }) {
   )
 }
 
-function History({ child, demo }: { child: FamilyMember; demo: boolean }) {
-  const { data, loading, unavailable, error } = usePoll(demo ? null : () => getChildGateEvents(child.user_id))
-  const events = demo || unavailable ? DEMO_EVENTS : (data ?? [])
-  if (!demo && loading) return <Spinner size="sm" label="Se încarcă istoricul" />
+function History({ child }: { child: FamilyMember }) {
+  const { data, loading, error } = usePoll(() => getChildGateEvents(child.user_id))
+  const events = data ?? []
+  if (loading) return <Spinner size="sm" label="Se încarcă istoricul" />
   if (error) return <p className="text-sm text-danger">{error}</p>
   if (events.length === 0) return <p className="text-sm text-muted">Nicio trecere pe la poartă încă.</p>
   return (
@@ -55,7 +54,7 @@ function History({ child, demo }: { child: FamilyMember; demo: boolean }) {
   )
 }
 
-export default function ChildCard({ child, demo = false, onRemove }: { child: FamilyMember; demo?: boolean; onRemove?: () => void }) {
+export default function ChildCard({ child, onRemove }: { child: FamilyMember; onRemove?: () => void }) {
   const status = statusOf(child)
   const [open, setOpen] = useState(false)
   const [giving, setGiving] = useState(0)
@@ -98,7 +97,8 @@ export default function ChildCard({ child, demo = false, onRemove }: { child: Fa
         </p>
       </div>
 
-      <div className="mt-6 rounded-2xl bg-subtle p-4">
+      <div className="mt-6 grid gap-3 sm:grid-cols-[1fr_auto]">
+      <div className="rounded-2xl bg-subtle p-4">
         <p className="text-xs font-bold tracking-[0.15em] text-muted uppercase">Ultima trecere pe la poartă</p>
         {last ? (
           <p className="mt-1 text-lg font-bold text-ink">
@@ -110,6 +110,13 @@ export default function ChildCard({ child, demo = false, onRemove }: { child: Fa
         ) : (
           <p className="mt-1 text-ink">Încă nu. Vei primi o notificare când {child.first_name} intră în festival.</p>
         )}
+      </div>
+      {child.wallet_balance !== undefined && (
+        <div className="rounded-2xl bg-subtle p-4 sm:min-w-44">
+          <p className="text-xs font-bold tracking-[0.15em] text-muted uppercase">În portofel</p>
+          <p className="mt-1 text-lg font-bold text-price tabular-nums">{formatRON(child.wallet_balance)}</p>
+        </div>
+      )}
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -129,7 +136,6 @@ export default function ChildCard({ child, demo = false, onRemove }: { child: Fa
         <Button
           variant="secondary"
           size="sm"
-          disabled={demo}
           onClick={() => setGiving((g) => g + 1)}
           icon={<Ticket aria-hidden="true" className="size-4" />}
         >
@@ -144,7 +150,7 @@ export default function ChildCard({ child, demo = false, onRemove }: { child: Fa
       {giving > 0 && <AssignTicketDialog key={giving} child={child} open onClose={() => setGiving(0)} />}
       {open && (
         <div id={historyId} className="mt-4 border-t border-line pt-4">
-          <History child={child} demo={demo} />
+          <History child={child} />
         </div>
       )}
     </Card>
