@@ -27,6 +27,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     MetaData,
     String,
@@ -216,6 +217,10 @@ points_ledger = Table(
     Column("amount", Integer, nullable=False),
     Column("description", String(200), nullable=False),
     Column("created_at", DateTime(timezone=True), nullable=False),
+    # Doar la punctele „o dată pe zi”: `cont:motiv:AAAA-LL-ZZ`. Indexul unic oprește a doua scriere din aceeași
+    # zi, chiar dacă două cereri ajung deodată în procese diferite. La restul e NULL (NULL-urile nu se ciocnesc).
+    Column("once_key", String(60)),
+    Index("uq_points_ledger_once_key", "once_key", unique=True),
 )
 
 subscriptions = Table(
@@ -326,9 +331,9 @@ def init_db(engine: Engine, attempts: int = 30) -> None:
 
 
 def migrate(engine: Engine) -> list[str]:
-    """Adaugă coloanele care lipsesc din tabelele existente (create_all nu atinge un tabel deja creat).
+    """Adaugă coloanele și indexurile care lipsesc din tabelele existente (create_all nu atinge un tabel deja creat).
 
-    Întoarce lista coloanelor adăugate, ca `tabel.coloană`. Nu șterge și nu modifică nimic.
+    Întoarce lista celor adăugate, ca `tabel.coloană` sau `tabel.index`. Nu șterge și nu modifică nimic.
     """
     added: list[str] = []
     insp = inspect(engine)
@@ -343,8 +348,13 @@ def migrate(engine: Engine) -> list[str]:
                 ddl = CreateColumn(column).compile(dialect=engine.dialect)
                 conn.execute(text(f"ALTER TABLE {table.name} ADD COLUMN {ddl}"))
                 added.append(f"{table.name}.{column.name}")
+            known = {i["name"] for i in insp.get_indexes(table.name)}
+            for index in table.indexes:
+                if index.name and index.name not in known:
+                    index.create(conn)
+                    added.append(f"{table.name}.{index.name}")
     if added:
-        print(f"[db] coloane noi: {', '.join(added)}")  # fără diacritice: consola de Windows poate să nu le știe
+        print(f"[db] coloane si indexuri noi: {', '.join(added)}")  # fără diacritice: consola de Windows poate să nu le știe
     return added
 
 
