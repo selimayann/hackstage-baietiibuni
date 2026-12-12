@@ -28,11 +28,15 @@ import { Button, PageSpinner, cn } from '../ui'
 import { Toaster, toast } from '../ui/Toast'
 import AssistantWidget from '../assistant/AssistantWidget'
 import NotificationBell from './NotificationBell'
+import { OfflineBanner, registerServiceWorker } from './offline'
 import { NotificationsProvider } from './notifications'
 import PageErrorBoundary from './PageErrorBoundary'
 import SearchDialog from './SearchDialog'
 import Sponsors from './Sponsors'
 import Welcome from './Welcome'
+
+// Aplicația merge și fără semnal (public/sw.js). O singură dată, la încărcarea modulului.
+registerServiceWorker()
 
 interface NavItem {
   to: string
@@ -338,6 +342,7 @@ function Shell() {
       >
         Sari la conținut
       </a>
+      <OfflineBanner />
 
       <header
         className={cn(
