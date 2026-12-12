@@ -132,7 +132,8 @@ def join(child: dict, code: str) -> list[dict]:
         if parent:
             notifications.notify(
                 child["id"], "family", f"Contul tău e legat de {parent['first_name']}",
-                "Vede când intri în festival și când ieși, nu și unde te afli.", link="/familie")
+                "Vede când intri în festival și când ieși. Locul tău îl vede doar dacă pornești „Împarte locația mea”.",
+                link="/familie")
     return members(child["id"])
 
 
@@ -315,6 +316,9 @@ def record_event(fan_name: str, event: str, gate: str) -> dict:
         notifications.notify_many(parents_of(user_id), "gate", f"{first} {verb}", when, link="/familie")
         if event == "intrat":
             points.award_once_per_day(user_id, "attendance", points.ATTENDANCE, "Ai intrat în festival")
+        from app.core import location
+
+        location.gate_seen(user_id, gate, event)  # WAVEZ 2: poarta e și ea un loc cunoscut
     return {"id": str(new_id), "event": event, "gate": gate, "fan_name": fan_name,
             "at": now.isoformat(timespec="seconds"), "user_id": user_id}
 

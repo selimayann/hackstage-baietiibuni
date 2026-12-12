@@ -25,6 +25,7 @@ RULES: list[tuple[str | re.Pattern, tuple[str, ...], int, int]] = [
     # rutele studioului și moderarea apelează tot Claude: fiecare cerere costă (#62)
     ("/api/studio/broadcast", ("POST",), 5, 60),
     ("/api/studio/insights", ("GET",), 10, 60),
+    ("/api/studio/summary", ("GET",), 10, 60),
     ("/api/moderation/check", ("POST",), 30, 60),
     # comunitatea (Robert): comentariile, clipurile și postările artistului trec prin moderarea AI (#91)
     (re.compile(r"^/api/posts/[^/]+/comments/?$"), ("POST",), 20, 60),
@@ -33,6 +34,12 @@ RULES: list[tuple[str | re.Pattern, tuple[str, ...], int, int]] = [
     ("/api/artists/", ("POST",), 30, 60),                               # urmărire și vot
     ("/api/family/join", ("POST",), 10, 60),      # codul de familie are 6 caractere: nu-l lăsăm ghicit
     ("/api/referral/claim", ("POST",), 10, 60),
+    ("/api/groups/join", ("POST",), 10, 60),         # codul de grup are 6 caractere: nu-l lăsăm ghicit
+    ("/api/groups", ("POST", "PUT", "DELETE"), 30, 60),
+    ("/api/me/discounts/ask", ("POST",), 10, 60),
+    ("/api/location/sightings", ("POST",), 60, 60),  # telefonul care aude coduri prin Bluetooth
+    ("/api/me/location", ("POST", "PUT"), 60, 60),
+    ("/rest/v1/zone_sightings", ("POST",), 240, 60), # plăcile puse în zone
     ("/api/resale", ("POST", "DELETE"), 20, 60),   # anunțuri și cumpărări din revânzare
     ("/rest/v1/gate_events", ("POST",), 120, 60),  # poarta (ESP32) trimite de pe un singur IP
     ("/api/checkout", ("POST",), 20, 60),

@@ -32,6 +32,7 @@ from sqlalchemy import (
     String,
     Table,
     Text,
+    UniqueConstraint,
     create_engine,
     inspect,
     text,
@@ -225,6 +226,62 @@ subscriptions = Table(
     Column("tier_id", String(40), nullable=False),
     Column("since", DateTime(timezone=True), nullable=False),
     Column("active", Boolean, nullable=False, default=True),
+)
+
+# WAVEZ 2: „găsește-ți oamenii”. Păstrăm doar ULTIMUL loc al fiecăruia, fără istoric.
+locations = Table(
+    "locations",
+    metadata,
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("sharing", Boolean, nullable=False, default=False),
+    Column("lat", Float),
+    Column("lng", Float),
+    Column("accuracy", Float),
+    Column("zone", String(60)),
+    Column("source", String(12)),   # gps, manual, relay (alt telefon), beacon (placă), gate (poartă)
+    Column("label", String(80)),
+    Column("seen_at", DateTime(timezone=True)),
+    Column("updated_at", DateTime(timezone=True), nullable=False),
+)
+
+friend_groups = Table(
+    "friend_groups",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("name", String(40), nullable=False),
+    Column("code", String(12), nullable=False, unique=True),
+    Column("owner_id", Integer),
+    Column("meet_zone", String(60)),
+    Column("meet_lat", Float),
+    Column("meet_lng", Float),
+    Column("meet_note", String(120)),
+    Column("meet_by", Integer),
+    Column("meet_at", DateTime(timezone=True)),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+)
+
+group_members = Table(
+    "group_members",
+    metadata,
+    Column("group_id", Integer, ForeignKey("friend_groups.id", ondelete="CASCADE"), primary_key=True),
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True),
+    Column("joined_at", DateTime(timezone=True), nullable=False),
+)
+
+# WAVEZ 2: reducerile date de Zirka. Cel mult una pe cont într-o rundă pornită de organizator.
+discounts = Table(
+    "discounts",
+    metadata,
+    Column("code", String(16), primary_key=True),
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True),
+    Column("round", Integer, nullable=False, default=1),
+    Column("percent", Integer, nullable=False),
+    Column("reason", String(200)),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("expires_at", DateTime(timezone=True), nullable=False),
+    Column("used_at", DateTime(timezone=True)),
+    Column("used_order", String(32)),
+    UniqueConstraint("user_id", "round", name="uq_discounts_user_round"),
 )
 
 

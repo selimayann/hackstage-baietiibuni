@@ -30,7 +30,7 @@
 2. **`/confidentialitate`** (`pages/general/Privacy.tsx`): pe înțelesul omului, ce se întâmplă cu locația: e oprită la început, păstrăm doar ultimul loc, îl ascundem după 24 de ore, organizatorul nu vede pe nimeni, codul Bluetooth e anonim, ce vede părintele. Link din subsol și din comutatorul de locație.
 3. **Familia:** pe cardul copilului, ultimul loc (`getPeople()`, cei cu `relation: 'family'`): „lângă Scena Plajei, acum 2 min”, cu link spre `/prieteni`. Dacă copilul nu își împarte locația, spune asta simplu. Copilul vede pe pagina lui cine îl vede.
 4. **Primul pas pe telefon:** un ecran scurt care explică de ce cerem locația, Bluetooth-ul și microfonul, înainte de întrebarea sistemului. Fiecare se poate sări.
-5. **Notificările:** tipul nou `location` (copilul a oprit împărțirea, a intrat într-un grup) are iconiță și duce la `/familie`.
+5. **Notificările** despre locație (copilul a oprit împărțirea, a intrat într-un grup, punct de întâlnire nou) vin cu tipul `family` și duc la `/familie` sau `/prieteni`. Verifică doar că arată bine.
 6. **Pitch și demo** (`docs/PITCH.md`): povestea nouă: planetele, „găsește-ți oamenii fără semnal”, Zirka. Pașii de demo, cu cine vorbește și planul B (brățara și placa în locul telefoanelor).
 
 **Cum verifici:** ca `mama`, vezi pe cardul lui Andrei unde a fost văzut ultima dată; ca `andrei`, oprești împărțirea și mama primește notificarea.

@@ -72,8 +72,13 @@ def product_view(product: dict, fee_policy: dict, stock_left: int) -> dict:
 def coupon_discount(code: str | None, subtotal_base: float, total_qty: int) -> float:
     if not code:
         return 0.0
-    c = COUPONS[code]
-    return r2(subtotal_base * c["percent"] / 100)
+    if code in COUPONS:
+        percent = COUPONS[code]["percent"]
+    else:  # reducere personală de la Zirka (app/core/discounts.py)
+        from app.core import discounts
+
+        percent = discounts.percent_of(code)
+    return r2(subtotal_base * percent / 100)
 
 
 def check_coupon(code: str, total_qty: int) -> str:

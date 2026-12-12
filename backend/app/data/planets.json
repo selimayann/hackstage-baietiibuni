@@ -1,0 +1,39 @@
+{
+  "_comment": "Owner: Ayan. WAVEZ 2: planetele. Fiecare festival sau concert mare e o planetă din galaxia Talaz. Totul e fictiv, doar orașele sunt reale. Un eveniment ține de o planetă prin câmpul `planet` din events.json (lipsă = valuri).",
+  "galaxy": {
+    "name": "Talaz",
+    "tagline": "O galaxie de festivaluri și concerte. Alegi planeta, iar aplicația se mută pe ea."
+  },
+  "planets": [
+    {
+      "slug": "valuri", "name": "VALURI", "kind": "festival", "city": "Constanța", "venue": "Plaja Valurilor",
+      "lat": 44.3775, "lng": 28.7096, "starts_at": "2027-07-10", "ends_at": "2027-08-28", "color": "#22d3ee",
+      "tagline": "Vara întreagă pe malul mării: festival, concerte și camping.",
+      "artists": ["luna-valcu", "echo-delta", "corali", "tudor-ancora"]
+    },
+    {
+      "slug": "zenit", "name": "ZENIT", "kind": "concert", "city": "București", "venue": "Arena Zenit",
+      "lat": 44.4268, "lng": 26.1025, "starts_at": "2027-09-18", "ends_at": "2027-09-18", "color": "#f59e0b",
+      "tagline": "O singură noapte, cea mai mare scenă din oraș.",
+      "artists": ["echo-delta", "luna-valcu"]
+    },
+    {
+      "slug": "brumar", "name": "BRUMAR", "kind": "festival", "city": "Cluj-Napoca", "venue": "Parcul Brumar",
+      "lat": 46.7712, "lng": 23.6236, "starts_at": "2027-10-15", "ends_at": "2027-10-17", "color": "#a78bfa",
+      "tagline": "Trei zile de toamnă, între dealuri și lumini.",
+      "artists": ["corali", "tudor-ancora"]
+    },
+    {
+      "slug": "amurg", "name": "AMURG", "kind": "concert", "city": "Timișoara", "venue": "Hala Amurg",
+      "lat": 45.7489, "lng": 21.2087, "starts_at": "2027-09-04", "ends_at": "2027-09-04", "color": "#fb7185",
+      "tagline": "Concertul de la apus, în vestul țării.",
+      "artists": ["tudor-ancora"]
+    },
+    {
+      "slug": "crivat", "name": "CRIVĂȚ", "kind": "festival", "city": "Iași", "venue": "Sala Crivăț",
+      "lat": 47.1585, "lng": 27.6014, "starts_at": "2027-12-03", "ends_at": "2027-12-05", "color": "#60a5fa",
+      "tagline": "Festivalul de iarnă, la căldură.",
+      "artists": ["luna-valcu", "corali"]
+    }
+  ]
+}
