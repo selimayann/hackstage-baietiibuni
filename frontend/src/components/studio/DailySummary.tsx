@@ -37,7 +37,7 @@ export default function DailySummary() {
     <Card as="section" aria-labelledby="summary-title" className="flex gap-4">
       <Sun aria-hidden="true" className="size-6 shrink-0 text-primary" />
       <div className="flex flex-col gap-1">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+        <p className="text-xs font-semibold text-muted">
           Rezumatul zilei
         </p>
         <h2 id="summary-title" className="text-lg font-bold text-ink">

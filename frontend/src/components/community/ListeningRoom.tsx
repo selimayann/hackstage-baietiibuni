@@ -126,7 +126,7 @@ export default function ListeningRoom({ post, open, onClose, onCommented }: {
                 <span className="sr-only">{audible ? 'Oprește sunetul' : phase === 'over' ? 'Ascultă reluarea' : 'Ascultă acum'}</span>
               </button>
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-bold uppercase tracking-wider text-muted">
+                <p className="text-xs font-bold text-muted">
                   {pos ? `Piesa ${pos.index + 1} din ${tracks.length}` : 'Albumul s-a terminat'}
                 </p>
                 <p className="truncate text-lg font-black">{pos ? tracks[pos.index].title : 'Mulțumim că ați ascultat împreună'}</p>
@@ -172,7 +172,7 @@ export default function ListeningRoom({ post, open, onClose, onCommented }: {
         </details>
 
         <section aria-label="Chat live">
-          <h3 className="mb-2 text-sm font-extrabold tracking-wider">Chat {phase === 'live' ? 'live' : ''}</h3>
+          <h3 className="mb-2 text-sm font-black ">Chat {phase === 'live' ? 'live' : ''}</h3>
           <Comments postId={post.id} onAdded={onCommented} pollMs={open ? 4000 : undefined} className="" />
         </section>
       </div>

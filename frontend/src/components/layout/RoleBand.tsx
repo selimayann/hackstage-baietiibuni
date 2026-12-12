@@ -2,12 +2,11 @@
 // fan („Artiștii tăi”), părinte (starea copilului), artist (spre Studio), organizator (spre Tablou).
 // Se pune pe Acasă: <RoleBand /> (Home.tsx e a lui Robert).
 import { Link } from 'react-router-dom'
-import { ArrowRight, Gauge, HeartHandshake, Mic2, Sparkles, type LucideIcon } from 'lucide-react'
+import { ArrowRight, Gauge, HeartHandshake, Mic2, type LucideIcon } from 'lucide-react'
 import { getFamily } from '../../api/client'
 import { useAuth } from '../../state/AuthContext'
 import { STATUS_LABEL, formatTime, statusOf } from '../family/gate'
 import { usePoll } from '../family/usePoll'
-import { cn } from '../ui'
 
 interface Band {
   icon: LucideIcon
@@ -42,27 +41,28 @@ export default function RoleBand({ className }: { className?: string }) {
       live: statusOf(c) === 'inside',
     }
   } else {
-    band = { icon: Sparkles, eyebrow: `Salut, ${user.first_name}`, title: 'Artiștii tăi au noutăți: postări, sneak peek și presale', to: '/comunitate', cta: 'Vezi comunitatea' }
+    // Fanul fără copii: noutățile artiștilor sunt deja pe Acasă, în „Noutăți”. Nu le repetăm.
+    return null
   }
 
   return (
-    <section aria-label="Pentru tine" className={cn('mx-auto max-w-7xl px-4', className)}>
+    <section aria-label="Pentru tine" className={className}>
       <Link
         to={band.to}
-        className="group flex flex-wrap items-center gap-4 rounded-card bg-surface p-5 ring-1 ring-line transition-colors hover:ring-primary sm:flex-nowrap sm:p-6"
+        className="group flex items-center gap-4 rounded-[28px] bg-surface p-4 transition-colors hover:bg-subtle sm:p-6"
       >
         <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-card bg-primary text-on-primary">
           <band.icon className="size-6" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2 text-sm font-semibold text-price">
+          <span className="flex items-center gap-2 text-[13px] font-medium text-muted">
             {band.live && <span aria-hidden="true" className="size-2 rounded-full bg-success" />}
             {band.eyebrow}
           </span>
           <span className="mt-1 block text-lg font-bold text-ink">{band.title}</span>
         </span>
-        <span className="inline-flex items-center gap-1 text-sm font-semibold text-link">
-          {band.cta}
+        <span className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-link">
+          <span className="max-sm:sr-only">{band.cta}</span>
           <ArrowRight aria-hidden="true" className="size-4 transition-transform group-hover:translate-x-1" />
         </span>
       </Link>

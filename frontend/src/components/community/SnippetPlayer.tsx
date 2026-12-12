@@ -40,20 +40,19 @@ export default function SnippetPlayer({ track }: { track: Track }) {
 
   const playing = startedAt !== null
   return (
-    <div className="mt-3 flex items-center gap-3 rounded-xl bg-raised p-3">
-      <button type="button" onClick={toggle} className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-on-primary hover:bg-primary-hover">
+    <div className="mt-4 flex items-center gap-3 rounded-[20px] bg-subtle p-3 pr-4">
+      <button type="button" onClick={toggle} className="grid size-12 shrink-0 place-items-center rounded-full bg-primary text-on-primary transition-transform hover:bg-primary-hover active:scale-90">
         {playing ? <Pause size={20} aria-hidden="true" /> : <Play size={20} aria-hidden="true" className="ml-0.5" />}
         <span className="sr-only">{playing ? 'Oprește fragmentul' : `Ascultă fragmentul: ${track.title}`}</span>
       </button>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-bold">{track.title}</p>
+        <p className="truncate text-sm font-semibold">{track.title}</p>
         <div className="mt-1.5 flex items-center gap-2 text-xs tabular-nums text-muted">
-          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-line" aria-hidden="true">
+          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-canvas" aria-hidden="true">
             <span className="block h-full rounded-full bg-primary" style={{ width: `${(100 * pos) / track.duration_s}%` }} />
           </span>
           <span>0:{String(Math.floor(playing ? pos : track.duration_s)).padStart(2, '0')}</span>
         </div>
-        <p className="mt-1 text-[11px] text-muted">Fragment demonstrativ, generat în browser.</p>
       </div>
     </div>
   )

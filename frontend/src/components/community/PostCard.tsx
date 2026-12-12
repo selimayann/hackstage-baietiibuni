@@ -10,8 +10,19 @@ import Comments from './Comments'
 import SnippetPlayer from './SnippetPlayer'
 import ListeningRoom from './ListeningRoom'
 import { partyState, type PartyPost } from './partySynth'
-import { POST_KIND, fromNow, loginLink } from './useCommunity'
+import { POST_KIND, compact, fromNow, loginLink } from './useCommunity'
+import { ArtistAvatar } from './Avatar'
+import './community.css'
 
+
+/** Culoarea fiecărui fel de postare: aceeași pe card și pe filtrele din Comunitate. */
+export const KIND_TONE: Record<string, string> = {
+  news: 'bg-pop-cyan text-canvas',
+  sneak_peek: 'bg-pop-lime text-canvas',
+  listening_party: 'bg-pop-pink text-canvas',
+  behind_scenes: 'bg-pop-sun text-canvas',
+  merch_drop: 'bg-pop-coral text-canvas',
+}
 
 export default function PostCard({ post, onChange, onSubscribe, showArtist = false, highlight = false }: {
   post: Post
@@ -27,9 +38,11 @@ export default function PostCard({ post, onChange, onSubscribe, showArtist = fal
   const [busy, setBusy] = useState(false)
   const [now] = useState(() => Date.now())
   const [open, setOpen] = useState(false)
+  const [pop, setPop] = useState(0)
 
   const like = async () => {
     if (!user) return nav(loginLink())
+    if (!post.liked) setPop((n) => n + 1)
     setBusy(true)
     try {
       onChange?.(await likePost(post.id))
@@ -38,67 +51,75 @@ export default function PostCard({ post, onChange, onSubscribe, showArtist = fal
     }
   }
 
+  const premiere = post.early_access_until && new Date(post.early_access_until).getTime() > now
+  const photo = post.kind === 'behind_scenes' || post.kind === 'news' || post.kind === 'merch_drop'
+  const kind = (
+    <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${KIND_TONE[post.kind] ?? 'bg-subtle text-ink'}`}>{POST_KIND[post.kind] ?? post.kind}</span>
+  )
+
   return (
-    <article id={`postare-${post.id}`} className={`scroll-mt-24 rounded-2xl border bg-surface p-5 transition-colors ${highlight ? 'border-primary ring-2 ring-primary/40' : 'border-line'}`} aria-labelledby={`post-${post.id}`}>
-      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold uppercase tracking-wider">
-        <span className={post.kind === 'sneak_peek' || post.kind === 'merch_drop' ? 'text-price' : post.kind === 'listening_party' ? 'text-link' : 'text-muted'}>{POST_KIND[post.kind] ?? post.kind}</span>
-        {post.early_access_until && new Date(post.early_access_until).getTime() > now && (
-          <span className="rounded-full bg-primary/15 px-2 py-0.5 text-price">În premieră pentru abonați</span>
+    <article id={`postare-${post.id}`} aria-labelledby={`post-${post.id}`}
+      className={`scroll-mt-24 rounded-[28px] bg-surface p-4 sm:p-5 transition-shadow ${highlight ? 'ring-2 ring-primary' : ''}`}>
+      <header className="flex items-center gap-3">
+        {showArtist && (
+          <Link to={`/artist/${post.artist_slug}`} tabIndex={-1} aria-hidden="true">
+            <ArtistAvatar slug={post.artist_slug} name={post.artist_name} className="size-11 text-lg" />
+          </Link>
         )}
-        <span className="font-normal normal-case tracking-normal text-muted">
-          {showArtist && <><Link to={`/artist/${post.artist_slug}`} className="font-bold text-ink hover:text-price">{post.artist_name}</Link> · </>}
-          <time dateTime={post.published_at}>{fromNow(post.published_at)}</time>
-        </span>
-      </p>
-      <h3 id={`post-${post.id}`} className="mt-2 text-xl font-black leading-tight">{post.title}</h3>
+        <p className="min-w-0 flex-1 text-[14px] leading-tight">
+          {showArtist && <Link to={`/artist/${post.artist_slug}`} className="block truncate font-semibold text-ink hover:text-primary">{post.artist_name}</Link>}
+          <time dateTime={post.published_at} className="text-faint">{fromNow(post.published_at)}</time>
+          {premiere && <span className="text-faint"> · <span className="text-primary">în premieră</span></span>}
+        </p>
+        {kind}
+      </header>
+      <h3 id={`post-${post.id}`} className="mt-4 font-display text-[22px] font-bold leading-tight tracking-tight text-balance">{post.title}</h3>
 
       {post.locked ? (
-        <div className="relative mt-3 overflow-hidden rounded-xl border border-primary/30 bg-raised p-5">
-          {/* text încețoșat doar ca decor; conținutul real nu vine din backend */}
-          <div aria-hidden="true" className="absolute inset-5 select-none space-y-2 blur-sm">
-            <div className="h-3 w-11/12 rounded bg-line-strong" />
-            <div className="h-3 w-9/12 rounded bg-line-strong" />
-            <div className="h-3 w-10/12 rounded bg-line-strong" />
-          </div>
-          <div className="relative grid place-items-center bg-raised/60 text-center">
+        <div className="relative mt-3 aspect-[16/9] overflow-hidden rounded-[20px] bg-subtle sm:aspect-[3/1]">
+          <img src={photoFor(post.id).sm} alt="" aria-hidden="true" loading="lazy" decoding="async"
+            className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-xl" />
+          <div className="relative grid h-full place-items-center p-5 text-center">
             <div>
-              <p className="flex items-center justify-center gap-2 font-bold"><Lock size={16} aria-hidden="true" /> Doar pentru abonați{post.early_access_until && `, încă ${fromNow(post.early_access_until).replace('în ', '')}`}</p>
+              <span className="mx-auto grid size-12 place-items-center rounded-full bg-canvas/70 text-primary"><Lock size={20} aria-hidden="true" /></span>
+              <p className="mt-3 font-semibold">Doar pentru abonați{post.early_access_until && `, încă ${fromNow(post.early_access_until).replace('în ', '')}`}</p>
               {onSubscribe ? (
-                <button type="button" onClick={onSubscribe} className="mt-3 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover">Abonează-te ca să-l vezi</button>
+                <button type="button" onClick={onSubscribe} className="mt-3 min-h-11 rounded-full bg-primary px-5 text-sm font-semibold text-on-primary transition-transform hover:bg-primary-hover active:scale-95">Deblochează</button>
               ) : (
-                <Link to={`/artist/${post.artist_slug}#abonamente`} className="mt-3 inline-block rounded-full bg-primary px-5 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover">Abonează-te ca să-l vezi</Link>
+                <Link to={`/artist/${post.artist_slug}#abonamente`} className="mt-3 inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-sm font-semibold text-on-primary transition-transform hover:bg-primary-hover active:scale-95">Deblochează</Link>
               )}
             </div>
           </div>
         </div>
       ) : (
         <>
-          {post.body && <p className="mt-2 whitespace-pre-line text-ink/85">{post.body}</p>}
+          {post.body && <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-ink/80">{post.body}</p>}
           {post.kind !== 'listening_party' && post.tracks?.[0] && <SnippetPlayer track={post.tracks[0]} />}
-          {(post.kind === 'behind_scenes' || post.kind === 'news' || post.kind === 'merch_drop') && (
+          {photo && (
             <img src={photoFor(post.id).sm} alt="" loading="lazy" decoding="async" width={640} height={360}
-              className="mt-3 aspect-video w-full rounded-xl object-cover" />
+              className="mt-4 aspect-[16/10] w-full rounded-[20px] object-cover" />
           )}
         </>
       )}
 
       {post.kind === 'listening_party' && !post.locked && <PartyClock post={post} onCommented={() => onChange?.({ ...post, comments_count: post.comments_count + 1 })} />}
 
-      <div className="mt-4 flex items-center gap-5 text-sm text-muted">
+      <div className="mt-3 -mb-1 flex items-center gap-1 text-[15px] text-muted">
         <button type="button" onClick={like} disabled={busy} aria-pressed={post.liked}
-          className={`flex min-h-11 items-center gap-1.5 rounded-full px-2 hover:text-ink ${post.liked ? 'text-danger' : ''}`}>
-          <Heart size={18} aria-hidden="true" fill={post.liked ? 'currentColor' : 'none'} /> {post.likes}
+          className={`flex min-h-11 items-center gap-2 rounded-full px-3 transition-[background-color,color,transform] duration-150 hover:bg-subtle active:scale-90 ${post.liked ? 'text-pop-pink' : 'hover:text-ink'}`}>
+          <Heart key={pop} size={20} aria-hidden="true" fill={post.liked ? 'currentColor' : 'none'} className={pop ? 'cm-heart-pop' : ''} />
+          <span className="tabular-nums">{compact(post.likes)}</span>
           <span className="sr-only">{post.liked ? 'Îți place. Apasă ca să anulezi.' : 'Apreciază'}</span>
         </button>
         {!post.locked && (
           <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
-            className="flex min-h-11 items-center gap-1.5 rounded-full px-2 hover:text-ink">
-            <MessageCircle size={18} aria-hidden="true" /> {post.comments_count}<span className="sr-only">comentarii{open ? ', ascunde' : ', arată'}</span>
+            className={`flex min-h-11 items-center gap-2 rounded-full px-3 transition-[background-color,color,transform] duration-150 hover:bg-subtle hover:text-ink active:scale-90 ${open ? 'text-ink' : ''}`}>
+            <MessageCircle size={20} aria-hidden="true" /> <span className="tabular-nums">{post.comments_count}</span><span className="sr-only">comentarii{open ? ', ascunde' : ', arată'}</span>
           </button>
         )}
       </div>
       {open && !post.locked && (
-        <Comments postId={post.id} onAdded={() => onChange?.({ ...post, comments_count: post.comments_count + 1 })} />
+        <Comments postId={post.id} className="mt-3 border-t border-line pt-4" onAdded={() => onChange?.({ ...post, comments_count: post.comments_count + 1 })} />
       )}
     </article>
   )
@@ -124,10 +145,10 @@ function PartyClock({ post, onCommented }: { post: PartyPost; onCommented: () =>
   const live = phase === 'live'
   const pad = (n: number) => String(n).padStart(2, '0')
   return (
-    <div className={`mt-4 rounded-xl px-4 py-3 ${live ? 'bg-danger/15' : 'bg-raised'}`}>
+    <div className={`mt-4 rounded-[20px] px-4 py-4 ${live ? 'bg-pop-pink/15' : 'bg-subtle'}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="flex items-center gap-2 text-sm font-bold">
-          <Radio size={16} aria-hidden="true" className={live ? 'v-ping text-danger' : 'text-link'} />
+        <p className="flex items-center gap-2 text-sm font-semibold">
+          <Radio size={16} aria-hidden="true" className={live ? 'v-ping text-pop-pink' : 'text-pop-cyan'} />
           {live ? 'Live acum' : phase === 'over' ? 'S-a încheiat' : `Începe ${new Date(start).toLocaleString('ro-RO', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}`}
         </p>
         {phase === 'waiting' && (
@@ -137,7 +158,7 @@ function PartyClock({ post, onCommented }: { post: PartyPost; onCommented: () =>
         )}
       </div>
       <button type="button" onClick={() => setOpen(true)}
-        className={`mt-3 flex w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold sm:w-auto ${live ? 'bg-primary text-on-primary hover:bg-primary-hover' : 'border border-line-strong hover:border-ink'}`}>
+        className={`mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-transform active:scale-95 sm:w-auto ${live ? 'bg-primary text-on-primary hover:bg-primary-hover' : 'bg-ink text-canvas hover:bg-primary'}`}>
         <Headphones size={16} aria-hidden="true" />
         {live ? 'Intră în cameră' : phase === 'waiting' ? 'Intră în sala de așteptare' : 'Ascultă reluarea'}
       </button>

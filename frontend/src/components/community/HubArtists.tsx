@@ -1,22 +1,20 @@
 // Owner: Robert. Banda „Artiștii de pe WAVEZ” (#106): cei cu hub, cu Urmărește și Abonează-te direct pe card,
 // ca abonarea să se găsească din Comunitate și din Acasă, nu doar de pe pagina artistului.
-import { ArrowRight, Check, Sparkles, UserCheck, UserPlus } from 'lucide-react'
-import { useState } from 'react'
+import { Check, Sparkles, UserCheck } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { followArtist, unfollowArtist } from '../../api/client'
 import type { ArtistHub } from '../../api/types'
 import { useAuth } from '../../state/AuthContext'
 import { toast } from '../ui/Toast'
-import PosterArt from '../discovery/PosterArt'
+import { ArtistAvatar } from './Avatar'
+import './community.css'
 import SubscribeDialog from './SubscribeDialog'
 import { useHubs } from './hubs'
 import { compact, loginLink, type Loaded } from './useCommunity'
 
-export default function HubArtists({ title = 'Artiștii de pe WAVEZ', intro, className = '', hubs: shared, onChange, narrow = false }: {
+export default function HubArtists({ title = 'Artiști de urmărit', className = '', hubs: shared, onChange }: {
   title?: string
-  /** într-o coloană îngustă (Comunitate): două carduri pe rând, nu patru */
-  narrow?: boolean
-  intro?: string
   className?: string
   /** aceleași date ca restul paginii (Comunitate), ca să nu le cerem de două ori */
   hubs?: Loaded<ArtistHub[]>
@@ -27,13 +25,12 @@ export default function HubArtists({ title = 'Artiștii de pe WAVEZ', intro, cla
   const hubs = shared ?? own
   if (!hubs.data?.length) return null
   return (
-    <section aria-labelledby="artisti-wavez" className={className}>
-      <h2 id="artisti-wavez" className="text-4xl sm:text-5xl">{title}</h2>
-      {intro && <p className="mt-1 text-muted">{intro}</p>}
-      <ul className={`mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 ${narrow ? '' : 'lg:grid-cols-4'}`}>
+    <section aria-labelledby="artisti-wavez" className={`rounded-[28px] bg-surface p-5 ${className}`}>
+      <h2 id="artisti-wavez" className="font-display text-xl font-bold tracking-tight">{title}</h2>
+      <ul className="mt-3 space-y-1">
         {hubs.data.map((h) => (
-          <li key={h.artist.slug} className="min-w-0">
-            <ArtistCard hub={h} onChange={(n) => { hubs.set((l) => l.map((x) => (x.artist.slug === n.artist.slug ? n : x))); onChange?.() }} onReload={hubs.reload} />
+          <li key={h.artist.slug}>
+            <ArtistRow hub={h} onChange={(n) => { hubs.set((l) => l.map((x) => (x.artist.slug === n.artist.slug ? n : x))); onChange?.() }} onReload={hubs.reload} />
           </li>
         ))}
       </ul>
@@ -41,13 +38,41 @@ export default function HubArtists({ title = 'Artiștii de pe WAVEZ', intro, cla
   )
 }
 
-function ArtistCard({ hub, onChange, onReload }: { hub: ArtistHub; onChange: (h: ArtistHub) => void; onReload: () => void }) {
+/** Banda de sus, ca la story-uri: artiștii în cerc, cu inel colorat când au ceva în premieră. */
+export function ArtistStories({ hubs, lead }: { hubs: ArtistHub[]; lead?: ReactNode }) {
+  return (
+    <ul className="cm-scroll -mx-[var(--m)] flex snap-x gap-4 overflow-x-auto px-[var(--m)] pb-1 sm:gap-5" aria-label="Artiștii de pe WAVEZ">
+      {lead}
+      {hubs.map((h) => {
+        const fresh = h.posts.some((p) => p.locked) || h.posts.some((p) => Date.now() - new Date(p.published_at).getTime() < 3 * 864e5)
+        return (
+          <li key={h.artist.slug} className="snap-start">
+            <Link to={`/artist/${h.artist.slug}`} className="group flex w-[76px] flex-col items-center gap-2 text-center sm:w-[88px]">
+              <span className="relative grid size-[76px] place-items-center sm:size-[88px]">
+                <span aria-hidden="true" className={`absolute inset-0 rounded-full ${fresh ? 'cm-ring-new cm-ring-spin' : h.following ? 'bg-primary' : 'bg-line-strong'}`} />
+                <span aria-hidden="true" className="absolute inset-[3px] rounded-full bg-canvas" />
+                <ArtistAvatar slug={h.artist.slug} name={h.artist.name} className="relative size-[66px] text-2xl transition-transform duration-200 group-hover:scale-105 group-active:scale-95 sm:size-[78px]" />
+                {h.following && (
+                  <span className="absolute right-0 bottom-0 grid size-6 place-items-center rounded-full border-[3px] border-canvas bg-primary text-on-primary" aria-hidden="true">
+                    <Check size={12} strokeWidth={3} />
+                  </span>
+                )}
+              </span>
+              <span className="w-full truncate text-[13px] font-medium text-muted group-hover:text-ink">{h.artist.name}</span>
+            </Link>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+function ArtistRow({ hub, onChange, onReload }: { hub: ArtistHub; onChange: (h: ArtistHub) => void; onReload: () => void }) {
   const { user } = useAuth()
   const nav = useNavigate()
   const [busy, setBusy] = useState(false)
   const [sub, setSub] = useState(false)
   const a = hub.artist
-  const premiere = hub.posts.find((p) => p.locked)
 
   const follow = async () => {
     if (!user) return nav(loginLink())
@@ -63,36 +88,25 @@ function ArtistCard({ hub, onChange, onReload }: { hub: ArtistHub; onChange: (h:
   }
 
   return (
-    <div className="flex h-full flex-col rounded-2xl border border-line bg-surface p-4">
-      <Link to={`/artist/${a.slug}`} className="group flex items-center gap-3">
-        <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-full text-xl font-black" aria-hidden="true">
-          <PosterArt seed={a.slug} className="absolute inset-0 h-full w-full" /><span className="relative">{a.name[0]}</span>
-        </span>
+    <div className="flex items-center gap-3 py-1.5">
+      <Link to={`/artist/${a.slug}`} className="group flex min-w-0 flex-1 items-center gap-3">
+        <ArtistAvatar slug={a.slug} name={a.name} className="size-11 text-lg" />
         <span className="min-w-0">
-          <span className="block truncate text-lg font-extrabold tracking-tight group-hover:text-price">{a.name}</span>
-          <span className="block text-sm text-muted">{compact(hub.followers)} urmăritori</span>
+          <span className="block truncate font-semibold group-hover:text-primary">{a.name}</span>
+          <span className="block truncate text-[13px] text-faint">{compact(hub.followers)} fani{hub.subscribed ? ' · abonat' : ''}</span>
         </span>
       </Link>
-      <p className="mt-3 line-clamp-2 text-sm text-muted">
-        {premiere ? <>În premieră pentru abonați: <strong className="text-ink">{premiere.title}</strong></> : a.bio}
-      </p>
-      <div className="mt-auto grid grid-cols-1 gap-2 pt-4 min-[420px]:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-        <button type="button" onClick={follow} disabled={busy} aria-pressed={hub.following}
-          className={`flex min-h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold disabled:opacity-60 ${hub.following ? 'border border-line-strong' : 'bg-ink text-canvas hover:bg-primary'}`}>
-          {hub.following ? <><UserCheck size={15} aria-hidden="true" /> Urmărești</> : <><UserPlus size={15} aria-hidden="true" /> Urmărește</>}
-          <span className="sr-only"> pe {a.name}</span>
+      {!hub.subscribed && (
+        <button type="button" onClick={() => (user ? setSub(true) : nav(loginLink()))} title="Abonează-te"
+          className="grid size-9 shrink-0 place-items-center rounded-full text-muted transition-[background-color,color,transform] hover:bg-subtle hover:text-primary active:scale-90">
+          <Sparkles size={17} aria-hidden="true" /><span className="sr-only">Abonează-te la {a.name}</span>
         </button>
-        {hub.subscribed ? (
-          <Link to={`/artist/${a.slug}`} className="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-primary/15 px-3 text-xs font-bold text-price">
-            <Check size={15} aria-hidden="true" /> Abonat <ArrowRight size={14} aria-hidden="true" />
-          </Link>
-        ) : (
-          <button type="button" onClick={() => (user ? setSub(true) : nav(loginLink()))}
-            className="flex min-h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-3 text-sm font-semibold text-on-primary hover:bg-primary-hover">
-            <Sparkles size={15} aria-hidden="true" /> Abonează-te<span className="sr-only"> la {a.name}</span>
-          </button>
-        )}
-      </div>
+      )}
+      <button type="button" onClick={follow} disabled={busy} aria-pressed={hub.following}
+        className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-[background-color,color,transform] duration-150 active:scale-95 disabled:opacity-60 ${hub.following ? 'bg-subtle text-muted hover:text-ink' : 'bg-primary text-on-primary hover:bg-primary-hover'}`}>
+        {hub.following ? <><UserCheck size={15} aria-hidden="true" /> Urmărești</> : 'Urmărește'}
+        <span className="sr-only"> pe {a.name}</span>
+      </button>
       {sub && (
         <SubscribeDialog open onClose={() => setSub(false)} artistSlug={a.slug} artistName={a.name} tiers={hub.tiers}
           onDone={() => { onReload(); nav(`/artist/${a.slug}?abonat=1`) }} />

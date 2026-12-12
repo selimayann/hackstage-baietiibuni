@@ -13,16 +13,16 @@ export default function FromYourArtists({ className = '' }: { className?: string
   const posts = (feed.data ?? []).slice(0, 3)
   if (!user || posts.length === 0) return null
   return (
-    <section aria-labelledby="de-la-artisti" className={`mx-auto max-w-7xl px-4 ${className}`}>
+    <section aria-labelledby="de-la-artisti" className={`mx-auto max-w-[1680px] px-[var(--m)] ${className}`}>
       <div className="mb-4 flex items-end justify-between gap-4">
-        <h2 id="de-la-artisti" className="text-3xl font-extrabold tracking-tight sm:text-4xl">De la artiștii tăi</h2>
+        <h2 id="de-la-artisti" className="text-3xl font-black tracking-tight sm:text-4xl">De la artiștii tăi</h2>
         <Link to="/comunitate" className="flex shrink-0 items-center gap-1 text-sm font-bold text-link">Toate <ArrowRight size={16} aria-hidden="true" /></Link>
       </div>
       <ul className="grid gap-4 md:grid-cols-3">
         {posts.map((p) => (
           <li key={p.id} className="min-w-0">
-            <Link to={`/artist/${p.artist_slug}`} className="flex h-full flex-col rounded-2xl border border-line bg-surface p-5 hover:border-primary">
-              <span className="text-xs font-bold uppercase tracking-wider text-price">{POST_KIND[p.kind] ?? p.kind}</span>
+            <Link to={`/artist/${p.artist_slug}`} className="flex h-full flex-col rounded-[28px] bg-surface p-5 hover:border-primary">
+              <span className="text-xs font-bold text-price">{POST_KIND[p.kind] ?? p.kind}</span>
               <span className="mt-1 line-clamp-2 text-lg font-black leading-tight">{p.title}</span>
               {p.locked ? (
                 <span className="mt-2 flex items-center gap-1.5 text-sm text-muted"><Lock size={14} aria-hidden="true" /> Doar pentru abonați, deocamdată</span>

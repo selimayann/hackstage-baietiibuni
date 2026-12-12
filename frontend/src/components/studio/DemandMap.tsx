@@ -29,7 +29,7 @@ export default function DemandMap({ cities }: { cities: CityDemand[] }) {
           key={c.city}
           center={[c.lat, c.lng]}
           radius={8 + Math.sqrt(c.votes / max) * 22}
-          pathOptions={{ color: '#020617', weight: 2, fillColor: PRIMARY, fillOpacity: 0.75 }}
+          pathOptions={{ color: '#000000', weight: 2, fillColor: PRIMARY, fillOpacity: 0.75 }}
         >
           <Tooltip>
             {c.city}: {c.votes.toLocaleString('ro-RO')} voturi
