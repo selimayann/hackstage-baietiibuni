@@ -1,6 +1,7 @@
 // Owner: Ayan. Toate rutele sunt înregistrate de la început, ca nimeni să nu mai editeze fișierul ăsta.
 // Fiecare pagină stă în fișierul ownerului ei (vezi CLAUDE.md).
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { AuthProvider } from './state/AuthContext'
 import { CartProvider } from './state/CartContext'
 import Layout from './components/layout/Layout'
 // Robert: descoperire
@@ -21,12 +22,17 @@ import LocationPage from './pages/places/LocationPage'
 import Faq from './pages/places/Faq'
 import Stay from './pages/places/Stay'
 // Denis: pagini generale
+import Login from './pages/account/Login'
+import Register from './pages/account/Register'
+import Account from './pages/account/Account'
+
 import About from './pages/general/About'
 import NotFound from './pages/general/NotFound'
 
 export default function App() {
   return (
     <BrowserRouter>
+      <AuthProvider>
       <CartProvider>
         <Routes>
           <Route element={<Layout />}>
@@ -47,11 +53,16 @@ export default function App() {
             <Route path="intrebari-frecvente" element={<Faq />} />
             <Route path="cazare" element={<Stay />} />
 
+            <Route path="autentificare" element={<Login />} />
+            <Route path="inregistrare" element={<Register />} />
+            <Route path="cont" element={<Account />} />
+
             <Route path="despre" element={<About />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
       </CartProvider>
+      </AuthProvider>
     </BrowserRouter>
   )
 }

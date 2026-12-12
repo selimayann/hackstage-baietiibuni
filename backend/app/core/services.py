@@ -552,7 +552,10 @@ def _ticket_view(t: dict) -> dict:
 
 
 @_persist
-def checkout(cart_id: str, contact: dict, accept_terms: bool, payment_method: str, installments_count: int | None = None) -> dict:
+def checkout(
+    cart_id: str, contact: dict, accept_terms: bool, payment_method: str,
+    installments_count: int | None = None, user_id: int | None = None,
+) -> dict:
     """Plată SIMULATĂ: nu se contactează niciun procesator, comanda e marcată direct ca plătită."""
     with store.lock:
         c = _cart_or_404(cart_id)
@@ -597,7 +600,7 @@ def checkout(cart_id: str, contact: dict, accept_terms: bool, payment_method: st
         order = {
             "number": number, "status": "paid", "created_at": _iso(_now()), "contact": contact,
             "items": view["items"], "totals": tot, "payment_method": payment_method,
-            "installments": inst, "ticket_codes": tickets,
+            "installments": inst, "ticket_codes": tickets, "user_id": user_id,
         }
         store.orders[number] = order
         del store.carts[cart_id]
@@ -642,3 +645,24 @@ def checkin_ticket(code: str) -> dict:
             raise Conflict("Biletul nu este valid.")
         t["status"], t["checked_in_at"] = "checked_in", _iso(_now())
         return _ticket_view(t)
+
+
+# ---------------------------------------------------------------- comenzile unui cont
+
+
+@_persist
+def claim_orders(user_id: int, email: str) -> int:
+    """Leagă de cont comenzile făcute ca vizitator cu același email (apelat după confirmarea emailului)."""
+    with store.lock:
+        n = 0
+        for o in store.orders.values():
+            if not o.get("user_id") and str(o["contact"].get("email", "")).lower() == email.lower():
+                o["user_id"] = user_id
+                n += 1
+        return n
+
+
+def list_user_orders(user_id: int) -> list[dict]:
+    """Comenzile contului, cele mai noi primele, cu tot cu bilete."""
+    mine = [o for o in store.orders.values() if o.get("user_id") == user_id]
+    return [get_order(o["number"]) for o in sorted(mine, key=lambda o: (o["created_at"], o["number"]), reverse=True)]

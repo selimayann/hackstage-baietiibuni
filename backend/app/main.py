@@ -8,8 +8,9 @@ from fastapi.exceptions import RequestValidationError  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.responses import JSONResponse  # noqa: E402
 
+from app.core import ratelimit  # noqa: E402
 from app.core.errors import CoreError  # noqa: E402
-from app.routers import assistant, bookings, cart, catalog, checkout, content, places, tickets  # noqa: E402
+from app.routers import assistant, auth, bookings, cart, catalog, checkout, content, places, tickets  # noqa: E402
 
 app = FastAPI(title="VALURI API", description="Proiect de hackathon. Date fictive, plăți simulate.")
 
@@ -35,14 +36,22 @@ def validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
 
 def jsonable(errs: list) -> list:
     return [{"loc": list(e.get("loc", [])), "msg": str(e.get("msg", ""))} for e in errs]
+
+
+@app.middleware("http")
+async def rate_limit(request: Request, call_next):
+    return ratelimit.check(request) or await call_next(request)
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"],
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-for module in (catalog, cart, checkout, tickets, places, bookings, content, assistant):
+for module in (catalog, cart, checkout, tickets, auth, places, bookings, content, assistant):
     app.include_router(module.router, prefix="/api")
 
 
