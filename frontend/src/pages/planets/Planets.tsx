@@ -9,6 +9,7 @@ import type { Galaxy, PlanetDetail } from '../../api/types'
 import { formatDate } from '../../components/discovery/format'
 import '../../components/hud/hud.css'
 import { choosePlanet, chosenPlanet, planetDates as dates } from '../../components/hud/people'
+import PlanetSphere, { type PlanetLook } from '../../components/hud/PlanetSphere'
 
 export default function Planets() {
   const nav = useNavigate()
@@ -29,14 +30,17 @@ export default function Planets() {
   const sel = planets.find((p) => p.slug === focus)
   const live = (p: { status: string }) => p.status === 'live'
 
-  // planeta live în față (jos, mai mare), celelalte pe orbite, în spate
+  // scena: planeta aleasă mare, în față; celelalte pe un arc, în spate, mai mici (perspectivă)
+  const LOOKS: PlanetLook[] = ['swirl', 'bands', 'rock', 'bands', 'swirl']
   const placed = useMemo(() => {
-    // planeta aleasă în față (jos, mai mare); celelalte pe orbite, în spate
     const front = planets.find((p) => p.slug === current) ?? planets[0]
     const rest = planets.filter((p) => p !== front)
-    return [...rest.map((p, i) => ({ p, a: Math.PI + 0.3 + ((i + 0.5) / rest.length) * (Math.PI - 0.6), r: 135 + (i % 2) * 40, size: live(p) ? 20 : 15 })), ...(front ? [{ p: front, a: Math.PI / 2, r: 200, size: 30 }] : [])]
+    const back = rest.map((p, i) => {
+      const t = rest.length === 1 ? 0.5 : i / (rest.length - 1) // 0..1, de la stânga la dreapta
+      return { p, x: 12 + t * 76, y: 24 + Math.abs(t - 0.5) * 16, size: live(p) ? 11 : 9, z: 1 }
+    })
+    return [...back, ...(front ? [{ p: front, x: 50, y: 66, size: 19, z: 5 }] : [])]
   }, [planets, current])
-
   const go = (slug: string) => {
     choosePlanet(slug)
     setCurrent(slug)
@@ -52,88 +56,25 @@ export default function Planets() {
         {error && <p role="alert" className="mt-3 text-danger">{error}</p>}
 
         <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_380px] lg:items-center">
-          <div className="hud-panel relative overflow-hidden p-2 sm:p-4">
-            {/* desenul e decor; planetele se aleg cu butoanele de deasupra, cu numele ca text real (lizibil pe telefon) */}
-            <svg viewBox="0 20 460 380" className="h-auto w-full" aria-hidden="true">
-              <defs>
-                <radialGradient id="talaz-core" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stopColor="#ffffff" /><stop offset="35%" stopColor="#fef3c7" /><stop offset="70%" stopColor="#fbbf24" /><stop offset="100%" stopColor="#f59e0b" />
-                </radialGradient>
-                <radialGradient id="talaz-corona" cx="50%" cy="50%" r="50%">
-                  <stop offset="40%" stopColor="#fbbf24" stopOpacity="0.45" /><stop offset="100%" stopColor="#fbbf24" stopOpacity="0" />
-                </radialGradient>
-                {/* textura: benzi (gigante gazoase) și rocă (planete mici) */}
-                <filter id="tex-bands" x="0" y="0" width="100%" height="100%">
-                  <feTurbulence type="fractalNoise" baseFrequency="0.012 0.22" numOctaves="2" seed="4" />
-                  <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.9 -0.25" />
-                </filter>
-                <filter id="tex-rock" x="0" y="0" width="100%" height="100%">
-                  <feTurbulence type="fractalNoise" baseFrequency="0.18" numOctaves="3" seed="9" />
-                  <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.7 -0.2" />
-                </filter>
-                {planets.map((p) => (
-                  <g key={p.slug}>
-                    {/* lumina vine dinspre soare (stânga-sus): partea de zi în culoarea planetei, partea de noapte aproape neagră */}
-                    <radialGradient id={`pl-${p.slug}`} cx="32%" cy="30%" r="78%">
-                      <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
-                      <stop offset="14%" stopColor={p.color} />
-                      <stop offset="62%" stopColor={p.color} stopOpacity="0.85" />
-                      <stop offset="100%" stopColor="#020617" />
-                    </radialGradient>
-                    <radialGradient id={`atm-${p.slug}`} cx="50%" cy="50%" r="50%">
-                      <stop offset="78%" stopColor={p.color} stopOpacity="0" /><stop offset="88%" stopColor={p.color} stopOpacity="0.35" /><stop offset="100%" stopColor={p.color} stopOpacity="0" />
-                    </radialGradient>
-                  </g>
-                ))}
-              </defs>
-              {/* stele mici, deterministe */}
-              {Array.from({ length: 70 }, (_, i) => {
-                const h = (i * 2654435761) >>> 0
-                return <circle key={i} cx={h % 460} cy={20 + ((h >>> 9) % 380)} r={(h >>> 3) % 7 === 0 ? 1.3 : 0.7} fill="#e2e8f0" opacity={0.15 + ((h >>> 5) % 50) / 100} />
-              })}
-              {[120, 150, 190].map((r) => <ellipse key={r} cx={230} cy={200} rx={r} ry={r * 0.45} fill="none" stroke="#22d3ee" strokeOpacity={0.12} strokeDasharray="3 6" />)}
-              <circle className="hud-glow" cx={230} cy={200} r={62} fill="url(#talaz-corona)" />
-              <circle cx={230} cy={200} r={30} fill="url(#talaz-core)" />
-              {placed.map(({ p, a, r, size }, i) => {
-                const x = 230 + r * Math.cos(a), y = 200 + r * 0.45 * Math.sin(a)
-                const ringed = i % 2 === 1 // un inel la fiecare a doua planetă, ca să nu arate toate la fel
-                const gas = size >= 20
-                const ring = (half: 'back' | 'front') => (
-                  <path d={half === 'back'
-                    ? `M${x - size * 1.75},${y} A${size * 1.75},${size * 0.45} 0 0 1 ${x + size * 1.75},${y}`
-                    : `M${x - size * 1.75},${y} A${size * 1.75},${size * 0.45} 0 0 0 ${x + size * 1.75},${y}`}
-                    transform={`rotate(-12 ${x} ${y})`} fill="none" stroke={p.color} strokeOpacity={half === 'back' ? 0.35 : 0.75} strokeWidth={size * 0.16} strokeLinecap="round" />
-                )
-                return (
-                  <g key={p.slug} opacity={live(p) ? 1 : 0.7}>
-                    <circle cx={x} cy={y} r={size * 1.35} fill={`url(#atm-${p.slug})`} />
-                    {ringed && ring('back')}
-                    <clipPath id={`clip-${p.slug}`}><circle cx={x} cy={y} r={size} /></clipPath>
-                    <circle cx={x} cy={y} r={size} fill={`url(#pl-${p.slug})`} />
-                    <rect x={x - size} y={y - size} width={size * 2} height={size * 2} filter={`url(#${gas ? 'tex-bands' : 'tex-rock'})`} clipPath={`url(#clip-${p.slug})`} opacity={0.55} />
-                    {/* terminatorul: umbra de noapte, mai moale decât gradientul */}
-                    <circle cx={x + size * 0.35} cy={y + size * 0.3} r={size} fill="#020617" opacity={0.35} clipPath={`url(#clip-${p.slug})`} />
-                    {ringed && ring('front')}
-                    {focus === p.slug && <circle cx={x} cy={y} r={size + 6} fill="none" stroke="#fde047" strokeWidth={2} strokeDasharray="4 4" />}
-                  </g>
-                )
-              })}
-            </svg>
-            <p className="pointer-events-none absolute left-1/2 top-[57%] -translate-x-1/2 text-[11px] font-black uppercase tracking-[0.3em] text-[#67e8f9]/80">{galaxy?.name ?? 'Talaz'}</p>
-            {placed.map(({ p, a, r, size }) => {
-              const x = 230 + r * Math.cos(a), y = 200 + r * 0.45 * Math.sin(a)
+          <div className="planet-stage aspect-[4/5] w-full sm:aspect-[16/11]">
+            {placed.map(({ p, x, y, size, z }, i) => {
               const on = focus === p.slug
+              const look = LOOKS[planets.indexOf(p) % LOOKS.length]
               return (
                 <button key={p.slug} type="button" onClick={() => setFocus(p.slug)} aria-pressed={on}
                   aria-label={`${p.name}, ${p.city}, ${dates(p)}${live(p) ? ', cu bilete' : ', anunțată'}${current === p.slug ? ', ești aici' : ''}`}
-                  className="absolute flex -translate-x-1/2 flex-col items-center rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-[#fde047]"
-                  style={{ left: `${(x / 460) * 100}%`, top: `${((y - size - 20) / 380) * 100}%`, width: `max(4.5rem, ${((size * 2.4) / 460) * 100}%)`, paddingTop: `${((size * 2) / 380) * 100}%` }}>
-                  <span className={`mt-1 whitespace-nowrap font-display leading-none tracking-wide ${current === p.slug ? 'text-lg sm:text-xl' : 'text-sm sm:text-base'}`} style={{ color: on ? p.color : '#e2e8f0' }}>{p.name}</span>
-                  {current === p.slug ? <span className="text-[10px] font-black uppercase tracking-wider text-[#67e8f9]">ești aici</span>
-                    : !live(p) && <span className="text-[10px] font-bold uppercase tracking-wider text-muted">în curând</span>}
+                  className="group absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center rounded-3xl bg-transparent p-2 outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-white/80"
+                  style={{ left: `${x}%`, top: `${y}%`, width: `${size + 6}%`, zIndex: z, opacity: live(p) || on ? 1 : 0.8 }}>
+                  <PlanetSphere color={p.color} look={look} ring={planets.indexOf(p) % 2 === 1} seed={planets.indexOf(p) * 7 + 3} size="100%" selected={on} delay={i * 1.3} />
+                  <span className={`mt-[14%] whitespace-nowrap text-center font-black uppercase leading-none tracking-[0.08em] drop-shadow-[0_2px_8px_rgb(0_0_0/0.6)] ${z > 1 ? 'text-xl sm:text-2xl' : 'text-xs sm:text-sm'}`}
+                    style={{ color: on ? '#fff' : 'rgb(255 255 255 / 0.85)' }}>{p.name}</span>
+                  <span className={`mt-1 whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.18em] sm:text-[11px] ${current === p.slug ? 'text-[#fde68a]' : 'text-white/60'}`}>
+                    {current === p.slug ? 'ești aici' : live(p) ? p.city : 'în curând'}
+                  </span>
                 </button>
               )
             })}
+            <p className="pointer-events-none absolute left-1/2 top-4 -translate-x-1/2 text-[11px] font-bold uppercase tracking-[0.35em] text-white/55">galaxia {galaxy?.name ?? 'Talaz'}</p>
           </div>
 
           {sel && (
