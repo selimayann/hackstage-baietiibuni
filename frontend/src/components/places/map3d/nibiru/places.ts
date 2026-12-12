@@ -69,42 +69,12 @@ const LANDMARKS: Spot3D[] = [
   { slug: 'pescarie-promo', name: 'The Bus', category: 'entertainment', ...at(430, 612), model: 'promoTruck', scale: 0.8 },
 ]
 
-const BARS: [number, number][] = [[474, 333], [1001, 420], [1114, 532], [628, 644], [608, 782], [649, 860], [901, 754], [970, 575], [1129, 776]]
-const BIG: Partial<Record<Spot3D['model'], number>> = { hypePlay: 66, rides: 62, arena: 0, museum: 0, beerGarden: 72, spaceTheater: 44, foolHall: 44, bigWheel: 34, padel: 30, basket: 34, umbrellaRink: 38, lidlStore: 48, ziplineNorth: 12, ziplineSouth: 10, toiletBlock: 34, campingField: 0, promoTruck: 22 }
-
-/** Standurile reale stau și la 2 metri unul de altul; le depărtăm puțin, ca firmele să se citească. */
-function spread(list: Spot3D[]): Spot3D[] {
-  const size = (s: Spot3D) => (s.category === 'shopping' ? 9 : 11.5)
-  const out = list.map((s) => ({ ...s }))
-  for (let step = 0; step < 90; step++) {
-    out.forEach((a, i) => {
-      for (const b of out.slice(i + 1)) {
-        const [dx, dy] = [b.x - a.x || 0.1, (b.y - a.y) * 1.15 || 0.1]
-        const d = Math.hypot(dx, dy)
-        const over = size(a) + size(b) - d
-        if (over <= 0) continue
-        const [mx, my] = [(dx / d) * over * 0.3, (dy / d) * over * 0.3]
-        a.x -= mx; a.y -= my; b.x += mx; b.y += my
-      }
-      for (const l of LANDMARKS) {
-        const room = (BIG[l.model] ?? 20) + size(a) * 0.8
-        const d = Math.hypot(a.x - l.x, a.y - l.y)
-        if (d < room) { a.x += ((a.x - l.x) / (d || 1)) * (room - d) * 0.5; a.y += ((a.y - l.y) / (d || 1)) * (room - d) * 0.5 }
-      }
-    })
-  }
-  return out
-}
-
-/** Standurile de pe latura de est și cele din strada centrală se uită spre alee, nu spre sud. */
-const facing = (x: number) => (x > 1105 ? -PI / 2 : x > 590 && x < 662 ? PI / 2 : 0)
-
 export function nibiruSpots(planets: Planet[]): Spot3D[] {
-  const small = [
-    ...stands.filter((s) => s.slug !== 'the-bus').map((s) => ({ ...s, ...at(s.x, s.y), ry: s.y > 620 ? facing(s.x) : 0 })),
-    ...BARS.map(([x, y], i) => ({ slug: `bar-${i + 1}`, name: 'Bar', category: 'nightlife', ...at(x, y), ry: y > 620 ? facing(x) : 0 })),
-  ].map((s): Spot3D => ({ ...s, category: s.category as Spot3D['category'], model: 'namedStand', scale: s.category === 'shopping' ? 0.62 : 0.74 }))
-  return [...LANDMARKS, ...exhibits(planets), ...spread(small)]
+  // în stands.json pozițiile sunt deja aranjate: aproape de planul oficial, dar cu aleile libere și fără standuri lipite unul de altul
+  const small = stands.map(({ turn, x, y, ...s }): Spot3D => ({
+    ...s, ...at(x, y), ry: ((turn ?? 0) * PI) / 2, category: s.category as Spot3D['category'], model: 'namedStand', scale: s.category === 'shopping' ? 0.51 : 0.62,
+  }))
+  return [...LANDMARKS, ...exhibits(planets), ...small]
 }
 
 const zone = (slug: string, x: number, y: number, r: number, level: CrowdSpot['level'], area?: [number, number][]): CrowdSpot => ({ slug, x: (x - OX) / 10, y: (y - OY) / 6.4, size: r / 10, level, area: area?.map(([a, b]) => [a - OX, b - OY]) })

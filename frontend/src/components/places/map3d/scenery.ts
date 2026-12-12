@@ -11,7 +11,7 @@ export const X = (px: number) => (px - 500) * S
 export const Z = (px: number) => (px - 320) * S
 /** Placa unei planete: jumătate din lățime, marginile de sus și de jos, colțul. */
 export interface Plate { half: number; top: number; bottom: number; corner: number }
-export interface Walk { line: THREE.Vector2[]; length: number; /** lățimea aleii */ width?: number }
+export interface Walk { line: THREE.Vector2[]; length: number; /** lățimea aleii */ width?: number; /** fără lumini și bănci pe margine */ bare?: boolean }
 /** Tot ce trebuie să știe motorul despre un teren. */
 export interface World {
   plate: Plate

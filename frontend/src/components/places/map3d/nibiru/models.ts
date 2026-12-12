@@ -449,7 +449,7 @@ const rides: Model = (k) => {
 const museum: Model = (k) => {
   k.at(16.8, 0, -12, 0, 1, () => {
     k.as('paving', () => k.geo(new THREE.RingGeometry(10, 12.4, 60).rotateX(-Math.PI / 2), '#d9cdf2', 0, 0.34, 0))
-    for (let i = 0; i < 24; i++) { const a = (i / 24) * 6.283; k.cyl(0.1, 0.14, 0.9, DARK, Math.cos(a) * 12.8, 0, Math.sin(a) * 12.8, 8); k.ball(0.26, i % 2 ? '#b79bff' : PINK, Math.cos(a) * 12.8, 1, Math.sin(a) * 12.8, 0, { glow: true }) }
+    for (let i = 0; i < 24; i++) { const a = (i / 24) * 6.283; if (Math.sin(a) > 0.8) continue; k.cyl(0.1, 0.14, 0.9, DARK, Math.cos(a) * 12.8, 0, Math.sin(a) * 12.8, 8); k.ball(0.26, i % 2 ? '#b79bff' : PINK, Math.cos(a) * 12.8, 1, Math.sin(a) * 12.8, 0, { glow: true }) }
   })
   k.lamp(16.8, 14, 4, '#b58cff', 1.6, 46)
   k.sign('MUZEUL PLANETELOR', 17, 2.4, 16.8, 2.2, 2.4, '#2a1650')
@@ -735,7 +735,7 @@ export function drawStand(k: Kit, name: string, category: string, slug: string) 
     k.rbox(w, h - 0.5, d - 0.4, c, 0, 0.7, 0, 0.55, { kind: 'gloss' })
     k.rbox(w + 0.05, 0.35, d - 0.3, WHITE, 0, 1.25, 0, 0.1)
     for (const x of [-1.9, 1.9]) k.geo(new THREE.CylinderGeometry(0.62, 0.62, d - 0.3, 16).rotateX(Math.PI / 2), '#15131c', x, 0.62, 0)
-    k.bar([w / 2, 0.9, 0], [w / 2 + 1.3, 0.8, 0], 0.1, STEEL)
+    k.bar([w / 2, 0.9, 0], [w / 2 + 0.4, 0.8, 0], 0.1, STEEL)
   } else if (type === 1) {
     // container cu pereți cutați
     k.rbox(w, h, d, c, 0, 0.1, 0, 0.12)
@@ -758,5 +758,5 @@ export function drawStand(k: Kit, name: string, category: string, slug: string) 
   } else k.sign(name, w, 1.8, 0, top, d / 2 + 0.1, brandColor(slug) ?? '#2b2544')
   k.light(0, 2.4, d / 2 + 1, '#ffc861', 6)
   // două măsuțe în fața celor cu mâncare
-  if (!small) for (const x of [-2.2, 2.2]) { k.cyl(0.62, 0.62, 0.1, WHITE, x, 1.15, d / 2 + 3, 16); k.cyl(0.07, 0.07, 1.15, STEEL, x, 0, d / 2 + 3, 6) }
+  if (!small) for (const x of [-2.2, 2.2]) { k.cyl(0.62, 0.62, 0.1, WHITE, x, 1.15, d / 2 + 1.9, 16); k.cyl(0.07, 0.07, 1.15, STEEL, x, 0, d / 2 + 1.9, 6) }
 }
