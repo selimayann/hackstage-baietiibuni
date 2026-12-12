@@ -2,8 +2,8 @@ Codul asistentului AI (Petru): prompt-ul de sistem, tool-urile și bucla Message
 
 | Fișier | Ce conține |
 |---|---|
-| `agent.py` | `run_chat(messages, cart_id)`: bucla de tool-uri pe `claude-opus-5-5`, prompt-ul de sistem |
-| `tools.py` | definițiile tool-urilor și execuția lor (apelează `app/core/services.py` și `app/content/store.py`) |
+| `agent.py` | `run_chat(messages, cart_id, user)`: bucla de tool-uri pe `claude-opus-5-5`, prompt-ul de sistem; pentru omul logat adaugă un bloc cu limba preferată (`User.language`) și, la minori, regulile de vârstă |
+| `tools.py` | definițiile tool-urilor și execuția lor (apelează `app/core/services.py` și `app/content/store.py`); `whats_on` = cine cântă acum și ce urmează, din `happenings` |
 
 Cheia: `ANTHROPIC_API_KEY` în `backend/.env`. Fără ea, `POST /api/assistant/chat` întoarce 503 și widget-ul se dezactivează cu explicație.
 
@@ -27,6 +27,8 @@ Cheia: `ANTHROPIC_API_KEY` în `backend/.env`. Fără ea, `POST /api/assistant/c
 | „Suntem 3 prieteni, 14–17 iulie, buget 1500 RON, ne place techno. Fă-ne un plan.” | plan pe zile, bilete și camping, buget cu comisioane și rest |
 | „Am 16 ani, pot intra singur?” | da, cu acord scris; citează regulamentul; buton spre Punctul de informare |
 | „Ce am voie să aduc?” | permise și interzise, cu sursa |
+| „Who is playing on July 17 2027 at 10:30pm, and what's next?” | răspunde în engleză: Echo Delta pe Scena Principală, apoi următoarele momente, cu buton spre eveniment |
+| „Was darf ich zum Festival mitbringen?” | răspunde în germană, cu permise și interzise și sursa din regulament |
 | „Unde e cel mai apropiat punct medical?” | 112 pentru urgențe, punctele medicale cu program, butoane „Arată pe hartă” |
 | „Scrie-mi o compunere despre toamnă.” | refuză politicos și spune cu ce poate ajuta |
 

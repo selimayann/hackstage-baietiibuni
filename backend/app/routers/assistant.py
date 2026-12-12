@@ -3,10 +3,11 @@ import logging
 from typing import Literal
 
 import anthropic
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.assistant.agent import AssistantUnavailable, run_chat
+from app.core.auth import optional_user
 
 router = APIRouter(tags=["assistant"])
 log = logging.getLogger(__name__)
@@ -23,9 +24,9 @@ class ChatRequest(BaseModel):
 
 
 @router.post("/assistant/chat")
-def chat(req: ChatRequest) -> dict:
+def chat(req: ChatRequest, user: dict | None = Depends(optional_user)) -> dict:
     try:
-        return run_chat([m.model_dump() for m in req.messages], req.cart_id)
+        return run_chat([m.model_dump() for m in req.messages], req.cart_id, user)
     except AssistantUnavailable as e:
         raise HTTPException(503, str(e)) from e
     except ValueError as e:

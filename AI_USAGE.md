@@ -70,6 +70,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `frontend/src/pages/checkout/{Checkout,MyTickets}.tsx` | Precompletarea checkout-ului din cont și biletele din contul utilizatorului, plus cele de vizitator din browser (Claude Code) | da (testat în browser cu cont nou) |
 | 2026-12-12 | `frontend/src/pages/checkout/*`, `frontend/src/components/checkout/*` | Refacerea stilului pe tema închisă a lui Denis: tokeni și componente din `components/ui` (Button, Card, Input, Checkbox, Dialog, QuantityStepper, EmptyState, ErrorState) (Claude Code) | da (testat în browser, desktop și mobil) |
 | 2026-12-12 | `frontend/src/pages/checkout/{TicketView,Confirmation}.tsx` | Biletul deschis din link (`can_manage: false`) ascunde check-in-ul și personalizarea, cu explicație; mesaj clar pentru comanda deschisă pe alt dispozitiv (#42) (Claude Code) | da (testat în browser: cumpărător și link primit) |
+| 2026-12-12 | `frontend/src/pages/wallet/{WalletPage,Rewards}.tsx`, `frontend/src/components/wallet/*`, `frontend/src/pages/checkout/MyTickets.tsx` | WAVEZ P1: portofelul de festival (sold, alimentare, plata la stand, refuzul pentru minori, returnarea), cardul cu soldul în Biletele mele, puncte și recompense (nivel, recomandare), cu date de probă până apar rutele lui Ayan (Claude Code) | da (testat în browser, inclusiv cont de minor simulat) |
 
 ## Petru
 
@@ -84,6 +85,12 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `frontend/src/components/assistant/AssistantWidget.tsx`, `backend/app/assistant/agent.py`, `docs/demo/asistent-pasii-7-8.md` | Widget pe tema de festival (tokenii lui Denis), deschidere din Acasă (`assistant:open`), sugestiile din pitch, prompt care caută și în descrierile locurilor, transcrierea pașilor 7–8 | da (testat cu Claude real) |
 | 2026-12-12 | `backend/app/assistant/{tools,agent}.py`, `docs/demo/asistent-pasii-7-8.md` | Ziua săptămânii calculată în Python (câmpuri `*_zi` și calendarul sezonului în prompt), regula de vârstă pentru tot planul (#14, #39), transcrierea refăcută | da (testat cu Claude real) |
 | 2026-12-12 | `hardware/CHANGELOG.md`, `hardware/ROADMAP.md`, secțiunea „Hardware FanWave” din `CLAUDE.md` | Scrise cu Claude Code din documentația hardware a lui Petru. `hardware/README.md`, firmware-ul și SQL-ul sunt copiate exact, fără modificări | da |
+| 2026-12-12 | `hardware/` (WAVEZ) | Numele WAVEZ în documente și în textele de pe plăci, nota despre backend-ul nostru în locul Supabase, fără festivalul real; scris cu Claude Code | da (sketch-ul ATmega compilat și testat pe PC și pe placă) |
+| 2026-12-12 | `frontend/src/pages/gate/*` | Simulatorul de poartă (aceeași cerere ca ESP32, cheia doar în sessionStorage) și „Brățara mea”; scris cu Claude Code | da (`npm run build`) |
+| 2026-12-12 | `assistant/agent.py`, `assistant/tools.py`, `routers/assistant.py` | Asistentul răspunde în limba omului (și pornește de la `User.language` pentru omul logat), regulile pentru minori și tool-ul `whats_on`; scris cu Claude Code | da (pytest + Claude real în engleză și germană) |
+| 2026-12-12 | `backend/app/studio/*`, `backend/app/ai/*`, `routers/studio.py`, `data/studio_seed.json`, `pages/studio/*`, `components/studio/*` | Studioul artistului: cifre fictive de pornire, recomandări AI cu reguli de rezervă, mesajul tradus în limba fiecărui fan; scris cu Claude Code | da (pytest, build, rutele prin TestClient, Claude real pentru recomandări și traduceri) |
+| 2026-12-12 | `hardware/supabase/FanWave_Supabase.sql` | Fix #59: fără citire publică a numelor, insert limitat la formatul plăcii, agregate publice; scris cu Claude Code | da (formatul ESP32 neschimbat) |
+| 2026-12-12 | `FanWave_ATmega_Semnale.ino` | Suport pentru buzzer pasiv (`tone()`), după testele pe placă; scris cu Claude Code | da (26 de verificări pe PC, urcat și pornit pe placă) |
 
 ## Onete
 
@@ -94,6 +101,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `frontend/src/pages/places/*`, `frontend/src/components/places/*` | Harta (Leaflet, OpenStreetMap), pagina locației, rezervările de camping, mese și padel, FAQ și regulament | da |
 | 2026-12-12 | `frontend/src/pages/places/*`, `frontend/src/components/places/*` | Trecerea la tema închisă și la componentele lui Denis, pini mai mari pe hartă | da |
 | 2026-12-12 | `SlotBooking.tsx`, `PriceLines.tsx`, `content/store.py`, `routers/bookings.py` | Comisioanele defalcate la mese și padel (#44) | da |
+| 2026-12-12 | `PlacesMap.tsx`, `Faq.tsx` | Pinii apropiați strânși în grupuri, FAQ fără săritura paginii la încărcare (#54) | nu |
 
 ## Denis
 

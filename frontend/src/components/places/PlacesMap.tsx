@@ -1,21 +1,32 @@
 // Importat cu lazy(), ca Leaflet să se încarce doar pe paginile cu hartă.
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet'
+import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 import type { Place } from '../../api/types'
 import { CATEGORIES } from './categories'
+import { plural } from './utils'
 
-const FOCUS_ZOOM = 17
+const FOCUS_ZOOM = 18
+/** Pinii mai apropiați de atât se strâng într-un grup. Cel ales are 40 px, ceilalți 32, deci nu se suprapun. */
+const GROUP_PX = 40
 
 function pinIcon(color: string, selected: boolean) {
-  const size = selected ? 40 : 28 // ținta de atins are minimum 24 px (WCAG 2.5.8)
+  const size = selected ? 40 : 32 // ținta de atins are minimum 24 px (WCAG 2.5.8)
   return L.divIcon({
     className: '',
     iconSize: [size, size],
     html: `<span style="display:block;width:100%;height:100%;border-radius:9999px;background:${color};border:${
       selected ? 5 : 3
     }px solid #020617;box-shadow:0 0 0 2px #fff"></span>`,
+  })
+}
+
+function groupIcon(count: number) {
+  return L.divIcon({
+    className: '',
+    iconSize: [36, 36],
+    html: `<span data-group style="display:grid;place-items:center;width:100%;height:100%;border-radius:9999px;background:#020617;color:#fff;border:2px solid #fff;font:700 14px/1 sans-serif">${count}</span>`,
   })
 }
 
@@ -61,6 +72,49 @@ function Pin({ place, selected, onSelect }: { place: Place; selected: boolean; o
   )
 }
 
+/** Un grup stă pe primul lui loc, deci două grupuri sunt mereu la cel puțin GROUP_PX distanță. */
+function groupPlaces(map: L.Map, zoom: number, places: Place[]) {
+  const groups: { at: L.Point; places: Place[] }[] = []
+  for (const p of places) {
+    const at = map.project([p.lat, p.lng], zoom)
+    const near = groups.find((g) => g.at.distanceTo(at) < GROUP_PX)
+    if (near) near.places.push(p)
+    else groups.push({ at, places: [p] })
+  }
+  return groups.map((g) => g.places)
+}
+
+function Pins({ places, selectedSlug, onSelect }: Props) {
+  const map = useMap()
+  const [zoom, setZoom] = useState(() => map.getZoom())
+  useMapEvents({ zoomend: () => setZoom(map.getZoom()) })
+  const selected = places.find((p) => p.slug === selectedSlug)
+  const groups = useMemo(
+    () => groupPlaces(map, zoom, places.filter((p) => p.slug !== selectedSlug)),
+    [map, zoom, places, selectedSlug],
+  )
+  return (
+    <>
+      {groups.map((g) =>
+        g.length === 1 ? (
+          <Pin key={g[0].slug} place={g[0]} selected={false} onSelect={onSelect} />
+        ) : (
+          <Marker
+            key={`grup-${g[0].slug}`}
+            position={[g[0].lat, g[0].lng]}
+            icon={groupIcon(g.length)}
+            title={`${plural(g.length, 'loc', 'locuri')} aici. Apropie harta`}
+            eventHandlers={{
+              click: () => map.fitBounds(L.latLngBounds(g.map((p) => [p.lat, p.lng])), { padding: [48, 48], maxZoom: FOCUS_ZOOM }),
+            }}
+          />
+        ),
+      )}
+      {selected && <Pin key={selected.slug} place={selected} selected onSelect={onSelect} />}
+    </>
+  )
+}
+
 interface Props {
   places: Place[]
   selectedSlug?: string
@@ -77,9 +131,7 @@ export default function PlacesMap({ places, selectedSlug, onSelect }: Props) {
         attribution='&copy; contribuitorii <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
       />
       <Viewport places={places} selected={places.find((p) => p.slug === selectedSlug)} />
-      {places.map((p) => (
-        <Pin key={p.slug} place={p} selected={p.slug === selectedSlug} onSelect={onSelect} />
-      ))}
+      <Pins places={places} selectedSlug={selectedSlug} onSelect={onSelect} />
     </MapContainer>
   )
 }
