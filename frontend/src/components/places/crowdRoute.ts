@@ -39,12 +39,12 @@ const worst = (zones: RouteZone[], at: [number, number], table: Record<CrowdLeve
  * Alege drumul. `find` caută pe alei, cu un cost pe fiecare bucată; `at` duce un punct în desenul de 1000 × 640,
  * iar `length` întoarce lungimea unei bucăți, în unități 3D.
  */
-export function planTrip<P>(zones: RouteZone[], mode: RouteMode, find: (cost: (a: P, b: P) => number) => P[], at: (p: P) => [number, number], length: (a: P, b: P) => number): Trip<P> {
+export function planTrip<P>(zones: RouteZone[], mode: RouteMode, find: (cost: (a: P, b: P) => number) => P[], at: (p: P) => [number, number], length: (a: P, b: P) => number, pace = 1): Trip<P> {
   const busy = zones.filter((z) => levelOf(z) !== 'ok')
   const middle = (a: P, b: P): [number, number] => { const [p, q] = [at(a), at(b)]; return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2] }
   const factor = (table: Record<CrowdLevel, number>) => (a: P, b: P) => worst(busy, middle(a, b), table)
   const slow = factor(SLOW)
-  const timeOf = (line: P[]) => line.slice(1).reduce((sum, p, i) => sum + length(line[i], p) * slow(line[i], p), 0) / UNITS_PER_MINUTE
+  const timeOf = (line: P[]) => line.slice(1).reduce((sum, p, i) => sum + length(line[i], p) * slow(line[i], p), 0) * pace / UNITS_PER_MINUTE
   /** câte unități din drum trec prin zonă */
   const through = (line: P[], z: RouteZone) => line.slice(1).reduce((sum, p, i) => sum + (inside(z, middle(line[i], p)) ? length(line[i], p) : 0), 0)
 

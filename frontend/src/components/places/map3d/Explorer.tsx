@@ -13,15 +13,13 @@ import { levelsKey, withLive, type Trip } from '../crowdRoute'
 import { useLoad } from '../useLoad'
 import Map3D from './Map3D'
 import { hasLogo, logoStyle } from './nibiru/logos'
-import { beachSite } from './beach/site'
-import { clujSite } from './city/cluj'
-import { LIVE_ZONE, NIBIRU_ZONES } from './nibiru/places'
-import { spotsFor, THEMES } from './planets'
-import { liveOf, planZones, type FestivalSite } from './sites'
+import { LIVE_ZONE, NIBIRU_ZONES, nibiruSpots } from './nibiru/places'
+import { THEMES } from './planets'
+import { liveOf, loadSite, planZones } from './sites'
+import { useActiveInView } from '../useActiveInView'
+import { loadWorld } from './worlds'
 
-/** Festivalurile cu hartă proprie: zonele lor și de unde iau aglomerația simulată. */
 const NIBIRU = { zones: NIBIRU_ZONES, live: LIVE_ZONE, hint: 'Caută: KFC, parcare…' }
-const SITES: Record<string, FestivalSite | undefined> = { 'beach-please': beachSite, brumar: clujSite }
 
 const ORDER = Object.keys(THEMES)
 
@@ -39,8 +37,6 @@ interface Props {
 }
 
 export default function Explorer({ planet, onPlanet, className, rounded, onBroken, debug = false }: Props) {
-  const own = SITES[planet]
-  const site = planet === 'valuri' ? NIBIRU : own
   const [selected, setSelected] = useState<string | null>(null)
   const [trip, setTrip] = useState<Trip<unknown> | null>(null)
   const [short, setShort] = useState(false)
@@ -49,12 +45,18 @@ export default function Explorer({ planet, onPlanet, className, rounded, onBroke
   const [level, setLevel] = useState<CrowdLevel | null>(null)
   const [rings, setRings] = useState(false)
   const [stats, setStats] = useState({ fps: 0, calls: 0, triangles: 0 })
-  const { data, error, reload } = useLoad('harta-3d', async () => {
-    const [galaxy, ...zones] = await Promise.all([getPlanets(), ...Object.keys(THEMES).map((p) => getZones(p))])
-    return { galaxy, zones: zones.flat() }
+  const sky = useLoad('harta-3d', async () => {
+    const [galaxy, zones] = await Promise.all([getPlanets(), getZones()])
+    return { galaxy, zones }
   })
-
-  const spots = useMemo(() => (data ? spotsFor(planet, data.zones, data.galaxy.planets) : []), [data, planet])
+  const place = useLoad(`harta-3d-${planet}`, async () => {
+    const [own, world] = await Promise.all([loadSite(planet), loadWorld(planet)])
+    return { own, world }
+  })
+  const error = sky.error ?? place.error
+  const own = place.data?.own
+  const site = planet === 'valuri' ? NIBIRU : own
+  const spots = useMemo(() => (planet === 'valuri' ? (sky.data ? nibiruSpots(sky.data.galaxy.planets) : []) : (own?.spots() ?? [])), [sky.data, planet, own])
   // nivelurile se citesc des, dar harta și drumul se refac doar când se schimbă ceva
   const live = useLive(getLive, 5, !!site)
   const key = levelsKey(live.data?.zones)
@@ -66,11 +68,11 @@ export default function Explorer({ planet, onPlanet, className, rounded, onBroke
       // în fața scenelor rămâne publicul desenat de la început; când zona se umple, vin și mai mulți
       return { ...z, level: level ?? real, fill: level ?? (LEVEL_IDS.indexOf(real) > LEVEL_IDS.indexOf(z.level) ? real : z.level) }
     })
-    : data?.zones.filter((z) => z.planet === planet).map((z) => ({ ...z, level: level ?? z.level }))), [data, planet, site, level, now])
+    : []), [site, level, now])
   const routeZones = useMemo(() => {
-    if (planet === 'valuri') return withLive(data?.zones.filter((z) => z.planet === planet), now)
+    if (planet === 'valuri') return withLive(sky.data?.zones, now)
     return own ? withLive(planZones(own), liveOf(own, now)) : []
-  }, [data, planet, own, now])
+  }, [sky.data, planet, own, now])
   const categories = GROUPS.find((g) => g.id === group)?.categories
   const spot = spots.find((s) => s.slug === selected)
   const start = spots.find((s) => s.slug === from)
@@ -85,6 +87,7 @@ export default function Explorer({ planet, onPlanet, className, rounded, onBroke
   const chip = 'shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold bg-canvas/85 text-ink ring-1 ring-white/20 ring-inset aria-pressed:bg-primary aria-pressed:text-on-primary'
 
   const box = useRef<HTMLDivElement>(null)
+  const row = useActiveInView<HTMLElement>(planet, sky.data)
   const [full, setFull] = useState(false)
   useEffect(() => {
     const change = () => setFull(!!document.fullscreenElement)
@@ -92,14 +95,14 @@ export default function Explorer({ planet, onPlanet, className, rounded, onBroke
     return () => document.removeEventListener('fullscreenchange', change)
   }, [])
 
-  if (error !== undefined) return <ErrorState error={error} onRetry={reload} />
+  if (error !== undefined) return <ErrorState error={error} onRetry={() => { void sky.reload(); void place.reload() }} />
   return (
     <div ref={box} className={cn('relative overflow-hidden bg-canvas select-none', className)}> {/* select-none: în Safari, trasul de hartă selecta textul și o colora toată */}
-      {!data && <PageSpinner label="Se încarcă harta…" />}
-      {data && <Map3D planet={planet} spots={spots} shown={(s) => !categories || categories.includes(s.category)} selected={selected} onSelect={setSelected} crowd={crowd} rings={rings} from={from} routeZones={routeZones} mode={short ? 'short' : spot?.category === 'medical' ? 'fast' : 'calm'} onRoute={setTrip} onStats={debug ? setStats : undefined} onBroken={onBroken} className="size-full" />}
+      {!(sky.data && place.data) && <PageSpinner label="Se încarcă harta…" />}
+      {sky.data && place.data && <Map3D key={planet} planet={planet} world={place.data.world} spots={spots} shown={(s) => !categories || categories.includes(s.category)} selected={selected} onSelect={setSelected} crowd={crowd} rings={rings} from={from} routeZones={routeZones} mode={short ? 'short' : spot?.category === 'medical' ? 'fast' : 'calm'} onRoute={setTrip} onStats={debug ? setStats : undefined} onBroken={onBroken} className="size-full" />}
       <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-2 p-3 [&>*]:pointer-events-auto">
-        <nav aria-label="Planete" className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
-          {data?.galaxy.planets.filter((p) => THEMES[p.slug]).sort((a, b) => ORDER.indexOf(a.slug) - ORDER.indexOf(b.slug)).map((p) => <button key={p.slug} type="button" aria-pressed={p.slug === planet} onClick={() => go(p.slug)} className={chip}>{p.name} · {p.city}</button>)}
+        <nav ref={row} aria-label="Planete" className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
+          {sky.data?.galaxy.planets.filter((p) => THEMES[p.slug]).sort((a, b) => ORDER.indexOf(a.slug) - ORDER.indexOf(b.slug)).map((p) => <button key={p.slug} type="button" aria-pressed={p.slug === planet} onClick={() => go(p.slug)} className={chip}>{p.name} · {p.city}</button>)}
         </nav>
         <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
           {GROUPS.map((g) => <button key={g.id} type="button" aria-pressed={group === g.id} onClick={() => setGroup(group === g.id ? null : g.id)} className={chip}>{g.label}</button>)}

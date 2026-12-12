@@ -12,16 +12,22 @@ const vec = (p: V[]) => p.map(([x, z]) => new THREE.Vector2(x, z))
 
 export interface City {
   terrain: Terrain
-  colors: { grass: Hex; park: Hex; earth: Hex; path: Hex; leaves: Hex[]; water: Hex; walls: Hex[]; roofs: Hex[] }
+  colors: { grass: Hex; park: Hex; earth: Hex; path: Hex; leaves: Hex[]; water: Hex; walls: Hex[]; roofs: Hex[]; pines?: Hex[]; plaza?: Hex; sport?: Hex; /** acoperișurile plate */ top?: Hex }
   trees: TreeKind[]
   /** piețe pavate, în unități */
   plazas: V[][]
   /** alei în plus față de cele reale, în unități */
+  blocked?: World['blocked']
   lanes: { at: V[]; w: number }[]
   /** aici nu cresc copaci și nu stau bănci: scene, public */
   clear: V[][]
   /** cât de des sunt copacii din parcuri, pe lângă cei reali */
   wild: number
+  /** câți copaci sunt în păduri și cu cât se ridică terenul, în unități; drumurile se opresc la poale */
+  dense?: number
+  relief?: (x: number, z: number) => number
+  /** pârtia: partea de munte fără copaci, cu iarbă mai deschisă */
+  piste?: V[]
   view: World['view']
   brand?: World['brand']
   extra?: (k: Kit, few: boolean) => void
@@ -33,6 +39,49 @@ function slab(k: Kit, rings: number[][], color: Hex, y: number, deep: number, ki
   shape.holes = rings.slice(1).map((h) => new THREE.Path(points(h).map(([x, z]) => new THREE.Vector2(x, -z))))
   const g = deep ? new THREE.ExtrudeGeometry(shape, { depth: deep, bevelEnabled: false }) : new THREE.ShapeGeometry(shape)
   k.geo(g.rotateX(-Math.PI / 2), color, 0, y - deep, 0, { kind })
+}
+/** Conturul tras spre interior cu `d`, colț cu colț. */
+export function inset(p: V[], d: number): V[] {
+  const turn = Math.sign(p.reduce((n, [x, z], i) => { const [a, b] = p[(i + 1) % p.length]; return n + x * b - a * z }, 0))
+  const side = (a: V, b: V): V => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(-(b[1] - a[1]) / l) * turn, ((b[0] - a[0]) / l) * turn] }
+  return p.map((q, i) => {
+    const [m, n] = [side(p[(i + p.length - 1) % p.length], q), side(q, p[(i + 1) % p.length])]
+    const s = Math.max(0.35, 1 + m[0] * n[0] + m[1] * n[1])
+    return [q[0] + ((m[0] + n[0]) / s) * d, q[1] + ((m[1] + n[1]) / s) * d]
+  })
+}
+/** Fâșie între două contururi cu același număr de puncte, fiecare la înălțimea lui. Se vede din ambele părți. */
+export function skirt(k: Kit, a: V[], ya: number, b: V[], yb: number, color: Hex, keep: (i: number) => boolean = () => true, kind: 'plain' | 'grass' = 'plain') {
+  const at: number[] = []
+  a.forEach((p, i) => {
+    if (!keep(i)) return
+    const j = (i + 1) % a.length
+    const [s, t, u, v] = [[p[0], ya, p[1]], [a[j][0], ya, a[j][1]], [b[j][0], yb, b[j][1]], [b[i][0], yb, b[i][1]]]
+    at.push(...s, ...t, ...u, ...s, ...u, ...v, ...s, ...u, ...t, ...s, ...v, ...u)
+  })
+  if (at.length) k.geo(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3)), color, 0, 0, 0, { kind })
+}
+/** Muntele: o plasă care urmează `relief` și marginea plăcii. */
+function mountain(k: Kit, relief: (x: number, z: number) => number, color: Hex, piste: THREE.Vector2[], light: Hex) {
+  const [nx, nz] = [118, 80]
+  const at: number[] = []
+  const run: number[] = []
+  const point = (i: number, j: number) => {
+    const z = plate.top + 0.2 + (j / nz) * (plate.bottom - plate.top - 0.4)
+    const e = edgeX(z, plate) - 0.1
+    const x = THREE.MathUtils.clamp(-plate.half + (i / nx) * plate.half * 2, -e, e)
+    return [x, relief(x, z), z]
+  }
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+    const [a, b, c, d] = [point(i, j), point(i + 1, j), point(i + 1, j + 1), point(i, j + 1)]
+    if (Math.max(a[1], b[1], c[1], d[1]) < 0.1) continue
+    ;(piste.length && within((a[0] + c[0]) / 2, (a[2] + c[2]) / 2, piste) ? run : at).push(...a, ...d, ...c, ...a, ...c, ...b)
+  }
+  const lower = (p: number[]) => [p[0], -0.1, p[2]]
+  const wall = (p: number[], q: number[]) => { if (p[1] + q[1] > 0.1) at.push(...p, ...lower(p), ...lower(q), ...p, ...lower(q), ...q, ...p, ...lower(q), ...lower(p), ...p, ...q, ...lower(q)) }
+  for (let i = 0; i < nx; i++) { wall(point(i, 0), point(i + 1, 0)); wall(point(i, nz), point(i + 1, nz)) }
+  for (let j = 0; j < nz; j++) { wall(point(0, j), point(0, j + 1)); wall(point(nx, j), point(nx, j + 1)) }
+  for (const [list, c] of [[at, color], [run, light]] as const) if (list.length) k.geo(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(list, 3)), c, 0, 0, 0, { kind: 'grass' })
 }
 const lengthOf = (line: THREE.Vector2[]) => line.slice(1).reduce((n, p, i) => n + p.distanceTo(line[i]), 0)
 const car = (k: Kit) => {
@@ -49,8 +98,11 @@ const groundOf = (c: City) => (k: Kit, spots: Spot3D[], few: boolean): Walk[] =>
   rocks(k, plate, colors.earth)
   for (const p of t.land) slab(k, p, colors.grass, 0, 3, 'grass')
   for (const p of t.greens) slab(k, p, colors.park, 0.06, 0, 'grass')
-  for (const p of c.plazas) k.flat(p, '#d9cdb8', 0.1, 0, { kind: 'paving' })
-  t.sport.forEach((p) => k.flat(points(p), '#7fae58', 0.14, 0, { kind: 'grass' }))
+  for (const p of c.plazas) k.flat(p, colors.plaza ?? '#d9cdb8', 0.1, 0, { kind: 'paving' })
+  for (const p of t.squares ?? []) slab(k, p, colors.plaza ?? '#d9cdb8', 0.16, 0, 'paving')
+  t.sport.forEach((p) => k.flat(points(p), colors.sport ?? '#7fae58', 0.14, 0, { kind: 'grass' }))
+  const rise = c.relief ?? (() => 0)
+  if (c.relief) mountain(k, c.relief, colors.park, vec(c.piste ?? []), colors.grass)
   // podeaua de lemn a tarabelor
   for (const p of spots) if (p.model === 'namedStand') k.at(X(p.x), 0, Z(p.y), p.ry ?? 0, 1, () => k.strip(5.6, 5.4, '#b98a5e', 0, 0.2, 0.65, { kind: 'wood' }))
   // malul de piatră al apei
@@ -60,7 +112,12 @@ const groundOf = (c: City) => (k: Kit, spots: Spot3D[], few: boolean): Walk[] =>
   }
 
   // ---------- străzile, podurile și aleile
-  const lines = [...t.roads.map((r) => ({ line: vec(points(r, 2)), w: r[0] / 10, road: true })), ...t.paths.map((r) => ({ line: vec(points(r, 2)), w: r[0] / 10, road: false })), ...c.lanes.map((l) => ({ line: vec(l.at), w: l.w, road: false }))]
+  const flatOnly = (line: THREE.Vector2[]) => {
+    if (!c.relief) return [line]
+    const dense = line.flatMap((p, i) => { const q = line[i + 1]; const n = q ? Math.max(1, Math.ceil(p.distanceTo(q) / 4)) : 1; return Array.from({ length: n }, (_, j) => (q ? p.clone().lerp(q, j / n) : p)) })
+    return dense.reduce<THREE.Vector2[][]>((all, p) => { if (rise(p.x, p.y) > 0.15) all.push([]); else all[all.length - 1].push(p); return all }, [[]]).filter((l) => l.length > 1)
+  }
+  const lines = [...t.roads.flatMap((r) => flatOnly(vec(points(r, 2))).map((line) => ({ line, w: r[0] / 10, road: true }))), ...t.paths.flatMap((r) => flatOnly(vec(points(r, 2))).map((line) => ({ line, w: r[0] / 10, road: false }))), ...c.lanes.map((l) => ({ line: vec(l.at), w: l.w, road: false }))]
   lines.forEach(({ line, w, road }, i) => {
     if (road) {
       k.flat(ribbon(line, w + 1.2), '#b7b0a4', 0.2 + i * 0.0004, 0, { kind: 'paving' })
@@ -102,12 +159,23 @@ const groundOf = (c: City) => (k: Kit, spots: Spot3D[], few: boolean): Walk[] =>
     const p = points(b, 1)
     const h = b[0] / 10
     k.flat(p, colors.walls[(i * 3 + 1) % colors.walls.length], 0, h, { kind: 'house' })
-    k.flat(p, '#8d8794', h + 0.02)
+    k.flat(p, colors.top ?? '#8d8794', h + 0.02)
     p.forEach((q, n) => { const r = p[(n + 1) % p.length]; k.bar([q[0], h + 0.2, q[1]], [r[0], h + 0.2, r[1]], 0.28, '#f3eee6') })
   })
 
+  for (const [i, b] of (t.tiled ?? []).entries()) {
+    const p = points(b, 2)
+    const [h, slope] = [b[0] / 10, b[1] / 10]
+    const color = colors.roofs[i % colors.roofs.length]
+    const [eaves, ridge] = [inset(p, -0.5), inset(p, slope)]
+    k.flat(p, colors.walls[(i * 5 + 2) % colors.walls.length], 0, h, { kind: 'house' })
+    k.flat(eaves, '#f3eee6', h, 0.25)
+    skirt(k, eaves, h + 0.25, ridge, h + 0.25 + slope * 0.85, color)
+    k.flat(ridge, color, h + 0.25 + slope * 0.85)
+  }
+
   // ---------- ce e ocupat
-  const solids = [...Object.values(t.shapes).map((s) => vec(points(s[0]))), ...t.blocks.map((b) => vec(points(b, 1))), ...c.clear.map(vec)]
+  const solids = [...Object.values(t.shapes).map((s) => vec(points(s[0]))), ...t.blocks.map((b) => vec(points(b, 1))), ...(t.tiled ?? []).map((b) => vec(points(b, 2))), ...c.clear.map(vec)]
   const water = t.water.map((p) => p.map((r) => vec(points(r))))
   const wet = (x: number, z: number) => water.some(([rim, ...holes]) => within(x, z, rim) && !holes.some((h) => within(x, z, h)))
   const segments = lines.flatMap(({ line, w }) => line.slice(1).map((b, i) => ({ a: line[i], b, w })))
@@ -127,14 +195,22 @@ const groundOf = (c: City) => (k: Kit, spots: Spot3D[], few: boolean): Walk[] =>
     used.every(([a, b, q]) => Math.hypot(a - x, b - z) > q + r) && (!keep || !!used.push([x, z, r]))
   const parks = t.greens.map((g) => g.map((r) => vec(points(r))))
   const inPark = (x: number, z: number) => parks.some(([rim, ...holes]) => within(x, z, rim) && !holes.some((h) => within(x, z, h)))
-  const paved = c.plazas.map(vec)
+  const paved = [...c.plazas.map(vec), ...(t.squares ?? []).map((s) => vec(points(s[0])))]
 
   // copacii reali, apoi alții printre ei
-  const grow = (x: number, z: number, size: number) => k.at(x, 0, z, rand() * 6, size, () => tree(k, pick(c.trees), pick(colors.leaves), rand))
+  const grow = (x: number, z: number, size: number, kinds = c.trees) => k.at(x, rise(x, z), z, rand() * 6, size, () => { const kind = pick(kinds); tree(k, kind, pick(colors.pines && /pine/i.test(kind) ? colors.pines : colors.leaves), rand) })
+  const woods = (t.woods ?? []).map((p) => p.map((r) => vec(points(r))))
+  const inWood = (x: number, z: number) => woods.some(([rim, ...holes]) => within(x, z, rim) && !holes.some((h) => within(x, z, h)))
+  for (let i = 0, n = 0; i < 9000 && n < (c.dense ?? 0) * (few ? 0.45 : 1); i++) {
+    const [x, z] = [(rand() - 0.5) * 2 * plate.half, plate.top + rand() * (plate.bottom - plate.top)]
+    if (!inWood(x, z) || (c.piste && within(x, z, vec(c.piste))) || !(rise(x, z) > 0.15 ? inside(x, z, plate, 2.5) && used.every(([a, b, q]) => Math.hypot(a - x, b - z) > q + 1.4) && used.push([x, z, 1.4]) : free(x, z, 1.4))) continue
+    n++
+    grow(x, z, 0.9 + rand() * 0.7, c.trees.filter((s) => /pine/i.test(s)).length ? c.trees.filter((s) => /pine/i.test(s)) : c.trees)
+  }
   points(t.trees).forEach(([x, z], i) => { if ((!few || i % 2) && free(x, z, 1)) grow(x, z, 0.85 + rand() * 0.5) })
   for (let i = 0, n = 0; i < 5000 && n < c.wild * (few ? 0.5 : 1); i++) {
     const [x, z] = [(rand() - 0.5) * 2 * plate.half, plate.top + rand() * (plate.bottom - plate.top)]
-    if (paved.some((p) => within(x, z, p)) || !free(x, z, 1.5)) continue
+    if (rise(x, z) > 0.15 || paved.some((p) => within(x, z, p)) || !free(x, z, 1.5)) continue
     n++
     grow(x, z, 0.6 + rand() * 0.5)
   }
@@ -142,13 +218,13 @@ const groundOf = (c: City) => (k: Kit, spots: Spot3D[], few: boolean): Walk[] =>
   // ---------- viața: flori, tufe, felinare, bănci, mașini
   for (let i = 0, n = 0; i < 9000 && n < (few ? 350 : 1300); i++) {
     const [x, z] = [(rand() - 0.5) * 2 * plate.half, plate.top + rand() * (plate.bottom - plate.top)]
-    if (!inPark(x, z) || paved.some((p) => within(x, z, p)) || !free(x, z, 0.3, false)) continue
+    if (!inPark(x, z) || rise(x, z) > 0.1 || paved.some((p) => within(x, z, p)) || !free(x, z, 0.3, false)) continue
     n++
     if (n % 9 === 0) k.at(x, 0.05, z, rand() * 6, 0.5 + rand() * 0.5, () => k.copy('bush', pick(colors.leaves), bush))
     else if (Math.sin(x * 0.11) * Math.cos(z * 0.13) > 0.45) k.at(x, 0.12, z, rand() * 6, 1, () => k.copy('flowers', pick(colors.leaves), flowers))
-    else k.at(x, 0.1, z, rand() * 6, 0.9 + rand(), () => k.copy('tuft', rand() > 0.5 ? colors.park : colors.grass, tuft))
+    else if (!c.trees.includes('snowPine')) k.at(x, 0.1, z, rand() * 6, 0.9 + rand(), () => k.copy('tuft', rand() > 0.5 ? colors.park : colors.grass, tuft))
   }
-  const walks: Walk[] = lanesOf(t, c.lanes).map(({ at, w, road }) => { const line = vec(at); return { line, width: w, bare: road, length: lengthOf(line) } })
+  const walks: Walk[] = lanesOf(t, c.lanes).flatMap(({ at, w, road }) => flatOnly(vec(at)).map((line) => ({ line, width: w, bare: road, length: lengthOf(line) })))
   let step = 0
   for (const w of walks) w.line.forEach((p, i) => {
     const q = w.line[i + 1]
@@ -205,7 +281,7 @@ function waterOf(t: Terrain): THREE.BufferGeometry {
 export function cityWorld(c: City): World {
   const water = c.terrain.water.map((p) => p.map((r) => vec(points(r))))
   return {
-    plate, ground: groundOf(c), water: { color: c.colors.water, geometry: () => waterOf(c.terrain) }, view: c.view, brand: c.brand,
-    dry: (x, z) => inside(x, z, plate, 2) && !water.some(([rim, ...holes]) => within(x, z, rim) && !holes.some((h) => within(x, z, h))),
+    plate, pace: c.terrain.meters / 1.73, blocked: c.blocked, ground: groundOf(c), water: { color: c.colors.water, geometry: () => waterOf(c.terrain) }, view: c.view, brand: c.brand,
+    dry: (x, z) => inside(x, z, plate, 2) && !((c.relief?.(x, z) ?? 0) > 0.3) && !water.some(([rim, ...holes]) => within(x, z, rim) && !holes.some((h) => within(x, z, h))),
   }
 }

@@ -1,24 +1,23 @@
 // Owner: Onete. SATURN, la Cluj-Napoca: Main Stage pe Cluj Arena, sala BTarena și Parcul Central. Clădirile, aleile și lacul sunt la locul lor real.
 // Evenimentul e demo: scenele, tarabele și serviciile sunt puse de noi, fără parteneri. Coordonatele sunt în unități 3D (vezi terrain.ts).
 import type { Spot3D } from '../planets'
-import type { CrowdSpot } from '../scene'
-import type { FestivalSite } from '../sites'
-import { PLANS } from '../plans'
 import raw from './cluj.json'
-import { gpsAt, middle, planLines, points, spotAt, type Terrain, type V } from './terrain'
+import { obstacles } from './obstacles'
+import { citySite, door, frame, maker, row, standsOf, type Lane } from './site'
+import { middle, points, type Terrain, type V } from './terrain'
 
 export const terrain = raw as unknown as Terrain
-const at = spotAt
 export const HALL = { at: middle(points(terrain.shapes.hall[0])), ry: 0.585 }
 /** un loc din sală, în sistemul ei: x spre intrare */
-const inHall = (x: number, z: number): V => [HALL.at[0] + x * Math.cos(HALL.ry) + z * Math.sin(HALL.ry), HALL.at[1] - x * Math.sin(HALL.ry) + z * Math.cos(HALL.ry)]
+const inHall = frame(HALL.at, HALL.ry)
 /** Axa stadionului: `v` pe lung, spre sud, `u` pe lat. */
 const onPitch = (u: number, v: number): V => [-80 + u * 0.958 + v * 0.286, 4 - u * 0.286 + v * 0.958]
 export const LEAF = { at: [146, -98] as V, ry: -1.05 }
-const inLeaf = (x: number, z: number): V => [LEAF.at[0] + x * Math.cos(LEAF.ry) + z * Math.sin(LEAF.ry), LEAF.at[1] - x * Math.sin(LEAF.ry) + z * Math.cos(LEAF.ry)]
+const inLeaf = frame(LEAF.at, LEAF.ry)
+export const blocked = obstacles(terrain)
 
 /** Aleile noastre, pe lângă cele reale: intrarea publicului pe stadion, în sală și la Scena Frunzelor. */
-export const LANES: { at: V[]; w: number }[] = [
+export const LANES: Lane[] = [
   { at: [[-27, 47], [-36, 48.5], [-50, 40], [-62, 30], onPitch(12, 12), onPitch(11, -12)], w: 2.4 },
   { at: [[-129, 68.5], inHall(34, 0), inHall(22, 0), inHall(-13, 0)], w: 2.4 },
   { at: [inLeaf(24, 28), inLeaf(20, 62), [100, -32.5]], w: 3.4 },
@@ -29,9 +28,8 @@ export const AREAS = {
   leaf: [[-15, 19], [15, 19], [21, 44], [17, 62], [-17, 62], [-20, 44]].map(([x, z]) => inLeaf(x, z)),
 }
 
-const door = (p: V): [number, number] => { const q = at(...p); return [q.x, q.y] }
 const soon = [{ when: 'În curând', what: 'Restul artiștilor și programul pe ore' }]
-const spot = (slug: string, name: string, category: Spot3D['category'], [x, z]: V, model: Spot3D['model'], more: Partial<Spot3D> = {}): Spot3D => ({ slug: `sat-${slug}`, name, category, ...at(x, z), model, ...more })
+const spot = maker('sat')
 const LANDMARKS: Spot3D[] = [
   spot('scena', 'Main Stage · Cluj Arena', 'evenimente', onPitch(0, -32), 'satStage', { ry: 0.29, scale: 0.84, door: door(onPitch(11, -12)), major: true, view: 0.29, program: [{ when: '15–17 octombrie', what: 'Martin Garrix, Calvin Harris' }, ...soon], description: 'Scena mare, pe gazonul stadionului, cu planeta Saturn deasupra. Publicul intră pe la Acces public, în sud-est.' }),
   spot('sala', 'BTarena', 'evenimente', inHall(-24, 0), 'hallStage', { door: door(inHall(-13, 0)), ry: HALL.ry + Math.PI / 2, major: true, view: 0.9, program: soon, description: 'Scena a doua, la cald. Pe hartă, acoperișul e decupat ca să vezi înăuntru.' }),
@@ -62,16 +60,6 @@ const NAMES: Record<string, string[]> = {
   shopping: ['Târgul de lână', 'Miere și dulceață', 'Ceramică', 'Vinyluri', 'Căciuli și fulare', 'Lumânări', 'Postere', 'Bijuterii'],
   cafea: ['Ceainăria', 'Cafea de specialitate', 'Ciocolată caldă', 'Cidru cald'],
 }
-/** Un șir de tarabe de-a lungul unei alei, cu fața spre ea. `off` e distanța de la mijlocul aleii, cu semn. */
-const row = (from: V, to: V, off: number, kinds: string): { kind: string; at: V; ry: number }[] => {
-  const [dx, dz] = [to[0] - from[0], to[1] - from[1]]
-  const long = Math.hypot(dx, dz)
-  const [nx, nz] = [(-dz / long) * Math.sign(off), (dx / long) * Math.sign(off)]
-  return [...kinds].map((c, i) => {
-    const f = kinds.length > 1 ? i / (kinds.length - 1) : 0.5
-    return { kind: { m: 'mancare', s: 'shopping', c: 'cafea', b: 'nightlife' }[c]!, at: [from[0] + dx * f + nx * Math.abs(off), from[1] + dz * f + nz * Math.abs(off)], ry: Math.atan2(-nx, -nz) }
-  })
-}
 const STANDS = [
   // Piața Gustului, între stadion și sală
   ...row([-153, 52], [-112, 79], -6.5, 'mmbmcmmb'), ...row([-122, 73], [-106, 84], 6.5, 'mbm'),
@@ -82,29 +70,16 @@ const STANDS = [
   // lângă Scena Frunzelor
   ...row([92, -110.5], [116, -119.5], 6, 'bmmb'),
 ]
-function clujStands(): Spot3D[] {
-  const count: Record<string, number> = {}
-  return STANDS.map(({ kind, at: p, ry }): Spot3D => {
-    const n = (count[kind] = (count[kind] ?? 0) + 1)
-    return spot(`${kind}-${n}`, kind === 'nightlife' ? `Bar ${n}` : NAMES[kind][n - 1], kind as Spot3D['category'], p, 'namedStand', { ry, scale: kind === 'shopping' ? 0.6 : 0.66 })
-  })
-}
-export const clujSpots = (): Spot3D[] => [...LANDMARKS, ...clujStands()]
-
-const zone = (slug: string, name: string, p: V, r: number, level: CrowdSpot['level'], area?: V[]): CrowdSpot & { name: string } => {
-  const { x, y } = at(...p)
-  return { slug: `sat-${slug}`, name, x: x / 10, y: y / 6.4, size: r / 2.4, level, area: area?.map(([a, b]) => { const q = at(a, b); return [q.x, q.y] }) }
-}
-export const clujSite: FestivalSite = {
-  slug: 'brumar', title: 'Harta SATURN, Cluj-Napoca', hint: 'Caută: BTarena, ceai…', plan: PLANS.brumar!,
-  spots: clujSpots,
-  gps: (s) => gpsAt(terrain, (s.x - 500) * 0.24, (s.y - 320) * 0.24),
-  named: LANDMARKS.filter((s) => s.major && !['sat-foc', 'sat-medical-vest', 'sat-merch', 'sat-felinare', 'sat-foisor'].includes(s.slug)).map((s) => s.slug),
-  overview: LANDMARKS.map((s) => s.slug),
-  lines: () => planLines(terrain, LANES),
+export const clujSite = citySite({
+  slug: 'brumar', prefix: 'sat', title: 'Harta SATURN, Cluj-Napoca', hint: 'Caută: BTarena, ceai…', terrain, blocked, lanes: LANES,
+  landmarks: LANDMARKS, stands: standsOf('sat', STANDS, NAMES), quiet: ['foc', 'medical-vest', 'merch', 'felinare', 'foisor'],
   zones: [
-    zone('scena', 'Main Stage', onPitch(0, 6), 27, 'danger', AREAS.main), zone('sala', 'BTarena', HALL.at, 22, 'crowded', AREAS.hall), zone('frunze', 'Scena Frunzelor', inLeaf(0, 40), 24, 'crowded', AREAS.leaf),
-    zone('piata', 'Piața Gustului', [-132, 66], 19, 'busy'), zone('felinare', 'Aleea Felinarelor', [122, 2], 17, 'ok'), zone('poarta-vest', 'Poarta de Vest', [-192, 63], 12, 'ok'), zone('lac', 'Malul lacului', [72, 12], 12, 'ok'),
+    { slug: 'scena', name: 'Main Stage', at: onPitch(0, 6), r: 27, level: 'danger', live: 'fata-scenei', area: AREAS.main },
+    { slug: 'sala', name: 'BTarena', at: HALL.at, r: 22, level: 'crowded', live: 'scena-plajei', area: AREAS.hall },
+    { slug: 'frunze', name: 'Scena Frunzelor', at: inLeaf(0, 40), r: 24, level: 'crowded', live: 'curtea-cu-nuci', area: AREAS.leaf },
+    { slug: 'piata', name: 'Piața Gustului', at: [-132, 66], r: 19, level: 'busy', live: 'faleza' },
+    { slug: 'felinare', name: 'Aleea Felinarelor', at: [122, 2], r: 17, level: 'ok' },
+    { slug: 'lac', name: 'Malul lacului', at: [72, 12], r: 12, level: 'ok' },
+    { slug: 'poarta-vest', name: 'Poarta de Vest', at: [-192, 63], r: 12, level: 'ok', live: 'intrarea-nord' },
   ],
-  live: { 'sat-scena': 'fata-scenei', 'sat-sala': 'scena-plajei', 'sat-frunze': 'curtea-cu-nuci', 'sat-piata': 'faleza', 'sat-poarta-vest': 'intrarea-nord' },
-}
+})

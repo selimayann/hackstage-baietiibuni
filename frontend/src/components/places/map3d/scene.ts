@@ -25,15 +25,18 @@ const FILL_OPACITY: Record<CrowdLevel, number> = { ok: 0.05, busy: 0.12, crowded
 const RING: Record<CrowdLevel, string> = { ok: '#3ddc84', busy: '#ffc53d', crowded: '#ff4d4d', danger: '#d10f2f' }
 /** Unde nu încap oameni într-un loc: [dx, dz, rază]. Restul clădirilor ocupă cam jumătate din raza lor. */
 const SOLID: Partial<Record<ModelName, [number, number, number]>> = {
-  mainStage: [0, -4, 20], bowl: [0, -15, 17], garden: [0, 0, 0], camping: [0, 0, 0], umbrellas: [0, 0, 0], lanterns: [0, 0, 0], lightsCourt: [0, 0, 3], yoga: [0, 0, 0], terrace: [0, 0, 14], sledding: [0, -3, 17],
+  garden: [0, 0, 0], camping: [0, 0, 0], yoga: [0, 0, 0], sledding: [0, -3, 17],
  exhibit: [0, 0, 5], namedStand: [0, 0, 4.4], museum: [0, 0, 0], campingField: [0, 0, 0], rides: [0, 0, 18], parkingNorth: [0, 0, 43], parkingSouth: [0, 0, 43], bpCamping: [0, 0, 0], bpVip: [0, 0, 15], chillZone: [0, 0, 0], helipad: [0, 0, 12],
 }
+/** Scenele mari din orașe au toate aceeași formă: podiumul, regia și turnurile de întârziere */
+const bigStage = (x: number, z: number) => (Math.abs(x) < 37 && z < 10.5) || (Math.abs(x) < 5.4 && Math.abs(z - 44) < 4) || (Math.abs(Math.abs(x) - 17) < 2.4 && Math.abs(z - 34) < 2.4)
 /** Scenele ocupă forme mai complicate decât un cerc; coordonate locale, scena se uită spre +z. */
 const STAGES: Partial<Record<ModelName, (x: number, z: number) => boolean>> = {
   arena: (x, z) => (Math.abs(x) < 53 && z < 13.5) || (Math.abs(x) < 5.8 && z < 31.5) || (Math.abs(x) < 6 && Math.abs(z - 45) < 4.5) || (Math.abs(Math.abs(x) - 21) < 3 && Math.abs(z - 37) < 3),
   centralStage: (x, z) => Math.abs(x) < 41 && z < 10.5,
   bpMain: (x, z) => (Math.abs(x) < 54 && z < 12) || (Math.abs(x) < 4 && z < 38) || Math.hypot(x, z - 40) < 7.5 || (Math.abs(x) < 6.5 && Math.abs(z - 54.6) < 4.5) || (Math.abs(Math.abs(x) - 21.5) < 3 && Math.abs(z - 46) < 3),
-  satStage: (x, z) => (Math.abs(x) < 37 && z < 10.5) || (Math.abs(x) < 5.4 && Math.abs(z - 44) < 4) || (Math.abs(Math.abs(x) - 17) < 2.4 && Math.abs(z - 34) < 2.4),
+  ...Object.fromEntries((['satStage', 'jupiterStage', 'neptuneStage', 'marsStage', 'venusStage', 'mercuryStage', 'terraStage', 'uranusStage'] as ModelName[]).map((m) => [m, bigStage])),
+  smallStage: (x, z) => Math.hypot(x, z) < 10,
   leafStage: (x, z) => Math.hypot(x, z) < 16.5,
   hallStage: (x, z) => Math.abs(x) < 12 && z < 5.5,
   // mesele rămân libere, doar scena și remorcile sunt ocupate
@@ -89,7 +92,7 @@ export class FestivalScene {
   readonly stats = { fps: 0, calls: 0, triangles: 0 }
   private renderer: THREE.WebGLRenderer
   private scene = new THREE.Scene()
-  private camera = new THREE.PerspectiveCamera(36, 1, 2, 1600)
+  private camera = new THREE.PerspectiveCamera(36, 1, 2, 2400)
   private controls: MapControls
   private o: SceneOptions
   /** cât de mare e planeta față de cea obișnuită; după el se potrivesc distanțele */
@@ -301,9 +304,7 @@ export class FestivalScene {
     const rand = seeded(99)
     for (const zone of zones) {
       const [cx, r] = [X(zone.x * 10), zone.size * 10 * S]
-      // publicul stă în fața scenei, nu în jurul ei
-      const stage = this.o.spots.some((s) => s.slug === zone.slug && s.model === 'mainStage')
-      const cz = Z(zone.y * 6.4) + (stage ? 22 : 0)
+      const cz = Z(zone.y * 6.4)
       const shape = zone.area?.map(([x, y]) => new THREE.Vector2(X(x), Z(y)))
       const size = shape ? Math.abs(THREE.ShapeUtils.area(shape)) / 2.6 : r * r
       const box = shape && new THREE.Box2().setFromPoints(shape)
@@ -349,7 +350,7 @@ export class FestivalScene {
   setFocus(spot: Spot3D | undefined, from?: Spot3D, zones: RouteZone[] = [], mode: RouteMode = 'calm'): Trip<THREE.Vector2> | undefined {
     this.empty(this.overlay)
     const trip = spot && from && from !== spot
-      ? planTrip<THREE.Vector2>(zones, mode, (cost) => findPath(this.walks, doorOf(from), doorOf(spot), cost), (p) => worldOnPlan(p.x, p.y), (a, b) => a.distanceTo(b))
+      ? planTrip<THREE.Vector2>(zones, mode, (cost) => findPath(this.walks, doorOf(from), doorOf(spot), cost, this.o.world.blocked), (p) => worldOnPlan(p.x, p.y), (a, b) => a.distanceTo(b), this.o.world.pace)
       : undefined
     const line = trip?.line
     // când se schimbă doar aglomerația, drumul se mută, dar camera rămâne unde a pus-o omul

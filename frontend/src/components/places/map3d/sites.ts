@@ -21,6 +21,10 @@ export interface FestivalSite {
   /** reperele cu nume scris pe planul 2D și ce se mai vede pe el fără filtre */
   named: string[]
   overview: string[]
+  /** de câte ori e o unitate mai lungă decât la Costinești */
+  pace?: number
+  /** vezi World.blocked */
+  blocked?: (a: Point, b: Point) => boolean
   /** aleile, pe desenul planului 2D */
   lines: () => Point[][]
   /** nivelul de aici spune câți oameni desenăm la început */
@@ -31,10 +35,20 @@ export interface FestivalSite {
 export type MapPlaceXY = Place & { map_xy: [number, number]; door_xy?: [number, number] }
 
 /** Numele scurte, pentru butoanele planului 2D. */
-export const SITE_NAMES: [string, string][] = [['valuri', 'NIBIRU'], ['beach-please', 'BEACH, PLEASE!'], ['brumar', 'SATURN · Cluj']]
+export const SITE_NAMES: [string, string][] = [
+  ['valuri', 'NIBIRU'], ['beach-please', 'BEACH, PLEASE!'], ['zenit', 'JUPITER · București'], ['brumar', 'SATURN · Cluj'], ['amurg', 'MARTE · Timișoara'],
+  ['crivat', 'NEPTUN · Iași'], ['mercur', 'MERCUR · Sibiu'], ['terra', 'TERRA · Craiova'], ['venus', 'VENUS · Brașov'], ['uranus', 'URANUS · Oradea'],
+]
 const LOADERS: Record<string, () => Promise<FestivalSite>> = {
   'beach-please': () => import('./beach/site').then((m) => m.beachSite),
   brumar: () => import('./city/cluj').then((m) => m.clujSite),
+  zenit: () => import('./city/zenit').then((m) => m.zenitSite),
+  crivat: () => import('./city/crivat').then((m) => m.crivatSite),
+  amurg: () => import('./city/amurg').then((m) => m.amurgSite),
+  uranus: () => import('./city/uranus').then((m) => m.uranusSite),
+  mercur: () => import('./city/mercur').then((m) => m.mercurSite),
+  terra: () => import('./city/terra').then((m) => m.terraSite),
+  venus: () => import('./city/venus').then((m) => m.venusSite),
 }
 export const hasSite = (planet: string) => planet in LOADERS
 export const loadSite = (planet: string) => LOADERS[planet]?.()

@@ -10,6 +10,7 @@ import { CATEGORIES, GROUPS } from '../../components/places/categories'
 import { levelsKey, withLive } from '../../components/places/crowdRoute'
 import { nearestRoute, routeBetween, type Spot } from '../../components/places/route'
 import RoutePanel from '../../components/places/RoutePanel'
+import { useActiveInView } from '../../components/places/useActiveInView'
 import { hasSite, liveOf, loadSite, placesOf, planZones, SITE_NAMES } from '../../components/places/map3d/sites'
 import { chosenPlanet } from '../../components/hud/people'
 import { useLoad } from '../../components/places/useLoad'
@@ -22,8 +23,6 @@ const Explorer = lazy(() => import('../../components/places/map3d/Explorer'))
 const NO_PLACES: Place[] = []
 /** Categoriile până la care arătăm drumul cel mai scurt. */
 const GOALS: PlaceCategory[] = ['water', 'medical']
-/** Planetele cu hartă 3D. Plan 2D și rute pe alei au doar NIBIRU și cele din map3d/sites.ts. */
-const MAPPED = ['valuri', 'beach-please', 'zenit', 'brumar', 'amurg', 'crivat']
 /** Zona de aglomerație → locul de pe hartă în jurul căruia e, când nu are același nume. */
 const ZONE_PLACE: Record<string, string> = { 'intrarea-nord': 'poarta-vest', 'fata-scenei': 'scena-dunelor', faleza: 'faleza-valurilor', camping: 'camping-pescarusul', 'curtea-cu-nuci': 'curtea-cu-nuci', 'scena-plajei': 'scena-plajei' }
 
@@ -34,7 +33,7 @@ export default function MapPage() {
   // harta se deschide pe planeta din link sau pe cea aleasă în aplicație; linkurile către un loc sunt ale NIBIRU
   const [planet, setPlanet] = useState(() => {
     const wanted = params.get('planeta') ?? (placeSlug || params.get('de') || params.get('spre') ? 'valuri' : chosenPlanet())
-    return MAPPED.includes(wanted) ? wanted : 'valuri'
+    return hasSite(wanted) ? wanted : 'valuri'
   })
   const own = hasSite(planet)
   const go = (next: Record<string, string>, on = planet) => setParams(hasSite(on) ? { ...next, planeta: on } : next, { replace: true })
@@ -52,6 +51,7 @@ export default function MapPage() {
   const [crowd, setCrowd] = useState(false)
   // harta 3D, planul cu rute sau harta reală, pentru drumul până acolo
   const [view, setView] = useState<'3d' | 'plan' | 'real'>('3d')
+  const row = useActiveInView<HTMLDivElement>(planet, view)
   const [no3d, setNo3d] = useState(false)
   // un link către un loc sau o rută (asistent, prieteni) se vede pe plan, lângă lista de locuri
   if (view === '3d' && (placeSlug || fromSlug || params.get('spre'))) setView('plan')
@@ -186,7 +186,7 @@ export default function MapPage() {
       )}
 
       {view !== '3d' && <>
-      <div role="group" aria-label="Festivalul" className="mt-3 flex gap-2">
+      <div ref={row} role="group" aria-label="Festivalul" className="mt-3 flex gap-2 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 max-sm:[scrollbar-width:none] sm:flex-wrap">
         {SITE_NAMES.map(([slug, name]) => <Filter key={slug} active={planet === slug || (slug === 'valuri' && !own)} onClick={() => choosePlanet(slug)}>{name}</Filter>)}
       </div>
       {goal && data && <RoutePanel goal={goal} places={places} from={route?.from.slug ?? ''} route={route} short={short} onShort={setShort} onFrom={(slug) => routeFrom(slug, goal)} />}

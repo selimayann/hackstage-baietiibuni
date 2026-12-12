@@ -22,6 +22,11 @@ export interface Terrain {
   bridges: number[][]
   trees: number[]
   shapes: Record<string, number[][]>
+  /** piețele pavate, pădurile, casele cu acoperiș de țiglă [înălțime, panta, contur…] și contururile deschise, unde orașul le are */
+  squares?: number[][][]
+  woods?: number[][][]
+  tiled?: number[][]
+  outlines?: Record<string, number[]>
 }
 export type V = [number, number]
 export const points = (a: number[], from = 0): V[] => Array.from({ length: (a.length - from) / 2 }, (_, i) => [a[from + i * 2] / 10, a[from + i * 2 + 1] / 10])

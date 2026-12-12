@@ -54,6 +54,9 @@ export class Kit {
     this.base = before
   }
 
+  /** scara la care se desenează acum: lumina unei scene mici trebuie să fie și ea mică */
+  get size() { return this.base.getMaxScaleOnAxis() }
+
   geo(source: THREE.BufferGeometry, color: Hex, x = 0, y = 0, z = 0, { ry = 0, rx = 0, rz = 0, glow, kind }: Opts = {}) {
     const g = source
     g.deleteAttribute('uv')

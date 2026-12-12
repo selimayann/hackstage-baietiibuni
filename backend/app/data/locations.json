@@ -60,11 +60,11 @@
   {
     "slug": "arena-zenit",
     "planet": "zenit",
-    "name": "Arena Zenit, București",
+    "name": "Arena Națională, București",
     "type": "arenă",
-    "description": "Arena planetei ZENIT: scena mare, Curtea Luminilor cu mâncare și băuturi, o terasă deasupra și intrarea pe la Poarta de Est. Loc fictiv, făcut pentru demo.",
-    "lat": 44.42772,
-    "lng": 26.10527,
+    "description": "Concertul JUPITER: scena mare pe gazonul Arenei Naționale, Curtea Luminilor cu mâncare și muzică, Terasa de Est și patru porți în jurul arenei. Eveniment demo: locul e real, scenele și programul sunt puse de noi.",
+    "lat": 44.437675,
+    "lng": 26.152448,
     "children": []
   },
   {
@@ -75,6 +75,66 @@
     "description": "Festivalul SATURN: Main Stage pe Cluj Arena, concerte la cald în BTarena, Scena Frunzelor și Aleea Felinarelor din Parcul Central. Eveniment demo: locurile sunt reale, scenele și programul sunt puse de noi.",
     "lat": 46.7686,
     "lng": 23.5725,
+    "children": []
+  },
+  {
+    "slug": "parcul-rozelor",
+    "planet": "amurg",
+    "name": "Parcul Rozelor, Timișoara",
+    "type": "parc",
+    "description": "Concertul MARTE: scena mare la Teatrul de Vară, o scenă pe Bega, rozariul luminat și vaporașul de pe râu. Eveniment demo: locul e real, scenele și programul sunt puse de noi.",
+    "lat": 45.749906,
+    "lng": 21.232806,
+    "children": []
+  },
+  {
+    "slug": "palatul-culturii",
+    "planet": "crivat",
+    "name": "Palatul Culturii și Grădina Palas, Iași",
+    "type": "piață",
+    "description": "Festivalul de iarnă NEPTUN: Main Stage în Grădina Palas, patinoar, târg de iarnă, derdeluș și bradul cel mare din fața Palatului Culturii. Eveniment demo: locul e real, scenele și programul sunt puse de noi.",
+    "lat": 47.156885,
+    "lng": 27.587504,
+    "children": []
+  },
+  {
+    "slug": "piata-mare",
+    "planet": "mercur",
+    "name": "Piața Mare, Sibiu",
+    "type": "piață",
+    "description": "Concertul MERCUR: scena din Piața Mare, mâncare în Piața Mică și povești în Piața Huet, între casele cu ochi. Eveniment demo: locul e real, scenele și programul sunt puse de noi.",
+    "lat": 45.796933,
+    "lng": 24.151607,
+    "children": []
+  },
+  {
+    "slug": "parcul-romanescu",
+    "planet": "terra",
+    "name": "Parcul Nicolae Romanescu, Craiova",
+    "type": "parc",
+    "description": "Concertul TERRA, de Ziua Pământului: scena din poiană, Teatrul de Vară, lacul cu bărci, podul suspendat și castelul. Eveniment demo: locul e real, scenele și programul sunt puse de noi.",
+    "lat": 44.298377,
+    "lng": 23.809213,
+    "children": []
+  },
+  {
+    "slug": "poiana-brasov",
+    "planet": "venus",
+    "name": "Poiana Brașov, pârtia Bradul",
+    "type": "munte",
+    "description": "Festivalul VENUS: scena mare la baza pârtiei, Scena Zorilor, telescaunul, lacul Miorița și campingul dintre brazi. Eveniment demo: locul e real, scenele și programul sunt puse de noi.",
+    "lat": 45.591242,
+    "lng": 25.555644,
+    "children": []
+  },
+  {
+    "slug": "cetatea-oradea",
+    "planet": "uranus",
+    "name": "Cetatea Oradea",
+    "type": "cetate",
+    "description": "Festivalul URANUS: scena mare în bastionul de sud-est, concerte în curtea palatului și arena cavalerilor, între zidurile cetății. Eveniment demo: locul e real, scenele și programul sunt puse de noi.",
+    "lat": 47.051078,
+    "lng": 21.944973,
     "children": []
   }
 ]

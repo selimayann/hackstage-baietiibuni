@@ -4,6 +4,7 @@ import { seeded, type Hex, type Kit } from '../kit'
 import type { Model } from '../models'
 import { guest, SHIRTS, speakers, truss } from '../nibiru/models'
 import { tree } from '../scenery'
+import { fan, oval, ringFaces } from './bowl'
 
 const AMBER = '#ffb13d'
 const ORANGE = '#ff6f3d'
@@ -16,13 +17,7 @@ const BRONZE = '#8a5a3a'
 /** Planul inelar al stadionului: elipsă puțin pătrată, pe axa lui reală. */
 export const ARENA = { x: -80, z: 4, turn: 0.29, across: 52, along: 64 }
 /** Un punct de pe stadion: unghiul, cât din rază (1 = fațada). */
-export const onArena = (a: number, r: number): [number, number] => {
-  const [c, s] = [Math.cos(a), Math.sin(a)]
-  const e = 2 / 2.35
-  const [u, v] = [Math.sign(c) * Math.abs(c) ** e * ARENA.across * r, Math.sign(s) * Math.abs(s) ** e * ARENA.along * r]
-  const [ct, st] = [Math.cos(ARENA.turn), Math.sin(ARENA.turn)]
-  return [ARENA.x + u * ct + v * st, ARENA.z - u * st + v * ct]
-}
+export const onArena = oval(ARENA)
 /** Acoperișul ondulat: înalt pe laturile lungi, coboară spre peluze. */
 const crest = (a: number) => 15.5 + 4.5 * Math.cos(2 * a) + 1.2 * Math.cos(3 * a + 0.6)
 /** Cele două despărțituri din inel, la colțuri. */
@@ -31,32 +26,16 @@ const open = (a: number) => GAPS.some((g) => Math.abs(a - g) < 0.06)
 
 export function clujArena(k: Kit, few: boolean) {
   const n = few ? 96 : 168
-  const face = (from: number, to: number, profile: (a: number) => [number, number][], color: (i: number, row: number) => Hex, o?: { glow?: boolean; kind?: 'gloss' | 'metal' }) => {
-    const bins = new Map<Hex, number[]>()
-    for (let i = 0; i < n; i++) {
-      const [a, b] = [(i / n) * Math.PI * 2, ((i + 1) / n) * Math.PI * 2]
-      if (a < from || a > to || open((a + b) / 2)) continue
-      const [p, q] = [profile(a), profile(b)]
-      for (let j = 0; j + 1 < p.length; j++) {
-        const c = color(i, j)
-        const list = bins.get(c) ?? []
-        const v = (ang: number, [r, y]: [number, number]) => { const [x, z] = onArena(ang, r); return [x, y, z] }
-        const [s, t, u, w] = [v(a, p[j]), v(b, q[j]), v(b, q[j + 1]), v(a, p[j + 1])]
-        list.push(...s, ...u, ...t, ...s, ...w, ...u, ...s, ...t, ...u, ...s, ...u, ...w) // două fețe: se vede și dinăuntru
-        bins.set(c, list)
-      }
-    }
-    for (const [c, at] of bins) k.geo(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3)), c, 0, 0, 0, o)
-  }
+  const face = ringFaces(k, onArena, n, open)
   // terenul: pista roșie și gazonul acoperit pentru concert
-  const oval = (r: number) => Array.from({ length: 72 }, (_, i) => onArena((i / 72) * Math.PI * 2, r))
-  k.flat(oval(0.62), '#b5533f', 0.5)
-  k.flat(oval(0.52), '#6d6a7c', 0.56, 0, { kind: 'paving' })
+  const loop = (r: number) => Array.from({ length: 72 }, (_, i) => onArena((i / 72) * Math.PI * 2, r))
+  k.flat(loop(0.62), '#b5533f', 0.5)
+  k.flat(loop(0.52), '#6d6a7c', 0.56, 0, { kind: 'paving' })
   // tribunele în trepte
   const ROWS = few ? 7 : 11
   const row = (i: number): [number, number] => [0.61 + i * (0.27 / ROWS), 1.6 + i * (9.6 / ROWS)]
-  face(0, 7, () => Array.from({ length: ROWS }, (_, i) => [row(i), [row(i + 1)[0], row(i)[1]] as [number, number], row(i + 1)]).flat(), (i, j) => (i % 14 === 0 ? '#c9c4d6' : j % 3 === 2 ? '#3c4058' : '#5b6080'))
-  face(0, 7, () => [[0.61, 0.4], row(0)], () => '#3c4058')
+  face(() => Array.from({ length: ROWS }, (_, i) => [row(i), [row(i + 1)[0], row(i)[1]] as [number, number], row(i + 1)]).flat(), (i, j) => (i % 14 === 0 ? '#c9c4d6' : j % 3 === 2 ? '#3c4058' : '#5b6080'))
+  face(() => [[0.61, 0.4], row(0)], () => '#3c4058')
   // publicul din tribune
   const rand = seeded(41)
   for (let i = 0; i < (few ? 500 : 1500); i++) {
@@ -67,11 +46,11 @@ export function clujArena(k: Kit, few: boolean) {
     k.at(x, y, z, Math.atan2(ARENA.x - x, ARENA.z - z), 0.95, () => k.copy('fan', SHIRTS[Math.floor(rand() * SHIRTS.length)], fan))
   }
   // acoperișul argintiu din nervuri, apoi fațada care se strânge spre pământ
-  face(0, 7, (a) => { const h = crest(a); return [[0.8, h - 0.6], [0.86, h + 0.9], [0.93, h + 0.7], [0.985, h - 1.4], [1.01, h - 4.2], [1, h * 0.45], [0.965, 2.4]] }, (i) => (i % 2 ? '#e3e6ee' : '#c6cbd8'), { kind: 'gloss' })
-  face(0, 7, (a) => [[0.8, crest(a) - 0.6], [0.88, 11.2]], () => '#2c3046')
-  face(0, 7, () => [[0.965, 2.4], [0.95, 0]], (i) => (i % 5 ? '#39405e' : '#ffd9a0'))
-  face(0, 7, (a) => [[0.797, crest(a) - 0.75], [0.797, crest(a) - 0.35]], () => AMBER, { glow: true })
-  face(0, 7, (a) => [[1.004, crest(a) * 0.45 - 0.2], [1.004, crest(a) * 0.45 + 0.2]], () => ORANGE, { glow: true })
+  face((a) => { const h = crest(a); return [[0.8, h - 0.6], [0.86, h + 0.9], [0.93, h + 0.7], [0.985, h - 1.4], [1.01, h - 4.2], [1, h * 0.45], [0.965, 2.4]] }, (i) => (i % 2 ? '#e3e6ee' : '#c6cbd8'), { kind: 'gloss' })
+  face((a) => [[0.8, crest(a) - 0.6], [0.88, 11.2]], () => '#2c3046')
+  face(() => [[0.965, 2.4], [0.95, 0]], (i) => (i % 5 ? '#39405e' : '#ffd9a0'))
+  face((a) => [[0.797, crest(a) - 0.75], [0.797, crest(a) - 0.35]], () => AMBER, { glow: true })
+  face((a) => [[1.004, crest(a) * 0.45 - 0.2], [1.004, crest(a) * 0.45 + 0.2]], () => ORANGE, { glow: true })
   for (let i = 0; i < 18; i++) { const [x, z] = onArena((i / 18) * Math.PI * 2, 0.79); k.light(x, crest((i / 18) * Math.PI * 2) - 1, z, i % 2 ? AMBER : GOLD, 13) }
   // porțile: pasaje cu nume, în cele două despărțituri
   GAPS.forEach((a, i) => {
@@ -82,7 +61,6 @@ export function clujArena(k: Kit, few: boolean) {
   const [x, z] = onArena(1.6, 0.7)
   k.lamp(x, 22, z, '#ffb46a', 1.8, 60)
 }
-const fan = (k: Kit) => { k.box(0.75, 1, 0.5, '#ffffff', 0, 0.25); k.box(0.42, 0.45, 0.42, '#e8b890', 0, 1.25) }
 
 /** Main Stage: planeta Saturn deasupra, inele de lumină care ies din pământ și aripi de ecrane. Se uită spre +z. */
 export const satStage: Model = (k) => {
@@ -245,16 +223,6 @@ export const kiosk: Model = (k) => {
   k.light(0, 4.6, 1, GOLD, 16)
 }
 
-/** Intrarea: inelul lui Saturn ca o poartă, cu turnichete dedesubt. */
-export const ringGate: Model = (k) => {
-  for (const s of [-1, 1]) { k.rbox(2.2, 6, 2.6, DARK, s * 9, 0, 0, 0.3); k.box(0.2, 5, 1.6, AMBER, s * 7.85, 0.5, 0, { glow: true }) }
-  for (const [r, t, c, glow] of [[9.4, 0.55, '#e6cf8f', false], [10.6, 0.22, AMBER, true], [8.4, 0.22, ORANGE, true]] as const) k.geo(new THREE.TorusGeometry(r, t, 8, 48, Math.PI), c, 0, 3.4, 0, { glow, kind: glow ? undefined : 'metal' })
-  k.planet(2.4, 0, 17.4, 0, { color: '#f0cf86', look: 'bands', ring: true, moons: 0, seed: 6 })
-  k.rbox(13, 2.6, 1.2, DARK, 0, 8.2, 0, 0.2); k.sign('SATURN FESTIVAL', 12.4, 2, 0, 8.5, 0.68, DARK, GOLD)
-  for (let i = 0; i < 5; i++) { const x = i * 3.2 - 6.4; k.rbox(0.7, 1.7, 1.8, STEEL, x, 0, 0, 0.1, { kind: 'metal' }); k.box(0.4, 0.14, 1.2, '#3ddc84', x, 1.7, 0, { glow: true }); if (i < 4) k.at(x + 1.6, 0.1, 3 + (i % 3) * 1.8, Math.PI, 1, () => k.copy('guest', SHIRTS[i % 5], guest)) }
-  k.light(0, 9, 1, AMBER, 26)
-}
-
 /** Fântâna din fața cazinoului. */
 export const fountain = (k: Kit) => {
   k.cyl(4.2, 4.5, 0.9, STONE, 0, 0, 0, 32); k.cyl(3.8, 3.8, 0.1, '#5ad8f2', 0, 0.85, 0, 32, { kind: 'gloss' })
@@ -271,15 +239,4 @@ export const swan = (k: Kit) => {
 /** Copac mic în ghiveci, pentru piața din fața sălii. */
 export const planter = (k: Kit, color: Hex, r: () => number) => { k.rbox(2.6, 1, 2.6, '#8a7468', 0, 0, 0, 0.2); k.at(0, 0.8, 0, r() * 6, 0.5, () => tree(k, 'round', color, r)) }
 
-/** Cortul de merch, cu inelul festivalului pe acoperiș. */
-export const merchTent: Model = (k) => {
-  k.rbox(13, 0.4, 9, '#8a5a3a', 0, 0, 0, 0.1, { kind: 'wood' })
-  k.rbox(12, 5, 5.4, '#2c2238', 0, 0.4, -1.4, 0.2); k.box(10.6, 2.2, 0.12, GOLD, 0, 2, 1.34, { glow: true })
-  for (let i = 0; i < 6; i++) k.box(1.1, 1.4, 0.2, [ORANGE, '#f6f3fa', AMBER][i % 3], i * 1.8 - 4.5, 2.4, 1.5)
-  for (let i = 0; i < 8; i++) k.box(1.62, 0.2, 4, i % 2 ? '#f6f3fa' : ORANGE, i * 1.62 - 5.67, 5, 2.4, { rx: 0.22 })
-  k.rbox(13, 0.6, 7, '#b4532a', 0, 5.6, -1.6, 0.2); k.sign('MERCH OFICIAL', 9, 1.6, 0, 6.2, 1.9, DARK, GOLD)
-  k.planet(1.5, 0, 10, -1.4, { color: '#f0cf86', look: 'bands', ring: true, moons: 0, seed: 6 })
-  for (const x of [-3.6, 0.4, 3.2]) k.at(x, 0.4, 4.4, Math.PI, 1, () => k.copy('guest', SHIRTS[Math.round(x + 4) % 5], guest))
-  k.light(0, 4, 3, GOLD, 16)
-}
-export const CLUJ_MODELS = { merchTent, satStage, hallStage, leafStage, casino, lakeHouse, kiosk, ringGate }
+export const CLUJ_MODELS = { satStage, hallStage, leafStage, casino, lakeHouse, kiosk }

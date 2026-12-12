@@ -1,6 +1,6 @@
 // Owner: Onete. Terenul SATURN: orașul real din cluj.json, toamna, cu stadionul, sala și luminile festivalului.
 import { seeded } from '../kit'
-import { AREAS, HALL, LANES, LEAF, terrain } from './cluj'
+import { AREAS, HALL, LANES, LEAF, blocked, terrain } from './cluj'
 import { clujArena, clujHall, fountain, onArena, planter, swan } from './clujModels'
 import type { V } from './terrain'
 import { cityWorld } from './world'
@@ -11,7 +11,7 @@ const around = (r: number) => Array.from({ length: 60 }, (_, i) => onArena((i / 
 const LANTERNS: V[][] = [[[60, 8], [100, 3.6]], [[100, 3.6], [166, -2.6]], [[60, 56.5], [116, 45]], [[116, 45], [172, 33]]]
 
 export const clujWorld = cityWorld({
-  terrain,
+  terrain, blocked,
   colors: { grass: '#8ea659', park: '#9db45f', earth: '#5d4433', path: '#e6d6b8', leaves: LEAVES, water: '#2f7f9a', walls: ['#f3e2c4', '#ead0b4', '#f6f1e6', '#d9dde4', '#f0c9a0', '#e8d9d0'], roofs: ['#b4532a', '#a0462c', '#8a4a3a', '#c2683c'] },
   trees: ['round', 'round', 'round', 'round', 'bare'],
   plazas: [around(1.13), [[-166, 46], [-150, 40], [-136, 44], [-100, 70], [-92, 92], [-112, 102], [-132, 112], [-142, 84]], [[-5, 50], [8, 43], [14, 52], [-4, 64], [-22, 66], [-24, 58]]],
