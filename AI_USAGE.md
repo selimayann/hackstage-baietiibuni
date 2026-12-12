@@ -103,6 +103,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `assistant/tools.py`, `.env.example` | `ASSISTANT_DEMO_NOW`: „acum” fix în sezon pentru pasul 3 din PITCH; scris cu Claude Code | da (Claude real: „Who's playing now?” → Echo Delta) |
 | 2026-12-12 | `assistant/tools.py`, `assistant/agent.py` | Fix #74: tool-ul `crowd_status` (harta live, date simulate) și categoria `water` la `find_places`; scris cu Claude Code | da (Claude real: aglomerație în engleză, apă în română) |
 | 2026-12-12 | `pages/studio/Studio.tsx` | Fix #85: h1 ascuns vizual în stările fără studio (fără cont, alt rol, eroare); scris cu Claude Code | da (`npm run build`) |
+| 2026-12-12 | `assistant/tools.py`, `assistant/agent.py` | Fix #96: tool-urile `bus_trips` și `list_lodging`, cursele de noapte în ziua următoare; fix #92: contul omului la `add_item` (presale); scris cu Claude Code | da (pytest; Claude real: dus, bilete și întors în coș) |
 
 ## Onete
 
