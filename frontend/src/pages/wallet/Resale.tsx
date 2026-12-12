@@ -159,6 +159,7 @@ export default function Resale() {
                 {l.mine ? (
                   <div className="flex items-center gap-2">
                     <Badge tone="primary">Al tău</Badge>
+                    {l.seller_gets !== undefined && <span className="text-sm text-muted">Primești <strong className="tabular-nums text-price">{formatRon(l.seller_gets)}</strong></span>}
                     <Button variant="secondary" size="sm" loading={busy === l.id} disabled={busy !== null} onClick={() => withdraw(l)}>
                       Retrage
                     </Button>

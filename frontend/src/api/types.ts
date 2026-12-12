@@ -494,7 +494,7 @@ export interface ResaleListing {
   created_at: ISODate
   /** true dacă e anunțul tău */
   mine: boolean
-  /** taxa de transfer și schimbare de nume (10%, minimum 10 lei), reținută din preț; o plătește vânzătorul */
+  /** taxa de transfer și schimbare de nume (75 de lei fix, cel mult cât prețul), reținută din preț; o plătește vânzătorul */
   transfer_fee?: number
   /** cât ajunge la vânzător după taxă */
   seller_gets?: number

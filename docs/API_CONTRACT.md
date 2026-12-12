@@ -304,7 +304,7 @@ Content-Type: application/json
 
 **Revânzare, fără speculă.** Plafonul e cât a plătit vânzătorul pe bilet, cu taxe și minus cupon. Un bilet luat din revânzare are ca plafon prețul cu care a fost luat. Se revând doar biletele de intrare (nu camping, mese sau padel). Cumpărarea din revânzare nu dă puncte.
 
-**Taxa de transfer la revânzare:** 10% din preț, minimum 10 lei. O plătește vânzătorul din suma primită. Anunțul are `transfer_fee` și `seller_gets`; în portofel intră `seller_gets`.
+**Taxa de transfer la revânzare:** 75 de lei fix (cel mult cât prețul). O plătește vânzătorul din suma primită. Anunțul are `transfer_fee` și `seller_gets`; în portofel intră `seller_gets`.
 
 ### Biletul legat de telefon (anti-copiere; server: Denis în locul lui Ayan; pagini: Alex, poarta: Petru)
 

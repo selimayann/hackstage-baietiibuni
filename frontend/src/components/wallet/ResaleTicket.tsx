@@ -11,6 +11,9 @@ import { isNotReady, messageOf } from './backend'
 import { demoResale } from './marketDemo'
 
 /** Doar pentru cumpărător și doar pentru un bilet încă valid (vezi TicketView). */
+/** Taxa fixă de transfer și schimbare de nume, ca pe server (resale.TRANSFER_FEE). */
+const TRANSFER_FEE = 75
+
 export default function ResaleTicket({ ticket }: { ticket: Ticket }) {
   const { user } = useAuth()
   const [faceValue, setFaceValue] = useState<number | null>(null)
@@ -18,6 +21,9 @@ export default function ResaleTicket({ ticket }: { ticket: Ticket }) {
   const [demo, setDemo] = useState(false)
   const [open, setOpen] = useState(false)
   const [price, setPrice] = useState('')
+  const priceNum = Number(price.replace(',', '.')) || 0
+  // Taxa de transfer, ca pe server (resale.transfer_fee): 75 de lei fix, cel mult prețul
+  const fee = Math.min(priceNum, TRANSFER_FEE)
   const [error, setError] = useState<string | undefined>()
   const [busy, setBusy] = useState(false)
 
@@ -88,6 +94,12 @@ export default function ResaleTicket({ ticket }: { ticket: Ticket }) {
         <p className="flex items-center gap-2 font-semibold text-ink">
           <Repeat className="size-4 text-primary" aria-hidden /> La revânzare cu {formatRon(listing.price)}
         </p>
+        {listing.seller_gets !== undefined && (
+          <p className="text-ink">
+            Primești <strong className="tabular-nums text-price">{formatRon(listing.seller_gets)}</strong>
+            {listing.transfer_fee !== undefined && <span className="text-muted"> (taxa de transfer: {formatRon(listing.transfer_fee)})</span>}
+          </p>
+        )}
         <p className="text-muted">
           Când cineva îl cumpără, biletul acesta se anulează, iar banii ajung în <Link to="/portofel" className="link">portofel</Link>.
           {demo && ' (date de probă)'}
@@ -142,6 +154,12 @@ export default function ResaleTicket({ ticket }: { ticket: Ticket }) {
             error={error}
             hint={faceValue !== null ? `Maxim ${formatRon(faceValue)}` : undefined}
           />
+          {priceNum > 0 && (
+            <p className="rounded-2xl bg-subtle px-4 py-3 text-sm text-muted" aria-live="polite">
+              Taxa de transfer și schimbare de nume: <strong className="tabular-nums text-ink">{formatRon(fee)}</strong> · Primești:{' '}
+              <strong className="tabular-nums text-price">{formatRon(priceNum - fee)}</strong>
+            </p>
+          )}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
               Renunț
