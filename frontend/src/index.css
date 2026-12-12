@@ -273,3 +273,12 @@ button[aria-label^='Deschide asistentul'] {
   transform-origin: 50% 10%;
   animation: bell-ring 1.6s ease-in-out 1;
 }
+
+/* Cardul copilului, când starea de la poartă se schimbă: un halou chihlimbariu, o dată. */
+@keyframes status-flash {
+  0% { box-shadow: 0 0 0 0 rgb(251 191 36 / 0.7); }
+  100% { box-shadow: 0 0 0 18px rgb(251 191 36 / 0); }
+}
+.status-flash {
+  animation: status-flash 1.2s var(--ease-festival) 2;
+}
