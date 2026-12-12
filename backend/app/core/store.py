@@ -1,25 +1,31 @@
-"""Owner: Ayan. Store în memorie: încarcă seed-ul la pornire și ține coșurile, comenzile și biletele.
+"""Owner: Ayan. Store: catalogul din JSON, plus coșurile, comenzile, biletele și stocul.
 
-Comenzile, biletele, stocul și coșurile se salvează în STATE_FILE (implicit backend/.state/state.json,
-ignorat de git), deci supraviețuiesc repornirilor cu --reload. Ca să resetezi datele demo: șterge fișierul.
-STATE_FILE=off dezactivează salvarea.
+Catalogul se încarcă din app/data la pornire. Coșurile, comenzile, biletele și stocul se țin în memorie
+pentru viteză și se scriu în baza de date (app/core/db.py) după fiecare modificare, deci nu se pierd
+la repornire. Conturile și sesiunile sunt direct în bază (app/core/auth.py).
+
+Rulează un singur proces de backend: memoria e sursa de lucru, baza e sursa de adevăr la pornire.
+Ca să resetezi datele demo: `docker compose down -v`, sau șterge backend/.state/valuri.db.
 """
 from __future__ import annotations
 
 import json
-import os
 import threading
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
+from sqlalchemy import select
+from sqlalchemy.engine import Engine
+
+from app.core import db
 from app.core.models import EventSeed, ProductSeed
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
-DEFAULT_STATE_FILE = Path(__file__).resolve().parents[2] / ".state" / "state.json"
+_TABLES = {"meta": db.meta, "stock": db.stock, "carts": db.carts, "orders": db.orders, "tickets": db.tickets}
 
 
 class Store:
-    def __init__(self) -> None:
+    def __init__(self, engine: Engine | None = None) -> None:
         self.lock = threading.RLock()
         self.fee_policy: dict = {"issuing_percent": 6, "platform_fixed": 2.5}
         self.locations: dict[str, str] = {}
@@ -31,8 +37,8 @@ class Store:
         self.orders: dict[str, dict] = {}
         self.tickets: dict[str, dict] = {}
         self.order_seq = 100
-        state = os.environ.get("STATE_FILE", "").strip()
-        self.state_file: Path | None = None if state.lower() == "off" else Path(state) if state else DEFAULT_STATE_FILE
+        self.engine: Engine | None = engine
+        self._saved: dict[str, dict[str, str]] = {}
 
     def load(self, data_dir: Path = DATA_DIR) -> None:
         raw = json.loads((data_dir / "events.json").read_text(encoding="utf-8"))
@@ -60,46 +66,91 @@ class Store:
                 ProductSeed.model_validate(p)
                 self._add_product(p, event_slug=p.get("event_slug"))
 
-    # ------------------------------------------------ persistență (comenzi, bilete, stoc, coșuri)
+    # ------------------------------------------------ persistență în baza de date
+
+    def _rows(self) -> dict[str, dict[str, dict]]:
+        """Starea curentă, ca rânduri de tabel: {tabel: {cheie: rând}}."""
+        carts = {}
+        for cid, c in self.carts.items():
+            data = {**c, "hold_expires_at": c["hold_expires_at"].isoformat() if c["hold_expires_at"] else None}
+            carts[cid] = {"id": cid, "data": data}
+        orders = {
+            n: {
+                "number": n,
+                "user_id": o.get("user_id"),
+                "email": str(o["contact"].get("email", "")).lower(),
+                "created_at": o["created_at"],
+                "grand_total": float(o["totals"]["grand_total"]),
+                "data": o,
+            }
+            for n, o in self.orders.items()
+        }
+        tickets = {
+            code: {
+                "code": code, "order_number": t["order"], "sku": t["sku"], "status": t["status"],
+                "holder_name": t["holder_name"], "valid_on": t["valid_on"], "checked_in_at": t["checked_in_at"],
+            }
+            for code, t in self.tickets.items()
+        }
+        return {
+            "meta": {"order_seq": {"key": "order_seq", "value": str(self.order_seq)}},
+            "stock": {sku: {"sku": sku, "qty": qty} for sku, qty in self.stock.items()},
+            "carts": carts,
+            "orders": orders,
+            "tickets": tickets,
+        }
 
     def save(self) -> None:
-        """Scriere atomică după fiecare modificare, ca o repornire a serverului să nu piardă comenzile."""
-        if not self.state_file:
+        """Scrie în bază doar rândurile care s-au schimbat de la ultima salvare, într-o singură tranzacție."""
+        if self.engine is None:
             return
-        carts = {
-            cid: {**c, "hold_expires_at": c["hold_expires_at"].isoformat() if c["hold_expires_at"] else None}
-            for cid, c in self.carts.items()
-        }
-        data = {
-            "order_seq": self.order_seq,
-            "stock": self.stock,
-            "orders": self.orders,
-            "tickets": self.tickets,
-            "carts": carts,
-        }
-        self.state_file.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.state_file.with_suffix(".tmp")
-        tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
-        os.replace(tmp, self.state_file)
+        now = datetime.now(timezone.utc)
+        current = {name: {k: (json.dumps(r, sort_keys=True, ensure_ascii=False), r) for k, r in rows.items()}
+                   for name, rows in self._rows().items()}
+        with self.engine.begin() as conn:
+            for name in ("meta", "stock", "carts", "orders", "tickets"):  # comenzile înaintea biletelor (cheie străină)
+                table, prev = _TABLES[name], self._saved.get(name, {})
+                changed = [json.loads(js) for k, (js, _) in current[name].items() if prev.get(k) != js]
+                for row in changed:
+                    if name == "carts":
+                        row["updated_at"] = now
+                    elif name == "orders":
+                        row["created_at"] = datetime.fromisoformat(row["created_at"])
+                db.upsert(conn, table, changed)
+                gone = [k for k in prev if k not in current[name]]
+                if gone:
+                    key = list(table.primary_key.columns)[0]
+                    conn.execute(table.delete().where(key.in_(gone)))
+        self._saved = {name: {k: js for k, (js, _) in rows.items()} for name, rows in current.items()}
 
     def restore(self) -> None:
-        if not self.state_file or not self.state_file.exists():
+        """La pornire: încarcă din bază comenzile, biletele, stocul și coșurile."""
+        if self.engine is None:
             return
-        try:
-            data = json.loads(self.state_file.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            print(f"[store] {self.state_file} e corupt; pornesc cu stare curată.")
-            return
-        self.order_seq = data.get("order_seq", self.order_seq)
-        for sku, qty in data.get("stock", {}).items():
-            if sku in self.stock:  # SKU-urile scoase din seed sunt ignorate
-                self.stock[sku] = qty
-        self.orders = data.get("orders", {})
-        self.tickets = {c: t for c, t in data.get("tickets", {}).items() if t.get("sku") in self.products}
-        for cid, c in data.get("carts", {}).items():
-            c["hold_expires_at"] = datetime.fromisoformat(c["hold_expires_at"]) if c["hold_expires_at"] else None
-            c["items"] = [i for i in c["items"] if i["sku"] in self.products]
-            self.carts[cid] = c
+        db.init_db(self.engine)
+        with self.engine.connect() as conn:
+            seq = conn.execute(select(db.meta.c.value).where(db.meta.c.key == "order_seq")).scalar()
+            if seq:
+                self.order_seq = int(seq)
+            for sku, qty in conn.execute(select(db.stock.c.sku, db.stock.c.qty)):
+                if sku in self.stock:  # SKU-urile scoase din seed sunt ignorate
+                    self.stock[sku] = qty
+            for number, user_id, data in conn.execute(select(db.orders.c.number, db.orders.c.user_id, db.orders.c.data)):
+                self.orders[number] = {**data, "user_id": user_id}
+            for r in conn.execute(select(db.tickets)).mappings():
+                if r["sku"] in self.products:
+                    self.tickets[r["code"]] = {
+                        "code": r["code"], "sku": r["sku"], "order": r["order_number"], "holder_name": r["holder_name"],
+                        "status": r["status"], "checked_in_at": r["checked_in_at"], "valid_on": r["valid_on"],
+                    }
+            for cid, c in conn.execute(select(db.carts.c.id, db.carts.c.data)):
+                c = dict(c)
+                c["hold_expires_at"] = datetime.fromisoformat(c["hold_expires_at"]) if c["hold_expires_at"] else None
+                c["items"] = [i for i in c["items"] if i["sku"] in self.products]
+                self.carts[cid] = c
+        for o in self.orders.values():  # biletele unui produs scos din seed nu mai există
+            o["ticket_codes"] = [c for c in o["ticket_codes"] if c in self.tickets]
+        self.save()  # prima pornire: scrie stocul din seed
 
     def _add_product(self, p: dict, event_slug: str | None) -> None:
         if p["sku"] in self.products:
@@ -109,6 +160,6 @@ class Store:
         self.stock[p["sku"]] = int(p["stock"])
 
 
-store = Store()
+store = Store(db.make_engine())
 store.load()
 store.restore()

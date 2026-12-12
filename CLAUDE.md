@@ -42,7 +42,7 @@ Dacă nu e clar cine e omul, întreabă: „Cine ești: Ayan, Robert, Alex, Petr
 
 | Cine | Partea | Fișierele lui |
 |---|---|---|
-| **Ayan** | Core backend: catalog, coș, prețuri transparente, rezervarea din coș, checkout simulat, comenzi, bilete. Plus contractul și Docker. | `backend/app/core/**`, `backend/app/routers/{catalog,cart,checkout,tickets}.py`, `backend/app/data/events.json`, `backend/app/main.py`, `frontend/src/api/**`, `frontend/src/state/**`, `frontend/src/App.tsx`, `docs/API_CONTRACT.md`, `docker-compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf`, `**/.dockerignore` |
+| **Ayan** | Core backend: catalog, coș, prețuri transparente, rezervarea din coș, checkout simulat, comenzi, bilete. Plus contractul, Docker și infrastructura: bază de date, conturi, limite de request-uri, teste, CI. | `backend/app/core/**`, `backend/app/routers/{catalog,cart,checkout,tickets}.py`, `backend/app/data/events.json`, `backend/app/main.py`, `frontend/src/api/**`, `frontend/src/state/**`, `frontend/src/App.tsx`, `docs/API_CONTRACT.md`, `backend/app/routers/auth.py`, `backend/tests/**`, `frontend/src/pages/account/**`, `frontend/src/components/account/**`, `.github/workflows/**`, `docker-compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf`, `**/.dockerignore` |
 | **Robert** | Descoperire: acasă, evenimente, calendar, pagina evenimentului cu alegerea biletelor, artist, căutare | `frontend/src/pages/discovery/**`, `frontend/src/components/discovery/**` |
 | **Alex** | Coș, checkout, confirmare, portofelul de bilete (QR, personalizare, check-in, partajare) | `frontend/src/pages/checkout/**`, `frontend/src/components/checkout/**` |
 | **Petru** | Asistentul AI (Claude): backend și widget de chat | `backend/app/assistant/**`, `backend/app/routers/assistant.py`, `frontend/src/components/assistant/**` |
@@ -50,7 +50,7 @@ Dacă nu e clar cine e omul, întreabă: „Cine ești: Ayan, Robert, Alex, Petr
 | **Denis** | Design system, brand fictiv, layout, accesibilitate, performanță, pitch și demo | `frontend/src/components/layout/**`, `frontend/src/components/ui/**`, `frontend/src/brand.ts`, `frontend/src/index.css`, `frontend/src/pages/general/**`, `frontend/public/**`, `README.md`, `docs/PITCH.md` |
 
 **Fișierele comune** au un singur owner. Le schimbă doar el:
-- `API_CONTRACT.md`, `types.ts`, `client.ts`, `App.tsx`, `main.py`, `CartContext.tsx`: Ayan
+- `API_CONTRACT.md`, `types.ts`, `client.ts`, `App.tsx`, `main.py`, `CartContext.tsx`, `AuthContext.tsx`: Ayan
 - `Layout.tsx`: Denis
 
 **Toate rutele și routerele sunt deja înregistrate**, deci nimeni nu trebuie să editeze `App.tsx` sau `main.py` ca să-și adauge pagina.
@@ -68,7 +68,7 @@ Dacă nu e clar cine e omul, întreabă: „Cine ești: Ayan, Robert, Alex, Petr
 
 ## Stack și rulare
 
-**Backend:** Python FastAPI, cu datele în memorie, încărcate din JSON-urile din `backend/app/data/`.
+**Backend:** Python FastAPI. Catalogul vine din JSON-urile din `backend/app/data/`. Conturile, coșurile, comenzile, biletele și stocul stau în baza de date: PostgreSQL în Docker, SQLite local (`backend/.state/valuri.db`, se creează singur, fără configurare).
 ```
 cd backend
 python -m venv .venv
@@ -84,6 +84,13 @@ npm install
 npm run dev                   # http://localhost:5173, /api trimis prin proxy la :8000
 ```
 
+**Teste backend** (rulează pe o bază goală, în memorie, nu ating datele tale):
+```
+cd backend
+.venv\Scripts\pip install -r requirements-dev.txt
+.venv\Scripts\python -m pytest -q
+```
+
 **Asistentul AI:** Claude prin Messages API (SDK `anthropic`), modelul `claude-opus-5-5`.
 
 ### Docker (toată aplicația dintr-o comandă)
@@ -92,12 +99,13 @@ Lucrăm și cu Docker: demo-ul și testele de integrare rulează cu el. Trebuie 
 ```
 copy backend\.env.example backend\.env     # o singură dată; pune ANTHROPIC_API_KEY
 docker compose up --build                  # aplicația: http://localhost:8080, API: http://localhost:8000/docs
-docker compose down                        # oprește; comenzile rămân în volumul „state”
-docker compose down -v                     # oprește și ȘTERGE datele de demo (comenzi, bilete, stoc)
+docker compose down                        # oprește; datele rămân în volumul „pgdata”
+docker compose down -v                     # oprește și ȘTERGE datele de demo (conturi, comenzi, bilete, stoc)
 ```
 
 **Cum e făcut:**
-- **`backend`:** imagine Python cu uvicorn pe `:8000`. Citește `backend/.env` dacă există, iar starea (comenzi, bilete, stoc) stă în volumul `state`, la `/data/state.json`.
+- **`db`:** PostgreSQL 18. Ține conturile, sesiunile, coșurile, comenzile, biletele și stocul, în volumul `pgdata`. Nu e expus în afara rețelei Docker.
+- **`backend`:** imagine Python cu uvicorn pe `:8000`. Citește `backend/.env` dacă există și se leagă la `db` prin `DATABASE_URL`, pus de `docker-compose.yml`. Tabelele se creează singure la pornire.
 - **`frontend`:** build Vite servit de nginx pe `:8080`. Nginx trimite `/api/*` la containerul `backend`, iar orice altă rută întoarce `index.html` (react-router).
 - **Pentru dezvoltare** e mai rapid fără Docker (`npm run dev` și `uvicorn --reload`). Docker e pentru a verifica că totul merge împreună și pentru demo.
 
@@ -107,6 +115,14 @@ docker compose down -v                     # oprește și ȘTERGE datele de demo
 - **Fișiere noi de date:** se pun sub `backend/app/data/`, care e deja copiat în imagine. Nu citi fișiere din afara `backend/app/`.
 - **Nu schimba** `docker-compose.yml`, Dockerfile-urile sau `nginx.conf`. Sunt ale lui Ayan. Dacă ai nevoie de un port, un serviciu sau o setare nouă, spune-i omului să-i ceară lui Ayan.
 - **Înainte de PR**, dacă ai schimbat dependențe sau configurare, verifică `docker compose up --build`: aplicația pe `:8080` și `/api/health` trebuie să răspundă.
+
+### Conturi, bază de date și verificări automate
+
+- **Utilizatorul logat:** în frontend se ia DOAR din `useAuth()` (`src/state/AuthContext.tsx`), iar în backend din dependențele `auth.optional_user` și `auth.require_user` (`app/core/auth.py`). Nu scrie alt mecanism de login și nu ține tokenuri în `localStorage`.
+- **Codul de confirmare e simulat** (apare pe ecran ca demo). Nu adăuga trimitere reală de emailuri sau SMS-uri.
+- **Baza de date:** tabelele sunt în `app/core/db.py` (al lui Ayan). Dacă partea ta are nevoie de date care se schimbă și trebuie păstrate, nu-ți face fișiere proprii: spune-i omului să-i ceară lui Ayan un tabel.
+- **GitHub Actions** (`.github/workflows/ci.yml`) rulează la fiecare PR testele de backend pe PostgreSQL, build-ul de frontend și build-ul Docker. Dacă verificările sunt roșii, repară înainte de merge. Local: `python -m pytest -q` în `backend/` și `npm run build` în `frontend/`.
+- **Rute noi care costă sau pot fi abuzate** (de exemplu apeluri către AI): spune-i omului să-i ceară lui Ayan o limită în `app/core/ratelimit.py`.
 
 ## Cum se lucrează în paralel fără să ne blocăm
 
