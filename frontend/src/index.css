@@ -38,6 +38,9 @@
   --color-on-accent: #020617;
 
   --color-price: #fcd34d; /* amber-300 */
+  /* Paleta (#176): o culoare principală (auriu: acțiunea și prețul), una secundară (cyan: linkuri, focus, live),
+     restul neutre. Culorile aprinse (success, warning, danger) doar pentru stări. */
+  --color-secondary: #22d3ee; /* cyan-400 */
   --color-link: #38bdf8; /* sky-400 */
   --color-link-hover: #7dd3fc; /* sky-300 */
 
@@ -54,11 +57,20 @@
   /* Titluri: condensat și gros. Fallback-ul condensat de sistem ține layout-ul stabil până se încarcă fontul. */
   --font-display: "Anton", "Arial Narrow", "Helvetica Neue Condensed", Impact, sans-serif;
 
-  --radius-card: 1.5rem; /* rounded-3xl */
+  /* Colțuri (#176), trei trepte: rounded-field (câmpuri, chip-uri), rounded-card (carduri, dialoguri),
+     rounded-media (poze mari). Butoanele sunt pastilă: rounded-full. */
+  --radius-field: 0.75rem; /* 12px */
+  --radius-card: 1.25rem; /* 20px */
+  --radius-media: 1.5rem; /* 24px */
+
+  /* Spațiere (#176): scara Tailwind (4px: 1 2 3 4 6 8 12 20 = 4…80px) plus distanța dintre secțiuni (py-section). */
+  --spacing-section: clamp(3.5rem, 7vw, 5rem);
   --shadow-card: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 10px 30px rgb(0 0 0 / 0.35);
 
   --animate-spin-slow: spin 1.2s linear infinite;
   --ease-festival: cubic-bezier(0.2, 0.7, 0.2, 1);
+  /* Mișcare (#176): o curbă fără săritură și trei durate: 120 ms apăsare, 200 ms hover, 400 ms apariții. */
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root {
@@ -142,7 +154,46 @@
   }
 }
 
+/* Containerul paginii (#176): aceeași lățime și aceleași margini laterale peste tot. */
+@utility container-page {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 80rem;
+  padding-inline: 1rem;
+  @media (width >= 40rem) {
+    padding-inline: 1.5rem;
+  }
+  @media (width >= 64rem) {
+    padding-inline: 2rem;
+  }
+}
+
 @layer components {
+  /* Răspuns pe loc la apăsare: se strânge puțin (120 ms) și revine moale. */
+  .press {
+    transition:
+      transform 120ms var(--ease-soft),
+      background-color 200ms var(--ease-soft),
+      color 200ms var(--ease-soft);
+  }
+  .press:active {
+    transform: scale(0.97);
+  }
+  /* Apariție discretă la derulare (#176), fără JavaScript: urcă 16px și apare, o singură dată, cât intră în ecran.
+     Doar unde browserul știe animation-timeline; altfel elementul e pur și simplu vizibil. */
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+  @keyframes reveal-in {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
   /* Fundal decorativ: apus pe mare (auriu sus, adânc jos). Text alb pe el. */
   .bg-waves {
     background-image:

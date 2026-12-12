@@ -8,7 +8,8 @@ export type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'ghost' | 'dang
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors active:scale-[0.98] ' +
+  // O singură formă (#176): pastilă, text normal. Culorile în 200 ms, apăsarea în 120 ms (scale 0.97), fără săritură.
+  'inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-[transform,background-color,color,box-shadow,opacity] duration-200 ease-soft active:scale-[0.97] active:duration-[120ms] ' +
   'disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 select-none'
 
 const variants: Record<ButtonVariant, string> = {
@@ -22,7 +23,7 @@ const variants: Record<ButtonVariant, string> = {
 
 // Toate mărimile au minim 44px înălțime sau 24px cu spațiu (WCAG 2.5.8 țintă minimă).
 const sizes: Record<ButtonSize, string> = {
-  sm: 'min-h-9 px-3.5 text-sm',
+  sm: 'min-h-9 px-4 text-sm',
   md: 'min-h-11 px-5 text-[0.9375rem]',
   lg: 'min-h-12 px-6 text-base',
 }

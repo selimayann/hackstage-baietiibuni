@@ -103,7 +103,7 @@ function bottomNav(user: User | null): NavItem[] {
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
-    'flex min-h-11 items-center rounded-lg px-3 text-[0.9375rem] font-medium transition-colors',
+    'press flex min-h-11 items-center rounded-full px-3.5 text-[0.9375rem] font-medium hover:bg-subtle',
     isActive ? 'text-primary' : 'text-muted hover:text-ink',
   )
 
@@ -185,7 +185,7 @@ function AccountMenu() {
         <nav
           id="meniu-cont"
           aria-label="Contul meu"
-          className="popover-in absolute inset-x-2 top-full mt-2 rounded-2xl bg-raised p-2 shadow-card ring-1 ring-line-strong sm:inset-x-auto sm:right-0 sm:w-64"
+          className="popover-in absolute inset-x-2 top-full mt-2 rounded-card bg-raised p-2 shadow-card ring-1 ring-line-strong sm:inset-x-auto sm:right-0 sm:w-64"
         >
           <p className="px-3 pt-2 pb-2">
             <span className="block font-bold text-ink">
@@ -203,7 +203,7 @@ function AccountMenu() {
                   to={l.to}
                   onClick={() => setOpenFor(null)}
                   className={({ isActive }) =>
-                    cn('flex min-h-11 items-center rounded-2xl px-3 text-sm font-semibold', isActive ? 'text-primary' : 'text-ink hover:bg-subtle')
+                    cn('flex min-h-11 items-center rounded-field px-3 text-sm font-semibold', isActive ? 'text-primary' : 'text-ink hover:bg-subtle')
                   }
                 >
                   {l.label}
@@ -242,9 +242,9 @@ function useCartToast() {
 function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <Link to="/" className="flex min-h-11 items-center gap-2 rounded-lg" aria-label={`${BRAND.name}, acasă`}>
-      <img src={BRAND.logo} alt="" width={36} height={36} className="size-9 shrink-0" />
+      <img src={BRAND.logo} alt="" width={44} height={44} className="size-9 shrink-0 lg:size-11" />
       {/* Sub 420 px antetul e plin (căutare, clopoțel, cont, coș, meniu, planeta): rămâne doar sigla. Numele e în aria-label. */}
-      <span className={cn('font-[family-name:var(--font-display)] text-2xl tracking-tight uppercase', compact && 'max-[419px]:hidden')}>{BRAND.name}</span>
+      <span className={cn('font-[family-name:var(--font-display)] text-2xl tracking-tight uppercase lg:text-3xl', compact && 'max-[419px]:hidden')}>{BRAND.name}</span>
     </Link>
   )
 }
@@ -386,7 +386,7 @@ function Shell() {
             : 'border-b border-line bg-canvas/90 backdrop-blur supports-[backdrop-filter]:bg-canvas/75',
         )}
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-2">
+        <div className="container-page flex items-center justify-between gap-2 py-2 lg:py-3.5">
           <div className="flex items-center gap-0.5 sm:gap-2">
             <Logo compact />
             {/* Planeta aleasă pe /planete (#137): pe telefon doar punctul colorat. */}
@@ -496,7 +496,7 @@ function Shell() {
       )}
 
       <footer inert={menuOpen} className="mt-16 border-t border-line bg-canvas pb-[var(--bottom-nav-h)] lg:pb-0">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:grid-cols-3">
+        <div className="container-page grid gap-8 py-section sm:grid-cols-3">
           <div className="flex flex-col gap-3">
             <Logo />
             <p className="text-sm text-muted">
@@ -533,7 +533,7 @@ function Shell() {
           </div>
         </div>
         <div className="border-t border-line">
-          <p className="mx-auto max-w-7xl px-4 py-4 text-xs text-muted">
+          <p className="container-page py-4 text-xs text-muted">
             © {BRAND.edition} {BRAND.name} · proiect demonstrativ
           </p>
         </div>

@@ -94,7 +94,7 @@ export default function AssignTicketDialog({
               <li key={t.code}>
                 <label
                   className={cn(
-                    'flex cursor-pointer items-center gap-3 rounded-2xl p-4 ring-1 transition-colors',
+                    'flex cursor-pointer items-center gap-3 rounded-card p-4 ring-1 transition-colors',
                     chosen === t.code ? 'bg-primary/10 ring-primary' : 'ring-line hover:bg-subtle',
                   )}
                 >

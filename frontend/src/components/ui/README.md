@@ -55,3 +55,12 @@ toast({ title: 'Adăugat în coș', body: 'Prețul afișat e cel final.', action
 ## Bara de jos de pe telefon
 
 Sub 1024 px, `Layout.tsx` are o bară de navigare fixă jos. Dacă aveți ceva `fixed` jos, folosiți `bottom-[calc(var(--bottom-nav-h,0px)+1rem)]`.
+
+## Tokens WAVEZ (#176)
+
+- **Culori:** `primary` (auriu) e accentul: acțiunea principală și prețul. `secondary` (cyan) e a doua culoare, folosită și de `link` și de focus. Restul sunt neutre (`ink`, `muted`, `surface`, `subtle`, `line`). `success`, `warning` și `danger` se folosesc doar pentru stări.
+- **Colțuri:** `rounded-field` (12px) pentru câmpuri, chip-uri și elemente din meniu; `rounded-card` (20px) pentru carduri, panouri și dialoguri; `rounded-media` (24px) pentru poze mari. Butoanele sunt `rounded-full`.
+- **Spațiere:** scara Tailwind de 4px (1 2 3 4 6 8 12 20). Între secțiuni se folosește `py-section`. Pentru lățime și margini laterale, folosiți `container-page` (max 80rem, cu 16/24/32px pe laterale).
+- **Mișcare:** curba `ease-soft`, cu 120 ms la apăsare, 200 ms la hover și 400 ms la apariții. Clasa `press` strânge elementul la 0.97 cât e apăsat. Clasa `reveal` face elementul să apară discret la derulare; `Card` o are deja. `prefers-reduced-motion` e tratat global.
+- **Butoane:** o singură formă (pastilă), cu două variante principale: `primary` (plin) și `secondary` (contur).
+- **Carduri:** fundal ușor transparent, cu blur, bordură fină, fără umbră.
