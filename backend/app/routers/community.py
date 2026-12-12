@@ -1,8 +1,11 @@
 """Owner: Robert. Task: docs/team/robert.md, secțiunea „WAVEZ”. Contract: docs/API_CONTRACT.md, partea „WAVEZ”: „Comunitate”.
 
 Rutele subțiri; logica stă în app/community/store.py. Router înregistrat deja în main.py (prefix /api).
-P1: hub, urmărire, feed, postare, like, calendarul unic, „Vreau concert aici”. Comentariile, clipurile și postarea artistului vin în P2.
+P1: hub, urmărire, feed, postare, like, calendarul unic, „Vreau concert aici”.
+P2: comentarii și clipuri trecute prin moderare (422 cu explicația dacă sunt oprite), postarea din contul artistului.
 """
+from typing import Literal
+
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
@@ -14,6 +17,26 @@ router = APIRouter(tags=["community"])
 
 class VoteRequest(BaseModel):
     city: str = Field(min_length=1, max_length=80)
+
+
+class CommentRequest(BaseModel):
+    body: str = Field(min_length=1, max_length=1000)
+
+
+class ClipRequest(BaseModel):
+    artist_slug: str = Field(min_length=1, max_length=80)
+    event_slug: str | None = Field(None, max_length=120)
+    title: str = Field(min_length=1, max_length=120)
+    url: str = Field(min_length=8, max_length=300)
+
+
+class PostRequest(BaseModel):
+    kind: Literal["news", "sneak_peek", "listening_party", "behind_scenes", "merch_drop"]
+    title: str = Field(min_length=1, max_length=120)
+    body: str = Field(min_length=1, max_length=2000)
+    media_url: str | None = Field(None, max_length=300)
+    early_access_hours: float | None = Field(None, ge=0, le=168)
+    starts_at: str | None = Field(None, max_length=40)
 
 
 @router.get("/artists/{slug}/hub")
@@ -64,3 +87,31 @@ def get_demand(slug: str, user: dict | None = Depends(auth.optional_user)):
 @router.post("/artists/{slug}/demand")
 def vote(slug: str, body: VoteRequest, user: dict = Depends(auth.require_user)):
     return store.vote(slug, body.city, user)
+
+
+@router.get("/posts/{post_id}/comments")
+def get_comments(post_id: str, user: dict | None = Depends(auth.optional_user)):
+    return store.comments(post_id, user)
+
+
+@router.post("/posts/{post_id}/comments")
+def add_comment(post_id: str, body: CommentRequest, user: dict = Depends(auth.require_user)):
+    """Trece prin moderare. 422 cu explicația în `detail` dacă e oprit."""
+    return store.add_comment(post_id, body.body, user)
+
+
+@router.post("/artists/{slug}/posts")
+def create_post(slug: str, body: PostRequest, user: dict = Depends(auth.require_role("artist"))):
+    return store.create_post(slug, user, **body.model_dump())
+
+
+@router.get("/clips")
+def get_clips(artist: str | None = None):
+    """public. Doar clipurile aprobate."""
+    return store.clips(artist)
+
+
+@router.post("/clips")
+def add_clip(body: ClipRequest, user: dict = Depends(auth.require_user)):
+    """Doar un link. Trece prin moderare; aprobat dă puncte."""
+    return store.add_clip(body.artist_slug, body.title, body.url, user, body.event_slug)

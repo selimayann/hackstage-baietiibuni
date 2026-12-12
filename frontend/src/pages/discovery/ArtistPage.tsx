@@ -5,7 +5,9 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { followArtist, getArtistHub, getTour, unfollowArtist, voteCity } from '../../api/client'
 import type { ArtistHub, CityDemand, Post, TourDate } from '../../api/types'
+import Clips from '../../components/community/Clips'
 import PostCard from '../../components/community/PostCard'
+import PostComposer from '../../components/community/PostComposer'
 import SubscribeDialog from '../../components/community/SubscribeDialog'
 import { compact, loginLink, useLoad } from '../../components/community/useCommunity'
 import EventCard from '../../components/discovery/EventCard'
@@ -23,6 +25,7 @@ export default function ArtistPage() {
   const { slug } = useParams()
   const { data: artist, loading, error, demo } = useArtist(slug)
   const hub = useLoad<ArtistHub>(slug ? () => getArtistHub(slug) : null, [slug])
+  const { user } = useAuth()
 
   if (loading) return <div className="min-h-[70vh] bg-canvas text-ink"><Loading /></div>
   if (error || !artist)
@@ -35,6 +38,7 @@ export default function ArtistPage() {
 
   const upcoming = [...artist.events].sort((a, b) => a.starts_at.localeCompare(b.starts_at))
   const h = hub.data
+  const isOwner = user?.role === 'artist' && user.artist_slug === artist.slug
 
   return (
     <div className="min-h-full bg-canvas text-ink">
@@ -68,14 +72,20 @@ export default function ArtistPage() {
               ))}
             </div>
             {artist.bio && <p className="mt-3 max-w-2xl text-muted">{artist.bio}</p>}
-            {h && <HubActions hub={h} onChange={hub.set} reload={hub.reload} />}
+            {h && (isOwner ? (
+              <p className="mt-5 flex flex-wrap items-center gap-3 text-sm text-muted">
+                <span className="rounded-full bg-primary/15 px-4 py-2 font-bold text-price">Hub-ul tău</span>
+                Fanii văd pagina asta. Cifrele despre ei sunt în <Link to="/studio" className="font-bold text-link underline">Studio</Link>.
+              </p>
+            ) : <HubActions hub={h} onChange={hub.set} reload={hub.reload} />)}
           </div>
         </header>
 
-        {h && (h.posts.length > 0 || h.tour.some((t) => !t.event_slug) || h.demand.length > 0) && (
+        {h && (h.posts.length > 0 || h.tour.some((t) => !t.event_slug) || h.demand.length > 0 || isOwner) && (
           <div className="mb-16 grid gap-10 lg:grid-cols-[1fr_360px]">
             <section aria-labelledby="postari" className="min-w-0">
               <h2 id="postari" className="mb-4 text-4xl font-black uppercase tracking-tight">De la {artist.name}</h2>
+              {isOwner && <PostComposer artistSlug={artist.slug} onPosted={(p) => hub.set((d) => ({ ...d, posts: [p, ...d.posts] }))} />}
               {h.posts.length === 0 ? (
                 <Empty title="Nicio postare încă." />
               ) : (
@@ -94,6 +104,8 @@ export default function ArtistPage() {
             </aside>
           </div>
         )}
+
+        {h && <Clips artistSlug={artist.slug} artistName={artist.name} events={upcoming} />}
 
         <h2 className="mb-6 text-4xl font-black uppercase tracking-tight text-ink">Pe WAVEZ</h2>
         {upcoming.length === 0 ? (

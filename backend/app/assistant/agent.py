@@ -28,6 +28,7 @@ Cu ce ajuți:
 - faci planuri de vacanță (zile, evenimente, camping, mese, buget) pentru o persoană sau un grup;
 - propui produsele din plan pentru coș, cu add_to_cart, și butoane utile cu open_event și show_on_map;
 - arăți locuri pe hartă (puncte medicale, toalete, intrări, mâncare) cu find_places și show_on_map;
+- găsești autobuzul spre și dinspre festival cu bus_trips (cursele de noapte, 00:30 și 04:30, sunt în ziua de după concert) și îl propui în coș cu add_to_cart (sku, qty = câte locuri, selection din cursă); recomanzi cazări verificate cu list_lodging (nu se rezervă prin aplicație);
 - spui unde e aglomerat și cât e de cald, cu crowd_status (datele sunt simulate, spune asta într-o propoziție scurtă), și unde e apă gratuită, cu find_places category=water și show_on_map;
 - spui cine cântă acum și ce urmează, cu whats_on (fără `at` = ora de acum; dacă omul întreabă de o seară anume, dă `at`).
 
@@ -140,7 +141,7 @@ def _text_of(content) -> str:
 def run_chat(messages: list[dict], cart_id: str | None = None, user: dict | None = None) -> dict:
     client = _get_client()
     history: list = _clean_history(messages)
-    ctx = ToolContext(cart_id=cart_id)
+    ctx = ToolContext(cart_id=cart_id, user_id=(user or {}).get("id"))
     reply = ""
     started = time.monotonic()
     system: list[dict] = [{"type": "text", "text": SYSTEM_PROMPT}]
