@@ -10,12 +10,12 @@ type Props = {
   description?: ReactNode
   /** De obicei un <Button>; pe telefon trece sub text. */
   actions?: ReactNode
-  /** Pe paginile HUD (Prietenii, Zirka, Planete) eticheta e cyan, ca restul interfeței lor. */
+  /** Păstrat pentru paginile HUD; în stilul nou eticheta e la fel peste tot. */
   tone?: 'default' | 'hud'
   className?: string
 }
 
-export default function PageHeader({ title, eyebrow, description, actions, tone = 'default', className }: Props) {
+export default function PageHeader({ title, eyebrow, description, actions, className }: Props) {
   return (
     <header className={cn('flex flex-wrap items-end justify-between gap-4', className)}>
       <div className="min-w-0">
