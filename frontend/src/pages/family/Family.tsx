@@ -11,7 +11,7 @@ import JoinFamily from '../../components/family/JoinFamily'
 import { REFRESH_ON, usePoll } from '../../components/family/usePoll'
 import WhoSeesMe from '../../components/family/WhoSeesMe'
 import WristbandCard from '../../components/family/WristbandCard'
-import { Button, Card, Dialog, EmptyState, ErrorState, PageSpinner } from '../../components/ui'
+import { Button, Card, Dialog, EmptyState, ErrorState, PageHeader, PageSpinner } from '../../components/ui'
 import { toast } from '../../components/ui/Toast'
 import { useAuth } from '../../state/AuthContext'
 
@@ -90,22 +90,22 @@ export default function Family() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-sm font-bold tracking-[0.3em] text-price uppercase">Familie</p>
-          <h1 className="mt-2 text-4xl sm:text-5xl">{minor ? 'Contul tău și părinții' : 'Copiii tăi la festival'}</h1>
-          <p className="mt-2 max-w-xl text-muted">
-            {minor
-              ? 'Leagă-ți contul de al unui părinte cu codul primit de la el. Părintele află când intri și când ieși din festival.'
-              : 'Afli pe loc când copilul intră sau iese pe la poarta festivalului. Pagina se actualizează singură.'}
-          </p>
-        </div>
-        {!minor && (
-          <Button onClick={openInvite} icon={<Plus aria-hidden="true" className="size-4" />}>
-            Adaugă copilul
-          </Button>
-        )}
-      </header>
+      <PageHeader
+        eyebrow="Familie"
+        title={minor ? 'Contul tău și părinții' : 'Copiii tăi la festival'}
+        description={
+          minor
+            ? 'Leagă-ți contul de al unui părinte cu codul primit de la el. Părintele află când intri și când ieși din festival.'
+            : 'Afli pe loc când copilul intră sau iese pe la poarta festivalului. Pagina se actualizează singură.'
+        }
+        actions={
+          !minor && (
+            <Button onClick={openInvite} icon={<Plus aria-hidden="true" className="size-4" />}>
+              Adaugă copilul
+            </Button>
+          )
+        }
+      />
 
       <div className="mt-8 flex flex-col gap-6">
         {family.loading ? (
