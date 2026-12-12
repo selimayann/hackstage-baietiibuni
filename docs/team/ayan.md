@@ -57,12 +57,12 @@
 
 **P2**
 10. **Recompense și recomandări:** `GET /rewards`, `redeem`, `referral/claim`. (gata)
-11. **Revânzarea,** cu plafonul la prețul plătit, bilet nou pentru cumpărător și banii în portofelul vânzătorului.
-12. **Presale:** fereastra pe eveniment, regula de acces, limita pe cont, refuzul în coș.
-13. **`POST /tickets/{code}/assign`,** pentru biletul de autobuz al copilului.
+11. **Revânzarea,** cu plafonul la prețul plătit, bilet nou pentru cumpărător și banii în portofelul vânzătorului. (gata: `app/core/resale.py`)
+12. **Presale:** fereastra pe eveniment, regula de acces, limita pe cont, refuzul în coș. (gata: `app/core/presale.py`)
+13. **`POST /tickets/{code}/assign`,** pentru biletul de autobuz al copilului. (gata, plus `GET /me/tickets`)
 
 **P3**
-14. Notificări în timp real (SSE), în locul cererii la 5 secunde.
+14. Notificări în timp real (SSE), în locul cererii la 5 secunde. (gata în backend și în `client.ts`: `watchNotifications`; clopoțelul e al lui Denis)
 
 ## Task-uri, în ordine
 

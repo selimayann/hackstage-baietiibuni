@@ -136,6 +136,28 @@ def join(child: dict, code: str) -> list[dict]:
     return members(child["id"])
 
 
+def give_ticket(parent: dict, code: str, child_id: int | None, order_token: str | None = None) -> dict:
+    """Cumpărătorul dă un bilet unui copil legat de contul lui (de exemplu locul în autobuz) sau, cu
+    `child_id` None, îl ia înapoi. Copilul îl vede cu QR și e anunțat; cumpărător rămâne părintele."""
+    from app.core import auth, docstore, services
+
+    code = code.strip().upper()
+    services.require_ticket_owner(code, order_token, parent["id"])
+    if child_id is None:
+        return services.assign_ticket(code, None)
+    if not is_parent_of(parent["id"], child_id):
+        raise Forbidden("Poți da bilete doar copiilor legați de contul tău, din pagina Familie.")
+    if any(l["ticket_code"] == code for l in docstore.find("core.resale", status="active")):
+        raise Conflict("Biletul e la revânzare. Retrage anunțul, apoi îl poți da mai departe.")
+    child = auth.get_user(child_id)
+    if not child:
+        raise NotFound("Contul copilului nu mai există.")
+    ticket = services.assign_ticket(code, child)
+    what = ticket["product_name"] + (f", {ticket['event_title']}" if ticket.get("event_title") else "")
+    notifications.notify(child_id, "family", f"Ai primit un bilet de la {parent['first_name']}", what, link=f"/bilet/{code}")
+    return ticket
+
+
 def remove(user_id: int, other_id: int) -> list[dict]:
     """Rupe legătura dintre cele două conturi. O poate face oricare dintre ele; celălalt e anunțat."""
     links = db.family_links
@@ -146,7 +168,11 @@ def remove(user_id: int, other_id: int) -> list[dict]:
         )))
         if not res.rowcount:
             raise NotFound("Contul acesta nu e legat de al tău.")
-    from app.core import auth
+    from app.core import auth, services
+
+    # biletele date copilului se întorc la părintele care le-a cumpărat
+    services.unassign_tickets(user_id, other_id)
+    services.unassign_tickets(other_id, user_id)
 
     me = auth.get_user(user_id)
     if me:

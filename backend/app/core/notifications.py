@@ -6,19 +6,44 @@ Pentru celelalte module:
     notifications.notify(user_id, "community", "Luna Vâlcu a postat", "Un sneak peek nou", link="/artist/luna-valcu")
     notifications.notify_role("organizer", "safety", "Zona scenei se umple", "Estimare: periculos în 30 de minute")
 
-`kind` e unul dintre KINDS. Frontend-ul cere lista din nou la câteva secunde (GET /api/me/notifications).
+`kind` e unul dintre KINDS. Frontend-ul ia lista cu GET /api/me/notifications și află pe loc de cele noi
+din fluxul GET /api/me/notifications/stream (SSE, vezi `stream` mai jos).
 """
 from __future__ import annotations
 
+import asyncio
+import json
+import threading
 from datetime import datetime, timezone
 
 from sqlalchemy import func, insert, select, update
 
 from app.core import db
+from app.core.errors import TooManyRequests
 from app.core.store import store
 
 KINDS = ("gate", "family", "community", "wallet", "presale", "resale", "points", "safety", "system")
 MAX_LIST = 50
+
+# Timp real (SSE). Abonații stau în memoria procesului, deci merge cu un singur proces de server (cum rulăm).
+# Cu mai multe procese, cine nu prinde evenimentul îl vede oricum la următoarea cerere periodică.
+STREAM_SECONDS = 600        # apoi fluxul se închide, iar browserul se reconectează singur
+HEARTBEAT_SECONDS = 15      # un rând gol, ca proxy-urile să nu închidă conexiunea
+MAX_STREAMS_PER_USER = 4    # câteva file deschise
+MAX_STREAMS = 300
+_subs: dict[int, set[tuple[asyncio.AbstractEventLoop, asyncio.Event]]] = {}
+_subs_lock = threading.Lock()
+
+
+def _wake(user_ids) -> None:
+    """Anunță fluxurile deschise ale acestor conturi. Se poate chema din orice fir de execuție."""
+    with _subs_lock:
+        targets = [sub for uid in user_ids for sub in _subs.get(uid, ())]
+    for loop, event in targets:
+        try:
+            loop.call_soon_threadsafe(event.set)
+        except RuntimeError:  # bucla acelui flux s-a închis între timp
+            pass
 
 
 def _row(user_id: int, kind: str, title: str, body: str, link: str | None) -> dict:
@@ -38,6 +63,7 @@ def notify(user_id: int, kind: str, title: str, body: str, link: str | None = No
         if conn.execute(select(db.users.c.id).where(db.users.c.id == user_id)).first() is None:
             return False
         conn.execute(insert(db.notifications).values(**row))
+    _wake([user_id])
     return True
 
 
@@ -51,6 +77,7 @@ def notify_many(user_ids: list[int], kind: str, title: str, body: str, link: str
         existing = [r[0] for r in conn.execute(select(db.users.c.id).where(db.users.c.id.in_(ids)))]
         if existing:
             conn.execute(insert(db.notifications), [_row(uid, kind, title, body, link) for uid in existing])
+    _wake(existing)
     return len(existing)
 
 
@@ -96,3 +123,76 @@ def mark_read(user_id: int, ids: list[str] | None = None) -> None:
         stmt = stmt.where(db.notifications.c.id.in_(numeric))
     with store.engine.begin() as conn:
         conn.execute(stmt)
+
+
+# ---------------------------------------------------------------- timp real (SSE)
+
+
+def stream_count(user_id: int | None = None) -> int:
+    with _subs_lock:
+        return len(_subs.get(user_id, ())) if user_id is not None else sum(len(s) for s in _subs.values())
+
+
+def check_stream_capacity(user_id: int) -> None:
+    """Înainte de a deschide un flux: 429 dacă sunt prea multe (clientul rămâne pe cererea periodică)."""
+    if stream_count(user_id) >= MAX_STREAMS_PER_USER or stream_count() >= MAX_STREAMS:
+        raise TooManyRequests("Prea multe conexiuni deschise pentru notificări. Închide câteva file.")
+
+
+def _since(user_id: int, last_id: int) -> tuple[list[dict], int]:
+    """(notificările mai noi decât `last_id`, cele mai vechi primele; câte sunt necitite)."""
+    n = db.notifications
+    with store.engine.connect() as conn:
+        rows = conn.execute(
+            select(n).where(n.c.user_id == user_id, n.c.id > last_id).order_by(n.c.id).limit(MAX_LIST)
+        ).mappings().all()
+        unread = int(conn.execute(
+            select(func.count()).select_from(n).where(n.c.user_id == user_id, n.c.read.is_(False))
+        ).scalar() or 0)
+    return [_out(r) for r in rows], unread
+
+
+def _newest_id(user_id: int) -> int:
+    with store.engine.connect() as conn:
+        return int(conn.execute(
+            select(func.max(db.notifications.c.id)).where(db.notifications.c.user_id == user_id)
+        ).scalar() or 0)
+
+
+def _sse(event: str, data: dict) -> str:
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+
+async def stream(user_id: int, seconds: float = STREAM_SECONDS, heartbeat: float = HEARTBEAT_SECONDS):
+    """Fluxul SSE al unui cont. Trimite `ready` la conectare, apoi câte un `notification` pentru fiecare
+    notificare nouă: {"unread": n, "notification": {...}}. Notificările apărute înainte de conectare se iau
+    cu GET /api/me/notifications."""
+    from starlette.concurrency import run_in_threadpool
+
+    loop = asyncio.get_running_loop()
+    sub = (loop, asyncio.Event())
+    with _subs_lock:
+        _subs.setdefault(user_id, set()).add(sub)
+    try:
+        last_id = await run_in_threadpool(_newest_id, user_id)
+        yield _sse("ready", {"unread": (await run_in_threadpool(_since, user_id, last_id))[1]})
+        deadline = loop.time() + seconds
+        while loop.time() < deadline:
+            try:
+                await asyncio.wait_for(sub[1].wait(), timeout=heartbeat)
+            except asyncio.TimeoutError:
+                yield ": ping\n\n"
+                continue
+            sub[1].clear()
+            fresh, unread = await run_in_threadpool(_since, user_id, last_id)
+            for item in fresh:
+                last_id = max(last_id, int(item["id"]))
+                yield _sse("notification", {"unread": unread, "notification": item})
+    finally:
+        with _subs_lock:
+            mine = _subs.get(user_id)
+            if mine is not None:
+                mine.discard(sub)
+                if not mine:
+                    del _subs[user_id]
+

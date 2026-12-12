@@ -1,7 +1,7 @@
 """Owner: Ayan. Task: docs/team/ayan.md. Contract: docs/API_CONTRACT.md, secțiunea „Coș”."""
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
-from app.core import services
+from app.core import auth, services
 from app.core.errors import NotFound
 from app.core.models import AddItemBody, Cart, CouponBody, UpdateQtyBody
 
@@ -22,13 +22,14 @@ def get_cart(cart_id: str):
 
 
 @router.post("/cart/{cart_id}/items", response_model=Cart)
-def add_item(cart_id: str, body: AddItemBody):
-    return services.add_item(cart_id, body.sku, body.qty, body.selection)
+def add_item(cart_id: str, body: AddItemBody, user: dict | None = Depends(auth.optional_user)):
+    # contul contează doar la evenimentele în presale (app/core/presale.py)
+    return services.add_item(cart_id, body.sku, body.qty, body.selection, user_id=user["id"] if user else None)
 
 
 @router.patch("/cart/{cart_id}/items/{uid}", response_model=Cart)
-def update_item(cart_id: str, uid: str, body: UpdateQtyBody):
-    return services.update_item(cart_id, uid, body.qty)
+def update_item(cart_id: str, uid: str, body: UpdateQtyBody, user: dict | None = Depends(auth.optional_user)):
+    return services.update_item(cart_id, uid, body.qty, user_id=user["id"] if user else None)
 
 
 @router.delete("/cart/{cart_id}/items/{uid}", response_model=Cart)
