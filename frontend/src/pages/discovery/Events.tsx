@@ -41,42 +41,42 @@ export default function Events() {
   const tags = useMemo(() => [...new Set((all.data ?? []).flatMap((e) => e.tags))].sort((a, b) => a.localeCompare(b, 'ro')), [all.data])
 
   const active = FIELDS.some((k) => get(k))
-  const field = 'rounded-lg border border-white/25 bg-white/[0.04] px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/30 [color-scheme:dark] [&>option]:text-slate-900'
+  const field = 'rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 [color-scheme:dark] [&>option]:bg-raised'
 
   return (
-    <div className="min-h-full bg-slate-950 text-white">
+    <div className="min-h-full bg-canvas text-ink">
     <section className="mx-auto max-w-7xl px-4 py-12">
       <header className="mb-6">
-        <p className="text-xs font-bold uppercase tracking-[0.3em] text-amber-300">Bilete</p>
+        <p className="text-xs font-bold uppercase tracking-[0.3em] text-price">Bilete</p>
         <h1 className="mt-1 text-6xl font-black uppercase leading-none tracking-tighter sm:text-7xl">Evenimente</h1>
-        <p className="mt-3 text-lg text-white/70">Toate prețurile includ comisioanele. Ce vezi e ce plătești.</p>
+        <p className="mt-3 text-lg text-muted">Toate prețurile includ comisioanele. Ce vezi e ce plătești.</p>
       </header>
 
-      <div className="mb-6 rounded-3xl border border-white/10 bg-white/[0.04] p-5">
+      <div className="mb-6 rounded-3xl border border-line bg-surface p-5">
         <div className="relative mb-3">
           <label htmlFor="ev-q" className="sr-only">Caută</label>
-          <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/40" aria-hidden="true" />
+          <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
           <input id="ev-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Caută după nume, artist, gen…" className={`${field} w-full pl-10`} />
         </div>
         <div className="flex flex-wrap items-end gap-3">
-          <span className="flex items-center gap-1 self-center text-sm text-white/55"><SlidersHorizontal size={15} aria-hidden="true" /> Filtre</span>
-          <label className="flex flex-col gap-1 text-xs text-white/70">
+          <span className="flex items-center gap-1 self-center text-sm text-muted"><SlidersHorizontal size={15} aria-hidden="true" /> Filtre</span>
+          <label className="flex flex-col gap-1 text-xs text-muted">
             Locație
             <select value={get('location')} onChange={(e) => set('location', e.target.value)} className={field}>
               <option value="">Toate</option>
               {locations.map(([slug, name]) => <option key={slug} value={slug}>{name}</option>)}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-xs text-white/70">
+          <label className="flex flex-col gap-1 text-xs text-muted">
             De la
             <input type="date" value={get('from')} max={get('to') || undefined} onChange={(e) => set('from', e.target.value)} className={field} />
           </label>
-          <label className="flex flex-col gap-1 text-xs text-white/70">
+          <label className="flex flex-col gap-1 text-xs text-muted">
             Până la
             <input type="date" value={get('to')} min={get('from') || undefined} onChange={(e) => set('to', e.target.value)} className={field} />
           </label>
           {active && (
-            <button type="button" onClick={() => { setQ(''); setParams({}, { replace: true }) }} className="ml-auto flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-white/70 hover:bg-white/10">
+            <button type="button" onClick={() => { setQ(''); setParams({}, { replace: true }) }} className="ml-auto flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-muted hover:bg-subtle">
               <X size={15} aria-hidden="true" /> Resetează
             </button>
           )}
@@ -87,7 +87,7 @@ export default function Events() {
               const on = get('tag') === t
               return (
                 <button key={t} type="button" aria-pressed={on} onClick={() => set('tag', on ? '' : t)}
-                  className={`rounded-full border px-3 py-1 text-sm transition ${on ? 'border-amber-400 bg-amber-400 text-slate-950 font-bold' : 'border-white/25 text-white/80 hover:bg-white/10'}`}>
+                  className={`rounded-full border px-3 py-1 text-sm transition ${on ? 'border-primary bg-primary text-on-primary font-bold' : 'border-line-strong text-muted hover:bg-subtle'}`}>
                   {t}
                 </button>
               )
@@ -103,11 +103,12 @@ export default function Events() {
         <ErrorView message={error} />
       ) : !data || data.length === 0 ? (
         <Empty title="Niciun eveniment pentru filtrele alese.">
-          {active && <button type="button" className="text-sm text-amber-300 underline" onClick={() => { setQ(''); setParams({}, { replace: true }) }}>Arată toate evenimentele</button>}
+          {active && <button type="button" className="text-sm text-price underline" onClick={() => { setQ(''); setParams({}, { replace: true }) }}>Arată toate evenimentele</button>}
         </Empty>
       ) : (
         <>
-          <p className="mb-3 text-sm text-white/55" aria-live="polite">{data.length} {data.length === 1 ? 'eveniment' : 'evenimente'}</p>
+          <h2 className="sr-only">Rezultate</h2>
+          <p className="mb-3 text-sm text-muted" aria-live="polite">{data.length} {data.length === 1 ? 'eveniment' : 'evenimente'}</p>
           <div className={`grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 ${loading ? 'opacity-60' : ''}`}>
             {data.map((e) => <EventCard key={e.slug} event={e} />)}
           </div>
