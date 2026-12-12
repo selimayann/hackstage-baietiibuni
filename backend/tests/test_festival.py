@@ -129,3 +129,27 @@ def test_cazarea_verificata_spune_ce_s_a_verificat(client):
     places = client.get("/api/lodging").json()
     assert len(places) == 6 and places[0]["verified"] and not places[-1]["verified"]
     assert all(len(p["verified_checks"]) >= 4 for p in places if p["verified"])
+
+
+def test_zonele_au_raza_si_aglomeratia_din_live(client, at):
+    at(10)
+    zones = client.get("/api/zones").json()
+    assert len(zones) == 6 and all(z["planet"] == "valuri" and z["radius_m"] > 0 for z in zones)
+    assert client.get("/api/zones?planet=valuri").json() == zones
+    store.simulate("surge")
+    at(60)
+    level = {z["slug"]: z["level"] for z in client.get("/api/zones").json()}
+    assert level == {z["slug"]: z["level"] for z in client.get("/api/live").json()["zones"]}
+    assert level["fata-scenei"] == "danger"
+    assert client.get("/api/zones?planet=nu-exista").json() == []
+
+
+def test_un_punct_gps_cade_intr_o_singura_zona():
+    zones = store._all_zones()
+    assert len({z["slug"] for z in zones}) == len(zones)
+    for i, a in enumerate(zones):
+        assert 0 <= a["x"] <= 100 and 0 <= a["y"] <= 100
+        for b in zones[i + 1:]:
+            if a["planet"] == b["planet"]:
+                east = (a["lng"] - b["lng"]) * 111_195 * math.cos(math.radians(a["lat"]))
+                assert math.hypot((a["lat"] - b["lat"]) * 111_195, east) >= a["radius_m"] + b["radius_m"], (a["slug"], b["slug"])
