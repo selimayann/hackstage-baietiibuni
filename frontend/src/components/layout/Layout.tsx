@@ -387,7 +387,7 @@ function Shell() {
         )}
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-2">
-          <div className="flex items-center gap-1 sm:gap-2">
+          <div className="flex items-center gap-0.5 sm:gap-2">
             <Logo compact />
             {/* Planeta aleasă pe /planete (#137): pe telefon doar punctul colorat. */}
             <PlanetBadge />
