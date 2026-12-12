@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy import insert, select, update
 
-from app.core import auth, db, family, points
+from app.core import auth, db, family, points, subscriptions
 from app.core.store import store
 
 DOMAIN = "wavez.demo"
@@ -71,5 +71,11 @@ def seed() -> list[str]:
     ioana = ids[f"ioana@{DOMAIN}"]
     if points.lifetime(ioana) == 0:  # aproape de nivelul Maree: o abonare o urcă sub ochii juriului
         points.award(ioana, "attendance", 420, "Concertele la care ai fost anul trecut")
+    # Lena e abonată la artistul demo: când artistul trimite un mesaj, ea îl primește în germană.
+    lena = ids[f"lena@{DOMAIN}"]
+    if DEMO_ARTIST in store.artists and not any(s["artist_slug"] == DEMO_ARTIST for s in subscriptions.mine(lena)):
+        available = subscriptions.tiers(DEMO_ARTIST)
+        if available:
+            subscriptions.subscribe(auth.get_user(lena), DEMO_ARTIST, available[0]["id"])
     print(f"[demo] {len(ids)} conturi demo pregatite")
     return list(ids)

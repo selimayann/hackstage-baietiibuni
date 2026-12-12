@@ -20,6 +20,10 @@ RULES: list[tuple[str, tuple[str, ...], int, int]] = [
     ("/api/auth/resend", ("POST",), 5, 60),
     ("/api/auth/password", ("POST",), 5, 60),
     ("/api/assistant", ("POST",), 15, 60),
+    # rutele studioului și moderarea apelează tot Claude: fiecare cerere costă (#62)
+    ("/api/studio/broadcast", ("POST",), 5, 60),
+    ("/api/studio/insights", ("GET",), 10, 60),
+    ("/api/moderation/check", ("POST",), 30, 60),
     ("/api/family/join", ("POST",), 10, 60),      # codul de familie are 6 caractere: nu-l lăsăm ghicit
     ("/api/referral/claim", ("POST",), 10, 60),
     ("/rest/v1/gate_events", ("POST",), 120, 60),  # poarta (ESP32) trimite de pe un singur IP

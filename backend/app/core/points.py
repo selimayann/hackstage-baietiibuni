@@ -25,6 +25,7 @@ from app.core.errors import Conflict, Forbidden, Invalid, NotFound
 from app.core.store import store
 
 REASONS = ("attendance", "referral", "clip", "purchase", "subscription", "vote", "reward")
+_ALIASES = {"demand_vote": "vote", "city_vote": "vote", "order": "purchase"}  # nume folosite de celelalte module
 ATTENDANCE = 100
 REFERRAL = 150
 CLIP = 50
@@ -72,6 +73,7 @@ def lifetime(user_id: int) -> int:
 
 def award(user_id: int, reason: str, amount: int, description: str) -> None:
     """Adaugă (sau, cu minus, scade) puncte. La trecerea într-un nivel nou, omul primește o notificare."""
+    reason = _ALIASES.get(reason, reason)
     if reason not in REASONS:
         raise ValueError(f"points: motiv necunoscut „{reason}”. Valori: {', '.join(REASONS)}")
     amount = int(amount)

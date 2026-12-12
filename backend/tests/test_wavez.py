@@ -323,21 +323,22 @@ def test_minorul_nu_poate_cumpara_alcool_iar_parintele_il_alimenteaza():
 def test_abonarea_da_acces_si_puncte_o_singura_data():
     c, u = account()
     tiers = TestClient(app).get(f"/api/artists/{ARTIST}/tiers").json()
-    assert [t["id"] for t in tiers] == ["fan", "superfan"] and tiers[0]["artist_slug"] == ARTIST
+    assert len(tiers) >= 1 and tiers[0]["artist_slug"] == ARTIST and tiers[0]["perks"]
+    first, last = tiers[0]["id"], tiers[-1]["id"]
     assert TestClient(app).get("/api/artists/nu-exista/tiers").status_code == 404
-    assert TestClient(app).post(f"/api/artists/{ARTIST}/subscribe", json={"tier_id": "fan"}).status_code == 401
+    assert TestClient(app).post(f"/api/artists/{ARTIST}/subscribe", json={"tier_id": first}).status_code == 401
     assert c.post(f"/api/artists/{ARTIST}/subscribe", json={"tier_id": "aur"}).status_code == 404
     assert subscriptions.is_subscribed(u["id"], ARTIST) is False and subscriptions.is_subscribed(None, ARTIST) is False
 
-    sub = c.post(f"/api/artists/{ARTIST}/subscribe", json={"tier_id": "fan"}).json()
-    assert sub["active"] is True and sub["tier_id"] == "fan"
+    sub = c.post(f"/api/artists/{ARTIST}/subscribe", json={"tier_id": first}).json()
+    assert sub["active"] is True and sub["tier_id"] == first
     assert subscriptions.is_subscribed(u["id"], ARTIST) and u["id"] in subscriptions.subscribers(ARTIST)
     assert c.get("/api/me/points").json()["balance"] == points.SUBSCRIPTION
 
     c.delete(f"/api/artists/{ARTIST}/subscribe")
     assert not subscriptions.is_subscribed(u["id"], ARTIST) and u["id"] not in subscriptions.subscribers(ARTIST)
-    c.post(f"/api/artists/{ARTIST}/subscribe", json={"tier_id": "superfan"})  # reabonarea nu mai dă puncte
-    assert c.get("/api/me/subscriptions").json()[0]["tier_id"] == "superfan"
+    c.post(f"/api/artists/{ARTIST}/subscribe", json={"tier_id": last})  # reabonarea nu mai dă puncte
+    assert c.get("/api/me/subscriptions").json()[0]["tier_id"] == last
     assert c.get("/api/me/points").json()["balance"] == points.SUBSCRIPTION
 
 
@@ -424,6 +425,7 @@ def test_conturile_de_demo(monkeypatch):
     assert andrei.get("/api/me/wristband").json() == {"display_name": "Andrei", "ble_id": 1, "rfid_uid": None}
     _, lena = login("lena")
     assert lena["language"] == "de" and lena["country"] == "DE"
+    assert subscriptions.is_subscribed(lena["id"], ARTIST)  # primește mesajele artistului demo, în germană
     ioana, _ = login("ioana")
     assert ioana.get("/api/me/points").json()["balance"] == 420
 
@@ -431,3 +433,69 @@ def test_conturile_de_demo(monkeypatch):
     demo.seed()
     assert TestClient(app).post("/api/auth/login", json={
         "email": "mama@wavez.demo", "password": "parola-de-demo-1"}).status_code == 401
+
+
+# ------------------------------------------------ nucleul împreună cu modulele colegilor
+
+
+def test_hubul_lui_robert_se_deschide_cu_abonamentul_si_votul_da_puncte():
+    c, u = account()
+    hub = c.get(f"/api/artists/{ARTIST}/hub").json()
+    locked = [p for p in hub["posts"] if p["locked"]]
+    assert hub["subscribed"] is False and locked and not locked[0]["body"]
+
+    # urmărirea și votul se păstrează în docstore, nu în memorie
+    assert c.post(f"/api/artists/{ARTIST}/follow").json()["following"] is True
+    assert docstore.find("community.follows", user_id=u["id"], artist_slug=ARTIST)
+    city = hub["demand"][0]["city"]
+    assert c.post(f"/api/artists/{ARTIST}/demand", json={"city": city}).status_code == 200
+    assert c.post(f"/api/artists/{ARTIST}/demand", json={"city": city}).status_code == 409
+    history = c.get("/api/me/points").json()["history"]
+    assert [(h["reason"], h["amount"]) for h in history] == [("vote", points.VOTE)]
+
+    # abonarea (plată simulată) deschide postarea în premieră
+    tier = hub["tiers"][0]["id"]
+    assert c.get(f"/api/artists/{ARTIST}/tiers").json() == hub["tiers"]
+    assert c.post(f"/api/artists/{ARTIST}/subscribe", json={"tier_id": tier}).status_code == 200
+    hub = c.get(f"/api/artists/{ARTIST}/hub").json()
+    assert hub["subscribed"] is True and not any(p["locked"] for p in hub["posts"])
+    assert next(p for p in hub["posts"] if p["id"] == locked[0]["id"])["body"]
+    assert c.get("/api/me/points").json()["balance"] == points.VOTE + points.SUBSCRIPTION
+
+
+def test_un_artist_fara_hub_nu_are_abonamente():
+    c, _ = account()
+    slug = next(s for s in store.artists if not TestClient(app).get(f"/api/artists/{s}/tiers").json())
+    r = c.post(f"/api/artists/{slug}/subscribe", json={"tier_id": "orice"})
+    assert r.status_code == 404 and "nu are încă abonamente" in r.json()["detail"]
+
+
+def test_mesajul_artistului_ajunge_la_abonati_ca_notificare(monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    artist, ua = with_role("artist")
+    with store.engine.begin() as conn:
+        conn.execute(update(db.users).where(db.users.c.id == ua["id"]).values(artist_slug=ARTIST))
+    fan, _ = account()
+    german, _ = account(language="de")
+    for c in (fan, german):
+        tier = c.get(f"/api/artists/{ARTIST}/tiers").json()[0]["id"]
+        c.post(f"/api/artists/{ARTIST}/subscribe", json={"tier_id": tier})
+        c.post("/api/me/notifications/read")
+
+    assert fan.post("/api/studio/broadcast", json={"text": "Salut"}).status_code == 403  # doar artistul
+    r = artist.post("/api/studio/broadcast", json={"text": "Ne vedem pe plajă!"})
+    assert r.status_code == 200 and r.json()["recipients"] >= 2
+    for c in (fan, german):
+        note = next(n for n in c.get("/api/me/notifications").json() if not n["read"])
+        assert note["kind"] == "community" and note["title"].startswith("Mesaj de la ") and note["body"]
+        assert note["link"] == f"/artist/{ARTIST}"
+    assert artist.get("/api/studio/broadcasts").json()[0]["text"] == "Ne vedem pe plajă!"
+
+
+def test_rutele_de_ai_ale_studioului_au_limita(monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    artist, ua = with_role("artist")
+    with store.engine.begin() as conn:
+        conn.execute(update(db.users).where(db.users.c.id == ua["id"]).values(artist_slug=ARTIST))
+    codes = [artist.post("/api/studio/broadcast", json={"text": f"Mesaj {i}"}).status_code for i in range(6)]
+    assert codes == [200] * 5 + [429]

@@ -30,9 +30,20 @@ def _artist(slug: str) -> dict:
 
 
 def tiers(artist_slug: str) -> list[dict]:
+    """Nivelurile de abonament ale artistului.
+
+    Sursa e hub-ul artistului (app/community, Robert), ca pagina și abonarea să arate aceleași niveluri.
+    Un artist fără hub nu are niveluri, deci nu are abonamente. tiers.json e doar rezerva, dacă modulul lipsește.
+    """
     _artist(artist_slug)
+    try:
+        from app.community import store as community
+
+        found = community.tiers(artist_slug)
+    except (ImportError, AttributeError):
+        found = _TIERS
     return [{"id": t["id"], "artist_slug": artist_slug, "name": t["name"], "price_month": t["price_month"],
-             "perks": list(t["perks"])} for t in _TIERS]
+             "perks": list(t.get("perks", []))} for t in found]
 
 
 def _out(r) -> dict:
@@ -43,7 +54,10 @@ def _out(r) -> dict:
 def subscribe(user: dict, artist_slug: str, tier_id: str) -> dict:
     """Abonare cu plată SIMULATĂ. Prima abonare la un artist dă puncte."""
     artist = _artist(artist_slug)
-    tier = next((t for t in _TIERS if t["id"] == tier_id), None)
+    available = tiers(artist_slug)
+    if not available:
+        raise NotFound("Artistul nu are încă abonamente.")
+    tier = next((t for t in available if t["id"] == tier_id), None)
     if not tier:
         raise NotFound("Nivelul de abonament nu există.")
     s = db.subscriptions
