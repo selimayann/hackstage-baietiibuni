@@ -304,6 +304,15 @@ Content-Type: application/json
 
 **Revânzare, fără speculă.** Plafonul e cât a plătit vânzătorul pe bilet, cu taxe și minus cupon. Un bilet luat din revânzare are ca plafon prețul cu care a fost luat. Se revând doar biletele de intrare (nu camping, mese sau padel). Cumpărarea din revânzare nu dă puncte.
 
+**Taxa de transfer la revânzare:** 10% din preț, minimum 10 lei. O plătește vânzătorul din suma primită. Anunțul are `transfer_fee` și `seller_gets`; în portofel intră `seller_gets`.
+
+### Biletul legat de telefon (anti-copiere; server: Denis în locul lui Ayan; pagini: Alex, poarta: Petru)
+
+- `POST /tickets/{code}/device-key` `{public_key}` → `Ticket`. Doar cumpărătorul (tokenul comenzii sau contul). `public_key` = cheia publică ECDSA P-256, raw (65 de octeți), base64url, făcută în browser cu `extractable: false`. A doua oară mută biletul pe alt telefon (cel mult 3 mutări, cu notificare la proprietar). În frontend: `bindDeviceKey(code, pub)`, iar componenta gata făcută e `components/ticketkey/LiveTicketQR.tsx`.
+- `Ticket.device_bound`: biletul e activat pe un telefon. De acum la poartă intră doar QR-ul viu `VALURI2.<COD>.<secunde unix>.<semnătura r‖s base64url>`, semnat pe loc de telefon și valabil 20 de secunde. QR-ul fix `VALURI1…` e refuzat.
+- Check-in-ul la poartă rămâne `POST /tickets/{code}/checkin` cu `X-Staff-Key` (`STAFF_KEY` sau `GATE_API_KEY`) și primește și antetul opțional `X-Gate` (numele porții). În frontend: `staffCheckin(code, qr, key, gate)`. Codul biletului e a doua bucată din QR, pentru ambele formate.
+- **Alertă:** la un QR copiat, o semnătură de pe alt telefon sau un cod expirat, poarta refuză (400), iar organizatorii și proprietarul primesc pe loc o notificare `safety` (cel mult una la 30 de secunde pe bilet).
+
 ### Comunitate (Robert)
 
 | Metodă | Rută | Ce face |

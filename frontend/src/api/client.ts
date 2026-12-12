@@ -169,8 +169,15 @@ export const personalizeTicket = (code: string, holder_name: string) =>
 export const checkinTicket = (code: string) =>
   api<Ticket>(`/tickets/${code}/checkin`, withToken(readTokens().tickets[code.toUpperCase()], post()))
 /** Check-in la poartă, făcut de personal: QR-ul scanat și cheia personalului. */
-export const staffCheckin = (code: string, qr_payload: string, staffKey: string) =>
-  api<Ticket>(`/tickets/${code}/checkin`, { ...post({ qr_payload }), headers: { 'X-Staff-Key': staffKey } })
+/** Check-in la poartă (personal). `gate`: numele porții, ajunge în alerta organizatorului la o tentativă cu o copie. */
+export const staffCheckin = (code: string, qr_payload: string, staffKey: string, gate?: string) =>
+  api<Ticket>(`/tickets/${code}/checkin`, {
+    ...post({ qr_payload }),
+    headers: { 'X-Staff-Key': staffKey, ...(gate ? { 'X-Gate': gate } : {}) },
+  })
+/** Activează biletul pe telefonul ăsta: trimite doar cheia publică (P-256 raw, base64url). Cheia privată rămâne în telefon. */
+export const bindDeviceKey = (code: string, public_key: string) =>
+  api<Ticket>(`/tickets/${code}/device-key`, withToken(readTokens().tickets[code.toUpperCase()], post({ public_key })))
 
 // Locuri, hartă, FAQ, rezervări (Onete)
 export const getPlaces = (category?: PlaceCategory) => api<Place[]>(`/places${qs({ category })}`)

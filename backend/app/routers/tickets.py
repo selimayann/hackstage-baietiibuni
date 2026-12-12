@@ -6,8 +6,8 @@ deține comanda. Check-in-ul la poartă îl face personalul, cu QR-ul scanat și
 """
 from fastapi import APIRouter, Depends, Header
 
-from app.core import auth, family, services
-from app.core.models import AssignTicketBody, CheckinBody, PersonalizeBody, Ticket
+from app.core import auth, family, services, ticketkeys
+from app.core.models import AssignTicketBody, CheckinBody, DeviceKeyBody, PersonalizeBody, Ticket
 
 router = APIRouter(tags=["tickets"])
 
@@ -42,11 +42,29 @@ def personalize(
     return services.personalize_ticket(code, body.holder_name)
 
 
+@router.post("/tickets/{code}/device-key", response_model=Ticket)
+def bind_device_key(
+    code: str, body: DeviceKeyBody,
+    user: dict | None = Depends(auth.optional_user), x_order_token: str | None = Header(default=None),
+):
+    """Activează biletul pe telefonul ăsta: leagă cheia publică a telefonului de bilet (vezi core/ticketkeys).
+    De acum la poartă intră doar QR-ul viu, semnat de telefon. A doua oară mută biletul pe alt telefon."""
+    services.require_ticket_owner(code, x_order_token, _uid(user))
+    ticket = services.get_ticket(code)
+    if ticket["status"] != "valid":
+        from app.core.errors import Conflict
+
+        raise Conflict("Doar un bilet valabil poate fi activat pe telefon.")
+    ticketkeys.bind(code, body.public_key, ticket.get("assigned_to") or _uid(user))
+    return services.get_ticket(code)
+
+
 @router.post("/tickets/{code}/checkin", response_model=Ticket)
 def checkin(
     code: str, body: CheckinBody | None = None,
     user: dict | None = Depends(auth.optional_user),
     x_order_token: str | None = Header(default=None), x_staff_key: str | None = Header(default=None),
+    x_gate: str | None = Header(default=None),
 ):
     if x_staff_key:  # personalul de la poartă
         payload = (body.qr_payload if body else None) or ""
@@ -54,6 +72,6 @@ def checkin(
             from app.core.errors import Invalid
 
             raise Invalid("Codul QR nu e al acestui bilet.")
-        return services.staff_checkin(payload, x_staff_key)
+        return services.staff_checkin(payload, x_staff_key, x_gate)
     services.require_ticket_owner(code, x_order_token, _uid(user))  # check-in online, făcut de cumpărător
     return services.checkin_ticket(code)
