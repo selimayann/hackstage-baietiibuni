@@ -1,0 +1,40 @@
+/* Owner: Onete. Pinii hărții 3D. Poziția o pune motorul, la fiecare cadru; aici e doar aspectul. */
+.map3d canvas { cursor: grab; }
+.map3d canvas:active { cursor: grabbing; }
+.map3d-pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgb(7 8 10 / 0.8);
+  color: #fff;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.22), 0 6px 18px rgb(0 0 0 / 0.4);
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 180ms, visibility 180ms, background-color 180ms;
+  will-change: transform;
+}
+.map3d-pin::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 2px;
+  height: 12px;
+  margin-left: -1px;
+  background: linear-gradient(var(--pin), transparent);
+}
+.map3d-pin[data-on='true'] { opacity: 1; visibility: visible; pointer-events: auto; }
+.map3d-pin__icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; background: var(--pin); }
+.map3d-pin__name { display: none; padding-right: 10px; }
+.map3d-pin[data-named='true'] .map3d-pin__name, .map3d-pin:hover .map3d-pin__name, .map3d-pin:focus-visible .map3d-pin__name { display: block; }
+.map3d-pin:hover, .map3d-pin:focus-visible { z-index: 5; background: #07080a; }
+.map3d-pin[aria-pressed='true'] { z-index: 6; background: var(--color-primary); color: var(--color-on-primary); }
+@media (prefers-reduced-motion: reduce) { .map3d-pin { transition: none; } }

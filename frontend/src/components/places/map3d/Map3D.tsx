@@ -1,0 +1,143 @@
+// Owner: Onete. Harta 3D a unei planete: scena, pinii cu nume și butoanele de cameră. Nu cere date, le primește.
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { House, Minus, Moon, Plus, RotateCw, Sun } from 'lucide-react'
+import { cn } from '../../ui'
+import { CATEGORIES, MINOR } from '../categories'
+import type { Point } from '../route'
+import { THEMES, type Spot3D } from './planets'
+import { FestivalScene, type CrowdSpot } from './scene'
+import './map3d.css'
+
+interface Props {
+  planet: string
+  spots: Spot3D[]
+  /** locurile care trec de filtre; celelalte rămân pe hartă, dar fără pin */
+  shown?: (spot: Spot3D) => boolean
+  selected?: string | null
+  onSelect: (slug: string | null) => void
+  crowd?: CrowdSpot[]
+  /** cercurile colorate ale zonelor */
+  rings?: boolean
+  route?: Point[]
+  onStats?: (stats: FestivalScene['stats']) => void
+  className?: string
+}
+
+/** Cât de sus stă pinul deasupra clădirii. */
+const HEIGHT: Partial<Record<Spot3D['model'], number>> = { mainStage: 29, bowl: 25, ferris: 28, bigTent: 13, hall: 14, sledding: 15, shellStage: 14, lightsCourt: 11, cinema: 10, gate: 11, terrace: 9, bridge: 11, lanterns: 7, club: 9, arcade: 9 }
+const rank = (s: Spot3D) => (s.major ? 0 : MINOR.includes(s.category) ? 2 : 1)
+
+export default function Map3D({ planet, spots, shown = () => true, selected, onSelect, crowd, rings = false, route, onStats, className }: Props) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const pins = useRef(new Map<string, HTMLButtonElement>())
+  const [scene, setScene] = useState<FestivalScene | null>(null)
+  const [night, setNight] = useState(true)
+  const [broken, setBroken] = useState(false)
+  // motorul trăiește mai mult decât o randare: citește mereu ultimele valori
+  const now = useRef({ spots, shown, selected, onSelect })
+  useEffect(() => { now.current = { spots, shown, selected, onSelect } })
+  const order = useMemo(() => [...spots].sort((a, b) => rank(a) - rank(b)), [spots])
+
+  useEffect(() => {
+    const theme = THEMES[planet]
+    if (!canvas.current || !theme || !spots.length) return
+    const at = { x: 0, y: 0, far: 0, on: false }
+    let tick = 0
+    let engine: FestivalScene
+    const place = () => {
+      const { shown, selected } = now.current
+      const sorting = tick++ % 10 === 0 // suprapunerile se refac de câteva ori pe secundă
+      const taken: [number, number, number, number][] = []
+      const first = order.find((s) => s.slug === selected)
+      for (const s of first ? [first, ...order.filter((o) => o !== first)] : order) {
+        const el = pins.current.get(s.slug)
+        if (!el) continue
+        engine.project(s, (HEIGHT[s.model] ?? 8) * (s.scale ?? 1), at)
+        el.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -100%)`
+        if (!sorting) continue
+        const chosen = s === first
+        const named = chosen || s.major || at.far < 105
+        const half = named ? Math.min(90, s.name.length * 3.7 + 22) : 17
+        const box: [number, number, number, number] = [at.x - half, at.y - (named ? 44 : 36), at.x + half, at.y]
+        const limit = s.major ? Infinity : MINOR.includes(s.category) ? 240 : 330
+        const free = chosen || taken.every((b) => box[0] > b[2] || box[2] < b[0] || box[1] > b[3] || box[3] < b[1])
+        const visible = at.on && (chosen || (shown(s) && at.far < limit && free))
+        if (visible) taken.push(box)
+        el.dataset.on = String(visible)
+        el.dataset.named = String(named)
+        el.tabIndex = visible ? 0 : -1
+      }
+    }
+    try {
+      engine = new FestivalScene(canvas.current, {
+        theme, spots, night: true, still: matchMedia('(prefers-reduced-motion: reduce)').matches,
+        onPick: (slug) => now.current.onSelect(slug),
+        onFrame: place,
+      })
+    } catch {
+      setBroken(true) // fără WebGL; pagina poate arăta harta 2D
+      return
+    }
+    setScene(engine)
+    const timer = onStats && setInterval(() => onStats({ ...engine.stats }), 1000)
+    return () => {
+      clearInterval(timer)
+      setScene(null)
+      engine.dispose()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [planet, order])
+
+  useEffect(() => scene?.setNight(night), [scene, night])
+  useEffect(() => scene?.setCrowd(crowd ?? [], rings), [scene, crowd, rings])
+  useEffect(() => {
+    const spot = spots.find((s) => s.slug === selected)
+    scene?.setFocus(spot, route)
+    if (route) scene?.flyToRoute(route)
+    else if (spot) scene?.flyTo(spot)
+  }, [scene, spots, selected, route])
+
+  if (broken) return <p role="alert" className="rounded-2xl bg-warning-soft p-4 text-warning">Telefonul sau browserul tău nu poate desena harta 3D.</p>
+  return (
+    <div role="group" aria-label="Harta 3D" className={cn('map3d relative isolate overflow-hidden bg-canvas', className)}>
+      {/* un canvas nou pentru fiecare planetă: contextul WebGL vechi se eliberează */}
+      <canvas key={planet} ref={canvas} aria-hidden className="block size-full touch-none" />
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        {spots.map((s) => {
+          const { color, icon: Icon, label } = CATEGORIES[s.category]
+          return (
+            <button
+              key={s.slug}
+              ref={(el) => { if (el) pins.current.set(s.slug, el); else pins.current.delete(s.slug) }}
+              type="button"
+              data-on="false"
+              aria-label={`${s.name}, ${label}`}
+              aria-pressed={s.slug === selected}
+              onClick={() => onSelect(s.slug)}
+              className="map3d-pin"
+              style={{ '--pin': color } as React.CSSProperties}
+            >
+              <span className="map3d-pin__icon"><Icon aria-hidden className="size-4" /></span>
+              <span className="map3d-pin__name">{s.name}</span>
+            </button>
+          )
+        })}
+      </div>
+      <div className="absolute right-3 bottom-3 flex flex-col gap-2">
+        <Tool label={night ? 'Arată ziua' : 'Arată noaptea'} onClick={() => setNight(!night)}>{night ? <Sun /> : <Moon />}</Tool>
+        <Tool label="Rotește" onClick={() => scene?.turn(Math.PI / 4)}><RotateCw /></Tool>
+        <Tool label="Apropie" onClick={() => scene?.zoom(0.65)}><Plus /></Tool>
+        <Tool label="Depărtează" onClick={() => scene?.zoom(1.5)}><Minus /></Tool>
+        <Tool label="Toată harta" onClick={() => { onSelect(null); scene?.flyHome() }}><House /></Tool>
+      </div>
+    </div>
+  )
+}
+
+function Tool({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" aria-label={label} title={label} onClick={onClick} className="grid size-11 place-items-center rounded-full bg-canvas/75 text-ink ring-1 ring-white/20 backdrop-blur ring-inset hover:bg-canvas [&_svg]:size-5">
+      {children}
+    </button>
+  )
+}
