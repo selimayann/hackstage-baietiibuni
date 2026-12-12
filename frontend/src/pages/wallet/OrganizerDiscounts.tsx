@@ -7,6 +7,7 @@ import { Button, Card, Checkbox, EmptyState, ErrorState, Input, PageSpinner } fr
 import { getDiscountSettings, setDiscountSettings } from '../../api/client'
 import type { DiscountSettings } from '../../api/types'
 import { formatRon } from '../../components/checkout/format'
+import CrowdCampaigns from '../../components/wallet/CrowdCampaigns'
 import LoginPrompt from '../../components/wallet/LoginPrompt'
 import { messageOf } from '../../components/wallet/backend'
 import { useAuth } from '../../state/AuthContext'
@@ -233,6 +234,10 @@ export default function OrganizerDiscounts() {
       </Card>
 
       <CrowdOffers settings={settings} onSaved={apply} />
+
+      <div className="mb-6">
+        <CrowdCampaigns />
+      </div>
 
       <Card as="section" aria-labelledby="set-h">
         <form onSubmit={onSubmit} noValidate className="space-y-4">

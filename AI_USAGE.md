@@ -119,6 +119,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `frontend/src/components/wallet/ResaleTicket.tsx` | Taxa de transfer din dialogul de revânzare e acum fixă, 75 de lei (cel mult prețul), ca pe server după schimbarea lui Denis (Claude Code) | da (build; ca `ioana`: 120 lei, taxă 75, primești 45, la fel ca serverul) |
 | 2026-12-12 | `frontend/src/pages/wallet/OrganizerDiscounts.tsx` | #210: câmpurile `crowd_*` sunt acum în contract, deci scos fallback-ul (tipul opțional și textul „Serverul nu are încă…”); comutatorul merge direct pe server (Claude Code) | da (build; ca `organizator`, oprit, salvat pe server și pornit din nou) |
 | 2026-12-12 | `frontend/src/pages/wallet/{OrganizerDiscounts,WalletPage}.tsx` | Issue #231: „Încasat la standuri prin oferte” (`crowd_revenue`, `crowd_sales`) pe `/organizator/reduceri`; după plata la stand, mesajul arată reducerea anti-aglomerație și cât s-a plătit (`discount_percent`, `charged`) (Claude Code) | da (build; ca `organizator` și `ioana` la 390 px, cu răspunsurile serverului simulate în browser) |
+| Campaniile organizatorului (#238): zonele acum, sugestiile prognozei cu „Trimite acum”, formularul „Ofertă nouă” (public, zonă, procent, minute, mesaj, acum sau la oră, cu „o primesc N oameni”) și lista campaniilor cu anulare | Claude Code (Opus 5.5) | `components/wallet/CrowdCampaigns.tsx`, `pages/wallet/OrganizerDiscounts.tsx`; testat în Chrome DevTools pe telefon: trimis, programat, anulat |
 
 ## Petru
 
