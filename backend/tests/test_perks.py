@@ -10,17 +10,27 @@ def calm(monkeypatch):
     monkeypatch.setattr(perks, "quiet_stand", lambda stand: False)
 
 
-def test_platile_la_stand_dau_puncte_duble_in_zona_libera(monkeypatch):
+def test_platile_la_stand_dau_puncte_si_de_1_5_ori_mai_multe_in_zona_libera(monkeypatch):
     fan, user = account()
     fan.post("/api/wallet/topup", json={"amount": 200})
     before = points.balance(user["id"])
-    r = fan.post("/api/wallet/pay", json={"sku": "burger", "qty": 1}).json()        # 38 lei → 7 puncte
-    assert r["points_earned"] == 7 and points.balance(user["id"]) == before + 7
+    r = fan.post("/api/wallet/pay", json={"sku": "burger", "qty": 1}).json()        # 38 lei → 3 puncte
+    assert r["points_earned"] == 3 and points.balance(user["id"]) == before + 3
     monkeypatch.setattr(perks, "quiet_stand", lambda stand: True)
-    r = fan.post("/api/wallet/pay", json={"sku": "burger", "qty": 1}).json()
-    assert r["points_earned"] == 14
-    assert "puncte duble" in points.summary(user["id"])["history"][0]["description"]
-    assert fan.post("/api/wallet/pay", json={"sku": "apa-plata", "qty": 1}).json()["points_earned"] == 2   # 8 lei = 1, dublu
+    r = fan.post("/api/wallet/pay", json={"sku": "burger", "qty": 1}).json()          # 3,8 × 1,5 = 5,7 → 5
+    assert r["points_earned"] == 5
+    assert "×1,5" in points.summary(user["id"])["history"][0]["description"]
+    assert fan.post("/api/wallet/pay", json={"sku": "apa-plata", "qty": 1}).json()["points_earned"] == 1   # 0,8 × 1,5 = 1,2
+
+
+def test_3000_de_lei_aduc_cam_50_de_lei_in_recompense():
+    assert 3000 // perks.STAND_LEI_PER_POINT / perks.POINTS_PER_LEU_OF_REWARD == 50
+    for r in points._REWARDS:
+        if r.get("free_sku"):
+            price = next(i["price"] for i in __import__("app.core.wallet", fromlist=["_BY_SKU"])._BY_SKU.values() if i["sku"] == r["free_sku"])
+            assert r["cost"] == price * perks.POINTS_PER_LEU_OF_REWARD, r["id"]
+        elif r.get("max_lei"):
+            assert r["cost"] == r["max_lei"] * perks.POINTS_PER_LEU_OF_REWARD, r["id"]
 
 def test_voucherul_din_puncte_se_aplica_singur_o_singura_data_si_organizatorul_vede_costul():
     organizer, _ = with_role("organizer")
@@ -52,5 +62,5 @@ def test_voucherul_din_puncte_se_aplica_singur_o_singura_data_si_organizatorul_v
     e = organizer.get("/api/organizer/points").json()
     assert e["vouchers_used"] >= 2 and e["given_back"] >= 38
     assert e["stand_revenue"] > 0 and 0 < e["given_back_percent"] < 100
-    assert e["points_spent"] >= 320 and e["rules"]["lei_per_point"] == 5
+    assert e["points_spent"] >= 228 and e["rules"]["lei_per_point"] == 10
     assert fan.get("/api/organizer/points").status_code == 403

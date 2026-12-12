@@ -6,7 +6,7 @@ Pentru celelalte module:
     points.award(user_id, "vote", points.VOTE, "Ai votat pentru Cluj")
 
 Cum se câștigă: intrare la festival, prieten adus, clip aprobat, abonare, vot „Vreau concert aici”, comandă plătită,
-plată la un stand (core/perks.py: 1 punct la 5 lei, dublu în zonele libere). Recompensele cu `vendor` sunt vouchere care se aplică singure la stand.
+plată la un stand (core/perks.py: 1 punct la 10 lei, ×1,5 în zonele libere; 3000 de lei ≈ 50 de lei în recompense). Recompensele cu `vendor` sunt vouchere care se aplică singure la stand.
 Nivelul ține de punctele strânse în total (`lifetime`), nu de sold: nu cobori când iei o recompensă.
 """
 from __future__ import annotations

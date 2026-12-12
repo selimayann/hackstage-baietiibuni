@@ -1,13 +1,14 @@
 """Puncte la standuri și vouchere care se aplică singure (ca la cardurile de fidelitate din magazine).
 Owner: Ayan (scris de Denis, cu acordul echipei).
 
-Cum câștigi: 1 punct la STAND_LEI_PER_POINT lei plătiți la un stand, cu portofelul sau brățara. Punctele sunt
-duble la standurile din zonele libere: fidelitatea ajută și la împrăștierea mulțimii (#210).
+Cum câștigi: 1 punct la STAND_LEI_PER_POINT lei plătiți la un stand, cu portofelul sau brățara, de 1,5 ori mai
+multe la standurile din zonele libere: fidelitatea ajută și la împrăștierea mulțimii (#210).
 
 Cum cheltuiești: o recompensă cu `vendor` din rewards.json devine un voucher personal, care se aplică
 singur la următoarea plată la standul lui: un produs gratuit (`free_sku`) sau un procent cu plafon în lei.
 
 Ca festivalul să nu piardă:
+- 3000 de lei cheltuiți aduc cam 50 de lei în recompense (~1,7%; POINTS_PER_LEU_OF_REWARD);
 - recompensele sunt pe produse cu adaos mare (apă, limonadă, cartofi, merch), niciodată pe alcool;
 - procentele au plafon în lei, iar voucherele expiră (VOUCHER_DAYS); cele neluate nu costă nimic;
 - un singur avantaj pe plată: oferta anti-aglomerație sau voucherul, cel care îți dă mai mult, nu amândouă;
@@ -25,8 +26,11 @@ from sqlalchemy import func, select
 from app.core import db, docstore
 from app.core.store import store
 
-STAND_LEI_PER_POINT = 5
-QUIET_MULTIPLIER = 2
+STAND_LEI_PER_POINT = 10   # ca la comenzile online
+QUIET_MULTIPLIER = 1.5     # la standurile din zonele libere
+# Cât valorează un punct când îl dai pe o recompensă: 3000 de lei cheltuiți (300 de puncte) aduc cam 50 de lei
+# în recompense, adică 6 puncte la 1 leu din prețul recompensei. Recompensele din rewards.json sunt puse după asta.
+POINTS_PER_LEU_OF_REWARD = 6
 VOUCHER_DAYS = 7
 COLLECTION = "core.vouchers"
 _ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -58,12 +62,11 @@ def stand_points(user_id: int, stand: str, paid: float) -> int:
     """Dă punctele pentru o plată la stand. Întoarce câte a dat."""
     from app.core import points
 
-    base = int(paid // STAND_LEI_PER_POINT)
-    if base <= 0:
-        return 0
     quiet = quiet_stand(stand)
-    n = base * (QUIET_MULTIPLIER if quiet else 1)
-    points.award(user_id, "purchase", n, f"La {stand}" + (" (puncte duble: zonă liberă)" if quiet else ""))
+    n = int(paid / STAND_LEI_PER_POINT * (QUIET_MULTIPLIER if quiet else 1) + 1e-9)
+    if n <= 0:
+        return 0
+    points.award(user_id, "purchase", n, f"La {stand}" + (" (×1,5: zonă liberă)" if quiet else ""))
     return n
 
 
@@ -142,5 +145,6 @@ def economy() -> dict:
         "vouchers_expired": sum(1 for v in vs if v["used_at"] is None and not _usable(v)),
         "stand_revenue": round(revenue, 2), "given_back": given_back,
         "given_back_percent": round(given_back / revenue * 100, 2) if revenue else 0.0,
-        "rules": {"lei_per_point": STAND_LEI_PER_POINT, "quiet_multiplier": QUIET_MULTIPLIER, "voucher_days": VOUCHER_DAYS},
+        "rules": {"lei_per_point": STAND_LEI_PER_POINT, "quiet_multiplier": QUIET_MULTIPLIER, "voucher_days": VOUCHER_DAYS,
+                  "points_per_leu_of_reward": POINTS_PER_LEU_OF_REWARD},
     }
