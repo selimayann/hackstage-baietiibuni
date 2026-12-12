@@ -1,2 +1,134 @@
-/* Owner: Denis. Tailwind v4 și tokenii de design. */
+/* Owner: Denis. Tailwind v4 și tokenii de design ai brandului fictiv VALURI. */
 @import "tailwindcss";
+
+/*
+  Tokeni semantici. Fiecare culoare are o variantă light și una dark, prin light-dark().
+  Folosiți-i în loc de culori brute:
+    fundal pagină   bg-canvas        text principal   text-ink
+    card / panou    bg-surface       text secundar    text-muted
+    zonă discretă   bg-subtle        borduri          border-line
+    acțiune         bg-primary  + text-on-primary     (și text-primary pentru linkuri)
+    CTA „Cumpără”   bg-accent   + text-on-accent
+    stări           success / warning / danger  (+ variantele *-soft pentru fundal)
+  Toate perechile text/fundal de mai sus trec WCAG 2.2 AA (≥ 4.5:1).
+*/
+@theme {
+  --color-canvas: light-dark(#fbf8f3, #0a1822);
+  --color-surface: light-dark(#ffffff, #102636);
+  --color-subtle: light-dark(#f2ece2, #17324a);
+  --color-ink: light-dark(#0f2533, #edf3f7);
+  --color-muted: light-dark(#4b5d6b, #a7b9c6);
+  --color-line: light-dark(#e1d8ca, #24425a);
+
+  --color-primary: light-dark(#0a6873, #4fd1c5);
+  --color-primary-hover: light-dark(#08525b, #7fe0d7);
+  --color-on-primary: light-dark(#ffffff, #04211f);
+
+  --color-accent: light-dark(#f2643e, #ff8a68);
+  --color-accent-hover: light-dark(#d94f2b, #ffa88d);
+  --color-on-accent: #1c0802;
+
+  --color-success: light-dark(#17703a, #5fd38d);
+  --color-success-soft: light-dark(#e3f4e8, #12321f);
+  --color-warning: light-dark(#8a5300, #f5c065);
+  --color-warning-soft: light-dark(#fdf1d8, #3a2a0d);
+  --color-danger: light-dark(#b3261e, #ff8f87);
+  --color-danger-soft: light-dark(#fbe4e2, #3d1614);
+
+  --color-focus: light-dark(#0a6873, #ffd166);
+
+  /* Fără fonturi descărcate: zero request-uri în plus, text vizibil instant. */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
+
+  --radius-card: 1rem;
+  --shadow-card: 0 1px 2px rgb(15 37 51 / 0.06), 0 4px 16px rgb(15 37 51 / 0.06);
+
+  --animate-spin-slow: spin 1.2s linear infinite;
+}
+
+/* Tema: implicit urmează sistemul; data-theme pe <html> o forțează (vezi brand.ts). */
+:root {
+  color-scheme: light dark;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    min-height: 100dvh;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  a {
+    color: inherit;
+  }
+
+  /* Focus vizibil peste tot (WCAG 2.4.7 / 2.4.11), doar la navigarea din tastatură. */
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+    border-radius: 0.375rem;
+  }
+
+  /* Țintele interactive nu se ascund sub header-ul sticky la scroll (WCAG 2.4.11). */
+  :target {
+    scroll-margin-top: 5rem;
+  }
+
+  /* Cine preferă mai puțină mișcare nu primește animații (WCAG 2.3.3). */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* Valul decorativ folosit în hero-uri și în placeholdere de imagine. */
+  .bg-waves {
+    background-image:
+      radial-gradient(120% 80% at 100% 0%, color-mix(in oklab, var(--color-accent) 35%, transparent), transparent 60%),
+      linear-gradient(160deg, var(--color-primary), color-mix(in oklab, var(--color-primary) 55%, #0a1822));
+  }
+}
+
+@utility sr-only-focusable {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  &:focus,
+  &:focus-visible {
+    width: auto;
+    height: auto;
+    clip: auto;
+    overflow: visible;
+  }
+}
