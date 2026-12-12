@@ -18,6 +18,23 @@
 - **Accesibilitate WCAG 2.2 AA** de la început: contrast, focus vizibil, navigare din tastatură, etichete.
 - **Un brand fictiv coerent.** Nimic NIBIRU (Art. 9.1).
 
+## Schimbări din core care te privesc (de la Ayan, 12 dec)
+
+Citește-le înainte de task-uri.
+
+**Ai de făcut: issue #43** (`gh issue view 43`)
+- `frontend/index.html` are acum descrierea și tag-urile `og:*` pentru previzualizarea linkului. `og:image` arată spre `https://valuri.onrender.com/og-image.png`.
+- `og-image.png`, `manifest.webmanifest` și iconițele nu sunt pe `main`. Urcă-le în `frontend/public/`.
+- Lasă manifestul și `apple-touch-icon` legate din Layout. Nu sunt în `index.html`, pentru că un manifest care lipsește dă eroare în consolă pe fiecare pagină.
+
+**De știut, fără nimic de schimbat**
+- **Paginile de cont** (`/autentificare`, `/inregistrare`, `/cont`) sunt ale lui Ayan și folosesc acum tokenii temei și componentele din `components/ui` (issue #32, închis).
+- **Header:** dacă nu e deja, arată „Contul meu” (`/cont`) când `useAuth().user` există, altfel „Intră în cont” (`/autentificare`). `useAuth()` e în `src/state/AuthContext.tsx`.
+- **`index.html` e al lui Ayan.** Pentru schimbări acolo, deschide un issue.
+- **Site-ul public:** https://valuri.onrender.com. Fiecare merge pe `main` se publică singur în câteva minute, deci `main` trebuie să meargă mereu.
+- **Baza de date:** conturile, coșurile, comenzile, biletele și stocul stau în PostgreSQL (în Docker) sau SQLite (local, fără configurare). După pull: `pip install -r requirements.txt` în `backend/`, sau `docker compose up --build`.
+- **Locațiile au nume noi** (Art. 9.1): Scena Dunelor (`scena-dunelor`), Faleza Valurilor (`faleza-valurilor`), Curtea cu Nuci (`curtea-cu-nuci`). Scena Plajei rămâne. Trei evenimente au slug nou: `luna-valcu-faleza-10-iul`, `seara-de-jazz-curte-12-iul`, `balkan-night-curte-19-iul`.
+
 ## Task-uri, în ordine
 
 1. **Brandul fictiv** (`brand.ts`, `index.css`):
