@@ -13,6 +13,8 @@ import { ASSISTANT_NAME, actionTarget, type ZirkaAction } from './zirka'
 import { useZirkaVoice } from './useZirkaVoice'
 import ZirkaOrb, { type ZirkaOrbState } from './ZirkaOrb'
 import { isOffline, offlineAnswer, warmOffline } from './offline'
+import { usePressToTalk } from './pressToTalk'
+import VoicePicker from './VoicePicker'
 
 const SPEECH_LANG: Record<string, string> = { ro: 'ro-RO', en: 'en-US', de: 'de-DE', fr: 'fr-FR', it: 'it-IT', es: 'es-ES', hu: 'hu-HU' }
 
@@ -125,6 +127,15 @@ export default function AssistantWidget() {
   const voice = useZirkaVoice({
     lang: SPEECH_LANG[user?.language ?? 'ro'] ?? 'ro-RO',
     onFinal: (text) => void sendRef.current(text, true),
+  })
+  // bula din colț: atingere scurtă = deschide; ținut apăsat = ascultă, la ridicare trimite și răspunde cu vocea
+  const press = usePressToTalk({
+    onTap: () => setOpen(true),
+    onHold: () => void voice.listen(),
+    onRelease: () => {
+      voice.release()
+      setOpen(true)
+    },
   })
   useEffect(() => {
     const onOpen = (e: Event) => {
@@ -267,16 +278,17 @@ export default function AssistantWidget() {
           aria-hidden
           className="zirka-hint pointer-events-none hidden rounded-full rounded-br-md bg-ink px-3.5 py-2 font-display text-sm font-bold tracking-tight text-canvas shadow-lg sm:block"
         >
-          Întreabă-mă ceva
+          {voice.listening ? 'Te ascult…' : 'Întreabă-mă ceva'}
         </span>
         <button
           ref={bubbleRef}
           type="button"
-          onClick={() => setOpen(true)}
-          aria-label={`Deschide-l pe ${ASSISTANT_NAME}, asistentul ${BRAND.name}`}
+          {...press}
+          aria-label={`Deschide-l pe ${ASSISTANT_NAME}, asistentul ${BRAND.name}. Ține apăsat ca să vorbești.`}
+          title="Apasă ca să scrii, ține apăsat ca să vorbești"
           className="zirka-launcher relative grid size-16 place-items-center rounded-full bg-canvas shadow-[0_10px_30px_-6px_rgba(255,179,71,0.5)] focus-visible:ring-4 focus-visible:ring-focus focus-visible:outline-none"
         >
-          <ZirkaOrb state={voice.state === 'speaking' ? 'speaking' : 'idle'} level={voice.level} size={60} />
+          <ZirkaOrb state={voice.state === 'speaking' ? 'speaking' : voice.state === 'listening' ? 'listening' : 'idle'} level={voice.level} size={60} />
         </button>
       </div>
     )
@@ -311,6 +323,7 @@ export default function AssistantWidget() {
             </div>
           </div>
           <div className="flex items-center gap-1">
+            {voice.canSpeak && <VoicePicker onSample={voice.speak} />}
             {!onlyGreeting && (
               <button
                 type="button"

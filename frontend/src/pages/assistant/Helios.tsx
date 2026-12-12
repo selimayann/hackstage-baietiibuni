@@ -9,6 +9,8 @@ import { useZirkaVoice } from '../../components/assistant/useZirkaVoice'
 import { useCart } from '../../state/CartContext'
 import { chatStream, getLive } from '../../api/client'
 import { isOffline, offlineAnswer, warmOffline } from '../../components/assistant/offline'
+import { usePressToTalk } from '../../components/assistant/pressToTalk'
+import VoicePicker from '../../components/assistant/VoicePicker'
 import type { AssistantAction, ChatMessage, LiveStatus } from '../../api/types'
 import RichText from '../../components/assistant/RichText'
 import ZirkaOrb, { type ZirkaOrbState } from '../../components/assistant/ZirkaOrb'
@@ -109,6 +111,15 @@ export default function Helios() {
     }
     if (!voice.listen()) setTyping(true)
   }
+
+  // #206: atingere = ca până acum; ținut apăsat = ascultă cât ții, la ridicare trimite
+  const press = usePressToTalk({
+    onTap: mic,
+    onHold: () => {
+      if (!voice.listen()) setTyping(true)
+    },
+    onRelease: voice.release,
+  })
 
   // dacă browserul nu anunță finalul vocii (Chrome, la texte lungi), nu lăsăm sfera blocată pe „vorbește”
   const lastReply = [...messages].reverse().find((m) => m.role === 'assistant')?.content ?? ''
@@ -239,7 +250,7 @@ export default function Helios() {
             className={`grid size-14 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none ${typing ? 'bg-ink text-canvas' : 'bg-surface text-muted hover:text-ink'}`}>
             <Keyboard size={22} aria-hidden="true" /><span className="sr-only">Scrie în loc să vorbești</span>
           </button>
-          <button type="button" onClick={mic} disabled={thinking}
+          <button type="button" {...press} disabled={thinking} title="Atinge sau ține apăsat ca să vorbești"
             style={active ? { boxShadow: `0 0 0 ${6 + lvl * 22}px rgba(90,216,242,${0.12 + lvl * 0.18})` } : undefined}
             className={`zirka-launcher grid size-24 place-items-center rounded-full transition-[background-color,box-shadow] duration-100 focus-visible:ring-4 focus-visible:ring-focus focus-visible:outline-none disabled:opacity-60 ${active ? 'bg-wave text-canvas' : 'bg-primary text-on-primary hover:bg-primary-hover'}`}>
             {active ? <Square size={30} fill="currentColor" aria-hidden="true" /> : <Mic size={36} aria-hidden="true" />}
@@ -247,7 +258,9 @@ export default function Helios() {
           </button>
           <span className="size-14" aria-hidden="true" />
         </div>
+        {voice.canListen && !active && !thinking && <p className="mt-3 text-sm text-faint">Atinge sau ține apăsat ca să vorbești</p>}
         {!voice.canListen && <p className="mt-4 text-sm text-faint">Browserul tău nu ascultă vocea: scrie întrebarea mai jos.</p>}
+        {voice.canSpeak && <div className="mt-4"><VoicePicker wide onSample={voice.speak} /></div>}
 
         {(typing || !voice.canListen) && (
           <form onSubmit={send} className="zirka-msg mt-5 flex w-full max-w-md items-center gap-1.5 rounded-[24px] bg-surface p-1.5 ring-2 ring-transparent focus-within:ring-wave/60">

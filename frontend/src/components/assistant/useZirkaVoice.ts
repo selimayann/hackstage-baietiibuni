@@ -122,8 +122,60 @@ export function speakable(text: string): string {
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     .replace(/https?:\/\/\S+/g, '')
     .replace(/\p{Extended_Pictographic}/gu, '')
+    .replace(/^\s*(?:[-•]|\d+[.)])\s+/gm, '') // liniuțele și numerele de listă nu se citesc
     .replace(/\s+\n/g, '\n')
     .trim()
+}
+
+// ------------------------------------------------------------ vocea: masculină sau feminină (#206)
+
+export type HeliosVoice = 'm' | 'f'
+const VOICE_KEY = 'helios-voce'
+export const VOICE_EVENT = 'helios:voce'
+/** Vocea aleasă de om, ținută pe telefon. Helios e nume masculin, deci implicit vocea masculină. */
+export function heliosVoice(): HeliosVoice {
+  try {
+    return localStorage.getItem(VOICE_KEY) === 'f' ? 'f' : 'm'
+  } catch {
+    return 'm'
+  }
+}
+export function setHeliosVoice(v: HeliosVoice) {
+  try {
+    localStorage.setItem(VOICE_KEY, v)
+  } catch {
+    /* fără stocare: alegerea ține până la reîncărcare */
+  }
+  window.dispatchEvent(new CustomEvent(VOICE_EVENT, { detail: v }))
+}
+
+/** Vocea aleasă, urmărită: toate locurile cu Helios se schimbă odată. */
+export function useHeliosVoice(): HeliosVoice {
+  const [v, setV] = useState<HeliosVoice>(heliosVoice)
+  useEffect(() => {
+    const on = () => setV(heliosVoice())
+    window.addEventListener(VOICE_EVENT, on)
+    return () => window.removeEventListener(VOICE_EVENT, on)
+  }, [])
+  return v
+}
+
+// speechSynthesis nu spune genul vocii: îl ghicim după nume (Windows, Android, iOS, macOS, Chrome)
+const MALE = /\b(emil|andrei|stefan|ștefan|daniel|mihai|george|paul|david|mark|guy|ryan|thomas|jorge|diego|male|bărbat|man)\b|ro-ro-x-[a-z]*-?m/i
+const FEMALE = /\b(alina|ioana|carmen|sara|maria|elena|zira|aria|jenny|samantha|karen|female|femeie|woman|google)\b|ro-ro-x-[a-z]*-?f/i
+// vocile „Natural” / „Online” (Edge), „Neural”, „Enhanced” / „Premium” (Apple) sună mult mai bine
+const QUALITY = /natural|online|neural|enhanced|premium|wavenet/i
+
+/** Cea mai bună voce pentru limbă și gen. `exact` = a găsit chiar genul cerut (altfel schimbăm tonul). */
+export function pickVoice(list: SpeechSynthesisVoice[], lang: string, want: HeliosVoice): { voice?: SpeechSynthesisVoice; exact: boolean } {
+  const base = lang.slice(0, 2).toLowerCase()
+  const same = list.filter((v) => v.lang.toLowerCase().replace('_', '-') === lang.toLowerCase())
+  const pool = same.length ? same : list.filter((v) => v.lang.toLowerCase().startsWith(base))
+  if (!pool.length) return { exact: false }
+  const gender = want === 'm' ? MALE : FEMALE
+  const score = (v: SpeechSynthesisVoice) => (gender.test(v.name) ? 4 : 0) + (QUALITY.test(v.name) ? 2 : 0) + (v.localService ? 0 : 1)
+  const voice = [...pool].sort((a, b) => score(b) - score(a))[0]
+  return { voice, exact: gender.test(voice.name) }
 }
 
 const ERRORS: Record<string, string> = {
@@ -296,6 +348,18 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
 
   const listen = useCallback((): boolean => start(false), [start])
 
+  /** „Ține apăsat ca să vorbești”: degetul s-a ridicat, deci întrebarea e gata. `stop()` (nu `abort()`) dă textul final. */
+  const release = useCallback(() => {
+    if (wakeRef.current) return
+    const r = rec.current
+    if (!r) return
+    try {
+      r.stop()
+    } catch {
+      /* recunoașterea se oprise deja */
+    }
+  }, [])
+
   const startWake = useCallback(() => {
     wakeRef.current = true
     setWake(true)
@@ -351,16 +415,19 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
       }
 
       const synth = window.speechSynthesis
-      const base = lang.slice(0, 2).toLowerCase()
       const list = voices.current.length ? voices.current : synth.getVoices()
-      const voice =
-        list.find((v) => v.lang.toLowerCase() === lang.toLowerCase()) ?? list.find((v) => v.lang.toLowerCase().startsWith(base))
+      const want = heliosVoice()
+      const { voice, exact } = pickVoice(list, lang, want)
+      // n-am găsit genul cerut: aceeași voce, cu tonul mai jos sau mai sus
+      const pitch = exact ? 1 : want === 'm' ? 0.8 : 1.15
       const parts = sentences(clean)
       utterances.current = []
       parts.forEach((part, k) => {
         const u = new SpeechSynthesisUtterance(part)
         u.lang = lang
         if (voice) u.voice = voice
+        u.rate = 0.95 // puțin mai rar: sună mai cald și se înțelege mai bine în zgomot
+        u.pitch = pitch
         u.onboundary = pulse
         if (k === 0) u.onstart = () => startLevel(false)
         if (k === parts.length - 1) {
@@ -401,6 +468,7 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
     canListen,
     canSpeak,
     listen,
+    release,
     stop,
     speak,
     setThinking,
