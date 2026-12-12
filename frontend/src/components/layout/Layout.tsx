@@ -35,7 +35,8 @@ import { NotificationsProvider } from './notifications'
 import PageErrorBoundary from './PageErrorBoundary'
 import SearchDialog from './SearchDialog'
 import Sponsors from './Sponsors'
-import Welcome from './Welcome'
+import Welcome, { welcomePending } from './Welcome'
+import { PermissionHost, isTouchDevice, primeAll } from '../ui/permissions'
 
 // Aplicația merge și fără semnal (public/sw.js). O singură dată, la încărcarea modulului.
 registerServiceWorker()
@@ -255,6 +256,13 @@ export default function Layout() {
 function Shell() {
   const location = useLocation()
   const { user } = useAuth()
+  // Primul pas pe telefon: de ce cerem locația, Bluetooth-ul și microfonul (WAVEZ 2). O dată pe dispozitiv,
+  // după login, nu peste ecranul de bun venit (acela îl pornește singur când se închide).
+  useEffect(() => {
+    if (!user || !isTouchDevice() || welcomePending(user)) return
+    const t = window.setTimeout(() => primeAll(), 1200)
+    return () => window.clearTimeout(t)
+  }, [user])
   const nav = [...PUBLIC_NAV, ...(roleNav(user) ? [roleNav(user)!] : [])]
   const mobileNav = [...PUBLIC_NAV, ...(user ? PERSONAL_NAV : []), ...(roleNav(user) ? [roleNav(user)!] : [])]
   const tabs = bottomNav(user)
@@ -538,6 +546,7 @@ function Shell() {
 
       <SearchDialog open={searchOpen} onClose={() => setSearchOpenFor(null)} />
       <Welcome />
+      <PermissionHost />
 
       {/* Și asistentul e protejat: dacă el crapă, dispare doar butonul lui, restul merge. */}
       <PageErrorBoundary fallback={null}>

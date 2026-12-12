@@ -7,6 +7,7 @@ import { followArtist, search } from '../../api/client'
 import type { Artist } from '../../api/types'
 import { useAuth } from '../../state/AuthContext'
 import { Button, Dialog, Select, cn } from '../ui'
+import { isTouchDevice, primeAll } from '../ui/permissions'
 import { toast } from '../ui/Toast'
 
 const LANGUAGES = [
@@ -21,6 +22,13 @@ const LANGUAGES = [
 
 const FRESH_MS = 10 * 60 * 1000
 const flagKey = (id: number) => `wavez:bun-venit:${id}`
+
+/** Bun venit încă de arătat? Layout așteaptă după el înainte de ecranul cu permisiunile. */
+export function welcomePending(user: { id: number; email: string; created_at: string; role?: string | null } | null, now = Date.now()) {
+  if (!user) return false
+  const fresh = now - new Date(user.created_at).getTime() < FRESH_MS
+  return fresh && !user.email.endsWith('@wavez.demo') && localStorage.getItem(flagKey(user.id)) !== '1' && (user.role ?? 'fan') === 'fan'
+}
 
 export default function Welcome() {
   const { user, updateProfile } = useAuth()
@@ -58,6 +66,8 @@ export default function Welcome() {
 
   const close = () => {
     localStorage.setItem(flagKey(user.id), '1')
+    // După bun venit, pe telefon: de ce cerem locația, Bluetooth-ul și microfonul.
+    if (isTouchDevice()) window.setTimeout(() => primeAll(), 400)
     setClosedFor(user.id)
   }
 
