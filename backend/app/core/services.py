@@ -14,7 +14,7 @@ import unicodedata
 import uuid
 from datetime import date, datetime, time, timedelta, timezone
 
-from app.core import pricing
+from app.core import presale, pricing
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
 from app.core.store import store
 
@@ -277,6 +277,21 @@ def _label(p: dict) -> str:
     return f"{e['title']}: {p['name']}" if e else p["name"]
 
 
+def _check_presale(cart: dict, user_id: int | None, extra: dict | None = None) -> None:
+    """Evenimentele din coș care sunt în presale: are contul acces și încape în limita pe cont? (presale.py)
+    `extra` = ce se adaugă acum, pe eveniment. La adăugare verificăm doar evenimentul atins."""
+    per_event: dict[str, int] = {}
+    for it in cart["items"]:
+        slug = store.products[it["sku"]].get("event_slug")
+        if slug:
+            per_event[slug] = per_event.get(slug, 0) + it["qty"]
+    touched = [s for s in (extra or {}) if s] if extra is not None else list(per_event)
+    for slug in touched:
+        event = store.events.get(slug)
+        if event and event.get("presale"):
+            presale.check(event, user_id, per_event.get(slug, 0) + (extra or {}).get(slug, 0))
+
+
 def _line(it: dict) -> dict:
     p = store.products[it["sku"]]
     base, fees = pricing.unit_price(p, store.fee_policy, it.get("selection"))
@@ -410,7 +425,7 @@ def _fits(content, sku: str, qty: int, one: dict) -> bool:
 
 
 @_persist
-def add_item(cart_id: str, sku: str, qty: int, selection: dict | None = None) -> dict:
+def add_item(cart_id: str, sku: str, qty: int, selection: dict | None = None, user_id: int | None = None) -> dict:
     with store.lock:
         c = _cart_or_404(cart_id)
         p = store.products.get(sku)
@@ -419,6 +434,7 @@ def add_item(cart_id: str, sku: str, qty: int, selection: dict | None = None) ->
         if qty < 1 or qty > MAX_QTY_PER_LINE:
             raise Invalid(f"Cantitatea trebuie să fie între 1 și {MAX_QTY_PER_LINE}.")
         sel = _validate_selection(p, selection)
+        _check_presale(c, user_id, extra={p.get("event_slug"): qty})
         if _by_slot(p):
             _check_slots(c, sku, qty, sel)
         else:
@@ -436,7 +452,7 @@ def add_item(cart_id: str, sku: str, qty: int, selection: dict | None = None) ->
 
 
 @_persist
-def update_item(cart_id: str, uid: str, qty: int) -> dict:
+def update_item(cart_id: str, uid: str, qty: int, user_id: int | None = None) -> dict:
     with store.lock:
         c = _cart_or_404(cart_id)
         it = next((i for i in c["items"] if i["uid"] == uid), None)
@@ -444,6 +460,8 @@ def update_item(cart_id: str, uid: str, qty: int) -> dict:
             raise NotFound("Produsul nu mai e în coș.")
         if qty == 0:
             return remove_item(cart_id, uid)
+        if qty > it["qty"]:  # scăderea cantității e mereu permisă
+            _check_presale(c, user_id, extra={store.products[it["sku"]].get("event_slug"): qty - it["qty"]})
         if _by_slot(store.products[it["sku"]]):
             _check_slots(c, it["sku"], qty, it.get("selection"), exclude_uid=uid)
         else:
@@ -550,6 +568,7 @@ def _ticket_view(t: dict, manage: bool = True) -> dict:
         "can_personalize": can_personalize and manage,
         "can_manage": manage,
         "checked_in_at": t["checked_in_at"],
+        "assigned_to": t.get("assigned_to"),
     }
 
 
@@ -565,6 +584,7 @@ def checkout(
             raise Invalid("Coșul e gol.")
         if not accept_terms:
             raise Invalid("Trebuie să accepți termenii și condițiile.")
+        _check_presale(c, user_id)  # coșul e anonim: verificăm din nou cu contul care plătește
         view = _cart_view(c)
         tot = dict(view["totals"])
         inst = None
@@ -596,7 +616,7 @@ def checkout(
                 code = secrets.token_hex(5).upper()
                 store.tickets[code] = {
                     "code": code, "sku": it["sku"], "order": number, "holder_name": None, "status": "valid",
-                    "checked_in_at": None, "valid_on": _valid_on(p, it.get("selection")),
+                    "checked_in_at": None, "valid_on": _valid_on(p, it.get("selection")), "assigned_to": None,
                 }
                 tickets.append(code)
         order = {
@@ -690,6 +710,114 @@ def checkin_ticket(code: str) -> dict:
             raise Conflict("Biletul nu este valid.")
         t["status"], t["checked_in_at"] = "checked_in", _iso(_now())
         return _ticket_view(t)
+
+
+# ---------------------------------------------------------------- WAVEZ: biletul dat unui copil, revânzarea
+
+
+@_persist
+def assign_ticket(code: str, child: dict | None) -> dict:
+    """Cumpărătorul dă biletul unui copil legat de contul lui (`child` = contul copilului) sau îl ia înapoi (None).
+    Cine are voie verifică apelantul (family.give_ticket). Biletul devine nominal, pe numele copilului."""
+    with store.lock:
+        t = store.tickets.get(code.upper())
+        if not t:
+            raise NotFound("Biletul nu există.")
+        if t["status"] != "valid":
+            raise Conflict("Doar un bilet valabil poate fi dat mai departe.")
+        t["assigned_to"] = child["id"] if child else None
+        t["holder_name"] = f"{child['first_name']} {child['last_name']}".strip() if child else None
+        return _ticket_view(t)
+
+
+@_persist
+def unassign_tickets(owner_id: int, child_id: int) -> int:
+    """La ruperea legăturii de familie, biletele date copilului se întorc la cumpărător. Întoarce câte."""
+    with store.lock:
+        back = [
+            t for t in store.tickets.values()
+            if t.get("assigned_to") == child_id and (store.orders.get(t["order"]) or {}).get("user_id") == owner_id
+        ]
+        for t in back:
+            t["assigned_to"] = None
+            if t["status"] == "valid":
+                t["holder_name"] = None
+        return len(back)
+
+
+def tickets_assigned_to(user_id: int) -> list[dict]:
+    """Biletele primite de la un părinte. Copilul le vede cu QR, dar nu le poate schimba."""
+    with store.lock:
+        mine = [t for t in store.tickets.values() if t.get("assigned_to") == user_id and t["status"] != "cancelled"]
+        return [_ticket_view(t, manage=False) for t in mine]
+
+
+def ticket_purchase(code: str) -> dict:
+    """Ce știm despre cumpărarea unui bilet, pentru revânzare: produsul, evenimentul, prețul de listă pe
+    bucată (`face_value`) și cât s-a plătit de fapt pe el (`paid`, mai puțin dacă s-a folosit un cupon)."""
+    with store.lock:
+        t = store.tickets.get(code.upper())
+        if not t:
+            raise NotFound("Biletul nu există.")
+        o = store.orders[t["order"]]
+        left = o["ticket_codes"].index(t["code"])  # biletele sunt create în ordinea liniilor din comandă
+        line = o["items"][-1]
+        for candidate in o["items"]:
+            if left < candidate["qty"]:
+                line = candidate
+                break
+            left -= candidate["qty"]
+        p = store.products[t["sku"]]
+        e = store.events.get(p.get("event_slug") or "")
+        face = line["line_total"] / max(1, line["qty"])
+        listed = sum(l["line_total"] for l in o["items"])
+        paid_total = o["totals"]["grand_total"] - o["totals"].get("installment_fee", 0)
+        ratio = min(1.0, paid_total / listed) if listed > 0 else 1.0
+        return {
+            "code": t["code"], "status": t["status"], "assigned_to": t.get("assigned_to"),
+            "order_number": o["number"], "owner_id": o.get("user_id"),
+            "product": p, "event": e, "valid_on": t["valid_on"], "selection": line.get("selection"),
+            "face_value": pricing.r2(face), "paid": pricing.r2(face * ratio),
+            "resalable": p["kind"] in TICKET_KINDS and not _by_slot(p),
+            "started": bool(e) and _now() >= e["_start"],
+        }
+
+
+@_persist
+def transfer_ticket(code: str, buyer: dict, price: float) -> dict:
+    """Revânzare, plată SIMULATĂ: biletul vechi e anulat, iar cumpărătorul primește unul nou, cu alt cod,
+    într-o comandă nouă pe contul lui. Stocul nu se schimbă: un bilet iese, unul intră."""
+    with store.lock:
+        old = store.tickets.get(code.upper())
+        if not old or old["status"] != "valid":
+            raise Conflict("Biletul nu mai e valabil.")
+        info = ticket_purchase(code)
+        p, e, price = info["product"], info["event"], pricing.r2(price)
+        old["status"], old["assigned_to"] = "cancelled", None
+
+        store.order_seq += 1
+        number = f"VAL-2027-{store.order_seq:06d}"
+        new_code = secrets.token_hex(5).upper()
+        store.tickets[new_code] = {
+            "code": new_code, "sku": old["sku"], "order": number, "holder_name": None, "status": "valid",
+            "checked_in_at": None, "valid_on": old["valid_on"], "assigned_to": None,
+        }
+        store.orders[number] = {
+            "number": number, "status": "paid", "created_at": _iso(_now()),
+            "contact": {
+                "email": buyer["email"], "first_name": buyer["first_name"], "last_name": buyer["last_name"],
+                "phone": buyer.get("phone") or "",
+            },
+            "items": [{
+                "uid": uuid.uuid4().hex[:10], "sku": p["sku"], "name": f"{p['name']} (revânzare)", "kind": p["kind"],
+                "qty": 1, "selection": info["selection"], "unit_base": price, "unit_fees": [], "line_total": price,
+                "event_slug": e["slug"] if e else None, "event_title": e["title"] if e else None,
+            }],
+            "totals": {"subtotal_base": price, "fees": [], "discount": 0.0, "installment_fee": 0.0, "grand_total": price},
+            "payment_method": "mock_card", "installments": None, "ticket_codes": [new_code],
+            "user_id": buyer["id"], "access_token": secrets.token_urlsafe(24), "resale_of": old["code"],
+        }
+        return get_order(number)
 
 
 # ---------------------------------------------------------------- comenzile unui cont

@@ -199,7 +199,7 @@ Povestea, rolurile și prioritățile sunt în `docs/WAVEZ.md`. Aici e doar cont
 - **Bani simulați:** portofel, abonamente, revânzare. Nicio rută nu primește date de card.
 - **Rutele care nu sunt gata** răspund 404. Paginile arată o stare goală, nu o eroare.
 
-**Ce e gata în nucleu (Ayan, 12 dec):** roluri și profil; familie, brățară, poartă și notificări; portofel; puncte, recompense, coduri de recomandare și abonamente. **Încă nu:** presale, revânzare și `POST /tickets/{code}/assign`.
+**Ce e gata în nucleu (Ayan, 12 dec):** roluri și profil; familie, brățară, poartă și notificări; portofel; puncte, recompense, coduri de recomandare și abonamente; presale, revânzare, biletul dat copilului și notificările în timp real. Nu mai e nimic de așteptat din nucleu.
 
 ### Roluri și profil (Ayan)
 
@@ -227,8 +227,10 @@ Rolurile `artist` și `organizer` nu se pot alege la înregistrare. Le au doar c
 | POST | `/me/wristband` `{display_name}` | Leagă numele de pe brățară de cont. 409 dacă numele e luat. `ble_id` îl alege serverul (de la 10 în sus; 1–9 sunt ale numelor din firmware). |
 | GET | `/me/notifications` | `AppNotification[]`, cele mai noi primele (cel mult 50). |
 | POST | `/me/notifications/read` `{ids?}` | Le marchează citite. Fără `ids`: pe toate. |
+| GET | `/me/notifications/stream` | Notificările noi, pe loc (SSE). Trimite `ready` `{unread}` la conectare, apoi câte un `notification` `{unread, notification}`. Cel mult 4 fluxuri pe cont (429). În client: `watchNotifications(onNew, onDown)`. |
 | GET | `/organizer/gate` | `GateOverview`: câți sunt înăuntru, ultimele evenimente, trecerile fără scanare. Numele fanilor vin mascate (`A***`): organizatorul vede cifre și alerte, nu persoane. |
-| POST | `/tickets/{code}/assign` `{user_id}` | Cumpărătorul dă biletul unui copil legat de contul lui. |
+| POST | `/tickets/{code}/assign` `{user_id}` | Cumpărătorul dă biletul unui copil legat de contul lui. Biletul ia numele copilului (`holder_name`) și `assigned_to`; copilul e anunțat. Cu `user_id: null` îl ia înapoi. 403 dacă nu e copilul lui, 409 dacă biletul e la revânzare. |
+| GET | `/me/tickets` | `Ticket[]` primite de la un părinte, cu QR și `can_manage: false`. Biletele cumpărate de cont rămân în `/me/orders`. |
 
 **Poarta (ruta apelată de ESP32).** Formatul e fix în firmware, deci nu se schimbă fără Petru. Sursa de adevăr: `hardware/README.md`, secțiunea 7.1.
 
@@ -278,14 +280,21 @@ Content-Type: application/json
 
 | Metodă | Rută | Ce face |
 |---|---|---|
-| GET | `/presales` | public. `Presale[]`. |
+| GET | `/presales` | public. `Presale[]` pentru evenimentele cu presale care n-au trecut. `eligible`, `reason` și `bought` țin cont de contul logat. |
 | GET | `/events/{slug}/presale` | public. `Presale` sau 404 dacă evenimentul nu are presale. |
-| GET | `/resale?event=` | public. `ResaleListing[]` active. |
-| POST | `/resale` `{ticket_code, price}` | Pune biletul la revânzare. 422 dacă `price` trece de prețul plătit. Doar cumpărătorul, doar un bilet `valid`. |
-| DELETE | `/resale/{id}` | Retrage anunțul. |
-| POST | `/resale/{id}/buy` | Plată simulată. Biletul vechi e anulat, cumpărătorul primește unul nou (întoarce `Order`), iar banii ajung în portofelul vânzătorului. |
+| GET | `/resale?event=` | public. `ResaleListing[]` active, cele mai ieftine primele. |
+| GET | `/me/resale` | Anunțurile contului, cu tot cu cele vândute sau retrase. Doar aici apare `ticket_code`. |
+| POST | `/resale` `{ticket_code, price}` | Pune biletul la revânzare. 422 dacă `price` trece de cât s-a plătit pe bilet (`max_price`) sau e sub 1 leu. 403 dacă nu ești cumpărătorul. 409 dacă biletul nu e `valid`, e deja la revânzare, e dat unui copil sau evenimentul a început. |
+| DELETE | `/resale/{id}` | Retrage anunțul. Doar vânzătorul. |
+| POST | `/resale/{id}/buy` | Plată simulată. Biletul vechi e anulat, cumpărătorul primește unul nou (întoarce `Order`), iar banii ajung în portofelul vânzătorului, care e anunțat. 409 dacă s-a vândut deja sau e anunțul tău. |
 
-**Presale, împotriva boților:** în fereastra de presale cumpără doar conturile cu email confirmat care sunt abonate la un artist din lineup sau au cel puțin nivelul Maree, cel mult 2 bilete pe cont. Coșul refuză restul cu 403 și un mesaj clar.
+**Presale, împotriva boților.** Evenimentul are în `events.json` cheia `presale` (`starts_at`, `public_sale_at`, `max_per_account`). Starea e `upcoming`, `presale` sau `public`.
+- **Cine cumpără în presale:** contul abonat la un artist din program sau cu cel puțin nivelul Maree. Contul înseamnă email confirmat.
+- **Limita:** cel mult `max_per_account` bilete pe cont la eveniment. Un bilet revândut rămâne numărat.
+- **Unde se aplică:** la adăugarea în coș, la schimbarea cantității și încă o dată la plată. Refuzul e 403, cu motivul în `detail`.
+- **Evenimentul de demo:** `luna-valcu-lansare-14-aug`, în presale între 1 și 20 decembrie 2026.
+
+**Revânzare, fără speculă.** Plafonul e cât a plătit vânzătorul pe bilet, cu taxe și minus cupon. Un bilet luat din revânzare are ca plafon prețul cu care a fost luat. Se revând doar biletele de intrare (nu camping, mese sau padel). Cumpărarea din revânzare nu dă puncte.
 
 ### Comunitate (Robert)
 
