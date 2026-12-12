@@ -1,4 +1,4 @@
-"""Owner: Onete. Ziua festivalului: aglomerația simulată, estimarea pe 30 de minute și avertizările.
+"""Owner: Onete. Ziua festivalului: aglomerația simulată, avertizările, autobuzul și cazarea verificată.
 
 Nu avem senzori, deci numărul de oameni vine dintr-un simulator. Tot ce urmează după el (tendința, estimarea,
 avertizările) folosește doar numerele din ultimele minute, nu și scenariul ales, deci ar merge la fel cu senzori reali.
@@ -10,11 +10,12 @@ import json
 import math
 import threading
 import time
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from app.content import store as content
 from app.core import notifications
 from app.core.errors import Invalid
 
@@ -38,8 +39,11 @@ _active: dict[str, str] = {}  # id-ul avertizării -> created_at
 
 @lru_cache
 def _zones() -> list[dict]:
-    path = Path(__file__).resolve().parents[1] / "data" / "zones.json"
-    return json.loads(path.read_text(encoding="utf-8"))
+    return _load("zones.json")
+
+
+def _load(name: str) -> list[dict]:
+    return json.loads((Path(__file__).resolve().parents[1] / "data" / name).read_text(encoding="utf-8"))
 
 
 # ---------------------------------------------------------------- simulatorul
@@ -219,3 +223,37 @@ def live_status() -> dict:
             alerts.append({**a, "title": f"Aglomerat: {name[a['zone_slug']]}", "body": "Alege altă zonă sau revino mai târziu."})
     zones = [{k: v for k, v in z.items() if not k.startswith("forecast_")} for z in status["zones"]]
     return {**status, "zones": zones, "alerts": alerts}
+
+
+# ---------------------------------------------------------------- autobuzul și cazarea
+
+
+def list_trips(day: str | None = None, from_: str | None = None) -> list[dict]:
+    """Cursele (TransportTrip) care pleacă într-o zi, în ordinea orei. `from_` e orașul sau „stațiune”.
+
+    Fără `day`: azi, dacă suntem în sezon, altfel prima zi de sezon. Include și cursele pline (`seats_left: 0`).
+    Cursele sunt produse din bookables.json, deci locurile se numără și se vând ca la mese și padel.
+    """
+    if day is None:
+        day = min(max(datetime.now(TZ).date(), content.SEASON_START), content.SEASON_END).isoformat()
+    trips = []
+    for slot in content.slot_availability("transport", day):
+        route, minutes = content.trip_details(slot["sku"])
+        if from_ and route["from"].casefold() != from_.strip().casefold():
+            continue
+        departs = datetime.combine(date.fromisoformat(slot["date"]), datetime.strptime(slot["time"], "%H:%M").time(), TZ)
+        trips.append({
+            "id": f"{slot['sku']}-{slot['date']}-{slot['time'].replace(':', '')}",
+            **route,
+            "departs_at": departs.isoformat(),
+            "arrives_at": (departs + timedelta(minutes=minutes)).isoformat(),
+            "seats_left": slot["qty_left"],
+            "product": slot["product"],
+            "selection": {"date": slot["date"], "time": slot["time"]},
+        })
+    return sorted(trips, key=lambda t: t["departs_at"])
+
+
+def list_lodging() -> list[dict]:
+    """Cazările (Lodging): întâi cele verificate, apoi după distanță."""
+    return sorted(_load("lodging.json"), key=lambda x: (not x["verified"], x["distance_km"]))

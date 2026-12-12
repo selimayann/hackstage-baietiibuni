@@ -83,7 +83,7 @@ def camping_availability(date_from: str, date_to: str, guests: int) -> list[dict
 
 
 def slot_availability(kind: str, day: str) -> list[dict]:
-    """Sloturile (BookableSlot) dintr-o zi pentru `kind` = "table" sau "padel". Include și sloturile ocupate."""
+    """Sloturile (BookableSlot) dintr-o zi pentru `kind` = "table", "padel" sau "transport". Include și sloturile ocupate."""
     d = _parse_date(day)
     _check_season(d)
     slots = []
@@ -99,6 +99,12 @@ def slot_availability(kind: str, day: str) -> list[dict]:
                 "product": view,
             })
     return slots
+
+
+def trip_details(sku: str) -> tuple[dict, int]:
+    """Ruta ({"from", "to"}) și durata în minute a unei curse de autobuz."""
+    p = next(x for x in _products("transport") if x["sku"] == sku)
+    return dict(p["route"]), p["duration_minutes"]
 
 
 def check_availability(sku: str, qty: int, selection: dict) -> None:
