@@ -86,11 +86,19 @@ def _summary(e: dict) -> dict:
     }
 
 
+def _parse_day(value: str | None, field: str) -> date | None:
+    if not value:
+        return None
+    try:
+        return date.fromisoformat(str(value).strip())
+    except ValueError:
+        raise Invalid(f"Data „{value}” ({field}) nu e validă. Folosește formatul AAAA-LL-ZZ, de exemplu 2027-07-14.") from None
+
+
 def list_events(q=None, date_from=None, date_to=None, location=None, tag=None) -> list[dict]:
     out = []
     nq = _norm(q.strip()) if q and q.strip() else None
-    d_from = date.fromisoformat(date_from) if date_from else None
-    d_to = date.fromisoformat(date_to) if date_to else None
+    d_from, d_to = _parse_day(date_from, "from"), _parse_day(date_to, "to")
     for e in store.events.values():
         days = _event_days(e)
         if d_from and days[-1] < d_from:
