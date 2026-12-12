@@ -357,7 +357,6 @@ def test_fluxul_de_notificari_cere_cont():
 def test_fluxul_trimite_notificarea_noua_pe_loc():
     import asyncio
     import json
-    import threading
 
     from app.core import notifications
 
@@ -370,9 +369,10 @@ def test_fluxul_trimite_notificarea_noua_pe_loc():
         ready = await asyncio.wait_for(anext(gen), 3)
         assert ready.startswith("event: ready") and '"unread": 1' in ready
         assert notifications.stream_count(user["id"]) == 1
-        # notificarea altui cont nu ajunge aici; a mea ajunge, deși e creată din alt fir de execuție
-        threading.Thread(target=notifications.notify, args=(other["id"], "system", "Nu e a mea", "x")).start()
-        threading.Thread(target=notifications.notify, args=(user["id"], "gate", "Andrei a intrat în festival", "Poarta 1")).start()
+        # notificarea altui cont nu ajunge aici; a mea ajunge, deși e creată din alt fir de execuție.
+        # Așteptăm scrierea (to_thread), ca testul să nu depindă de cât de repede programează CI-ul firele.
+        assert await asyncio.to_thread(notifications.notify, other["id"], "system", "Nu e a mea", "x")
+        assert await asyncio.to_thread(notifications.notify, user["id"], "gate", "Andrei a intrat în festival", "Poarta 1")
         got = None
         for _ in range(50):  # cel mult ~10 secunde (CI-ul e uneori lent)
             chunk = await asyncio.wait_for(anext(gen), 3)
