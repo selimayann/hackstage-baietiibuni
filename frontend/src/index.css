@@ -539,7 +539,7 @@ h3 {
   flex-shrink: 0;
   align-self: center;
   border-radius: 999px;
-  background: var(--color-pop-coral);
+  background: var(--c, var(--color-pop-coral));
   transition: transform 0.5s var(--ease-festival);
 }
 .mm-big-label {
@@ -565,7 +565,7 @@ h3 {
 .mm-big:hover,
 .mm-big:focus-visible {
   /* la hover se colorează chenarul, textul rămâne neutru */
-  box-shadow: inset 0 0 0 2px var(--color-pop-coral);
+  box-shadow: inset 0 0 0 2px var(--c, var(--color-pop-coral));
 }
 .mm-big:hover .mm-dot,
 .mm-big:focus-visible .mm-dot {
@@ -577,16 +577,16 @@ h3 {
   transform: none;
 }
 .mm-big.is-active {
-  background: var(--color-pop-coral);
+  background: var(--c, var(--color-pop-coral));
 }
 .mm-big.is-active .mm-big-label {
-  color: #140805;
+  color: #0a0c05;
 }
 .mm-big.is-active .mm-dot {
   display: none;
 }
 .mm-big.is-active .mm-big-hint {
-  color: #140805;
+  color: #0a0c05;
   opacity: 0.75;
   transform: none;
 }

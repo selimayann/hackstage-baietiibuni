@@ -88,6 +88,24 @@ function roleNav(user: User | null): NavItem | null {
 
 /** Bara de jos de pe telefon: cele 5 destinații folosite cel mai des, după rol. */
 /** O propoziție pentru fiecare loc din meniu: la ce-ți folosește, spusă ca de la om la om. */
+/** Culoarea fiecărei secțiuni din meniu: punctul, conturul la hover și pastila paginii active. */
+const MENU_COLOR: Record<string, string> = {
+  '/evenimente': 'var(--color-pop-lime)',
+  '/calendar': 'var(--color-pop-sun)',
+  '/comunitate': 'var(--color-pop-pink)',
+  '/harta': 'var(--color-pop-cyan)',
+  '/planete': 'var(--color-pop-coral)',
+  '/biletele-mele': 'var(--color-pop-lime)',
+  '/presale': 'var(--color-pop-lime)',
+  '/revanzare': 'var(--color-pop-lime)',
+  '/portofel': 'var(--color-pop-sun)',
+  '/puncte': 'var(--color-pop-sun)',
+  '/reduceri': 'var(--color-pop-sun)',
+  '/prieteni': 'var(--color-pop-pink)',
+  '/familie': 'var(--color-pop-pink)',
+  '/zirka': 'var(--color-pop-cyan)',
+}
+
 const HINTS: Record<string, string> = {
   '/evenimente': 'Tot ce cântă vara asta',
   '/calendar': 'Seară de seară',
@@ -437,6 +455,7 @@ function Shell() {
                 <NavLink
                   ref={i === 0 ? firstMenuLinkRef : undefined}
                   to={n.to}
+                  style={{ '--c': MENU_COLOR[n.to] ?? 'var(--color-pop-coral)' } as CSSProperties}
                   className={({ isActive }) => cn('mm-big group', isActive && 'is-active')}
                 >
                   <span aria-hidden="true" className="mm-dot" />
@@ -459,14 +478,15 @@ function Shell() {
                         <li key={n.to}>
                           <NavLink
                             to={n.to}
+                            style={{ '--c': MENU_COLOR[n.to] ?? 'var(--color-pop-coral)' } as CSSProperties}
                             className={({ isActive }) =>
                               cn(
                                 'group flex min-h-12 items-center gap-3 rounded-2xl px-3 text-[16px] transition-colors',
-                                isActive ? 'bg-pop-coral text-[#140805] [&_svg]:text-[#140805]' : 'text-ink hover:shadow-[inset_0_0_0_2px_var(--color-pop-coral)]',
+                                isActive ? 'bg-[var(--c)] text-[#0a0c05] [&_svg]:text-[#0a0c05]' : 'text-ink hover:shadow-[inset_0_0_0_2px_var(--c)]',
                               )
                             }
                           >
-                            <n.icon aria-hidden="true" className="size-[18px] text-pop-coral" />
+                            <n.icon aria-hidden="true" className="size-[18px] text-[var(--c)]" />
                             {n.label}
                           </NavLink>
                         </li>
