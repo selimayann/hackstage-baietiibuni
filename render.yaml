@@ -1,0 +1,34 @@
+# Owner: Ayan. Deploy pe Render (render.com): New > Blueprint > alegi repo-ul. Render citește fișierul ăsta
+# și creează singur aplicația și baza de date PostgreSQL. Singurul lucru de completat de mână: ANTHROPIC_API_KEY.
+# Date fictive, plăți simulate. Planul gratuit adoarme după 15 minute fără vizite; prima deschidere durează ~1 minut.
+databases:
+  - name: valuri-db
+    plan: free
+    region: frankfurt
+    databaseName: valuri
+    user: valuri
+
+services:
+  - type: web
+    name: valuri
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true            # fiecare merge pe main se publică singur
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: valuri-db
+          property: connectionString
+      - key: TICKET_SECRET
+        generateValue: true     # Render generează un secret lung, aleator
+      - key: ANTHROPIC_API_KEY
+        sync: false             # o scrii tu în pagina Render; nu ajunge pe git
+      - key: COOKIE_SECURE
+        value: "1"              # sesiunea merge doar pe HTTPS
+      - key: TRUST_PROXY
+        value: "1"              # IP-ul real vine de la proxy-ul platformei (pentru limita de request-uri)
+      - key: OTP_DEMO
+        value: "1"              # codul de confirmare apare pe ecran (nu trimitem emailuri)
