@@ -6,7 +6,7 @@ export default function FeeBreakdown({ base, fees, qty = 1, className = '' }: { 
   const total = base + fees.reduce((s, f) => s + f.amount, 0)
   const row = 'flex justify-between gap-4'
   return (
-    <dl className={`space-y-1 text-sm text-slate-600 ${className}`}>
+    <dl className={`space-y-1 text-sm text-white/70 ${className}`}>
       <div className={row}>
         <dt>Bilet{qty > 1 ? ` × ${qty}` : ''}</dt>
         <dd>{formatRon(base * qty)}</dd>
@@ -17,7 +17,7 @@ export default function FeeBreakdown({ base, fees, qty = 1, className = '' }: { 
           <dd>{formatRon(f.amount * qty)}</dd>
         </div>
       ))}
-      <div className={`${row} border-t border-slate-200 pt-1 font-semibold text-slate-900`}>
+      <div className={`${row} border-t border-white/10 pt-1 font-semibold text-white`}>
         <dt>Total</dt>
         <dd>{formatRon(total * qty)}</dd>
       </div>

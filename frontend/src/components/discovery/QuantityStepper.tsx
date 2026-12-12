@@ -2,7 +2,7 @@
 import { Minus, Plus } from 'lucide-react'
 
 export default function QuantityStepper({ value, onChange, min = 0, max = 10, label }: { value: number; onChange: (v: number) => void; min?: number; max?: number; label: string }) {
-  const btn = 'grid h-9 w-9 place-items-center rounded-full border border-slate-300 text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600'
+  const btn = 'grid h-9 w-9 place-items-center rounded-full border border-white/25 text-white/80 hover:bg-white/10 disabled:opacity-40 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400'
   return (
     <div className="flex items-center gap-3" role="group" aria-label={`Cantitate: ${label}`}>
       <button type="button" className={btn} onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min} aria-label={`Scade ${label}`}>

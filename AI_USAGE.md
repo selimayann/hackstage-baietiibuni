@@ -43,6 +43,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `frontend/src/components/discovery/*` | Componentele de descoperire (EventCard, PriceTag, FeeBreakdown, TicketTierCard, SearchBar, stări), hook-uri cu fallback și date de test fictive | da |
 | 2026-12-12 | `frontend/src/pages/discovery/*` | Paginile Acasă, Evenimente, Calendar, Eveniment (cu selectorul de bilete) și Artist | da |
 | 2026-12-12 | `frontend/src/pages/discovery/*` | Adaptare la API-ul real al lui Ayan (descriere HTML, calendar, „Urmează”), testat cu Playwright | da |
+| 2026-12-12 | `frontend/src/pages/discovery/*`, `components/discovery/*` | Stil de festival (temă închisă la culoare, postere SVG proprii `PosterArt`, bandă de date, carduri pe orizontală, calendar pe zile) | da |
 
 ## Alex
 
