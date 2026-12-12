@@ -48,7 +48,7 @@ export default function SeasonBar({ events, now }: { events: EventSummary[]; now
               style={{ left: `${pos(new Date(e.starts_at).getTime())}%` }} />
           ))}
         </div>
-        <Link to="/calendar" className="absolute -bottom-6 right-0 text-xs font-bold uppercase tracking-wider text-muted hover:text-price">Vezi calendarul →</Link>
+        <Link to="/calendar" className="absolute -bottom-12 right-0 flex min-h-11 items-center text-xs font-bold uppercase tracking-wider text-muted hover:text-price">Vezi calendarul →</Link>
         <span className="absolute -top-5 -translate-x-1/2 whitespace-nowrap text-xs font-bold uppercase tracking-wider text-price" style={{ left: `max(3.5rem, ${here}%)` }}>
           <span className="v-ping mr-1.5 align-middle text-price" aria-hidden="true" />Tu ești aici
         </span>

@@ -139,7 +139,7 @@ export default function Home() {
               </Fragment>
             ))}
           </p>
-          <Link to={`/eveniment/${hero.slug}`} className="mt-10 inline-flex items-center gap-2 border-b-2 border-primary pb-1 font-bold uppercase tracking-wide hover:text-price">
+          <Link to={`/eveniment/${hero.slug}`} className="mt-10 inline-flex min-h-11 items-end gap-2 border-b-2 border-primary pb-1 font-bold uppercase tracking-wide hover:text-price">
             Vezi programul complet <ArrowRight size={18} aria-hidden="true" />
           </Link>
         </section></Reveal>
@@ -183,7 +183,7 @@ export default function Home() {
           <p className="mt-6 max-w-lg text-lg text-ink/85">Rămâi peste noapte la camping, rezervă o masă cu vedere la mare sau un teren de padel. Totul din același coș, cu prețul final de la început.</p>
           <div className="mt-8 flex flex-wrap gap-x-8 gap-y-3 font-bold uppercase tracking-wide">
             {[['/cazare', 'Cazare și camping'], ['/cazare?tip=mese', 'Mese'], ['/harta', 'Harta stațiunii']].map(([to, label]) => (
-              <Link key={to} to={to} className="group flex items-center gap-1 border-b-2 border-primary pb-1 hover:text-price">
+              <Link key={to} to={to} className="group flex min-h-11 items-end gap-1 border-b-2 border-primary pb-1 hover:text-price">
                 {label} <ArrowUpRight size={18} aria-hidden="true" className="transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
               </Link>
             ))}
@@ -294,7 +294,7 @@ function SectionHead({ id, title, to, link }: { id: string; title: string; to: s
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <h2 id={id} className="text-5xl font-black uppercase leading-none tracking-tighter sm:text-6xl">{title}</h2>
-      <Link to={to} className="flex items-center gap-1 border-b-2 border-primary pb-1 text-sm font-bold uppercase tracking-wide hover:text-price">{link} <ArrowRight size={16} aria-hidden="true" /></Link>
+      <Link to={to} className="flex min-h-11 items-end gap-1 border-b-2 border-primary pb-1 text-sm font-bold uppercase tracking-wide hover:text-price">{link} <ArrowRight size={16} aria-hidden="true" /></Link>
     </div>
   )
 }

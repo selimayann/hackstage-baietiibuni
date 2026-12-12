@@ -1,7 +1,7 @@
 // Owner: Robert. Task: docs/team/robert.md, „WAVEZ 2” (1, 2). /prieteni: găsește-ți oamenii pe harta-radar.
 // Date: serverul de locație al lui Ayan (getMyLocation, getPeopleOffline, getGroups, …) și zonele planetei alese
 // (getZones, Onete). GPS-ul și rezerva fără semnal le face startLocationSharing() din src/api/location.ts.
-import { Copy, LogIn, LogOut, MapPin, Plus, Radio, Star, Users, WifiOff } from 'lucide-react'
+import { Copy, LogIn, LogOut, MapPin, Navigation, Plus, Radio, Star, Users, WifiOff } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
@@ -113,6 +113,8 @@ export default function Friends() {
   const meeting = group?.meeting_point ?? (group ? readMeetings()[group.id] ?? null : null)
   const zoneName = (slug: string | null | undefined) => zones.find((z) => z.slug === slug)?.name ?? slug ?? ''
   const zoneSlugs = new Set(zones.map((z) => z.slug))
+  // #152: drumul pe /harta (Onete) merge doar pe zonele VALURI; în link punem zona, niciodată numele omului
+  const routeZones = new Set(zones.filter((z) => z.planet === 'valuri').map((z) => z.slug))
 
   if (loading) return <div className="hud-bg min-h-[70vh]" />
   if (!user)
@@ -203,8 +205,9 @@ export default function Friends() {
               onStart={startWatch}
               onStop={async () => { watch.current?.(); watch.current = null; setStatus(await stopLocationSharing()) }} />
             <GroupPanel groups={groups} active={group} onActive={setActiveId} meetingZone={meeting ? (meeting.zone_name ?? zoneName(meeting.zone)) : null} meetingNote={meeting?.note}
+              meetingRoute={meeting?.zone && routeZones.has(meeting.zone) ? routeTo(meeting.zone) : null}
               onGroups={keepGroups} />
-            <PeopleList people={people} stale={stale || !online} focus={focusId} now={now} />
+            <PeopleList people={people} stale={stale || !online} focus={focusId} now={now} canRoute={(z) => routeZones.has(z)} />
           </aside>
         </div>
         <p className="mt-6 text-xs text-muted">
@@ -253,8 +256,10 @@ function ShareToggle({ status, zoneName, onStart, onStop }: { status: LocationSt
   )
 }
 
-function GroupPanel({ groups, active, onActive, meetingZone, meetingNote, onGroups }: {
+function GroupPanel({ groups, active, onActive, meetingZone, meetingNote, meetingRoute, onGroups }: {
   groups: FriendGroup[]
+  /** drumul pe /harta până la punctul de întâlnire (doar pe VALURI, unde harta are zonele) */
+  meetingRoute: string | null
   active: FriendGroup | null
   onActive: (id: string) => void
   meetingZone: string | null
@@ -305,14 +310,14 @@ function GroupPanel({ groups, active, onActive, meetingZone, meetingNote, onGrou
       <div className="flex items-center justify-between gap-2">
         <p className="hud-label">{groups.length > 1 ? 'Grupurile mele' : 'Grupul meu'}</p>
         {active && !adding && (
-          <button type="button" onClick={() => setAdding(true)} className="flex min-h-9 items-center gap-1 text-xs font-bold text-[#67e8f9]"><Plus size={14} aria-hidden="true" /> Alt grup</button>
+          <button type="button" onClick={() => setAdding(true)} className="flex min-h-11 items-center gap-1 text-xs font-bold text-[#67e8f9]"><Plus size={14} aria-hidden="true" /> Alt grup</button>
         )}
       </div>
       {groups.length > 1 && !adding && (
         <div role="tablist" aria-label="Grupul afișat" className="mt-2 flex flex-wrap gap-1.5">
           {groups.map((g) => (
             <button key={g.id} type="button" role="tab" aria-selected={g.id === active?.id} onClick={() => onActive(g.id)}
-              className={`min-h-9 rounded-full px-3 text-xs font-bold ${g.id === active?.id ? 'bg-[#22d3ee] text-[#020617]' : 'border border-line-strong text-muted'}`}>{g.name}</button>
+              className={`min-h-11 rounded-full px-3 text-xs font-bold ${g.id === active?.id ? 'bg-[#22d3ee] text-[#020617]' : 'border border-line-strong text-muted'}`}>{g.name}</button>
           ))}
         </div>
       )}
@@ -330,12 +335,17 @@ function GroupPanel({ groups, active, onActive, meetingZone, meetingNote, onGrou
             <Star size={16} className="mt-0.5 shrink-0 fill-[#fde047] text-[#fde047]" aria-hidden="true" />
             {meetingZone ? <span>Ne întâlnim la <strong>{meetingZone}</strong>{meetingNote ? `, ${meetingNote}` : ''}</span> : <span className="text-muted">Niciun punct de întâlnire. Alege o zonă pe radar.</span>}
           </p>
+          {meetingRoute && (
+            <Link to={meetingRoute} className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#fde047]/60 px-4 text-sm font-bold text-[#fde047] hover:bg-[#fde047]/10">
+              <Navigation size={15} aria-hidden="true" /> Du-mă la punctul de întâlnire
+            </Link>
+          )}
           <div className="mt-4 flex flex-wrap gap-4">
             {meetingZone && (
-              <button type="button" onClick={async () => onGroups(await clearMeetingPoint(active.id))} className="min-h-9 text-sm font-bold text-muted hover:text-ink">Șterge punctul</button>
+              <button type="button" onClick={async () => onGroups(await clearMeetingPoint(active.id))} className="min-h-11 text-sm font-bold text-muted hover:text-ink">Șterge punctul</button>
             )}
             <button type="button" onClick={async () => { onGroups(await leaveGroup(active.id)); toast({ title: `Ai ieșit din „${active.name}”` }) }}
-              className="flex min-h-9 items-center gap-1.5 text-sm font-bold text-muted hover:text-danger">
+              className="flex min-h-11 items-center gap-1.5 text-sm font-bold text-muted hover:text-danger">
               <LogOut size={15} aria-hidden="true" /> Ieși din grup
             </button>
           </div>
@@ -360,14 +370,16 @@ function GroupPanel({ groups, active, onActive, meetingZone, meetingNote, onGrou
             </div>
           </form>
           {err && <p id="cod-err" role="alert" className="text-sm text-danger">{err}</p>}
-          {active && <button type="button" onClick={() => setAdding(false)} className="min-h-9 text-sm text-muted underline">Înapoi la „{active.name}”</button>}
+          {active && <button type="button" onClick={() => setAdding(false)} className="min-h-11 text-sm text-muted underline">Înapoi la „{active.name}”</button>}
         </div>
       )}
     </div>
   )
 }
 
-function PeopleList({ people, stale, focus, now }: { people: Person[]; stale: boolean; focus: string | null; now: number }) {
+const routeTo = (zone: string) => `/harta?spre=${encodeURIComponent(zone)}`
+
+function PeopleList({ people, stale, focus, now, canRoute }: { people: Person[]; stale: boolean; focus: string | null; now: number; canRoute: (zone: string) => boolean }) {
   if (people.length === 0)
     return (
       <div className="hud-panel p-5">
@@ -395,6 +407,11 @@ function PeopleList({ people, stale, focus, now }: { people: Person[]; stale: bo
                 <span className="block text-sm text-muted">
                   {pl ? <>{pl.zone_name ?? 'în afara zonelor'} · {seenAgo(pl.seen_at, now)} · {SOURCE_LABEL[pl.source]}{pl.label ? ` · ${pl.label}` : ''}</> : p.sharing ? 'Loc necunoscut' : 'Nu își împarte locația'}
                 </span>
+                {pl?.zone && canRoute(pl.zone) && (
+                  <Link to={routeTo(pl.zone)} className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-[#67e8f9] hover:underline">
+                    <Navigation size={14} aria-hidden="true" /> Du-mă la {p.first_name}
+                  </Link>
+                )}
               </span>
             </li>
           )

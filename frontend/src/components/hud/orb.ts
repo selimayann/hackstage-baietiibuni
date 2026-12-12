@@ -5,6 +5,6 @@ export const ORB_LABEL: Record<OrbState, string> = {
   idle: 'Te ascult când apeși',
   listening: 'Ascultă…',
   thinking: 'Se gândește…',
-  speaking: 'Vorbește',
+  speaking: 'Vorbește · apasă ca să-i răspunzi',
 }
 
