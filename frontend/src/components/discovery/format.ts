@@ -45,6 +45,14 @@ export function relativeDays(iso: string, now = new Date()): string {
   return `în ${days} zile`
 }
 
+/** transformă descrierea (text sau HTML simplu cu <p>) în paragrafe text, fără să injecteze HTML */
+export function toParagraphs(text: string): string[] {
+  const doc = new DOMParser().parseFromString(text, 'text/html')
+  const ps = [...doc.body.querySelectorAll('p')].map((p) => p.textContent?.trim() ?? '')
+  const list = ps.length ? ps : (doc.body.textContent ?? '').split(/\n{2,}/)
+  return list.map((s) => s.trim()).filter(Boolean)
+}
+
 /** gradient determinist din slug, pentru postere placeholder (fără imagini reale) */
 export function posterGradient(seed: string): string {
   let h = 0

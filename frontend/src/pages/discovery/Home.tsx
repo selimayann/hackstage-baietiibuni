@@ -18,10 +18,8 @@ export default function Home() {
   const { data, loading, error, demo } = useEvents({ from: toDayKey(new Date()) })
 
   const featured = useMemo(() => (data ?? []).filter((e) => e.is_featured).slice(0, 3), [data])
-  const nextDays = useMemo(() => {
-    const in7 = Date.now() + 7 * 86_400_000
-    return (data ?? []).filter((e) => new Date(e.starts_at).getTime() <= in7).slice(0, 6)
-  }, [data])
+  // următoarele evenimente din calendar (data vine deja filtrată de la azi și sortată)
+  const nextDays = useMemo(() => (data ?? []).slice(0, 6), [data])
   const locations = useMemo(() => {
     const m = new Map<string, { name: string; count: number }>()
     for (const e of data ?? []) m.set(e.location_slug, { name: e.location_name, count: (m.get(e.location_slug)?.count ?? 0) + 1 })
@@ -67,9 +65,9 @@ export default function Home() {
 
         {data && (
           <section aria-labelledby="urmatoarele">
-            <SectionHead id="urmatoarele" title="În următoarele 7 zile" to="/calendar" link="Vezi calendarul" />
+            <SectionHead id="urmatoarele" title="Urmează" to="/calendar" link="Vezi calendarul" />
             {nextDays.length === 0 ? (
-              <Empty title="Nimic programat săptămâna asta.">
+              <Empty title="Nu sunt evenimente anunțate.">
                 <Link to="/calendar" className="text-sm text-sky-700 underline">Caută în calendar</Link>
               </Empty>
             ) : (

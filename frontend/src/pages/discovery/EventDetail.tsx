@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { EventDetail as EventDetailT, Product } from '../../api/types'
 import FeeBreakdown from '../../components/discovery/FeeBreakdown'
-import { eventDays, formatDate, formatDayLong, formatRon, formatTime, isMultiDay, posterGradient } from '../../components/discovery/format'
+import { eventDays, formatDate, formatDayLong, formatRon, formatTime, isMultiDay, posterGradient, toParagraphs } from '../../components/discovery/format'
 import { DemoNotice, ErrorView, Loading } from '../../components/discovery/StateViews'
 import TicketTierCard from '../../components/discovery/TicketTierCard'
 import { useEvent } from '../../components/discovery/useCatalog'
@@ -89,7 +89,9 @@ function EventView({ event, demo }: { event: EventDetailT; demo: boolean }) {
           <DemoNotice show={demo} />
           <section aria-labelledby="despre">
             <h2 id="despre" className="mb-3 text-xl font-bold text-slate-900">Despre eveniment</h2>
-            <p className="whitespace-pre-line leading-relaxed text-slate-700">{event.description}</p>
+            <div className="space-y-3 leading-relaxed text-slate-700">
+              {toParagraphs(event.description).map((t, i) => <p key={i}>{t}</p>)}
+            </div>
           </section>
 
           {event.artists.length > 0 && (

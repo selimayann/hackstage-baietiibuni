@@ -99,9 +99,9 @@ export default function Calendar() {
                       <p className="text-sm font-semibold leading-snug text-slate-900">{e.title}</p>
                       <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500"><MapPin size={12} aria-hidden="true" />{e.location_name}</p>
                       <p className="mt-1 text-xs text-slate-600">de la <strong>{formatRon(e.min_price)}</strong></p>
-                      <div className="mt-2 flex gap-1.5">
-                        <Link to={`/eveniment/${e.slug}?bilete=1`} className="flex-1 rounded-full bg-sky-600 px-2 py-1 text-center text-xs font-semibold text-white hover:bg-sky-700">Ia bilet</Link>
-                        <Link to={`/eveniment/${e.slug}`} className="flex-1 rounded-full border border-slate-300 px-2 py-1 text-center text-xs text-slate-700 hover:bg-slate-100">Detalii</Link>
+                      <div className="mt-2 flex flex-col gap-1.5 lg:flex-row">
+                        <Link to={`/eveniment/${e.slug}?bilete=1`} className="flex-1 rounded-full bg-sky-600 px-2 py-1 whitespace-nowrap text-center text-xs font-semibold text-white hover:bg-sky-700">Ia bilet</Link>
+                        <Link to={`/eveniment/${e.slug}`} className="flex-1 rounded-full border border-slate-300 px-2 py-1 whitespace-nowrap text-center text-xs text-slate-700 hover:bg-slate-100">Detalii</Link>
                       </div>
                     </li>
                   ))}
