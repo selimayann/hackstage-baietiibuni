@@ -7,8 +7,8 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useZirkaVoice } from '../../components/assistant/useZirkaVoice'
 import { useCart } from '../../state/CartContext'
-import { chat } from '../../api/client'
-import type { AssistantAction, ChatMessage } from '../../api/types'
+import { chat, getLive } from '../../api/client'
+import type { AssistantAction, ChatMessage, LiveStatus } from '../../api/types'
 import RichText from '../../components/assistant/RichText'
 import ZirkaOrb, { type ZirkaOrbState } from '../../components/assistant/ZirkaOrb'
 import DiscountCard from '../../components/hud/DiscountCard'
@@ -30,6 +30,27 @@ export default function Helios() {
   const [typing, setTyping] = useState(false)
   const [text, setText] = useState('')
   const logRef = useRef<HTMLDivElement>(null)
+  // #210: avertizarea cea mai importantă din /live (public), cu zona liberă cea mai apropiată
+  const [live, setLive] = useState<LiveStatus | null>(null)
+  useEffect(() => {
+    let alive = true
+    const load = () => getLive().then((l) => alive && setLive(l)).catch(() => {})
+    load()
+    const t = window.setInterval(load, 20000)
+    return () => { alive = false; window.clearInterval(t) }
+  }, [])
+  const crowdTip = (() => {
+    const alerts = live?.alerts ?? []
+    const a = alerts.find((x) => x.severity === 'critical') ?? alerts.find((x) => x.kind === 'crowd') ?? alerts[0]
+    if (!a || !live) return null
+    if (a.kind === 'heat') return { text: `${a.title}. ${a.body}`, to: '/harta?spre=water' }
+    const zone = live.zones.find((z) => z.slug === a.zone_slug)
+    const free = live.zones.filter((z) => z.slug !== a.zone_slug && z.level === 'ok').sort((x, y) => x.density - y.density)[0]
+    const where = zone?.name ?? a.title.replace(/^Aglomerat:\s*/, '')
+    return free
+      ? { text: `E plin la ${where}. Eu aș merge la ${free.name}, e liber acum.`, to: `/harta?place=${free.slug}` }
+      : { text: `E plin la ${where}. ${a.body}`, to: `/harta?place=${a.zone_slug}` }
+  })()
   const voiceRef = useRef<{ speak: (t: string) => void; setThinking: (on: boolean) => void } | null>(null)
   const { cart, applyCoupon } = useCart()
 
@@ -127,6 +148,20 @@ export default function Helios() {
           />
           {LABEL[state]}
         </p>
+
+        {/* #210: dacă e o avertizare de aglomerație sau de căldură, Helios o spune primul */}
+        {crowdTip && (
+          <div role="status" className="zirka-msg mt-8 flex w-full justify-start text-left">
+            <div className="max-w-[88%] rounded-[22px] rounded-tl-md bg-warning-soft px-4 py-3 text-[15px] text-ink">
+              <p>{crowdTip.text}</p>
+              {crowdTip.to && (
+                <Link to={crowdTip.to} className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-semibold text-canvas">
+                  Vezi pe hartă <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* ce se spune apare și scris */}
         <div ref={logRef} aria-live="polite" className="mt-8 max-h-72 w-full space-y-3 overflow-y-auto overscroll-contain px-1 text-left [scrollbar-color:var(--color-line-strong)_transparent] [scrollbar-width:thin]">

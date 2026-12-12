@@ -113,6 +113,14 @@ export default function Friends() {
   }, [focusZone])
 
   const group = groups.find((g) => g.id === activeId) ?? groups[0] ?? null
+  // #210: un prieten e într-o zonă plină: propunem o zonă liberă, cea mai apropiată, ca loc de întâlnire
+  const crowdedZones = new Set(zones.filter((z) => z.level === 'crowded' || z.level === 'danger').map((z) => z.slug))
+  const friendInCrowd = people.find((p) => p.place?.zone && crowdedZones.has(p.place.zone))
+  const calmSpot = (() => {
+    const from = zones.find((z) => z.slug === friendInCrowd?.place?.zone)
+    if (!from) return null
+    return zones.filter((z) => z.level === 'ok').sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y))[0] ?? null
+  })()
   // fără semnal, punctul de întâlnire vine din telefon
   const meeting = group?.meeting_point ?? (group ? readMeetings()[group.id] ?? null : null)
   const zoneName = (slug: string | null | undefined) => zones.find((z) => z.slug === slug)?.name ?? slug ?? ''
@@ -154,6 +162,15 @@ export default function Friends() {
       toast({ title: 'Nu am putut trimite locul', body: e instanceof ApiError && e.status === 409 ? 'Pornește întâi „Împarte locația mea”.' : errText(e, 'Încearcă din nou.') })
     }
   }
+  const meetAt = async (slug: string, name: string) => {
+    if (!group) return
+    try {
+      keepGroups(await setMeetingPoint(group.id, { zone: slug }))
+      toast({ title: 'Punct de întâlnire nou', body: `${name}. Grupul a fost anunțat.`, tone: 'success' })
+    } catch (e) {
+      toast({ title: 'Nu am putut pune punctul de întâlnire', body: errText(e, 'Încearcă din nou.') })
+    }
+  }
   const meetHere = async () => {
     if (!group || !selected) return
     try {
@@ -183,6 +200,21 @@ export default function Friends() {
             </div>
           </div>
         </header>
+
+        {/* #210: prietenul e într-o zonă plină: propunem să vă întâlniți într-una liberă, din apropiere */}
+        {friendInCrowd && calmSpot && (
+          <div role="status" className="mt-6 flex flex-wrap items-center gap-3 rounded-2xl bg-warning-soft px-4 py-3 text-sm">
+            <span className="min-w-0 flex-1 text-ink">
+              <strong>{friendInCrowd.first_name}</strong> e la {friendInCrowd.place?.zone_name ?? 'o zonă'}, unde e aglomerat. Întâlniți-vă la <strong>{calmSpot.name}</strong>, e liber.
+            </span>
+            {group && (
+              <button type="button" onClick={() => meetAt(calmSpot.slug, calmSpot.name)}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-ink px-4 font-semibold text-canvas transition-transform active:scale-95">
+                <Star size={15} aria-hidden="true" /> Ne întâlnim acolo
+              </button>
+            )}
+          </div>
+        )}
 
         <AddFriends groups={groups} active={group} onActive={setActiveId} onGroups={keepGroups}
           startOpen={params.get('adauga') === '1'} prefill={params.get('cod') ?? ''} />
