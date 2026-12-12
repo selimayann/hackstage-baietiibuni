@@ -250,7 +250,7 @@ export default function AssistantWidget() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label={`Deschide-l pe ${ASSISTANT_NAME}, asistentul ${BRAND.name}`}
-          className="zirka-launcher relative grid size-16 place-items-center rounded-full bg-canvas shadow-[0_10px_30px_-6px_rgba(90,216,242,0.45)] focus-visible:ring-4 focus-visible:ring-focus focus-visible:outline-none"
+          className="zirka-launcher relative grid size-16 place-items-center rounded-full bg-canvas shadow-[0_10px_30px_-6px_rgba(255,179,71,0.5)] focus-visible:ring-4 focus-visible:ring-focus focus-visible:outline-none"
         >
           <ZirkaOrb state={voice.state === 'speaking' ? 'speaking' : 'idle'} level={voice.level} size={60} />
         </button>
@@ -467,17 +467,28 @@ const STATUS: Record<ZirkaOrbState, string> = {
 
 const CHIP_DOTS = ['bg-pop-lime', 'bg-pop-cyan', 'bg-pop-coral', 'bg-pop-pink']
 
-/** Avatarul mic de lângă mesajele lui Helios: aceeași picătură, fără animație. */
+/** Avatarul mic de lângă mesajele lui Helios: același soare, fără animație (la 28 px, doar discul, razele și ochii). */
 function MiniOrb({ error = false }: { error?: boolean }) {
+  const ray = error ? '#b8a06a' : '#ffb347'
   return (
-    <span
-      className={`relative block size-7 overflow-hidden rounded-full ${error ? 'bg-warning-soft' : 'bg-[#10262d]'}`}
-      aria-hidden
-    >
-      <span className={`absolute inset-x-0 bottom-0 h-1/2 ${error ? 'bg-warning/70' : 'bg-gradient-to-b from-primary to-wave'}`} />
-      <span className="absolute top-[30%] left-[30%] h-1.5 w-1 rounded-full bg-ink" />
-      <span className="absolute top-[30%] right-[30%] h-1.5 w-1 rounded-full bg-ink" />
-    </span>
+    <svg viewBox="0 0 28 28" className="block size-7" aria-hidden="true">
+      <defs>
+        <radialGradient id={error ? 'mini-sun-err' : 'mini-sun'} cx="42%" cy="38%" r="70%">
+          <stop offset="0%" stopColor={error ? '#f1e6cf' : '#fffaf0'} />
+          <stop offset="45%" stopColor={error ? '#d9c08a' : '#ffd27a'} />
+          <stop offset="100%" stopColor={error ? '#a8875a' : '#ff7a59'} />
+        </radialGradient>
+      </defs>
+      <g stroke={ray} strokeWidth="2" strokeLinecap="round">
+        {Array.from({ length: 8 }, (_, i) => {
+          const a = (i / 8) * Math.PI * 2 - Math.PI / 2
+          return <line key={i} x1={14 + 9.2 * Math.cos(a)} y1={14 + 9.2 * Math.sin(a)} x2={14 + 12.4 * Math.cos(a)} y2={14 + 12.4 * Math.sin(a)} />
+        })}
+      </g>
+      <circle cx="14" cy="14" r="7.4" fill={`url(#${error ? 'mini-sun-err' : 'mini-sun'})`} />
+      <rect x="10.9" y="11.6" width="1.7" height="3" rx="0.85" fill="#3b1d12" />
+      <rect x="15.4" y="11.6" width="1.7" height="3" rx="0.85" fill="#3b1d12" />
+    </svg>
   )
 }
 
