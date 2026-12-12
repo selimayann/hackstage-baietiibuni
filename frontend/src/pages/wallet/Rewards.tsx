@@ -2,8 +2,8 @@
 // Puncte și recompense: soldul, nivelul cu bara până la următorul, cum câștigi puncte, codul de recomandare.
 import { Check, Copy, DoorOpen, Film, Gift, Heart, MapPin, ShoppingBag, Sparkles, Users, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { claimReferral, getPoints } from '../../api/client'
-import type { PointsSummary } from '../../api/types'
+import { claimReferral, getPoints, getRewards } from '../../api/client'
+import type { PointsSummary, Reward } from '../../api/types'
 import { Button, Card, ErrorState, Input, PageSpinner } from '../../components/ui'
 import DemoNotice from '../../components/wallet/DemoNotice'
 import LoginPrompt from '../../components/wallet/LoginPrompt'
@@ -70,6 +70,8 @@ export default function Rewards() {
   const { user, loading: authLoading } = useAuth()
   const [status, setStatus] = useState<'loading' | 'ready' | 'guest' | 'error'>('loading')
   const [points, setPoints] = useState<PointsSummary | null>(null)
+  /** cerute în paralel cu punctele; null = n-au putut fi încărcate */
+  const [rewards, setRewards] = useState<Reward[] | null>(null)
   const [demo, setDemo] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const [copied, setCopied] = useState(false)
@@ -82,7 +84,9 @@ export default function Rewards() {
   const load = useCallback(async () => {
     if (userId === null) return // vizitator: starea se deduce la randare
     try {
-      setPoints(await getPoints())
+      const [p, r] = await Promise.all([getPoints(), getRewards().catch(() => null)])
+      setPoints(p)
+      setRewards(r)
       setDemo(false)
       setStatus('ready')
     } catch (e) {
@@ -214,7 +218,7 @@ export default function Rewards() {
         </div>
       </div>
 
-      <RewardsList points={points} live={!demo} onRedeemed={setPoints} />
+      <RewardsList points={points} live={!demo} onRedeemed={setPoints} initial={demo ? undefined : rewards} />
       <PointsHistory history={points.history} />
     </>,
   )

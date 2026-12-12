@@ -11,6 +11,7 @@ import { formatDateTime, formatValidOn, parseValidOn } from '../../components/ch
 import { Button, Card, Dialog, ErrorState, Input, PageSpinner } from '../../components/ui'
 import ResaleTicket from '../../components/wallet/ResaleTicket'
 import { BRAND } from '../../brand'
+import { useAuth } from '../../state/AuthContext'
 
 /** Fișier .ics de o zi, generat local, fără backend. */
 function downloadIcs(t: Ticket) {
@@ -78,6 +79,7 @@ function GateMode({ ticket, onClose }: { ticket: Ticket; onClose: () => void }) 
 }
 
 export default function TicketView() {
+  const { user } = useAuth()
   const { code = '' } = useParams()
   const [ticket, setTicket] = useState<Ticket | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -162,6 +164,8 @@ export default function TicketView() {
   const used = ticket.status !== 'valid'
   // false = biletul a fost deschis dintr-un link primit: se vede QR-ul, dar îl schimbă doar cumpărătorul.
   const canManage = ticket.can_manage !== false
+  // `assigned_to` vine din PR-ul #87 (Ayan): biletul dat de un părinte copilului (issue #89)
+  const givenToMe = user !== null && (ticket as Ticket & { assigned_to?: number | null }).assigned_to === user.id
 
   return (
     <section className="mx-auto max-w-md px-4 py-8">
@@ -253,7 +257,9 @@ export default function TicketView() {
         {!canManage && (
           <p className="flex gap-2 rounded-2xl bg-subtle p-4 text-sm text-muted">
             <Info className="mt-0.5 size-4 shrink-0 text-link" aria-hidden />
-            Ai primit acest bilet printr-un link. Doar cumpărătorul îl poate personaliza sau poate face check-in online.
+            {givenToMe
+              ? 'Ți l-a dat un părinte. Îl arăți la intrare ca pe al tău; doar el îl poate schimba sau lua înapoi.'
+              : 'Ai primit acest bilet printr-un link. Doar cumpărătorul îl poate personaliza sau poate face check-in online.'}
           </p>
         )}
 

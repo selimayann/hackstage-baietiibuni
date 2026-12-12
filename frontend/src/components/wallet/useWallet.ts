@@ -21,10 +21,11 @@ export function useWallet() {
   const load = useCallback(async () => {
     if (userId === null) return // vizitator: starea se deduce mai jos, fără cerere
     try {
-      const w = await getWallet()
+      // În paralel: meniul e public și nu depinde de portofel (un drum dus-întors mai puțin pe rețele lente).
+      const [w, m] = await Promise.all([getWallet(), getWalletMenu().catch(() => [])])
       setWallet(w)
       setDemo(false)
-      setMenu(await getWalletMenu().catch(() => []))
+      setMenu(m)
       setStatus('ready')
     } catch (e) {
       if (isNotReady(e)) {

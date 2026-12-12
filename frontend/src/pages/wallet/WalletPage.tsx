@@ -11,6 +11,7 @@ import LoginPrompt from '../../components/wallet/LoginPrompt'
 import { messageOf } from '../../components/wallet/backend'
 import { useChildren } from '../../components/wallet/useChildren'
 import { useWallet } from '../../components/wallet/useWallet'
+import { useAuth } from '../../state/AuthContext'
 
 const QUICK_AMOUNTS = [50, 100, 200]
 
@@ -54,7 +55,10 @@ export default function WalletPage() {
   const [refunded, setRefunded] = useState<number | null>(null)
   /** null = alimentez portofelul meu; altfel id-ul copilului */
   const [forChild, setForChild] = useState<number | null>(null)
-  const kids = useChildren(w.status === 'ready' && !w.demo)
+  const { user } = useAuth()
+  const family = useChildren(user !== null)
+  // pe datele de probă nu alimentăm copii: serverul nu are portofelul
+  const kids = { ...family, children: w.demo ? [] : family.children }
   const target = kids.children.find((c) => c.user_id === forChild) ?? null
 
   if (w.status === 'loading') return <PageSpinner label="Încărcăm portofelul…" />
