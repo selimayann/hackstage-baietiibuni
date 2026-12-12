@@ -28,6 +28,9 @@ const Ctx = createContext<NotificationsState>({
 
 /** fără flux: cererea periodică e singura sursă */
 const POLL_MS = 5000
+/** anunțat pe `window` la fiecare notificare nouă, ca paginile să-și ceară datele pe loc (de ex. /familie) */
+export const NOTIFICATION_EVENT = 'wavez:notification'
+const announce = (n: AppNotification) => window.dispatchEvent(new CustomEvent<AppNotification>(NOTIFICATION_EVENT, { detail: n }))
 /** cu fluxul pornit, cererea doar împacă starea (citite în altă filă, ceva pierdut la reconectare) */
 const BACKUP_POLL_MS = 30000
 
@@ -66,6 +69,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
             const fresh = list.filter((n) => !n.read && !seen.current!.has(n.id))
             // Cel mult două toast-uri odată, ca să nu acopere ecranul.
             fresh.slice(0, 2).forEach(showToast)
+            fresh.forEach(announce)
           }
           const ids = new Set(list.map((n) => n.id))
           for (const id of ids) pending.delete(id)
@@ -94,6 +98,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         seen.current?.add(n.id)
         pending.set(n.id, n)
         showToast(n)
+        announce(n)
         setState((s) => ({
           for: userId,
           items: [n, ...(s.for === userId ? s.items : []).filter((x) => x.id !== n.id)],

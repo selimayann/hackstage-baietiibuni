@@ -74,7 +74,7 @@ dar cifrele de request-uri, KB și JS nu depind de rețea.
 |---|---|
 | **Impact 30%** | părintele liniștit (pasul 4), organizatorul avertizat înainte de pericol (pasul 6), minorii protejați de reclame și alcool |
 | **Funcționalitate 25%** | 6 pași cap-coadă pe aceeași aplicație: abonare, calendar, portofel, poartă reală, studio, tablou live |
-| **Originalitate 20%** | poarta cu Arduino, RFID și laser care schimbă pe loc telefonul mamei; mesajele artistului traduse pentru fiecare fan |
+| **Originalitate 20%** | poarta cu Arduino, RFID și laser care schimbă telefonul mamei sub o secundă; mesajele artistului traduse pentru fiecare fan |
 | **Aplicabilitate 15%** | hardware ieftin, un singur request de la poartă; analiza RECON pe o aplicație reală în spatele fiecărei funcții |
 | **Prezentare 10%** | o poveste cu personaje (Ioana, mama lui Andrei), brand coerent, cifre măsurate, nu promise |
 
@@ -93,11 +93,11 @@ dar cifrele de request-uri, KB și JS nu depind de rețea.
 | 1 | 0:00 | **Robert** | Contul Ioanei: urmărește un artist → sneak peek blocat „în premieră pentru abonați” → se abonează (simulat) → îl deschide; apar punctele | „Ioana află prima de piesa nouă. Abonamentul e simulat, iar punctele vin singure.” |
 | 2 | 0:25 | **Robert** | Calendarul artistului, cu concertele din alte orașe → „Vreau concert aici” pentru Cluj | „Toate concertele artistului într-un singur calendar. Iar Clujul tocmai a cerut un concert.” |
 | 3 | 0:45 | **Alex**, apoi **Onete** și **Petru** | Alimentează portofelul și plătește o limonadă → harta cu aglomerația și apa → asistentul, în engleză: „Who's playing now?” | „Biletul și banii sunt în același loc, iar ce rămâne se întoarce în cont. Asistentul răspunde în limba ta.” |
-| 4 | 1:15 | **Petru** și **Denis** | Andrei taie raza laser și apropie brățara → pe telefonul mamei apare „Andrei a intrat în festival”, iar cardul trece pe „În festival” → Andrei încearcă o bere din portofel și e refuzat (**Alex**) | „Poarta e reală. Mama află în câteva secunde, fără să-i urmărească locația. Iar un minor nu poate cumpăra alcool.” |
+| 4 | 1:15 | **Petru** și **Denis** | Andrei taie raza laser și apropie brățara → pe telefonul mamei apare „Andrei a intrat în festival”, iar cardul trece pe „În festival” → Andrei încearcă o bere din portofel și e refuzat (**Alex**) | „Poarta e reală. Mama află pe loc, sub o secundă, fără să-i urmărească locația. Iar un minor nu poate cumpăra alcool.” |
 | 5 | 1:50 | **Petru**, apoi **Robert** | Studioul artistului: fanii pe țări, harta orașelor (Clujul a urcat), recomandările AI → scrie un mesaj → Ioana îl primește în română, un fan din Germania în germană | „Artistul își vede comunitatea și le scrie tuturor, fiecăruia în limba lui.” |
 | 6 | 2:15 | **Onete** | Tabloul organizatorului: o zonă se umple → avertizarea „În 30 de minute, zona din fața scenei devine periculoasă” | „Organizatorul află cu jumătate de oră înainte. Datele de mulțime sunt simulate, scrie pe ecran.” |
 
-**La pasul 4:** notificarea și cardul se actualizează în cel mult 5 secunde. Denis spune fraza pregătită cât timp se actualizează, nu așteaptă în tăcere.
+**La pasul 4:** notificarea și cardul se schimbă sub o secundă după ce poarta trimite evenimentul (măsurat local: notificarea în ~30 ms, cardul în ~40 ms), pentru că aplicația le primește pe un flux deschis (SSE), nu le cere din când în când. Dacă fluxul cade (rețeaua sălii), aplicația revine singură la o cerere la 5 secunde: atunci Denis spune fraza pregătită cât timp se actualizează, nu așteaptă în tăcere.
 
 ---
 
