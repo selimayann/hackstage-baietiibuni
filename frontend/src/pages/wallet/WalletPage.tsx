@@ -1,5 +1,6 @@
 // Owner: Alex. Task: docs/team/alex.md, secțiunea „WAVEZ” (P1: 1–5, P2: 10). Contract: docs/API_CONTRACT.md, „Portofelul de festival”.
 // Portofelul de festival: sold, alimentare simulată, plata la stand, refuzul pentru minori și returnarea la final.
+import FanOnly from '../../components/wallet/FanOnly'
 import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Coffee, Lock, Plus, RotateCcw, Shirt, Ticket, UtensilsCrossed, Wine, type LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
@@ -147,7 +148,7 @@ function paidText(name: string, price: number, r: { discount_percent?: number; c
   return `Ai plătit ${name}: ${formatRon(r.charged ?? price)}.`
 }
 
-export default function WalletPage() {
+function WalletPageContent() {
   const w = useWallet()
   const [busy, setBusy] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<Feedback>(null)
@@ -359,5 +360,14 @@ export default function WalletPage() {
         }
       />
     </>,
+  )
+}
+
+/** Organizatorul nu cumpără și nu are portofel: vede în loc drumul spre uneltele lui. */
+export default function WalletPage() {
+  return (
+    <FanOnly>
+      <WalletPageContent />
+    </FanOnly>
   )
 }

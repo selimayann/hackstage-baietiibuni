@@ -1,5 +1,6 @@
 // Owner: Alex. Task: docs/team/alex.md, „WAVEZ” P2: 9. Contract: docs/API_CONTRACT.md, „Presale și revânzare”.
 // Presale: evenimentele cu acces înainte, starea fiecăruia și de ce ai sau nu ai acces, pe înțelesul omului.
+import FanOnly from '../../components/wallet/FanOnly'
 import { CheckCircle2, Clock, Lock, ShieldCheck } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -27,7 +28,7 @@ function When({ p }: { p: PresaleT }) {
 /** `bought` vine din PR-ul #87 (Ayan); până ajunge în types.ts îl citim opțional (issue #89). */
 type PresaleItem = PresaleT & { bought?: number }
 
-export default function Presale() {
+function PresaleContent() {
   const { user, loading: authLoading } = useAuth()
   const [list, setList] = useState<PresaleItem[] | null>(null)
   const [demo, setDemo] = useState(false)
@@ -122,5 +123,14 @@ export default function Presale() {
         </ul>
       )}
     </section>
+  )
+}
+
+/** Organizatorul nu cumpără și nu are portofel: vede în loc drumul spre uneltele lui. */
+export default function Presale() {
+  return (
+    <FanOnly>
+      <PresaleContent />
+    </FanOnly>
   )
 }

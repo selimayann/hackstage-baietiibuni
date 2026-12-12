@@ -1,5 +1,6 @@
 // Owner: Alex. Task: docs/team/alex.md, „WAVEZ 2” 1 (issue #125). Contract: docs/API_CONTRACT.md, „Reducerile de la Helios”.
 // „Reducerile mele”: ce i-a dat Helios omului, cu procent, cod, până când e valabilă și „Pune-o în coș”.
+import FanOnly from '../../components/wallet/FanOnly'
 import { CheckCircle2, Clock, Copy, Sparkles, Tag } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -110,7 +111,7 @@ function DiscountCard({ d }: { d: Discount }) {
   )
 }
 
-export default function Discounts() {
+function DiscountsContent() {
   const { user, loading: authLoading } = useAuth()
   const [list, setList] = useState<Discount[] | null>(null)
   const [error, setError] = useState<unknown>(null)
@@ -174,5 +175,14 @@ export default function Discounts() {
         </>
       )}
     </section>
+  )
+}
+
+/** Organizatorul nu cumpără și nu are portofel: vede în loc drumul spre uneltele lui. */
+export default function Discounts() {
+  return (
+    <FanOnly>
+      <DiscountsContent />
+    </FanOnly>
   )
 }

@@ -1,5 +1,6 @@
 // Owner: Alex. Task: docs/team/alex.md
 // Checkout simulat: formular scurt cu validare pe loc, termeni clari, card sau rate cu taxa afișată imediat.
+import FanOnly from '../../components/wallet/FanOnly'
 import { AlertTriangle, CreditCard, Info, ShieldCheck, UserRound, Wallet } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
@@ -49,7 +50,7 @@ function addDays(n: number): string {
   return d.toLocaleDateString('ro-RO', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
-export default function Checkout() {
+function CheckoutContent() {
   const { cart, replaceCart } = useCart()
   const ready = useCartReady()
   const navigate = useNavigate()
@@ -339,5 +340,14 @@ export default function Checkout() {
         </Card>
       </div>
     </section>
+  )
+}
+
+/** Organizatorul nu cumpără și nu are portofel: vede în loc drumul spre uneltele lui. */
+export default function Checkout() {
+  return (
+    <FanOnly>
+      <CheckoutContent />
+    </FanOnly>
   )
 }

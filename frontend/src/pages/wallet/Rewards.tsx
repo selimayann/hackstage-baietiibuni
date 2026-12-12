@@ -1,5 +1,6 @@
 // Owner: Alex. Task: docs/team/alex.md, secțiunea „WAVEZ” (P1: 6, P2: 7, P3: 11). Contract: docs/API_CONTRACT.md, „Puncte, recompense și abonamente”.
 // Puncte și recompense: soldul de puncte, cum câștigi puncte, codul de recomandare. Fără niveluri afișate (cerut de Alex, 12 dec.).
+import FanOnly from '../../components/wallet/FanOnly'
 import { Check, Copy, DoorOpen, Film, Gift, Heart, MapPin, ShoppingBag, Sparkles, Users, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { claimReferral, getPoints, getRewards } from '../../api/client'
@@ -24,7 +25,7 @@ const EARN: { icon: LucideIcon; label: string; points: string }[] = [
 
 const fmt = (n: number) => n.toLocaleString('ro-RO')
 
-export default function Rewards() {
+function RewardsContent() {
   const { user, loading: authLoading } = useAuth()
   const [status, setStatus] = useState<'loading' | 'ready' | 'guest' | 'error'>('loading')
   const [points, setPoints] = useState<PointsSummary | null>(null)
@@ -178,5 +179,14 @@ export default function Rewards() {
       <RewardsList points={points} live={!demo} onRedeemed={setPoints} initial={demo ? undefined : rewards} />
       <PointsHistory history={points.history} />
     </>,
+  )
+}
+
+/** Organizatorul nu cumpără și nu are portofel: vede în loc drumul spre uneltele lui. */
+export default function Rewards() {
+  return (
+    <FanOnly>
+      <RewardsContent />
+    </FanOnly>
   )
 }
