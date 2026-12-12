@@ -6,7 +6,7 @@ import { getLive, getMyLocation, getPlaces, getZones } from '../../api/client'
 import type { Place, PlaceCategory } from '../../api/types'
 import { CrowdLegend, CrowdZones } from '../../components/festival/CrowdInfo'
 import { useLive } from '../../components/festival/useLive'
-import { CATEGORIES, CATEGORY_IDS } from '../../components/places/categories'
+import { CATEGORIES, GROUPS } from '../../components/places/categories'
 import { nearestRoute, routeBetween, type Spot } from '../../components/places/route'
 import RoutePanel from '../../components/places/RoutePanel'
 import { useLoad } from '../../components/places/useLoad'
@@ -26,6 +26,7 @@ export default function MapPage() {
   // /harta?spre=water&de=scena-plajei: ruta de la un loc până la cel mai apropiat punct de apă
   const fromSlug = params.get('de')
   const [category, setCategory] = useState<PlaceCategory | null>(() => GOALS.find((g) => g === params.get('spre')) ?? null)
+  const [groupId, setGroupId] = useState<string | null>(null)
   const [crowd, setCrowd] = useState(false)
   const [real, setReal] = useState(false) // harta desenată sau cea reală, pentru drumul până acolo
   const live = useLive(getLive, 5, crowd)
@@ -33,6 +34,8 @@ export default function MapPage() {
   const { data, error, loading, reload } = useLoad('places', () => getPlaces())
   const places = data ?? NO_PLACES
   const goal = GOALS.find((g) => g === category)
+  // O categorie aleasă din butoanele mari sau din link își deschide singură grupa
+  const group = GROUPS.find((g) => (category ? g.categories.includes(category) : g.id === groupId))
 
   // /harta?spre=scena-plajei: drumul până la zona unui prieten, din locul meu (dacă mi-l împart) sau dintr-unul ales
   const zoneSlug = goal ? null : params.get('spre')
@@ -61,18 +64,18 @@ export default function MapPage() {
       places.filter(
         (p) =>
           p.slug === selectedSlug ||
-          ((!category || p.category === category) &&
+          ((category ? p.category === category : !group || group.categories.includes(p.category)) &&
             matches(`${p.name} ${CATEGORIES[p.category].label} ${p.description ?? ''}`, query)),
       ),
-    [places, category, query, selectedSlug],
+    [places, category, group, query, selectedSlug],
   )
 
   // Cu aglomerația pornită, toți pinii ar acoperi zonele: rămân doar cei ceruți (categorie, căutare, loc ales).
   // Pe drumul către un prieten nu e nevoie de niciunul
   const zones = crowd ? live.data?.zones : undefined
   const pins = useMemo(
-    () => (toZone ? NO_PLACES : crowd && !category && !query ? visible.filter((p) => p.slug === selectedSlug) : visible),
-    [toZone, crowd, category, query, visible, selectedSlug],
+    () => (toZone ? NO_PLACES : crowd && !group && !query ? visible.filter((p) => p.slug === selectedSlug) : visible),
+    [toZone, crowd, group, query, visible, selectedSlug],
   )
 
   const select = (slug: string | null) => setParams(slug ? { place: slug } : {}, { replace: true })
@@ -89,8 +92,13 @@ export default function MapPage() {
   const show = (id: PlaceCategory) => {
     // Cu ruta pornită, trecerea de la apă la prim ajutor păstrează locul de plecare
     if (route && !fromMe && category !== id) return routeFrom(route.from.slug, id)
-    setCategory(category === id ? null : id)
+    pick(null, category === id ? null : id)
     setQuery('')
+  }
+
+  const pick = (nextGroup: string | null, nextCategory: PlaceCategory | null) => {
+    setGroupId(nextGroup)
+    setCategory(nextCategory)
     select(null)
   }
 
@@ -140,23 +148,25 @@ export default function MapPage() {
           />
         </div>
         <div role="group" aria-label="Categorii" className="flex gap-2 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 max-sm:[scrollbar-width:none] sm:flex-wrap">
-          <Filter active={!category} onClick={() => { setCategory(null); select(null) }}>Toate</Filter>
-          {CATEGORY_IDS.map((id) => {
-            const { label, color, icon: Icon } = CATEGORIES[id]
-            return (
-              <Filter
-                key={id}
-                active={category === id}
-                onClick={() => {
-                  setCategory(category === id ? null : id)
-                  select(null)
-                }}
-              >
-                <Icon aria-hidden className="size-4" style={category === id ? undefined : { color }} /> {label}
-              </Filter>
-            )
-          })}
+          <Filter active={!group} onClick={() => pick(null, null)}>Toate</Filter>
+          {GROUPS.map((g) => (
+            <Filter key={g.id} active={group === g} onClick={() => pick(group === g ? null : g.id, null)}>
+              <Dots group={g} /> {g.label}
+            </Filter>
+          ))}
         </div>
+        {group && group.categories.length > 1 && (
+          <div role="group" aria-label={group.label} className="flex gap-2 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 max-sm:[scrollbar-width:none] sm:flex-wrap">
+            {group.categories.map((id) => {
+              const { label, color, icon: Icon } = CATEGORIES[id]
+              return (
+                <Filter key={id} active={category === id} onClick={() => pick(group.id, category === id ? null : id)}>
+                  <Icon aria-hidden className="size-4" style={category === id ? undefined : { color }} /> {label}
+                </Filter>
+              )
+            })}
+          </div>
+        )}
       </div>
 
       {error !== undefined && <ErrorState className="mt-4" error={error} onRetry={reload} />}
@@ -234,6 +244,16 @@ function QuickButton({ active, icon: Icon, onClick, children }: { active: boolea
     >
       <Icon aria-hidden className="size-6" /> {children}
     </button>
+  )
+}
+
+/** Culorile pinilor din grupă, ca legendă. */
+function Dots({ group }: { group: (typeof GROUPS)[number] }) {
+  const colors = [...new Set(group.categories.map((c) => CATEGORIES[c].color))]
+  return (
+    <span aria-hidden className="flex -space-x-1">
+      {colors.map((c) => <span key={c} className="size-3 rounded-full ring-1 ring-white" style={{ background: c }} />)}
+    </span>
   )
 }
 

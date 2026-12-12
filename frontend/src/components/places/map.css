@@ -1,0 +1,21 @@
+/* Owner: Onete. Hărțile desenate: etichetele, mișcarea valurilor și a rutei. La prefers-reduced-motion nu se mișcă nimic. */
+
+.map-label {
+  background: rgb(2 6 23 / 0.72);
+  color: #f8fafc;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.map-waves { animation: map-waves 9s ease-in-out infinite alternate; }
+.map-waves--slow { animation-duration: 14s; animation-direction: alternate-reverse; }
+/* punctele merg spre destinație: un pas întreg din strokeDasharray */
+.map-route { animation: map-route 900ms linear infinite; }
+
+@keyframes map-waves { from { transform: translateX(-14px); } to { transform: translateX(14px); } }
+@keyframes map-route { to { stroke-dashoffset: -14; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .map-waves, .map-route { animation: none; }
+}

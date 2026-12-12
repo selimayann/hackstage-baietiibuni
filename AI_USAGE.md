@@ -167,6 +167,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `MapPage.tsx`, `RoutePanel.tsx`, `RouteLine.tsx`, `FestivalMap.tsx` | WAVEZ 2: drumul până la zona unui prieten, pe `/harta` | nu |
 | 2026-12-12 | `locations.json`, `LocationPage.tsx`, `MapScroller.tsx`, antetele paginilor mele | Locațiile ZENIT și BRUMAR (#144), titluri unitare și harta pe telefon (#147) | da |
 | 2026-12-12 | `Organizer.tsx` | `/organizator`: mesaj diferit pentru vizitator și pentru un cont fără rol de organizator (#162) | nu |
+| 2026-12-12 | `FestivalArt.tsx`, `FestivalMap.tsx`, `MapPin.tsx`, `Trees.tsx`, `map.css`, `categories.ts`, `MapPage.tsx` | Harta festivalului: pini noi, grupe de culori, desen de seară, etichete și ruta animată (#174, primele două părți) | da |
 
 ## Denis
 

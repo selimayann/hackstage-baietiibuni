@@ -7,20 +7,32 @@ import type { Place, PlaceCategory } from '../../api/types'
 /** Locul pe harta desenată, în procente [x, y] (places.json). Câmpul nu e încă în types.ts. */
 export type MapPlace = Place & { map_xy?: [number, number] }
 
-/** Culori deschise: se văd ca iconițe pe fundalul închis și, cu contur închis, ca pini pe hartă. */
+/** O culoare pe grupă, nu pe categorie. Iconița albă se vede pe fiecare (minimum 3:1), iar culoarea se vede pe fundalul închis. */
+const COLORS = { stage: '#8b5cf6', food: '#ea580c', fun: '#db2777', service: '#0284c7', medical: '#dc2626', entrance: '#0d9488' }
+
 export const CATEGORIES: Record<PlaceCategory, { label: string; color: string; icon: LucideIcon }> = {
-  evenimente: { label: 'Evenimente', color: '#fb7185', icon: CalendarDays },
-  mancare: { label: 'Mâncare', color: '#fb923c', icon: Utensils },
-  cafea: { label: 'Cafea', color: '#d6a76c', icon: Coffee },
-  nightlife: { label: 'Nightlife', color: '#a78bfa', icon: Moon },
-  entertainment: { label: 'Entertainment', color: '#e879f9', icon: FerrisWheel },
-  activitati: { label: 'Activități', color: '#4ade80', icon: Volleyball },
-  shopping: { label: 'Shopping', color: '#f9a8d4', icon: ShoppingBag },
-  water: { label: 'Apă', color: '#3b82f6', icon: Droplets },
-  toalete: { label: 'Toalete', color: '#38bdf8', icon: Toilet },
-  medical: { label: 'Medical', color: '#ef4444', icon: Plus },
-  intrari: { label: 'Intrări', color: '#cbd5e1', icon: DoorOpen },
-  info: { label: 'Info și servicii', color: '#2dd4bf', icon: Info },
+  evenimente: { label: 'Evenimente', color: COLORS.stage, icon: CalendarDays },
+  mancare: { label: 'Mâncare', color: COLORS.food, icon: Utensils },
+  cafea: { label: 'Cafea', color: COLORS.food, icon: Coffee },
+  nightlife: { label: 'Nightlife', color: COLORS.fun, icon: Moon },
+  entertainment: { label: 'Entertainment', color: COLORS.fun, icon: FerrisWheel },
+  activitati: { label: 'Activități', color: COLORS.fun, icon: Volleyball },
+  shopping: { label: 'Shopping', color: COLORS.fun, icon: ShoppingBag },
+  water: { label: 'Apă', color: COLORS.service, icon: Droplets },
+  toalete: { label: 'Toalete', color: COLORS.service, icon: Toilet },
+  medical: { label: 'Medical', color: COLORS.medical, icon: Plus },
+  intrari: { label: 'Intrări', color: COLORS.entrance, icon: DoorOpen },
+  info: { label: 'Info și servicii', color: COLORS.service, icon: Info },
 }
 
-export const CATEGORY_IDS = Object.keys(CATEGORIES) as PlaceCategory[]
+/** Filtrele mari de deasupra hărții. Categoriile din fiecare apar ca subfiltre după ce o alegi. */
+export const GROUPS: { id: string; label: string; categories: PlaceCategory[] }[] = [
+  { id: 'scene', label: 'Scene', categories: ['evenimente'] },
+  { id: 'mancare', label: 'Mâncare și băuturi', categories: ['mancare', 'cafea'] },
+  { id: 'distractie', label: 'Distracție', categories: ['activitati', 'entertainment', 'nightlife', 'shopping'] },
+  { id: 'servicii', label: 'Servicii', categories: ['water', 'toalete', 'medical', 'info'] },
+  { id: 'intrari', label: 'Intrări', categories: ['intrari'] },
+]
+
+/** Se repetă peste tot pe hartă: pini mici, ca să nu acopere scenele și intrările. */
+export const MINOR: PlaceCategory[] = ['water', 'toalete']

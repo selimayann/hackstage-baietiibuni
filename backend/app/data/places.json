@@ -256,7 +256,7 @@
     "description": "Mic dejun, ciorbă și meniul zilei.",
     "location_slug": "camping-pescarusul",
     "open_hours": "07:30–22:00",
-    "map_xy": [27.0, 38.3]
+    "map_xy": [26.0, 43.5]
   },
   {
     "slug": "cafeneaua-farul-mic",
@@ -289,7 +289,7 @@
     "description": "Ceaiuri, kombucha și prăjituri de casă.",
     "location_slug": "camping-pescarusul",
     "open_hours": "08:00–21:00",
-    "map_xy": [40.0, 37.5]
+    "map_xy": [41.5, 43.0]
   },
   {
     "slug": "magazinul-valuri",
@@ -518,7 +518,7 @@
     "description": "Apă potabilă gratuită, patru robinete și un duș de picioare.",
     "location_slug": "scena-plajei",
     "open_hours": "non-stop",
-    "map_xy": [27.5, 66.4]
+    "map_xy": [24.8, 67.5]
   },
   {
     "slug": "apa-camping",
