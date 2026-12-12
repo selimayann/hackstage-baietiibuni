@@ -712,6 +712,8 @@ export interface LastPlace {
   zone_name: string | null
   /** gata de pus într-o propoziție: „de la Scena Plajei” */
   where: string | null
+  /** planeta zonei */
+  planet: string | null
   /** fără coordonate exacte, sunt cele ale centrului zonei */
   lat: number | null
   lng: number | null

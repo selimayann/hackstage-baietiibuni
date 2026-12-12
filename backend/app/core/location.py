@@ -148,6 +148,7 @@ def _place(row, now: datetime | None = None) -> dict | None:
         lat, lng = z["lat"], z["lng"]
     return {
         "zone": row["zone"], "zone_name": z["name"] if z else None, "where": z.get("where") if z else None,
+        "planet": (z.get("planet") or "valuri") if z else None,
         "lat": lat, "lng": lng, "exact": exact, "accuracy": row["accuracy"],
         "source": row["source"], "label": row["label"], "seen_at": _iso(seen),
         "live": (now - seen).total_seconds() <= LIVE_SECONDS,
@@ -238,6 +239,14 @@ def report(user_id: int, lat: float | None = None, lng: float | None = None, acc
         _save(conn, user_id, lat=lat, lng=lng, accuracy=accuracy, zone_slug=zone_slug,
               source="gps" if lat is not None else "manual", seen_at=at)
     return status(user_id)
+
+
+def set_place(user_id: int, zone_slug: str, label: str | None = None) -> bool:
+    """Pune omul într-o zonă (conturile de demo). Ca peste tot, doar dacă își împarte locația."""
+    _check_zone(zone_slug)
+    with store.engine.begin() as conn:
+        return _save(conn, user_id, lat=None, lng=None, accuracy=None, zone_slug=zone_slug, source="manual",
+                     label=label)
 
 
 def sightings(reporter_id: int, codes: list[str], lat: float | None = None, lng: float | None = None,

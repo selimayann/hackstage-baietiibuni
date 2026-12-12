@@ -7,11 +7,12 @@ Numele de pe brățări și numerele lor sunt cele din firmware-ul porții (hard
 from __future__ import annotations
 
 import os
+import time
 from datetime import datetime, timezone
 
 from sqlalchemy import insert, select, update
 
-from app.core import auth, db, docstore, family, points, resale, services, subscriptions
+from app.core import auth, db, docstore, family, location, points, resale, services, subscriptions
 from app.core.store import store
 
 DOMAIN = "wavez.demo"
@@ -83,8 +84,55 @@ def seed() -> list[str]:
         _seed_tickets(ids[f"mama@{DOMAIN}"], lena)
     except Exception as exc:  # biletele de demo sunt un plus: conturile merg și fără ele
         print(f"[demo] biletele demo nu au putut fi pregatite: {type(exc).__name__}")
+    try:
+        _seed_location(ids)
+    except Exception as exc:  # și fără grupul de demo, conturile merg
+        print(f"[demo] grupul demo nu a putut fi pregatit: {type(exc).__name__}")
     print(f"[demo] {len(ids)} conturi demo pregatite")
     return list(ids)
+
+
+# WAVEZ 2: pe unde „umblă” conturile de demo. Locurile sunt SIMULATE și scriu asta în etichetă.
+DEMO_GROUP = "Gașca de la mare"
+DEMO_ROUTES = {
+    f"lena@{DOMAIN}": ("scena-plajei", "faleza", "fata-scenei", "curtea-cu-nuci"),
+    f"andrei@{DOMAIN}": ("fata-scenei", "scena-plajei", "camping", "faleza"),
+}
+DEMO_PLACE_LABEL = "cont de demo: loc simulat"
+_STEP_SECONDS = 600     # la 10 minute trec în zona următoare
+_last_refresh = 0.0
+
+
+def _seed_location(ids: dict[str, int]) -> None:
+    """Ioana și Lena sunt într-un grup cu punct de întâlnire, iar Lena și Andrei își împart locația, ca harta
+    cu prieteni și pagina Familie să nu fie goale. Se face o singură dată: ce schimbă omul apoi rămâne."""
+    if docstore.get("core.demo", "location"):
+        return
+    ioana, lena = auth.get_user(ids[f"ioana@{DOMAIN}"]), auth.get_user(ids[f"lena@{DOMAIN}"])
+    group = location.create_group(ioana, DEMO_GROUP)[-1]
+    location.join_group(lena, group["code"])
+    if location.zone("faleza"):
+        location.set_meeting_point(ioana, group["id"], "faleza", note="La steagul albastru, după concert.")
+    for email in DEMO_ROUTES:
+        location.set_sharing(auth.get_user(ids[email]), True)
+    docstore.put("core.demo", "location", {"group": group["id"]})
+    refresh_places(force=True)
+
+
+def refresh_places(force: bool = False) -> None:
+    """Ține „vii” locurile conturilor de demo (altfel ar dispărea după 24 de ore). Cel mult o dată pe minut.
+    Dacă omul a oprit împărțirea locației pe contul de demo, nu se întâmplă nimic."""
+    global _last_refresh
+    if not enabled() or (not force and time.monotonic() - _last_refresh < 60):
+        return
+    _last_refresh = time.monotonic()
+    step = int(time.time() // _STEP_SECONDS)
+    with store.engine.connect() as conn:
+        ids = dict(conn.execute(select(db.users.c.email, db.users.c.id).where(db.users.c.email.in_(list(DEMO_ROUTES)))).all())
+    for n, (email, route) in enumerate(DEMO_ROUTES.items()):
+        zones = [z for z in route if location.zone(z)]
+        if email in ids and zones:
+            location.set_place(ids[email], zones[(step + n) % len(zones)], label=DEMO_PLACE_LABEL)
 
 
 def _buy(user: dict, qty: int) -> dict:

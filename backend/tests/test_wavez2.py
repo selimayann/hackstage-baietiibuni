@@ -3,7 +3,10 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from app.core import discounts, location, points
+from fastapi.testclient import TestClient
+
+from app.core import demo, discounts, location, points
+from app.main import app
 from tests.conftest import pay
 from tests.test_wavez import account, link, with_role, years_ago
 
@@ -254,6 +257,30 @@ def test_zirka_gaseste_omul_dupa_prenume(client):
     assert [p["user_id"] for p in location.find_person(ub["id"], "stefan")] == [ua["id"]]
     assert location.find_person(ub["id"], "Necunoscut") == []
     assert location.find_person(ua["id"], "stefan") == []      # nu te găsești pe tine
+
+
+def test_conturile_de_demo_au_grup_si_locuri_simulate(client, monkeypatch):
+    monkeypatch.setenv("DEMO_SEED", "1")
+    monkeypatch.setenv("DEMO_PASSWORD", "parola-de-test-1")
+    demo.seed()
+    demo.seed()                                              # a doua pornire nu dublează nimic
+
+    def login(name):
+        c = TestClient(app)
+        assert c.post("/api/auth/login", json={"email": f"{name}@wavez.demo", "password": "parola-de-test-1"}).status_code == 200
+        return c
+
+    ioana, mama, andrei = login("ioana"), login("mama"), login("andrei")
+    groups = ioana.get("/api/groups").json()
+    assert [g["name"] for g in groups] == ["Gașca de la mare"] and groups[0]["meeting_point"]["zone"] == "faleza"
+    lena = next(p for p in ioana.get("/api/people").json() if p["first_name"] == "Lena")
+    assert lena["place"]["label"] == "cont de demo: loc simulat" and lena["place"]["planet"] == "valuri"
+    assert ioana.get("/api/me/location").json()["sharing"] is False       # Ioana o pornește în fața juriului
+    kid = mama.get("/api/people").json()[0]
+    assert kid["first_name"] == "Andrei" and kid["place"]["zone"]
+    andrei.put("/api/me/location/sharing", json={"on": False})            # copilul oprește: demo-ul nu i-o repornește
+    demo.refresh_places(force=True)
+    assert mama.get("/api/people").json()[0]["place"] is None
 
 
 # ------------------------------------------------ reducerile de la Zirka
