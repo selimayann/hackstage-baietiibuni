@@ -59,6 +59,7 @@ export default function Family() {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16">
         <EmptyState
+          level={1}
           icon={<HeartHandshake className="size-6" />}
           title="Familia, la un cont distanță"
           description="Părintele primește o notificare când copilul intră sau iese din festival. Intră în cont ca să legi conturile."
