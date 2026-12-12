@@ -2,7 +2,7 @@
 // Încearcă API-ul real (client.ts, Ayan). Dacă backend-ul nu răspunde încă, folosește datele de test
 // fictive din mockData.ts și marchează rezultatul cu `demo: true`.
 import { useEffect, useState } from 'react'
-import { ApiError, getArtist, getEvent, getEvents, search } from '../../api/client'
+import { ApiError, getArtist, getEvent, getEvents, getFaq, getLocations, search } from '../../api/client'
 import type { Artist, EventDetail, EventSummary, Place } from '../../api/types'
 import { toDayKey } from './format'
 import { MOCK_ARTISTS, MOCK_EVENTS, MOCK_SUMMARIES, toSummary } from './mockData'
@@ -120,4 +120,9 @@ export function useDebounced<T>(value: T, ms = 250): T {
     return () => clearTimeout(t)
   }, [value, ms])
   return v
+}
+
+/** Întrebările frecvente și locațiile (API-ul lui Onete), pentru blocurile de pe Acasă. Fără fallback: blocurile dispar. */
+export function useFaqAndLocations() {
+  return useAsync(() => Promise.all([getFaq(), getLocations()]), () => null, [])
 }

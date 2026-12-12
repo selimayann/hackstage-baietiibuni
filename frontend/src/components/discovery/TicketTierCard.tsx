@@ -31,7 +31,15 @@ export default function TicketTierCard({ product, qty, onQty }: { product: Produ
             <p className="mt-1 text-sm text-muted">Zone: {product.zones.join(', ')}</p>
           )}
         </div>
-        <Price amount={product.price_total} oldAmount={product.old_price ?? undefined} />
+        <div className="text-right">
+          <Price amount={product.price_total} oldAmount={product.old_price ?? undefined} />
+          {product.installments && !product.sold_out && (
+            <p className="mt-1 text-xs text-muted">
+              sau {product.installments.max_count} rate de ≈ <strong className="text-ink">{formatRon(Math.ceil((product.price_total * (1 + product.installments.fee_percent / 100)) / product.installments.max_count))}</strong>
+              <span className="block">taxă de rate {product.installments.fee_percent}%</span>
+            </p>
+          )}
+        </div>
       </div>
 
       {product.perks.length > 0 && (
