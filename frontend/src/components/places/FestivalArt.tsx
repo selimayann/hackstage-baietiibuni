@@ -1,5 +1,7 @@
 // Desenul hărții festivalului. Original, făcut de noi: un litoral fictiv, stilizat, nu la scară.
 // Sudul e în stânga, marea e jos. Coordonatele sunt în viewBox 1000 × 640; map_xy din places.json e în procente din el.
+import { ALLEYS, curvePath, PROMENADE, ROAD } from './route'
+
 const TREES = [
   [40, 90], [85, 60], [130, 110], [60, 170], [120, 230], [40, 270], [95, 310], [160, 290], [170, 40], [480, 30], [590, 45], [660, 60],
   [530, 130], [545, 220], [700, 230], [700, 130], [830, 60], [890, 90], [950, 60], [980, 130], [980, 260], [395, 290], [160, 360], [690, 25],
@@ -19,21 +21,17 @@ export default function FestivalArt() {
       <rect width="1000" height="640" fill="url(#fm-land)" />
       {/* drumul și aleile */}
       <g fill="none" strokeLinecap="round">
-        <path d="M-10 25 C200 10 420 35 560 95 S860 130 1010 110" stroke="#334155" strokeWidth="20" />
-        <path d="M-10 25 C200 10 420 35 560 95 S860 130 1010 110" stroke="#fcd34d" strokeOpacity=".5" strokeWidth="1.5" strokeDasharray="12 12" />
+        <path d={curvePath(ROAD)} stroke="#334155" strokeWidth="20" />
+        <path d={curvePath(ROAD)} stroke="#fcd34d" strokeOpacity=".5" strokeWidth="1.5" strokeDasharray="12 12" />
         <g stroke="#e8d5a9" strokeOpacity=".3" strokeWidth="9">
-          <path d="M495 85 C460 160 480 240 480 400" />
-          <path d="M885 125 C870 170 850 210 800 250 S735 330 720 410" />
-          <path d="M335 200 C350 250 350 280 340 395" />
-          <path d="M485 205 C420 220 400 205 360 190" />
-          <path d="M625 225 C620 270 560 300 490 305" />
+          {ALLEYS.map((a) => <path key={a[0].join()} d={curvePath(a)} />)}
         </g>
       </g>
 
       {/* plaja, faleza, marea */}
       <path d="M0 425 C150 385 300 420 480 410 S800 395 1000 430 V640 H0Z" fill="url(#fm-sand)" />
-      <path d="M0 418 C150 378 300 413 480 403 S800 388 1000 423" fill="none" stroke="#f5e6c4" strokeWidth="9" />
-      <path d="M0 418 C150 378 300 413 480 403 S800 388 1000 423" fill="none" stroke="#8a6a35" strokeWidth="1.5" strokeDasharray="3 7" />
+      <path d={curvePath(PROMENADE)} fill="none" stroke="#f5e6c4" strokeWidth="9" />
+      <path d={curvePath(PROMENADE)} fill="none" stroke="#8a6a35" strokeWidth="1.5" strokeDasharray="3 7" />
       {DUNES.map(([x, y, r]) => (
         <path key={x} d={`M${x - r} ${y} Q${x - r / 4} ${y - r * 0.7} ${x + r} ${y}Z`} fill="#e9c98a" fillOpacity=".55" />
       ))}

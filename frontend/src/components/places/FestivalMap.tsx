@@ -4,6 +4,7 @@ import { LEVELS } from '../festival/levels'
 import { cn } from '../ui'
 import { CATEGORIES, type MapPlace } from './categories'
 import FestivalArt from './FestivalArt'
+import type { Route } from './route'
 
 /** Locurile desenate mari pe hartă: rămân mereu pe ea, ca repere. */
 const LANDMARKS = ['scena-dunelor', 'scena-plajei', 'faleza-valurilor', 'curtea-cu-nuci', 'camping-pescarusul', 'terenuri-padel']
@@ -26,24 +27,35 @@ interface Props {
   selectedSlug?: string
   onSelect: (slug: string) => void
   zones?: CrowdZone[]
+  /** ruta până la cel mai apropiat punct de apă sau de prim ajutor */
+  route?: Route
 }
 
 /** Pe telefon desenul e mai lat decât ecranul și se derulează pe orizontală, ca pinii să rămână ușor de atins. */
-export default function FestivalMap({ all, places, selectedSlug, onSelect, zones }: Props) {
+export default function FestivalMap({ all, places, selectedSlug, onSelect, zones, route }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const landmarks = all.filter((p) => LANDMARKS.includes(p.slug))
   const pins = places.filter((p) => !LANDMARKS.includes(p.slug))
   const target = all.find((p) => p.slug === selectedSlug)
 
-  // Locul ales din listă ajunge în mijloc; fără el, harta pornește centrată
-  const x = target?.map_xy?.[0] ?? 50
+  // Locul ales din listă sau mijlocul rutei ajunge în centru; fără ele, harta pornește centrată
+  const x = route ? (route.line[0][0] + route.line[route.line.length - 1][0]) / 20 : (target?.map_xy?.[0] ?? 50)
   useEffect(() => {
     const el = box.current
     if (el) el.scrollLeft = (el.scrollWidth * x) / 100 - el.clientWidth / 2
   }, [x])
 
+  // Pe telefon harta stă sub filtre: după ce alegi de unde pleci, pagina coboară la ea
+  useEffect(() => {
+    if (route && window.matchMedia('(max-width: 1023px)').matches) box.current?.scrollIntoView({ block: 'nearest' })
+  }, [route])
+
+  // Etichetele capetelor stau în afara rutei, ca să nu se acopere între ele
+  const start = route?.line[0]
+  const startAbove = !!route && !!start && start[1] < route.line[route.line.length - 1][1]
+
   return (
-    <div ref={box} role="group" aria-label="Harta festivalului" className="overflow-x-auto rounded-3xl border border-line [scrollbar-color:var(--color-line-strong)_transparent]">
+    <div ref={box} role="group" aria-label="Harta festivalului" className="scroll-mt-20 scroll-mb-20 overflow-x-auto rounded-3xl border border-line [scrollbar-color:var(--color-line-strong)_transparent]">
       <div className="relative isolate aspect-[1000/640] min-w-[760px] overflow-hidden">
         <FestivalArt />
         {zones && (
@@ -53,6 +65,16 @@ export default function FestivalMap({ all, places, selectedSlug, onSelect, zones
               const { color } = LEVELS[z.level]
               return r && <ellipse key={z.slug} cx={cx} cy={cy} rx={r} ry={r * 0.7} fill={color} fillOpacity=".4" stroke={color} strokeWidth="4" />
             })}
+          </svg>
+        )}
+
+        {route && (
+          <svg viewBox="0 0 1000 640" aria-hidden className="pointer-events-none absolute inset-0 z-10 size-full">
+            <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points={route.line.join(' ')} stroke="#020617" strokeWidth="13" />
+              <polyline points={route.line.join(' ')} stroke="#fff" strokeWidth="6" strokeDasharray="1 13" />
+            </g>
+            <circle cx={route.line[0][0]} cy={route.line[0][1]} r="11" fill="#fff" stroke="#020617" strokeWidth="5" />
           </svg>
         )}
 
@@ -109,13 +131,25 @@ export default function FestivalMap({ all, places, selectedSlug, onSelect, zones
             >
               <Icon aria-hidden className={chosen ? 'size-6' : 'size-4'} strokeWidth={2.5} />
               {chosen && (
-                <span className={cn('absolute rounded-full bg-primary px-2.5 py-0.5 text-sm font-bold whitespace-nowrap text-on-primary', p.map_xy[1] < 15 ? 'top-full mt-2' : 'bottom-full mb-2', p.map_xy[0] < 12 ? 'left-0' : p.map_xy[0] > 88 ? 'right-0' : '')}>
-                  {p.name}
+                <span className={cn('absolute rounded-full bg-primary px-2.5 py-0.5 text-sm font-bold whitespace-nowrap text-on-primary', (route ? startAbove : p.map_xy[1] < 15) ? 'top-full mt-2' : 'bottom-full mb-2', p.map_xy[0] < 12 ? 'left-0' : p.map_xy[0] > 88 ? 'right-0' : '')}>
+                  {p.name}{route && ` · ${route.minutes} min`}
                 </span>
               )}
             </button>
           )
         })}
+        {start && (
+          <span
+            style={{ left: `${start[0] / 10}%`, top: `${start[1] / 6.4}%` }}
+            className={cn(
+              'pointer-events-none absolute z-20 rounded-full bg-white px-2.5 py-0.5 text-sm font-bold whitespace-nowrap text-slate-950',
+              startAbove ? '-translate-y-[170%]' : 'translate-y-[70%]',
+              start[0] < 80 ? '' : start[0] > 920 ? '-translate-x-full' : '-translate-x-1/2',
+            )}
+          >
+            Ești aici
+          </span>
+        )}
       </div>
     </div>
   )
