@@ -767,9 +767,18 @@ const promoTruck: Model = (k) => {
   for (const x of [-2.4, 2.4, 4.8]) k.geo(new THREE.CylinderGeometry(0.6, 0.6, 3.2, 10).rotateX(Math.PI / 2), '#0b0f1c', x, 0.6, 0)
 }
 
+/** Totemul de la începutul promenadei. */
+const promenadeSign: Model = (k) => {
+  for (const s of [-1, 1]) { k.rbox(0.7, 6.4, 0.7, DARK, s * 4.4, 0, 0, 0.15); k.ball(0.45, GOLD, s * 4.4, 6.8, 0, 0, { glow: true }) }
+  k.rbox(8.6, 1.9, 0.5, VIOLET, 0, 4.3, 0, 0.15)
+  k.sign('PROMENADA', 7.8, 1.5, 0, 4.5, 0.28, VIOLET)
+  k.sign('PROMENADA', 7.8, 1.5, 0, 4.5, -0.28, VIOLET, '#ffffff', Math.PI)
+  k.light(0, 5, 1, '#b58cff', 10)
+}
+
 export { guest, sitter, SHIRTS }
 export const NIBIRU_MODELS = {
-  arena, vip, centralStage, beerGarden, spaceTheater, foolHall, lidlStore, hypePlay, umbrellaRink, rides, museum, balloon, domes, hospital, toiletBlock, entrance,
+  promenadeSign,  arena, vip, centralStage, beerGarden, spaceTheater, foolHall, lidlStore, hypePlay, umbrellaRink, rides, museum, balloon, domes, hospital, toiletBlock, entrance,
   ziplineNorth: zipline(47, 56), ziplineSouth: zipline(28, 27), basket: beachBasket, wreck, campingField, promoTruck, beachBar,
   bigWheel, parkingNorth: parkingLot(12), parkingSouth: parkingLot(5), busStation,
   /** o planetă din muzeu: motorul o desenează, aici e doar soclul */

@@ -31,10 +31,12 @@ function exhibits(planets: Planet[]): Spot3D[] {
   })
 }
 
+/** Reperele. Arena, Central Stage, Berăria, Promenada, campingul și padelul au slug-urile de la început: de ele se leagă evenimentele și rezervările. */
 const LANDMARKS: Spot3D[] = [
-  { slug: 'nibiru-arena', name: 'NIBIRU Arena', category: 'evenimente', ...at(743, 1052), model: 'arena', scale: 0.9, ry: PI, major: true, program: PROGRAM.arena, description: 'Scena centrală a stațiunii, cu două platforme VIP.' },
-  { slug: 'central-stage', name: 'NIBIRU Central Stage', category: 'evenimente', ...at(1150, 380), model: 'centralStage', ry: -0.62, scale: 0.84, major: true, program: PROGRAM.central, description: 'Concertele de seară de pe Promenada NIBIRU.' },
-  { slug: 'beraria-nibiru', name: 'Berăria NIBIRU by Ursus', category: 'evenimente', ...at(254, 440), model: 'beerGarden', scale: 0.95, view: 2.6, major: true, program: PROGRAM.berarie, description: '1000 de locuri și muzică live în fiecare seară.' },
+  { slug: 'faleza-valurilor', name: 'Promenada NIBIRU', category: 'activitati', ...at(684, 380), model: 'promenadeSign', major: true, description: 'Inima stațiunii: magazine, restaurante și concerte mici, de la Poarta de acces 1 până la Central Stage.' },
+  { slug: 'scena-dunelor', name: 'NIBIRU Arena', category: 'evenimente', ...at(743, 1052), model: 'arena', scale: 0.9, ry: PI, major: true, program: PROGRAM.arena, description: 'Scena centrală a stațiunii, cu două platforme VIP.' },
+  { slug: 'scena-plajei', name: 'NIBIRU Central Stage', category: 'evenimente', ...at(1150, 380), model: 'centralStage', ry: -0.62, scale: 0.84, major: true, program: PROGRAM.central, description: 'Concertele de seară de pe Promenada NIBIRU.' },
+  { slug: 'curtea-cu-nuci', name: 'Berăria NIBIRU by Ursus', category: 'evenimente', ...at(254, 440), model: 'beerGarden', scale: 0.95, view: 2.6, major: true, program: PROGRAM.berarie, description: '1000 de locuri și muzică live în fiecare seară.' },
   { slug: 'space-theater', name: 'NIBIRU Space Theater', category: 'entertainment', ...at(901, 680), model: 'spaceTheater', major: true, view: PI / 2 - 0.5, description: 'Scena în formă de scoică din grădină, cu gradene rotunde.' },
   { slug: 'the-fool', name: 'The Fool Stand-up Comedy', category: 'entertainment', ...at(945, 778), model: 'foolHall', scale: 0.9, major: true },
   { slug: 'hype-play', name: 'Hype Play', category: 'activitati', ...at(990, 962), model: 'hypePlay', scale: 0.92, major: true },
@@ -45,11 +47,11 @@ const LANDMARKS: Spot3D[] = [
   { slug: 'tiroliana-lidl', name: 'Tiroliana Lidl', category: 'activitati', ...at(1010, 360), model: 'ziplineNorth', major: true },
   { slug: 'tiroliana-lidl-parc', name: 'Tiroliana Lidl, spre parc', category: 'activitati', ...at(497, 585), model: 'ziplineSouth' },
   { slug: 'roller-rink', name: 'Roller Rink by Energy Games', category: 'activitati', ...at(243, 602), model: 'umbrellaRink', major: true },
-  { slug: 'padel', name: 'Terenurile de padel by Lidl', category: 'activitati', ...at(642, 499), model: 'padel', scale: 0.46 },
+  { slug: 'terenuri-padel', name: 'Terenurile de padel by Lidl', category: 'activitati', ...at(642, 499), model: 'padel', scale: 0.46 },
   { slug: 'baschet', name: 'Terenul de baschet by BT', category: 'activitati', ...at(580, 497), model: 'basket', scale: 0.92 },
   { slug: 'balon', name: 'Balonul din parc', category: 'activitati', ...at(258, 1018), model: 'balloon' },
   { slug: 'domuri', name: 'Domurile din grădină', category: 'activitati', ...at(722, 682), model: 'domes' },
-  { slug: 'camping', name: 'Camping NIBIRU', category: 'info', ...at(430, 118), model: 'campingField', scale: 0.92, view: 0.35, major: true },
+  { slug: 'camping-pescarusul', name: 'Camping NIBIRU', category: 'info', ...at(430, 118), model: 'campingField', scale: 0.92, view: 0.35, major: true },
   { slug: 'parcare-1', name: 'Parcarea 1', category: 'info', ...at(...PARKS[0]), model: 'parkingSouth', major: true, description: 'Parcarea principală. De aici mergi pe jos peste calea ferată, până la Poarta de acces 1.' },
   { slug: 'parcare-2', name: 'Parcarea 2', category: 'info', ...at(...PARKS[1]), model: 'parkingNorth', major: true, description: 'A doua parcare, pentru când prima e plină.' },
   { slug: 'autogara', name: 'Autogara', category: 'info', ...at(-18, 455), model: 'busStation', ry: -PI / 2, scale: 0.78 },

@@ -1,4 +1,7 @@
-// Ruta pe harta desenată: pe alei, până la cel mai apropiat punct dintr-o categorie. Totul se calculează în browser.
+// Ruta pe planul NIBIRU: pe aleile reale (map3d/nibiru/lanes.ts), până la cel mai apropiat loc cerut. Totul se calculează în browser.
+import { LANES, RINGS } from './map3d/nibiru/lanes'
+import { onPlan, planLength } from './plan'
+
 export type Point = [number, number]
 /** Orice are un loc pe desen: un loc de pe hartă sau o zonă. `map_xy` e în procente. */
 export interface Spot {
@@ -9,39 +12,44 @@ export interface Spot {
 /** Curbe cubice: punctul de start, apoi câte trei puncte (control, control, capăt), în viewBox 1000 × 640. */
 export type Curve = Point[]
 
-/** Aleile sunt folosite și de desen (FestivalArt), ca ruta să cadă exact pe ele. */
-export const ROAD: Curve = [[-10, 25], [200, 10], [420, 35], [560, 95], [700, 155], [860, 130], [1010, 110]]
-export const PROMENADE: Curve = [[0, 418], [150, 378], [300, 413], [480, 403], [660, 393], [800, 388], [1000, 423]]
-export const ALLEYS: Curve[] = [
-  [[495, 85], [460, 160], [480, 240], [480, 400]],
-  [[885, 125], [870, 170], [850, 210], [800, 250], [750, 290], [735, 330], [720, 410]],
-  [[335, 200], [350, 250], [350, 280], [340, 395]],
-  [[485, 205], [420, 220], [400, 205], [360, 190]],
-  [[625, 225], [620, 270], [560, 300], [490, 305]],
-]
-
-export const curvePath = ([start, ...rest]: Curve) => `M${start.join(' ')} C${rest.map((p) => p.join(' ')).join(' ')}`
-
-const STEPS = 12 // puncte pe fiecare bucată de curbă
-const JOIN_PX = 30 // aleile care se apropie atât se întâlnesc
-const OFF_PATH = 1.2 // pe iarbă sau pe nisip mergi mai greu decât pe alee
+const JOIN = 9 // două alei care se apropie atât, în pixeli din desen, se întâlnesc
+const OFF_PATH = 4 // de la ușă până la alee: cât mai puțin, ca ruta să nu taie peste gazon, gard sau șine
 
 const dist = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1])
 
-function sample(c: Curve): Point[] {
-  const out: Point[] = [c[0]]
-  for (let i = 0; i + 3 < c.length; i += 3) {
-    for (let s = 1; s <= STEPS; s++) {
-      const t = s / STEPS
-      const u = 1 - t
-      const at = (k: 0 | 1) => u ** 3 * c[i][k] + 3 * u * u * t * c[i + 1][k] + 3 * u * t * t * c[i + 2][k] + t ** 3 * c[i + 3][k]
-      out.push([at(0), at(1)])
+/** Curba lină prin puncte (Catmull-Rom centripetă), aceeași formă ca pe harta 3D. */
+function smooth(points: Point[]): Point[] {
+  const out: Point[] = []
+  points.slice(1).forEach((c, i) => {
+    const b = points[i]
+    const a = points[i - 1] ?? [2 * b[0] - c[0], 2 * b[1] - c[1]]
+    const d = points[i + 2] ?? [2 * c[0] - b[0], 2 * c[1] - b[1]]
+    const t1 = Math.sqrt(dist(a, b))
+    const t2 = t1 + Math.sqrt(dist(b, c))
+    const t3 = t2 + Math.sqrt(dist(c, d))
+    const steps = Math.max(2, Math.round(dist(b, c) / 14))
+    for (let s = 0; s < steps; s++) {
+      const t = t1 + ((t2 - t1) * s) / steps
+      const mix = (p: Point, q: Point, from: number, to: number): Point => [0, 1].map((k) => (p[k] * (to - t) + q[k] * (t - from)) / (to - from)) as Point
+      const [ab, bc, cd] = [mix(a, b, 0, t1), mix(b, c, t1, t2), mix(c, d, t2, t3)]
+      out.push(mix(mix(ab, bc, 0, t2), mix(bc, cd, t1, t3), t1, t2))
     }
-  }
+  })
+  out.push(points[points.length - 1])
   return out
 }
 
-const LINES = [ROAD, PROMENADE, ...ALLEYS].map(sample)
+// Aleile se opresc la marginea rondurilor, iar cercul din jurul lor le leagă
+const PX = 0.24
+const LINES: Point[][] = [
+  ...LANES.flatMap(({ at }) => {
+    const parts: Point[][] = [[]]
+    for (const p of smooth(at)) if (RINGS.some(([x, y, r]) => dist(p, [x, y]) < (r * 0.74) / PX)) parts.push([]); else parts[parts.length - 1].push(p)
+    return parts.filter((p) => p.length > 1)
+  }),
+  ...RINGS.map(([x, y, r]) => Array.from({ length: 17 }, (_, i): Point => [x + (Math.cos(i * 0.3927) * r * 0.78) / PX, y + (Math.sin(i * 0.3927) * r * 0.78) / PX])),
+].map((line) => line.map(onPlan))
+
 const NODES = LINES.flat()
 const EDGES: [number, number][][] = NODES.map(() => [])
 const link = (a: number, b: number) => {
@@ -52,21 +60,13 @@ const link = (a: number, b: number) => {
 {
   const starts = LINES.map((_, i) => LINES.slice(0, i).reduce((n, l) => n + l.length, 0))
   LINES.forEach((line, i) => line.slice(1).forEach((_, k) => link(starts[i] + k, starts[i] + k + 1)))
-  // Capetele aleilor se leagă de cel mai apropiat punct al celorlalte
-  LINES.forEach((line, i) => {
-    for (const end of [starts[i], starts[i] + line.length - 1]) {
-      LINES.forEach((other, j) => {
-        if (i === j) return
-        const near = other.map((p, k) => [starts[j] + k, dist(p, NODES[end])]).sort((a, b) => a[1] - b[1])[0]
-        if (near[1] < JOIN_PX) link(end, near[0])
-      })
-    }
-  })
+  // unde două alei se ating sau se încrucișează, se trece de pe una pe alta
+  NODES.forEach((a, i) => { for (let j = i + 2; j < NODES.length; j++) if (dist(a, NODES[j]) < JOIN) link(i, j) })
 }
 
 const toPoint = (p: Spot): Point | null => (p.map_xy ? [p.map_xy[0] * 10, p.map_xy[1] * 6.4] : null)
 
-/** Drumul cel mai scurt între două puncte din desen: pe alei sau direct, dacă e mai aproape așa. */
+/** Drumul cel mai scurt între două puncte din desen, pe alei. */
 function walk(from: Point, to: Point): Point[] {
   const cost = NODES.map((n) => dist(from, n) * OFF_PATH)
   const prev = NODES.map(() => -1)
@@ -106,24 +106,22 @@ export interface Route {
   minutes: number
 }
 
-/** Desenul nu e la scară: festivalul are cam 1,5 km de la un capăt la altul, adică vreo 50 de pixeli pe minut. */
-const PX_PER_MINUTE = 50
+/** 75 m pe minut, la 2 m pe unitate: aceeași măsură ca pe harta 3D. */
+const UNITS_PER_MINUTE = 36
 
-const lineLength = (line: Point[]) => line.slice(1).reduce((sum, p, i) => sum + dist(line[i], p), 0)
-
-/** Ruta între două locuri. Aleile sunt doar pe desenul VALURI; pe celelalte planete (`alleys: false`) mergem drept. */
+/** Ruta între două locuri. Aleile sunt doar pe planul NIBIRU; pe celelalte planete (`alleys: false`) mergem drept. */
 export function routeBetween(from: Spot, to: Spot, alleys = true): Route | undefined {
   const start = toPoint(from)
   const end = toPoint(to)
   if (!start || !end || dist(start, end) < 1) return undefined
   const line = alleys ? walk(start, end) : [start, end]
-  return { from, to, line, minutes: Math.max(1, Math.ceil(lineLength(line) / PX_PER_MINUTE)) }
+  return { from, to, line, minutes: Math.max(1, Math.round(planLength(line) / UNITS_PER_MINUTE)) }
 }
 
-/** Ruta până la cel mai apropiat loc din `targets`, măsurată pe desen, ca omul să vadă că punctul ales e chiar cel mai aproape. */
+/** Ruta până la cel mai apropiat loc din `targets`, măsurată pe alei, ca omul să vadă că punctul ales e chiar cel mai aproape. */
 export function nearestRoute(from: Spot, targets: Spot[]): Route | undefined {
   return targets
     .map((to) => routeBetween(from, to))
     .filter((r) => r !== undefined)
-    .sort((a, b) => lineLength(a.line) - lineLength(b.line))[0]
+    .sort((a, b) => planLength(a.line) - planLength(b.line))[0]
 }

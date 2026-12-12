@@ -19,6 +19,8 @@ const Explorer = lazy(() => import('../../components/places/map3d/Explorer'))
 const NO_PLACES: Place[] = []
 /** Categoriile până la care arătăm drumul cel mai scurt. */
 const GOALS: PlaceCategory[] = ['water', 'medical']
+/** Zona de aglomerație → locul de pe hartă în jurul căruia e. */
+const ZONE_PLACE: Record<string, string> = { 'intrarea-nord': 'poarta-vest', 'fata-scenei': 'scena-dunelor', faleza: 'faleza-valurilor', camping: 'camping-pescarusul', 'curtea-cu-nuci': 'curtea-cu-nuci', 'scena-plajei': 'scena-plajei' }
 
 export default function MapPage() {
   const [params, setParams] = useSearchParams()
@@ -32,7 +34,7 @@ export default function MapPage() {
   // harta 3D, planul cu rute sau harta reală, pentru drumul până acolo
   const [view, setView] = useState<'3d' | 'plan' | 'real'>('3d')
   const [no3d, setNo3d] = useState(false)
-  // un link către un loc sau o rută (asistent, prieteni) se vede pe plan: harta 3D nu are locurile din aplicație
+  // un link către un loc sau o rută (asistent, prieteni) se vede pe plan, lângă lista de locuri
   if (view === '3d' && (placeSlug || fromSlug || params.get('spre'))) setView('plan')
   const live = useLive(getLive, 5, crowd)
   const [query, setQuery] = useState('')
@@ -77,7 +79,13 @@ export default function MapPage() {
 
   // Cu aglomerația pornită, toți pinii ar acoperi zonele: rămân doar cei ceruți (categorie, căutare, loc ales).
   // Pe drumul către un prieten nu e nevoie de niciunul
-  const zones = crowd ? live.data?.zones : undefined
+  // live dă nivelul, iar locul zonei pe plan și pe harta reală vine din zones.json și din reperul ei
+  const areas = useLoad(crowd ? 'zone-plan' : null, () => getZones())
+  const zones = useMemo(() => (crowd ? live.data?.zones.map((z) => {
+    const { x, y, size } = areas.data?.find((a) => a.slug === z.slug) ?? {}
+    const place = places.find((p) => p.slug === ZONE_PLACE[z.slug])
+    return { ...z, x, y, size, ...(place && { lat: place.lat, lng: place.lng }) }
+  }) : undefined), [crowd, live.data, areas.data, places])
   const pins = useMemo(
     () => (toZone ? NO_PLACES : crowd && !group && !query ? visible.filter((p) => p.slug === selectedSlug) : visible),
     [toZone, crowd, group, query, visible, selectedSlug],
@@ -165,7 +173,7 @@ export default function MapPage() {
               setQuery(e.target.value)
               select(null)
             }}
-            placeholder="Caută un loc, de exemplu plăcinte"
+            placeholder="Caută un loc, de exemplu KFC"
           />
         </div>
         <div role="group" aria-label="Categorii" className="flex gap-2 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 max-sm:[scrollbar-width:none] sm:flex-wrap">
@@ -209,7 +217,7 @@ export default function MapPage() {
                   <PlacesMap places={pins} selectedSlug={selectedSlug} onSelect={select} zones={zones} />
                 </div>
               ) : (
-                <FestivalMap all={places} places={pins} selectedSlug={selectedSlug} onSelect={select} zones={zones} route={route} />
+                <FestivalMap places={pins} filtered={!!group || !!query || !!route} selectedSlug={selectedSlug} onSelect={select} zones={zones} route={route} />
               )}
             </Suspense>
             {/* Pe ecran lat, lista ia înălțimea hărții și se derulează în ea */}
