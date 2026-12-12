@@ -75,6 +75,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `components/hud/people.ts`, `backend/app/community/store.py` | După merge: getPlanets() păstrată în people.ts pentru pastila de planetă a lui Denis, pe datele reale; lacăt în jurul punctelor pentru urmărire și comentariu (cereri simultane) | da |
 | 2026-12-12 | `pages/assistant/Zirka.tsx`, `components/hud/orb.ts`, `pages/friends/Friends.tsx`, `pages/planets/Planets.tsx`, `pages/discovery/{Events,Home}.tsx`, `components/discovery/SeasonBar.tsx` | #157 microfonul cât vorbește Zirka (oprește și ascultă), starea „vorbește” nu mai e suprascrisă, deblocare dacă browserul nu anunță finalul; #152 „Du-mă la …” spre drumul de pe hartă; #148 ținte de 44 px; #154 planete cu volum, atmosferă, textură, inele, stele și etichete HTML, plus verificarea numelor pe internet; #155 filtrele de evenimente pe un rând, „Când” ca pastile, genurile cele mai folosite, filtrele active ca pastile | da |
 | 2026-12-12 | `backend/app/community/store.py` | Punctele pentru prima urmărire a unui artist (+5) pornite, după ce testul lui Ayan le acceptă (#145) | da |
+| 2026-12-12 | `components/discovery/{SeasonBar,PriceToast}.tsx` | #161: eticheta ultimei luni aliniată la dreapta (fără derulare pe orizontală pe telefon), notificarea de preț deasupra barei de jos | da |
 
 ## Alex
 
