@@ -3,7 +3,7 @@
 import { CalendarClock, Check, Copy, PartyPopper, Ticket as TicketIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { getOrder } from '../../api/client'
+import { ApiError, getOrder } from '../../api/client'
 import type { Order } from '../../api/types'
 import Steps from '../../components/checkout/Steps'
 import TicketCard from '../../components/checkout/TicketCard'
@@ -15,7 +15,7 @@ import { Button, Card, ErrorState, PageSpinner } from '../../components/ui'
 export default function Confirmation() {
   const { number = '' } = useParams()
   const [order, setOrder] = useState<Order | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
@@ -26,7 +26,7 @@ export default function Confirmation() {
         setOrder(o)
         saveOrder(o.number)
       })
-      .catch((e) => alive && setError(e instanceof Error ? e.message : 'Nu am găsit comanda.'))
+      .catch((e) => alive && setError(e ?? new Error('Nu am găsit comanda.')))
     return () => {
       alive = false
     }
@@ -35,10 +35,20 @@ export default function Confirmation() {
   if (error)
     return (
       <section className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
-        <ErrorState title="Nu am găsit comanda" error={error} />
-        <div className="mt-4 text-center">
+        {error instanceof ApiError && error.status === 404 ? (
+          <ErrorState
+            title="Nu putem deschide comanda aici"
+            description="Din motive de siguranță, o comandă se vede doar pe dispozitivul cu care ai cumpărat sau în contul tău. Deschide-o de acolo sau intră în cont."
+          />
+        ) : (
+          <ErrorState title="Nu am găsit comanda" error={error} />
+        )}
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
           <Button to="/biletele-mele" variant="secondary">
             Mergi la biletele mele
+          </Button>
+          <Button to={`/autentificare?next=/comanda/${number}`} variant="ghost">
+            Intră în cont
           </Button>
         </div>
       </section>

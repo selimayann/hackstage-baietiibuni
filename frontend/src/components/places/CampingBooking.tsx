@@ -4,6 +4,7 @@ import type { CampingOption } from '../../api/types'
 import { useCart } from '../../state/CartContext'
 import { Button, Card, cn, ErrorState, formatRON, Input, PageSpinner, Select } from '../ui'
 import AddedNotice, { type BookingResult } from './AddedNotice'
+import PriceLines from './PriceLines'
 import { addDays, MAX_GUESTS, MAX_NIGHTS, nightsBetween, SEASON } from './season'
 import { errorMessage, useLoad } from './useLoad'
 import { plural } from './utils'
@@ -90,8 +91,6 @@ function Option({ option, from, to, guests, onAdded }: OptionProps) {
   const units = Math.ceil(guests / capacity)
   const left = Math.min(...availability.map((a) => a.qty_left))
   const enough = left >= units
-  const total = availability.reduce((sum, a) => sum + a.price, 0) * units
-  const multiplier = nights * units
 
   const add = async () => {
     setBusy(true)
@@ -124,14 +123,11 @@ function Option({ option, from, to, guests, onAdded }: OptionProps) {
           </p>
         </div>
         <div>
-          <dl className="space-y-1 text-sm">
-            <Row label={`${plural(nights, 'noapte', 'nopți')}${units > 1 ? ` × ${units}` : ''}`} value={product.base_price * multiplier} />
-            {product.fees.map((f) => <Row key={f.type} label={f.label} value={f.amount * multiplier} />)}
-            <div className="flex justify-between border-t border-line pt-2 text-base font-bold">
-              <dt>Total</dt>
-              <dd className="text-price tabular-nums">{formatRON(total)}</dd>
-            </div>
-          </dl>
+          <PriceLines
+            product={product}
+            label={`${plural(nights, 'noapte', 'nopți')}${units > 1 ? ` × ${units}` : ''}`}
+            multiplier={nights * units}
+          />
           <Button fullWidth loading={busy} disabled={!enough} onClick={add} className="mt-3">
             {enough ? 'Adaugă în coș' : 'Indisponibil'}
           </Button>
@@ -139,14 +135,5 @@ function Option({ option, from, to, guests, onAdded }: OptionProps) {
       </div>
       <AddedNotice result={result} />
     </Card>
-  )
-}
-
-function Row({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="flex justify-between gap-3">
-      <dt className="text-muted">{label}</dt>
-      <dd className="tabular-nums">{formatRON(value)}</dd>
-    </div>
   )
 }
