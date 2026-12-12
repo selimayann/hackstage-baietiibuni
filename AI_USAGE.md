@@ -98,6 +98,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `frontend/src/pages/places/*`, `frontend/src/components/places/*` | Harta (Leaflet, OpenStreetMap), pagina locației, rezervările de camping, mese și padel, FAQ și regulament | da |
 | 2026-12-12 | `frontend/src/pages/places/*`, `frontend/src/components/places/*` | Trecerea la tema închisă și la componentele lui Denis, pini mai mari pe hartă | da |
 | 2026-12-12 | `SlotBooking.tsx`, `PriceLines.tsx`, `content/store.py`, `routers/bookings.py` | Comisioanele defalcate la mese și padel (#44) | da |
+| 2026-12-12 | `PlacesMap.tsx`, `Faq.tsx` | Pinii apropiați strânși în grupuri, FAQ fără săritura paginii la încărcare (#54) | nu |
 
 ## Denis
 
