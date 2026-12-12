@@ -21,3 +21,11 @@ class Invalid(CoreError, ValueError):
 
 class Conflict(CoreError):
     status = 409
+
+
+class Unauthorized(CoreError):
+    status = 401
+
+
+class TooManyRequests(CoreError):
+    status = 429

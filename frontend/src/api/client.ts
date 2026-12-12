@@ -2,6 +2,7 @@
 // Toți ceilalți importă de aici, nu scriu fetch-uri proprii.
 import type {
   Artist,
+  AuthResult,
   BookableSlot,
   CampingOption,
   Cart,
@@ -15,8 +16,10 @@ import type {
   Order,
   Place,
   PlaceCategory,
+  RegisterRequest,
   Selection,
   Ticket,
+  User,
 } from './types'
 
 export class ApiError extends Error {
@@ -90,3 +93,17 @@ export const getPadelSlots = (date: string) => api<BookableSlot[]>(`/padel/avail
 // Asistent AI (Petru)
 export const chat = (messages: ChatMessage[], cart_id?: string) =>
   api<ChatResponse>('/assistant/chat', post({ messages, cart_id }))
+
+// Conturi (Ayan). Sesiunea e într-un cookie HttpOnly pus de backend; frontend-ul nu vede și nu ține niciun token.
+export const register = (body: RegisterRequest) => api<AuthResult>('/auth/register', post(body))
+export const verifyCode = (email: string, code: string) => api<AuthResult>('/auth/verify', post({ email, code }))
+export const resendCode = (email: string) => api<AuthResult>('/auth/resend', post({ email }))
+export const login = (email: string, password: string) => api<AuthResult>('/auth/login', post({ email, password }))
+export const logout = () => api<{ ok: boolean }>('/auth/logout', post())
+export const getMe = () => api<{ user: User | null }>('/auth/me')
+export const updateProfile = (body: { first_name: string; last_name: string; phone?: string }) =>
+  api<User>('/auth/me', { method: 'PATCH', body: JSON.stringify(body) })
+export const changePassword = (current_password: string, new_password: string) =>
+  api<{ ok: boolean }>('/auth/password', post({ current_password, new_password }))
+/** Comenzile contului, cele mai noi primele, cu tot cu bilete. 401 dacă nu ești logat. */
+export const getMyOrders = () => api<Order[]>('/me/orders')

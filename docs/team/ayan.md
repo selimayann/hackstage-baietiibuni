@@ -52,3 +52,12 @@
 ## Pentru demo
 
 Arată defalcarea prețului de la început și coșul combinat (bilet, masă și camping) cu avertismentul de conflict de program.
+
+## Infrastructura (adăugată pe parcurs)
+
+9. **Docker:** `docker compose up --build` pornește baza de date, backend-ul și frontend-ul (nginx).
+10. **Baza de date** (`core/db.py`, `core/store.py`): PostgreSQL în Docker, SQLite local. Ține conturile, sesiunile, coșurile, comenzile, biletele și stocul. Catalogul rămâne în JSON.
+11. **Conturi** (`core/auth.py`, `routers/auth.py`): înregistrare cu cod de confirmare simulat, login cu parolă, sesiune în cookie `HttpOnly`, profil, „comenzile mele”. Comanda ca vizitator rămâne posibilă (în original, contul e opțional la checkout: RECON §4, „Cont”).
+12. **Limite de request-uri** (`core/ratelimit.py`): login, coduri și asistentul AI.
+13. **Teste și CI** (`backend/tests/`, `.github/workflows/ci.yml`).
+14. **Paginile de cont** (`frontend/src/pages/account/`): `/autentificare`, `/inregistrare`, `/cont`.

@@ -234,3 +234,29 @@ export interface ChatResponse {
   actions: AssistantAction[]
   cart?: Cart
 }
+
+// Conturi (Ayan)
+export interface User {
+  id: number
+  email: string
+  first_name: string
+  last_name: string
+  phone?: string | null
+  created_at: string
+}
+
+/** Răspunsul la register, login și verify. `demo_code` există doar pentru că emailul de confirmare e simulat. */
+export interface AuthResult {
+  user: User | null
+  needs_verification: boolean
+  email: string
+  demo_code?: string | null
+}
+
+export interface RegisterRequest {
+  email: string
+  password: string
+  first_name: string
+  last_name: string
+  phone?: string
+}

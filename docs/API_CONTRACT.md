@@ -15,6 +15,8 @@
   - 400: date greșite;
   - 404: nu există;
   - 409: conflict, de exemplu stoc epuizat, rezervare deja prelungită sau bilet deja scanat;
+  - 401: trebuie să fii logat (rutele `/api/me/*` și cele de profil), sau email/parolă greșite la login;
+  - 429: prea multe cereri într-un timp scurt (login, coduri, asistent). Are antetul `Retry-After`, în secunde. Arată mesajul din `detail`;
   - 422: validarea câmpurilor. Are în plus `errors[]` cu `loc` și `msg`, util pentru marcarea câmpului greșit într-un formular.
 - **Toate datele sunt fictive.** Fără nume, texte, poze sau mărci NIBIRU (Art. 9.1).
 
@@ -96,7 +98,8 @@ Checkout-ul **nu procesează plăți**. `payment_method` poate fi:
 
 **După checkout:**
 - coșul e șters (`GET /api/cart/{id}` dă 404), deci frontend-ul trebuie să apeleze `replaceCart(null)`;
-- comenzile, biletele, stocul și coșurile se salvează în `backend/.state/state.json` (ignorat de git), deci rămân și după repornirea serverului. Ca să resetezi datele de demo, oprește serverul și șterge fișierul.
+- comenzile, biletele, stocul și coșurile se salvează în baza de date (PostgreSQL în Docker, SQLite local), deci rămân și după repornirea serverului. Ca să resetezi datele de demo: `docker compose down -v`, sau oprește serverul și șterge `backend/.state/valuri.db`;
+- dacă omul e logat la checkout, comanda se leagă de contul lui. Comanda ca vizitator rămâne posibilă;
 - numărul comenzii are forma `VAL-2027-000101`.
 
 **Biletele:**
@@ -104,6 +107,32 @@ Checkout-ul **nu procesează plăți**. `payment_method` poate fi:
 - `qr_payload` are forma `VALURI1.<cod>.<semnătură HMAC>`;
 - personalizarea e permisă doar pentru bilete și abonamente, până cu 24 de ore înainte de eveniment;
 - check-in-ul se face o singură dată (al doilea dă 409).
+
+### Conturi (Ayan)
+
+| Metodă | Rută | Corp | Răspuns |
+|---|---|---|---|
+| POST | `/api/auth/register` | `RegisterRequest` | `AuthResult` cu `needs_verification: true` |
+| POST | `/api/auth/verify` | `{email, code}` | `AuthResult` cu `user`; pornește sesiunea |
+| POST | `/api/auth/resend` | `{email}` | `AuthResult` (cod nou; cel mult o dată la 30 de secunde) |
+| POST | `/api/auth/login` | `{email, password}` | `AuthResult`: cu `user` dacă a intrat, sau `needs_verification: true` dacă emailul nu e confirmat |
+| POST | `/api/auth/logout` | – | `{ok: true}` |
+| GET | `/api/auth/me` | – | `{user: User \| null}` (200 și pentru vizitator) |
+| PATCH | `/api/auth/me` | `{first_name, last_name, phone?}` | `User` |
+| POST | `/api/auth/password` | `{current_password, new_password}` | `{ok: true}` |
+| GET | `/api/me/orders` | – | `Order[]`, cele mai noi primele, cu `tickets[]`. 401 fără cont |
+
+**Cum merge:**
+- **Sesiunea** e un cookie `HttpOnly` pus de backend. Frontend-ul nu ține niciun token și nu pune nimic în `localStorage`. Folosește `useAuth()` din `src/state/AuthContext.tsx`.
+- **Codul de confirmare e SIMULAT.** Nu trimitem emailuri: codul din 6 cifre vine în răspuns, în `demo_code`, și pagina îl arată marcat clar ca demo. E valabil 10 minute și are cel mult 5 încercări.
+- **Parola:** cel puțin 8 caractere, cu o literă și o cifră. În bază stă doar hash-ul ei (scrypt cu sare).
+- **Comenzile de vizitator** făcute cu același email se leagă de cont în momentul în care emailul e confirmat.
+- **Limite pe IP:** 10 login-uri pe minut, 5 înregistrări, 10 verificări de cod, 15 mesaje către asistent. Peste limită vine 429.
+
+**Pentru ceilalți:**
+- **Alex:** dacă `useAuth().user` există, precompletează contactul din checkout cu datele lui, iar în „Biletele mele” ia comenzile din `getMyOrders()`. Pentru vizitatori rămâne varianta cu numerele de comandă din browser.
+- **Denis:** în header, arată „Contul meu” (`/cont`) dacă `useAuth().user` există, altfel „Intră în cont” (`/autentificare`).
+- **Paginile** `/autentificare`, `/inregistrare` și `/cont` sunt făcute de Ayan (`src/pages/account/`).
 
 ### Locuri, hartă, FAQ și rezervări (Onete)
 

@@ -227,6 +227,80 @@ class Order(_Out):
     tickets: list[Ticket]
 
 
+# Conturi
+
+
+class User(_Out):
+    id: int
+    email: str
+    first_name: str
+    last_name: str
+    phone: str | None = None
+    created_at: str
+
+
+class AuthResult(_Out):
+    """Răspunsul la register, login și verify. `demo_code` există doar pentru că emailul e SIMULAT."""
+
+    user: User | None = None
+    needs_verification: bool
+    email: str
+    demo_code: str | None = None
+
+
+class Me(_Out):
+    user: User | None = None
+
+
+class _Names(BaseModel):
+    first_name: str = Field(min_length=1, max_length=60)
+    last_name: str = Field(min_length=1, max_length=60)
+    phone: str | None = None
+
+    @field_validator("first_name", "last_name")
+    @classmethod
+    def _name(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("Numele și prenumele sunt obligatorii.")
+        return v.strip()
+
+    @field_validator("phone")
+    @classmethod
+    def _phone(cls, v: str | None) -> str | None:
+        v = (v or "").strip()
+        if v and not _PHONE.match(v):
+            raise ValueError("Numărul de telefon trebuie să aibă între 9 și 15 cifre.")
+        return v or None
+
+
+class RegisterBody(_Names):
+    email: str = Field(max_length=254)
+    password: str = Field(max_length=128)
+
+
+class LoginBody(BaseModel):
+    email: str = Field(max_length=254)
+    password: str = Field(max_length=128)
+
+
+class VerifyBody(BaseModel):
+    email: str = Field(max_length=254)
+    code: str = Field(min_length=4, max_length=12)
+
+
+class EmailBody(BaseModel):
+    email: str = Field(max_length=254)
+
+
+class ProfileBody(_Names):
+    pass
+
+
+class PasswordBody(BaseModel):
+    current_password: str = Field(max_length=128)
+    new_password: str = Field(max_length=128)
+
+
 # Corpuri de request
 class AddItemBody(BaseModel):
     sku: str
