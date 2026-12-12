@@ -2,27 +2,28 @@
 // Bula de chat montată în Layout, pe toate paginile.
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Bot, Check, Loader2, MapPin, Send, ShoppingCart, Sparkles, Ticket, X } from 'lucide-react'
+import { ArrowRight, Bot, Check, Loader2, MapPin, Percent, Send, ShoppingCart, Sparkles, Ticket, UserRound, X } from 'lucide-react'
 import { ApiError, chat } from '../../api/client'
 import type { AssistantAction, ChatMessage } from '../../api/types'
 import { useCart } from '../../state/CartContext'
 import { BRAND } from '../../brand'
 import RichText from './RichText'
+import { ASSISTANT_NAME, actionTarget, type ZirkaAction } from './zirka'
 
 interface Turn extends ChatMessage {
-  actions?: AssistantAction[]
+  actions?: ZirkaAction[]
   error?: boolean
 }
 
 const STORAGE_KEY = 'assistant_history'
 const GREETING: Turn = {
   role: 'assistant',
-  content: `Salut! Sunt asistentul ${BRAND.name}. Îți pot face un plan de vacanță cu buget, pot răspunde la întrebări din regulament sau îți arăt locuri pe hartă.`,
+  content: `Salut! Sunt ${ASSISTANT_NAME}, asistentul ${BRAND.name}. Îți fac un plan cu buget, îți găsesc prietenii, te duc unde ai nevoie în aplicație și răspund la întrebări din regulament.`,
 }
 const SUGGESTIONS = [
   'Suntem 4 prieteni, 3 zile, buget 1500 lei de persoană, vrem rock și camping',
+  'Unde e Andrei?',
   'Ce am voie să aduc?',
-  'Pot intra cu cort propriu?',
   'Unde e cel mai apropiat punct medical?',
 ]
 
@@ -115,18 +116,17 @@ export default function AssistantWidget() {
     }
   }
 
-  async function addAll(turnIdx: number, actions: AssistantAction[]) {
+  async function addAll(turnIdx: number, actions: ZirkaAction[]) {
     for (const [i, a] of actions.entries()) {
       const key = `${turnIdx}-${i}`
       if (a.type === 'add_to_cart' && done[key] !== 'ok') await addToCart(key, a)
     }
   }
 
-  function runAction(turnIdx: number, i: number, a: AssistantAction) {
+  function runAction(turnIdx: number, i: number, a: ZirkaAction) {
     if (a.type === 'add_to_cart') return void addToCart(`${turnIdx}-${i}`, a)
-    if (a.type === 'open_event') navigate(`/eveniment/${a.slug}`)
-    // MapPage (Onete) citește `?loc=<slug>` și selectează pinul.
-    if (a.type === 'show_place') navigate(`/harta?loc=${encodeURIComponent(a.slug)}`)
+    const to = actionTarget(a)
+    if (to) navigate(to)
   }
 
   function reset() {
@@ -152,11 +152,11 @@ export default function AssistantWidget() {
         ref={bubbleRef}
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={`Deschide asistentul ${BRAND.name}`}
+        aria-label={`Deschide-l pe ${ASSISTANT_NAME}, asistentul ${BRAND.name}`}
         className="fixed right-4 bottom-[calc(var(--bottom-nav-h,0px)+1rem)] z-50 flex items-center gap-2 rounded-full bg-primary px-4 py-3 font-semibold text-on-primary shadow-card hover:bg-primary-hover focus-visible:ring-4 focus-visible:ring-focus focus-visible:outline-none"
       >
         <Sparkles className="size-5" aria-hidden />
-        <span className="hidden sm:inline">Asistent</span>
+        <span className="hidden sm:inline">{ASSISTANT_NAME}</span>
       </button>
     )
   }
@@ -166,7 +166,7 @@ export default function AssistantWidget() {
   return (
     <section
       role="dialog"
-      aria-label={`Asistentul ${BRAND.name}`}
+      aria-label={`${ASSISTANT_NAME}, asistentul ${BRAND.name}`}
       onKeyDown={(e) => e.key === 'Escape' && close()}
       className="fixed inset-x-2 bottom-[calc(var(--bottom-nav-h,0px)+0.5rem)] z-50 flex max-h-[calc(85vh-var(--bottom-nav-h,0px))] flex-col overflow-hidden rounded-3xl bg-raised text-ink shadow-card ring-1 ring-line-strong sm:inset-x-auto sm:right-4 sm:bottom-[calc(var(--bottom-nav-h,0px)+1rem)] sm:h-[640px] sm:w-[400px]"
     >
@@ -174,7 +174,7 @@ export default function AssistantWidget() {
         <div className="flex items-center gap-2">
           <Bot className="size-5 text-primary" aria-hidden />
           <div>
-            <h2 className="text-sm font-semibold">Asistentul {BRAND.name}</h2>
+            <h2 className="text-sm font-semibold">{ASSISTANT_NAME}</h2>
             <p className="text-xs text-muted">Planuri, bilete, regulament, hartă</p>
           </div>
         </div>
@@ -184,7 +184,7 @@ export default function AssistantWidget() {
               Conversație nouă
             </button>
           )}
-          <button type="button" onClick={close} aria-label="Închide asistentul" className="rounded p-1 hover:bg-subtle">
+          <button type="button" onClick={close} aria-label={`Închide-l pe ${ASSISTANT_NAME}`} className="rounded p-1 hover:bg-subtle">
             <X className="size-5" aria-hidden />
           </button>
         </div>
@@ -221,7 +221,7 @@ export default function AssistantWidget() {
         {busy && (
           <div className="flex items-center gap-2 text-sm text-muted" role="status">
             <Loader2 className="size-4 animate-spin" aria-hidden />
-            Asistentul scrie…
+            {ASSISTANT_NAME} scrie…
           </div>
         )}
 
@@ -247,7 +247,7 @@ export default function AssistantWidget() {
       ) : (
         <form onSubmit={onSubmit} className="flex items-end gap-2 border-t border-line p-3">
           <label htmlFor="assistant-input" className="sr-only">
-            Mesaj pentru asistent
+            Mesaj pentru {ASSISTANT_NAME}
           </label>
           <textarea
             id="assistant-input"
@@ -274,6 +274,23 @@ export default function AssistantWidget() {
   )
 }
 
+const ICONS: Record<ZirkaAction['type'], typeof MapPin> = {
+  add_to_cart: ShoppingCart,
+  open_event: Ticket,
+  show_place: MapPin,
+  navigate: ArrowRight,
+  locate: UserRound,
+  discount: Percent,
+}
+const VERBS: Record<ZirkaAction['type'], string> = {
+  add_to_cart: 'Adaugă în coș',
+  open_event: 'Vezi evenimentul',
+  show_place: 'Arată pe hartă',
+  navigate: 'Mergi la',
+  locate: 'Arată',
+  discount: 'Vezi',
+}
+
 function ActionList({
   actions,
   turnIdx,
@@ -281,10 +298,10 @@ function ActionList({
   onRun,
   onAddAll,
 }: {
-  actions: AssistantAction[]
+  actions: ZirkaAction[]
   turnIdx: number
   done: Record<string, string>
-  onRun: (turnIdx: number, i: number, a: AssistantAction) => void
+  onRun: (turnIdx: number, i: number, a: ZirkaAction) => void
   onAddAll: () => void
 }) {
   const cartActions = actions.filter((a) => a.type === 'add_to_cart')
@@ -294,8 +311,8 @@ function ActionList({
     <div className="space-y-1.5">
       {actions.map((a, i) => {
         const state = done[`${turnIdx}-${i}`]
-        const Icon = a.type === 'add_to_cart' ? ShoppingCart : a.type === 'open_event' ? Ticket : MapPin
-        const verb = a.type === 'add_to_cart' ? 'Adaugă în coș' : a.type === 'open_event' ? 'Vezi evenimentul' : 'Arată pe hartă'
+        const Icon = ICONS[a.type] ?? ArrowRight
+        const verb = VERBS[a.type] ?? 'Deschide'
         const failed = state && state !== 'ok' && state !== 'loading'
         return (
           <div key={i}>
