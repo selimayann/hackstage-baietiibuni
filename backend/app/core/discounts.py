@@ -67,8 +67,12 @@ def settings() -> dict:
     with store.engine.connect() as conn:
         given, used = _stats(conn, s["round"])
         crowd_sent, crowd_used = _stats(conn, _crowd_round(s))
+    from app.core import crowdflow
+
+    rev = crowdflow.revenue()
     return {**s, "given": given, "used": used, "left": max(0, s["total"] - given),
-            "crowd_sent": crowd_sent, "crowd_used": crowd_used}
+            "crowd_sent": crowd_sent, "crowd_used": crowd_used,
+            "crowd_revenue": rev["total"], "crowd_sales": rev["sales"]}
 
 
 def set_settings(enabled: bool | None = None, max_percent: int | None = None, total: int | None = None,
@@ -209,7 +213,7 @@ def _code() -> str:
 
 
 def crowd_offer(from_zone: str, to_zone: str, percent: int, minutes: int,
-                from_name: str | None = None, to_name: str | None = None) -> dict:
+                from_name: str | None = None, to_name: str | None = None, stand: str | None = None) -> dict:
     """O zonă se umple: cei văzuți în ea în ultimele 30 de minute primesc o reducere pentru o zonă liberă din apropiere.
 
     O apelează prognoza de aglomerație (festival/store.py). Respectă limitele organizatorului: oferte pornite,
@@ -242,9 +246,15 @@ def crowd_offer(from_zone: str, to_zone: str, percent: int, minutes: int,
                 conn.execute(insert(d).values(**row))
         except IntegrityError:  # are deja oferta din runda asta
             continue
-        notifications.notify(uid, "safety", f"E plin la {where_from}",
-                             f"În {where_to} ai −{pct}% în următoarele {minutes} minute. Codul {row['code']} e doar al tău.",
-                             link=f"/harta?place={to_zone}")
+        if stand:  # reducerea se aplică singură la plata cu portofelul sau brățara, la standul ăsta (core/crowdflow.py)
+            from app.core import crowdflow
+
+            crowdflow.remember(row["code"], uid, to_zone, stand)
+            body = (f"Mergi la {where_to}: ai −{pct}% la tot, următoarele {minutes} minute. "
+                    "Se aplică singur când plătești cu portofelul sau brățara.")
+        else:
+            body = f"În {where_to} ai −{pct}% în următoarele {minutes} minute. Codul {row['code']} e doar al tău."
+        notifications.notify(uid, "safety", f"E plin la {where_from}", body, link=f"/harta?place={to_zone}")
         sent += 1
     return {"sent": sent, "percent": pct, "minutes": minutes}
 
