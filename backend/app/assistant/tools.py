@@ -36,6 +36,15 @@ class ToolContext:
             self.actions.append(action)
 
 
+# Ce întorc tool-urile care doar pun un buton. Pe Sonnet 5.5, textul scris înaintea lor nu ajunge la om,
+# așa că îi amintim modelului chiar aici că mesajul final trebuie să conțină tot răspunsul.
+PROPOSED = {
+    "status": "proposed",
+    "note": "Butonul apare sub mesajul tău final. Omul n-a văzut încă nimic din ce ai aflat: "
+    "scrie acum, în mesajul final, tot răspunsul (date, ore, locuri, prețuri), nu doar că ai pus butonul.",
+}
+
+
 class ToolError(Exception):
     """Eroare pe care o trimitem modelului ca tool_result cu is_error=true."""
 
@@ -457,7 +466,7 @@ def _add_to_cart(ctx: ToolContext, sku: str, qty: int, label: str, selection: di
 def _open_event(ctx: ToolContext, slug: str, label: str):
     _get_event(ctx, slug)
     ctx.add_action({"type": "open_event", "slug": slug, "label": label})
-    return {"status": "proposed"}
+    return PROPOSED
 
 
 def _show_on_map(ctx: ToolContext, slug: str, label: str):
@@ -465,7 +474,7 @@ def _show_on_map(ctx: ToolContext, slug: str, label: str):
     if not any(p["slug"] == slug for p in places):
         raise ToolError(f"Nu există locul „{slug}”. Folosește find_places.")
     ctx.add_action({"type": "show_place", "slug": slug, "label": label})
-    return {"status": "proposed"}
+    return PROPOSED
 
 
 _ADD_ITEM_TAKES_USER = "user_id" in inspect.signature(services.add_item).parameters
@@ -521,7 +530,7 @@ def _navigate(ctx: ToolContext, page: str, label: str | None = None):
     if route is None:
         raise ToolError(f"Nu știu pagina „{page}”. Alege una dintre: {', '.join(ROUTES)}.")
     ctx.add_action({"type": "navigate", "path": route[0], "label": label or route[1]})
-    return {"status": "proposed", "path": route[0]}
+    return PROPOSED | {"path": route[0]}
 
 
 def _current_user(ctx: ToolContext) -> dict:
