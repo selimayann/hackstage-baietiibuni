@@ -123,6 +123,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `FestivalMap.tsx`, `FestivalArt.tsx`, `MapPage.tsx`, `places.json` (`map_xy`) | Harta ilustrată a festivalului, desen SVG original (#70) | da |
 | 2026-12-12 | `routers/festival.py`, `festival/store.py`, `tests/test_festival.py` | Rutele organizatorului cer rolul, avertizările ajung ca notificări (#78) | da |
 | 2026-12-12 | `festival/store.py`, `bookables.json`, `lodging.json`, `Transport.tsx`, `TripCard.tsx`, `LodgingList.tsx`, `Stay.tsx` | WAVEZ P2: autobuzul din Constanța și Mangalia, cazarea verificată | da |
+| 2026-12-12 | `route.ts`, `RoutePanel.tsx`, `FestivalMap.tsx`, `FestivalArt.tsx`, `MapPage.tsx` | WAVEZ P3: ruta pe harta festivalului până la cel mai apropiat punct de apă sau de prim ajutor | nu |
 
 ## Denis
 
