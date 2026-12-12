@@ -1,0 +1,25 @@
+# Owner: Ayan. Pornește toată aplicația: docker compose up --build
+# Aplicația: http://localhost:8080   API + documentație: http://localhost:8000/docs
+services:
+  backend:
+    build: ./backend
+    env_file:
+      - path: ./backend/.env
+        required: false
+    volumes:
+      - state:/data
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  state:
