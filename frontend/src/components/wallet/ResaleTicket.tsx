@@ -11,8 +11,8 @@ import { isNotReady, messageOf } from './backend'
 import { demoResale } from './marketDemo'
 
 /** Doar pentru cumpărător și doar pentru un bilet încă valid (vezi TicketView). */
-const TRANSFER_FEE_RATE = 0.1
-const TRANSFER_FEE_MIN = 10
+/** Taxa fixă de transfer și schimbare de nume, ca pe server (resale.TRANSFER_FEE). */
+const TRANSFER_FEE = 75
 
 export default function ResaleTicket({ ticket }: { ticket: Ticket }) {
   const { user } = useAuth()
@@ -22,8 +22,8 @@ export default function ResaleTicket({ ticket }: { ticket: Ticket }) {
   const [open, setOpen] = useState(false)
   const [price, setPrice] = useState('')
   const priceNum = Number(price.replace(',', '.')) || 0
-  // Taxa de transfer, ca pe server (resale.transfer_fee): 10% din preț, minimum 10 lei, cel mult prețul
-  const fee = Math.round(Math.min(priceNum, Math.max(TRANSFER_FEE_MIN, priceNum * TRANSFER_FEE_RATE)) * 100) / 100
+  // Taxa de transfer, ca pe server (resale.transfer_fee): 75 de lei fix, cel mult prețul
+  const fee = Math.min(priceNum, TRANSFER_FEE)
   const [error, setError] = useState<string | undefined>()
   const [busy, setBusy] = useState(false)
 
