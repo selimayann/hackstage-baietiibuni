@@ -822,6 +822,12 @@ export interface DiscountSettings {
   given: number
   used: number
   left: number
+  /** #210: ofertele anti-aglomerație, pornite sau oprite de organizator */
+  crowd_enabled: boolean
+  /** câte oferte anti-aglomerație s-au trimis în runda curentă */
+  crowd_sent: number
+  /** câte au fost folosite în coș */
+  crowd_used: number
 }
 
 export interface Planet {

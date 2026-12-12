@@ -408,8 +408,8 @@ Toate întorc lista mea de grupuri (`FriendGroup[]`).
 |---|---|---|
 | GET | `/me/discounts` | `Discount[]`: reducerile mele, cea mai nouă prima. |
 | POST | `/me/discounts/ask` `{reason?}` | `DiscountGrant`. Același lucru pe care îl face Zirka. Un refuz vine cu 200 și `granted: false`. |
-| GET | `/organizer/discounts` | Rol `organizer`. `DiscountSettings`, cu câte s-au dat și câte au rămas. |
-| PUT | `/organizer/discounts` `{enabled?, max_percent?, total?, valid_hours?, new_round?}` | Rol `organizer`. Schimbă limitele; `new_round: true` pornește o rundă nouă. |
+| GET | `/organizer/discounts` | Rol `organizer`. `DiscountSettings`, cu câte s-au dat și câte au rămas, plus `crowd_enabled`, `crowd_sent`, `crowd_used` pentru ofertele anti-aglomerație. |
+| PUT | `/organizer/discounts` `{enabled?, max_percent?, total?, valid_hours?, new_round?, crowd_enabled?}` | Rol `organizer`. Schimbă limitele; `new_round: true` pornește o rundă nouă; `crowd_enabled` pornește sau oprește ofertele anti-aglomerație (#210). |
 
 - **Serverul hotărăște, nu asistentul.** Procentul e din 5 în 5, până la `max_percent`. Cine e la nivelul Maree sau mai sus primește maximul.
 - **Cel mult una pe cont într-o rundă.** A doua cerere întoarce reducerea pe care o ai deja.
@@ -432,6 +432,15 @@ Toate întorc lista mea de grupuri (`FriendGroup[]`).
 - O planetă e un festival sau un concert mare. Planeta principală e **NIBIRU** (Constanța); celelalte poartă numele planetelor din sistemul solar. Slug-urile vechi au rămas identificatori interni și nu se schimbă: `valuri` = NIBIRU, `zenit` = JUPITER (București), `brumar` = SATURN (Cluj-Napoca), `amurg` = MARTE (Timișoara), `crivat` = NEPTUN (Iași, planeta de gheață). Noi: `mercur`, `terra`, `venus`, `uranus`. Cele cu evenimente sunt `live`, restul `soon`. Datele de bază sunt în `backend/app/data/planets.json`; planetele din editor stau în baza de date.
 - Un eveniment ține de o planetă prin câmpul `planet` din `events.json`. Fără câmp, e pe planeta principală (`valuri`).
 - Numele afișat vine mereu de la server (`Planet.name`). Nu scrie nume de planete în cod.
+
+**Împrăștierea mulțimii (#210), în `app/core/discounts.py`:**
+```python
+crowd_offer(from_zone, to_zone, percent, minutes, from_name=None, to_name=None) -> {sent, percent, minutes}
+# cei văzuți în from_zone în ultimele 30 de minute primesc o reducere personală pentru to_zone, cu notificare „safety”;
+# respectă enabled, crowd_enabled și max_percent; o ofertă pe cont într-o rundă, separată de reducerea lui Helios
+notify_gate_queue(gate, better, gate_slug=None, better_slug=None, minutes=None) -> int
+# cei cu bilet care n-au intrat află ce poartă e liberă (notificare „gate”); nu se repetă mai des de 10 minute
+```
 
 ### Acțiunile noi ale asistentului
 

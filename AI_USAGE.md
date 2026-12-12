@@ -85,6 +85,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `pages/friends/Friends.tsx` | #173: link „Ce se întâmplă cu locul meu” spre /confidentialitate, lângă comutatorul de locație | da |
 | 2026-12-12 | `pages/assistant/Helios.tsx` | #193: bara de derulare a conversației subțire, în culoarea liniilor, nu albă | da |
 | 2026-12-12 | `components/assistant/ZirkaOrb.tsx`, `zirka.css`, `pages/assistant/Helios.tsx` și textele din tot proiectul | #195: asistentul se numește Helios peste tot (pagini, server, teste, documente), cuvântul de trezire „Hei, Helios”; iconița nouă: un soare cu ochi, ale cărui raze sunt undele vocii (respiră, ascultă, gândește, vorbește), și pe pagina asistentului | da |
+| 2026-12-12 | `backend/app/core/discounts.py`, `core/models.py`, `routers/discounts.py`, `api/types.ts`, `api/client.ts`, `docs/API_CONTRACT.md` | #210, partea A: oferta anti-aglomerație (reducere personală pentru o zonă liberă, doar celor din zona plină, în limitele organizatorului, pe o rundă separată) și notificarea de la porți pentru cei cu bilet care n-au intrat; câmpurile crowd_enabled, crowd_sent, crowd_used pentru comutatorul lui Alex; prefixul codurilor HELIOS- | da |
 
 ## Alex
 

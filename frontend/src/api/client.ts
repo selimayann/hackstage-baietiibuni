@@ -427,7 +427,7 @@ export const askDiscount = (reason = '') => api<DiscountGrant>('/me/discounts/as
 /** rol `organizer` */
 export const getDiscountSettings = () => api<DiscountSettings>('/organizer/discounts')
 export const setDiscountSettings = (
-  p: Partial<Pick<DiscountSettings, 'enabled' | 'max_percent' | 'total' | 'valid_hours'>> & { new_round?: boolean },
+  p: Partial<Pick<DiscountSettings, 'enabled' | 'max_percent' | 'total' | 'valid_hours' | 'crowd_enabled'>> & { new_round?: boolean },
 ) => api<DiscountSettings>('/organizer/discounts', put(p))
 
 // Planete și zone (public)

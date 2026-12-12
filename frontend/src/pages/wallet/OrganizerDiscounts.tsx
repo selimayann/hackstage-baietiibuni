@@ -35,7 +35,7 @@ function CrowdOffers({ settings, onSaved }: { settings: Settings; onSaved: (d: D
     setErr(null)
     try {
       // `crowd_enabled` nu e încă în tipul din client.ts: îl trimitem pe lângă, serverul îl citește când îl are
-      onSaved(await setDiscountSettings({ crowd_enabled: on } as Parameters<typeof setDiscountSettings>[0]))
+      onSaved(await setDiscountSettings({ crowd_enabled: on }))
     } catch (e) {
       setErr(messageOf(e, 'Nu am putut salva.'))
     } finally {

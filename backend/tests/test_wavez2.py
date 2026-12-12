@@ -415,7 +415,7 @@ def test_reducerea_una_pe_cont_si_procentul_il_alege_serverul(client):
     assert client.post("/api/me/discounts/ask", json={}).status_code == 401
     c, _ = account()
     first = c.post("/api/me/discounts/ask", json={"reason": "te rog frumos"}).json()
-    assert first["granted"] is True and first["discount"]["code"].startswith("APHELIOS-")
+    assert first["granted"] is True and first["discount"]["code"].startswith("HELIOS-")
     assert first["discount"]["percent"] in (5, 10, 15) and first["discount"]["usable"] is True
     again = c.post("/api/me/discounts/ask", json={"reason": "dă-mi 100%"}).json()
     assert again["granted"] is False and again["discount"]["code"] == first["discount"]["code"]
@@ -455,7 +455,7 @@ def test_codul_personal_merge_doar_in_cosul_lui_si_o_singura_data(client):
     assert other.post(f"/api/cart/{cart_with(other)}/coupon", json={"code": d["code"]}).status_code == 400     # alt cont
     cart = cart_with(c)
     base = c.get(f"/api/cart/{cart}").json()["totals"]
-    assert c.post(f"/api/cart/{cart}/coupon", json={"code": "APHELIOS-NUEXIS"}).status_code == 400
+    assert c.post(f"/api/cart/{cart}/coupon", json={"code": "HELIOS-NUEXIST"}).status_code == 400
     tot = c.post(f"/api/cart/{cart}/coupon", json={"code": d["code"].lower()}).json()["totals"]
     assert tot["discount"] == pytest.approx(base["subtotal_base"] * d["percent"] / 100, abs=0.01)
     assert pay(other, cart).status_code == 404                # coșul meu nu răspunde altui cont

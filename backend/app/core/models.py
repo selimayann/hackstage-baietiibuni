@@ -459,6 +459,8 @@ class DiscountSettingsBody(BaseModel):
     total: int | None = None
     valid_hours: int | None = None
     new_round: bool = False
+    # #210: ofertele anti-aglomerație pornite sau oprite de organizator
+    crowd_enabled: bool | None = None
 
 
 class PlanetBody(BaseModel):

@@ -28,4 +28,5 @@ def get_settings(user: dict = Depends(auth.require_role("organizer"))) -> dict:
 
 @router.put("/organizer/discounts")
 def put_settings(body: DiscountSettingsBody, user: dict = Depends(auth.require_role("organizer"))) -> dict:
-    return discounts.set_settings(body.enabled, body.max_percent, body.total, body.valid_hours, body.new_round)
+    return discounts.set_settings(body.enabled, body.max_percent, body.total, body.valid_hours, body.new_round,
+                                  body.crowd_enabled)
