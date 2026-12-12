@@ -350,6 +350,65 @@ def _check_stock(c: dict, sku: str, extra: int, exclude_uid: str | None = None) 
         raise Conflict(f"Mai sunt disponibile doar {left} bucăți din „{name}”.")
 
 
+def _by_slot(p: dict) -> bool:
+    """Camping, mese și padel: locurile se numără pe fiecare noapte sau oră, nu din stocul global."""
+    return p.get("needs_selection") in ("slot", "range")
+
+
+def _check_slots(c: dict, sku: str, extra: int, sel: dict | None, exclude_uid: str | None = None) -> None:
+    """Ridică Conflict dacă `extra` unități în plus depășesc locurile libere dintr-o noapte sau dintr-un slot.
+
+    Capacitatea o calculează Onete (content.store.check_availability), din comenzile plătite și coșurile active.
+    Coșul ăsta e scos temporar din coșurile active, ca să-i numărăm aici liniile o singură dată.
+    """
+    from app.content import store as content  # import local: content.store importă și el din core
+
+    p, sel = store.products[sku], sel or {}
+    if p["needs_selection"] == "range":
+        d1, d2 = date.fromisoformat(sel["from"]), date.fromisoformat(sel["to"])
+        units = [((d1 + timedelta(days=i)).isoformat(), None) for i in range((d2 - d1).days)]
+    else:
+        units = [(sel["date"], sel["time"])]
+
+    def covers(s: dict | None, day: str, hour: str | None) -> bool:
+        s = s or {}
+        if hour is None:
+            return s.get("from", "") <= day < s.get("to", "")
+        return s.get("date") == day and s.get("time") == hour
+
+    hold, c["hold_expires_at"] = c.get("hold_expires_at"), None
+    try:
+        for day, hour in units:
+            one = {"date": day, "time": hour} if hour else {
+                "from": day, "to": (date.fromisoformat(day) + timedelta(days=1)).isoformat()}
+            mine = sum(
+                it["qty"] for it in c["items"]
+                if it["sku"] == sku and it["uid"] != exclude_uid and covers(it.get("selection"), day, hour)
+            )
+            try:
+                content.check_availability(sku, mine + extra, one)
+            except Conflict:
+                left = next(q for q in range(mine + extra - 1, -1, -1) if _fits(content, sku, q, one))
+                when = date.fromisoformat(day).strftime("%d.%m") + (f" la {hour}" if hour else "")
+                msg = (f"Ai deja în coș toate locurile libere pe {when} pentru „{p['name']}”." if 0 < left <= mine
+                       else f"Nu mai sunt locuri libere pe {when} pentru „{p['name']}”." if left == 0
+                       else f"Mai e doar un loc liber pe {when} pentru „{p['name']}”." if left == 1
+                       else f"Mai sunt doar {left} locuri libere pe {when} pentru „{p['name']}”.")
+                if 0 < mine < left:
+                    msg += f" Ai deja {mine} în coș."
+                raise Conflict(msg) from None
+    finally:
+        c["hold_expires_at"] = hold
+
+
+def _fits(content, sku: str, qty: int, one: dict) -> bool:
+    try:
+        content.check_availability(sku, qty, one)
+        return True
+    except Conflict:
+        return False
+
+
 @_persist
 def add_item(cart_id: str, sku: str, qty: int, selection: dict | None = None) -> dict:
     with store.lock:
@@ -360,7 +419,10 @@ def add_item(cart_id: str, sku: str, qty: int, selection: dict | None = None) ->
         if qty < 1 or qty > MAX_QTY_PER_LINE:
             raise Invalid(f"Cantitatea trebuie să fie între 1 și {MAX_QTY_PER_LINE}.")
         sel = _validate_selection(p, selection)
-        _check_stock(c, sku, qty)
+        if _by_slot(p):
+            _check_slots(c, sku, qty, sel)
+        else:
+            _check_stock(c, sku, qty)
         same = next((it for it in c["items"] if it["sku"] == sku and it.get("selection") == sel), None)
         if same:
             if same["qty"] + qty > MAX_QTY_PER_LINE:
@@ -382,7 +444,10 @@ def update_item(cart_id: str, uid: str, qty: int) -> dict:
             raise NotFound("Produsul nu mai e în coș.")
         if qty == 0:
             return remove_item(cart_id, uid)
-        _check_stock(c, it["sku"], qty, exclude_uid=uid)
+        if _by_slot(store.products[it["sku"]]):
+            _check_slots(c, it["sku"], qty, it.get("selection"), exclude_uid=uid)
+        else:
+            _check_stock(c, it["sku"], qty, exclude_uid=uid)
         it["qty"] = qty
         return _cart_view(c)
 
@@ -511,9 +576,14 @@ def checkout(
             tot["installment_fee"], tot["grand_total"] = opt["installment_fee"], opt["grand_total"]
             inst = {"count": opt["count"], "schedule": pricing.schedule(opt["grand_total"], opt["count"], _now().date())}
         for it in c["items"]:  # verificare finală de stoc, apoi scădere
-            _check_stock({"items": [i for i in c["items"] if i["sku"] == it["sku"]]}, it["sku"], 0)
+            if _by_slot(store.products[it["sku"]]):
+                _check_slots(c, it["sku"], 0, it.get("selection"))
+            else:
+                _check_stock({"items": [i for i in c["items"] if i["sku"] == it["sku"]]}, it["sku"], 0)
         for it in c["items"]:
-            store.stock[it["sku"]] -= it["qty"]
+            # Camping, mese, padel: locul ocupat se vede din comandă (pe noapte sau slot), stocul global rămâne.
+            if not _by_slot(store.products[it["sku"]]):
+                store.stock[it["sku"]] -= it["qty"]
 
         store.order_seq += 1
         number = f"VAL-2027-{store.order_seq:06d}"
