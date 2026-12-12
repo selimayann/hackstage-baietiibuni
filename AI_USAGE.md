@@ -45,6 +45,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 
 | Data | Fișier sau parte | Ce a făcut AI-ul | Verificat |
 |---|---|---|---|
+| 2026-12-12 | `backend/app/assistant/{agent,tools,stubs}.py`, `backend/app/routers/assistant.py` | Bucla de tool-uri pe Messages API, tool-urile asistentului, date de test fictive și ruta `POST /api/assistant/chat` | da |
 
 ## Onete
 

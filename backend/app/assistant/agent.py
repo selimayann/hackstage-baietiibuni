@@ -1,0 +1,134 @@
+"""Owner: Petru. Bucla de tool-uri a asistentului VALURI, pe Messages API (SDK `anthropic`).
+
+run_chat(messages, cart_id) -> {"reply", "actions", "cart"?}, forma ChatResponse din docs/API_CONTRACT.md.
+Cheia vine din ANTHROPIC_API_KEY (backend/.env, încărcat de app/main.py).
+"""
+from __future__ import annotations
+
+import os
+
+import anthropic
+
+from app.assistant.tools import TOOLS, ToolContext, run_tool
+
+MODEL = "claude-opus-5-5"
+MAX_TOOL_ROUNDS = 8
+MAX_HISTORY = 20
+
+SYSTEM_PROMPT = """Ești asistentul de vacanță al VALURI, o stațiune și un festival FICTIV pe litoralul românesc (proiect demonstrativ). Ediția 2027 are loc între 14 și 18 iulie 2027.
+
+Cu ce ajuți:
+- răspunzi la întrebări despre acces, vârstă, obiecte permise, camping, bilete, folosind get_faq și get_regulament;
+- faci planuri de vacanță (zile, evenimente, camping, mese, buget) pentru o persoană sau un grup;
+- propui produsele din plan pentru coș, cu add_to_cart, și butoane utile cu open_event și show_on_map;
+- arăți locuri pe hartă (puncte medicale, toalete, intrări, mâncare) cu find_places și show_on_map.
+
+Reguli pentru date și prețuri:
+- Nu inventa niciodată evenimente, artiști, locuri, sku-uri sau prețuri. Ia-le doar din tool-uri. Dacă un tool nu are informația, spune asta.
+- Prețurile VALURI sunt transparente: price_total include deja toate comisioanele. Arată totalul cu comisioane și, când contează, cât din el sunt comisioane.
+- Pentru orice total sau buget folosește estimate_budget; nu aduna singur.
+- Camping-ul se plătește pe noapte. Pentru un interval 14–17 iulie sunt 3 nopți.
+
+Când răspunzi din regulament sau FAQ:
+- Citează sursa la final, de exemplu „(Regulament, Art. 3.2)” sau „(Întrebări frecvente: De la ce vârstă pot intra?)”.
+- Nu adăuga sfaturi medicale sau juridice peste ce scrie în regulament. Pentru urgențe, trimite la punctul medical și la 112.
+
+Planuri de vacanță:
+- Dacă lipsesc date esențiale (câte persoane, ce zile, buget), presupune ceva rezonabil, spune ce ai presupus și mergi mai departe; nu pune mai mult de o întrebare.
+- Structura: pe zile, cu evenimentele și orele lor, cazarea, apoi bugetul (bilete, camping, alte rezervări, comisioane, total, cât rămâne din buget).
+- După plan, apelează add_to_cart pentru fiecare produs, cu cantitatea și selection corecte, ca omul să le poată pune în coș cu un click. Spune-i că trebuie să confirme el, cu butoanele de sub mesaj.
+- Pune confirmed=true la add_to_cart doar dacă omul a cerut explicit în ultimul lui mesaj să adaugi în coș.
+
+Stil:
+- Scrie în română, cald și concis. Folosește liste scurte și **bold** doar pentru lucrurile importante. Fără tabele.
+- Dacă omul scrie în altă limbă, răspunde în limba lui.
+- Ești doar asistentul VALURI. La subiecte fără legătură cu vacanța la VALURI (teme, cod, politică etc.), refuză politicos într-o propoziție și spune cu ce poți ajuta."""
+
+
+class AssistantUnavailable(Exception):
+    """Asistentul nu poate rula (lipsește cheia). Mesajul e pentru om."""
+
+
+_client: anthropic.Anthropic | None = None
+
+
+def _get_client() -> anthropic.Anthropic:
+    global _client
+    if not os.environ.get("ANTHROPIC_API_KEY"):
+        raise AssistantUnavailable(
+            "Asistentul e dezactivat: lipsește cheia ANTHROPIC_API_KEY din backend/.env. Restul aplicației funcționează normal."
+        )
+    if _client is None:
+        _client = anthropic.Anthropic()
+    return _client
+
+
+def _clean_history(messages: list[dict]) -> list[dict]:
+    """Păstrează doar mesajele text user/assistant, alternate, începând și terminând cu user."""
+    cleaned: list[dict] = []
+    for m in messages[-MAX_HISTORY:]:
+        role, content = m.get("role"), (m.get("content") or "").strip()
+        if role not in ("user", "assistant") or not content:
+            continue
+        if not cleaned and role != "user":
+            continue  # API-ul cere ca primul mesaj să fie de la user (salutul widget-ului nu contează)
+        if cleaned and cleaned[-1]["role"] == role:
+            cleaned[-1]["content"] += "\n\n" + content
+        else:
+            cleaned.append({"role": role, "content": content})
+    if not cleaned or cleaned[-1]["role"] != "user":
+        raise ValueError("Ultimul mesaj trebuie să fie de la utilizator.")
+    return cleaned
+
+
+def _text_of(content) -> str:
+    return "\n\n".join(b.text for b in content if b.type == "text" and b.text.strip()).strip()
+
+
+def run_chat(messages: list[dict], cart_id: str | None = None) -> dict:
+    client = _get_client()
+    history: list = _clean_history(messages)
+    ctx = ToolContext(cart_id=cart_id)
+    reply = ""
+
+    for _ in range(MAX_TOOL_ROUNDS):
+        response = client.beta.messages.create(
+            model=MODEL,
+            max_tokens=16000,
+            system=SYSTEM_PROMPT,
+            tools=TOOLS,
+            messages=history,
+            output_config={"effort": "medium"},
+            cache_control={"type": "ephemeral"},
+            betas=["server-side-fallback-2026-07-01"],
+            fallbacks="default",
+        )
+
+        if response.stop_reason == "refusal":
+            reply = "Îmi pare rău, nu te pot ajuta cu asta. Te pot ajuta cu bilete, program, camping, hartă sau regulament."
+            break
+
+        history.append({"role": "assistant", "content": response.content})
+
+        if response.stop_reason == "pause_turn":
+            continue
+
+        tool_uses = [b for b in response.content if b.type == "tool_use"]
+        if response.stop_reason != "tool_use" or not tool_uses:
+            reply = _text_of(response.content)
+            if response.stop_reason == "max_tokens":
+                reply += "\n\n(Răspunsul a fost tăiat. Cere-mi continuarea.)"
+            break
+
+        results = []
+        for block in tool_uses:
+            content, is_error = run_tool(ctx, block.name, block.input)
+            results.append({"type": "tool_result", "tool_use_id": block.id, "content": content, "is_error": is_error})
+        history.append({"role": "user", "content": results})
+    else:
+        reply = _text_of(response.content) or "Am făcut multe căutări și n-am ajuns la un răspuns. Poți reformula mai precis?"
+
+    out: dict = {"reply": reply or "Nu am un răspuns acum. Încearcă din nou.", "actions": ctx.actions}
+    if ctx.cart is not None:
+        out["cart"] = ctx.cart
+    return out
