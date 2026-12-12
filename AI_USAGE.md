@@ -107,6 +107,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `frontend/src/pages/wallet/{Discounts,OrganizerDiscounts}.tsx`, `frontend/src/pages/checkout/CartPage.tsx` | Issue #195: asistentul apare ca „Aphelios” în textele afișate (numele din cod rămân) (Claude Code) | da (build) |
 | 2026-12-12 | `frontend/src/pages/wallet/WalletPage.tsx` | Meniul „Plătește la stand” compact: categoriile ca taburi, produsele ca plăci (2 pe rând pe telefon, 3 pe desktop), placa e butonul de plată, cu 18+ pentru minori și mesajul sub plăci (Claude Code) | da (build; plată ca `ioana`, refuzul la alcool ca `andrei`, 360, 390 și 1280 px) |
 | 2026-12-12 | `frontend/src/pages/wallet/{Rewards,Presale}.tsx` | Scoase nivelurile (Val, Maree, Furtună) și bara lor de pe `/puncte`, rămâne contorul de puncte; Presale vorbește în puncte, nu în niveluri (Claude Code) | da (build; `/puncte` ca `ioana`, desktop) |
+| 2026-12-12 | `frontend/src/pages/wallet/OrganizerDiscounts.tsx` | Issue #210: cardul „Oferte anti-aglomerație” pe `/organizator/reduceri`, cu comutator și câte oferte s-au trimis și folosit; stă oprit cu explicație până apar câmpurile pe server (Claude Code) | da (build; ca `organizator`, 390 px) |
 
 ## Petru
 
