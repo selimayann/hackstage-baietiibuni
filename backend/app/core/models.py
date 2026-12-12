@@ -657,3 +657,9 @@ class ViralRefreshBody(BaseModel):
 class ViralDecisionBody(BaseModel):
     approve: bool
     views: int | None = Field(default=None, ge=0, le=10**11)
+
+
+class RedeemBody(BaseModel):
+    """Opțional, la merch-ul cu preț în lei: câte puncte să folosească (restul din portofel). Lipsă = cât mai multe."""
+
+    points: int | None = Field(default=None, ge=0, le=1_000_000)

@@ -25,12 +25,18 @@
 #include <NimBLEDevice.h>
 
 // ================== DE MODIFICAT ==================
+// Valorile reale (WiFi, ntfy, URL-ul serverului, cheia portii) se pun in secrets_local.h,
+// langa sketch, ignorat de git. Model: secrets_local.example.h. Fara el raman valorile de exemplu.
+#if __has_include("secrets_local.h")
+#include "secrets_local.h"
+#else
 const char* WIFI_SSID         = "NumeHotspot";
 const char* WIFI_PASS         = "ParolaHotspot";
 const char* NTFY_PARINTI      = "fanwave-parinti-schimba-8371";
 const char* NTFY_ORGANIZATORI = "fanwave-organizatori-schimba-8371";
 const char* SUPABASE_URL      = "";   // optional
 const char* SUPABASE_KEY      = "";
+#endif
 const char* POARTA_INTRARE    = "Poarta 1";
 const char* POARTA_IESIRE     = "Iesirea principala";
 // Gol = placa e iesirea (ca pana acum). Cu id-ul unei zone (din backend/app/data/zones.json, ex. "scena-plajei"),
