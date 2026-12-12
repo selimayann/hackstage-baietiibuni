@@ -247,7 +247,7 @@ Body:
 ### 7.3 Schema existentă (`hardware/FanWave_Supabase.sql`)
 - `gate_events(id, created_at, fan_id, fan_name, event, gate, zone)`
 - `crowd_counts(id, created_at, zone, passes)`: **nu e folosit** în configurația actuală. A fost pentru un numărător laser separat, care nu mai e în montaj.
-- RLS: insert pentru `anon` și read pentru `anon` (**doar pentru demo**). Realtime e activat pe ambele tabele.
+- RLS (după issue #59): `anon` poate **doar insera** în `gate_events`, și doar evenimentele și porțile din firmware (fără `fan_id` și `zone`); **nu poate citi** numele fanilor. Numele le citește doar personalul (JWT cu `role = 'staff'`), iar publicul vede doar agregatele din view-ul `gate_totals`. `crowd_counts` are doar cifre, deci citirea publică rămâne. Realtime e activat pe ambele tabele.
 
 ---
 
@@ -272,7 +272,7 @@ Body:
   - un părinte vede **doar** evenimentele copiilor legați de el;
   - un organizator vede **date agregate și alerte**, nu istoricul individual al minorilor;
   - un fan își vede propriul istoric.
-- Scrie RLS pentru toate tabelele noi și **înlocuiește policy-ul de read „demo” de pe `gate_events`** cu unul corect. Insert-ul pentru anon rămâne, ca ESP32 să poată scrie.
+- Scrie RLS pentru toate tabelele noi și păstrează `gate_events` fără citire pentru `anon` (policy-ul de read „demo” a fost scos în issue #59). Insert-ul pentru anon rămâne, ca ESP32 să poată scrie.
 - **Nu schimba formatul trimis de ESP32.** Orice câmp în plus se rezolvă în baza de date (trigger sau lookup).
 - Numele din trei locuri trebuie să coincidă exact: `FANS` din UNO, `FANS` din ESP32 și `fan_devices.display_name`. Comparația să fie case-insensitive.
 - Textele pentru utilizator sunt în română.
