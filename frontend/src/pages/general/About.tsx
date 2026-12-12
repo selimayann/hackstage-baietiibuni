@@ -4,7 +4,37 @@ import type { ReactNode } from 'react'
 import { BRAND } from '../../brand'
 import { Badge, Button, Card } from '../../components/ui'
 
+// Creditele fotografiilor vin direct din fișierul lui Robert (sursa unică): o poză nouă în CREDITS.md apare singură aici.
+// Licențele CC BY / CC BY-SA cer ca autorul să fie menționat acolo unde e folosită imaginea, deci și pe site, nu doar în repo.
+import creditsMd from '../../components/discovery/media/CREDITS.md?raw'
+
 const RECON_URL = 'https://github.com/selimayann/hackstage-baietiibuni/blob/main/docs/RECON.md'
+
+type Link = { text: string; href?: string }
+type PhotoCredit = { file: string; author: string; license: Link; source: Link }
+
+/** „[text](url)” → {text, href}; text simplu → {text}. */
+function mdLink(cell: string): Link {
+  const m = cell.match(/^\[(.+)\]\((\S+)\)$/)
+  return m ? { text: m[1], href: m[2] } : { text: cell }
+}
+
+/** Rândurile tabelului din CREDITS.md: | `fișier` | Autor | [Licență](url) | [Titlu](url) | */
+function parseCredits(md: string): PhotoCredit[] {
+  return md
+    .split('\n')
+    .filter((l) => /^\|\s*`/.test(l))
+    .map((l) => l.split('|').slice(1, -1).map((c) => c.trim()))
+    .filter((c) => c.length >= 4)
+    .map(([file, author, license, source]) => ({
+      file: file.replace(/`/g, ''),
+      author,
+      license: mdLink(license),
+      source: mdLink(source),
+    }))
+}
+
+const PHOTO_CREDITS = parseCredits(creditsMd)
 
 const PRINCIPLES: { icon: ReactNode; title: string; text: string; criteria: string }[] = [
   {
@@ -110,6 +140,43 @@ export default function About() {
           ))}
         </ul>
       </section>
+
+      {PHOTO_CREDITS.length > 0 && (
+        <section id="credite-foto" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-12" aria-labelledby="credite-foto-titlu">
+          <h2 id="credite-foto-titlu" className="text-2xl font-bold">
+            Credite foto
+          </h2>
+          <p className="mt-3 max-w-3xl text-muted">
+            Fotografiile de atmosferă sunt de pe Wikimedia Commons, cu licențe libere. Le-am redimensionat și convertit; niciuna nu arată
+            artiști sau locații {BRAND.name}.
+          </p>
+          <ul className="mt-6 grid gap-3 text-sm sm:grid-cols-2">
+            {PHOTO_CREDITS.map((c) => (
+              <li key={c.file} className="rounded-2xl p-4 ring-1 ring-line ring-inset">
+                <p className="font-semibold text-ink">
+                  {c.source.href ? (
+                    <a href={c.source.href} className="link break-words" rel="noopener noreferrer">
+                      {c.source.text}
+                    </a>
+                  ) : (
+                    c.source.text
+                  )}
+                </p>
+                <p className="mt-1 text-muted">
+                  Autor: {c.author} · Licență:{' '}
+                  {c.license.href ? (
+                    <a href={c.license.href} className="link" rel="noopener noreferrer license">
+                      {c.license.text}
+                    </a>
+                  ) : (
+                    c.license.text
+                  )}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="mx-auto max-w-7xl px-4 py-12" aria-labelledby="reguli">
         <Card className="bg-subtle">

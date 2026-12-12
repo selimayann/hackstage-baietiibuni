@@ -101,13 +101,17 @@ export default function Layout() {
   // La schimbarea paginii: urcăm sus și mutăm focusul pe conținut
   // (cititoarele de ecran află că s-a schimbat pagina).
   useEffect(() => {
+    // Link cu ancoră (ex. /despre#credite-foto): derulăm la secțiune, și la prima încărcare.
+    const target = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null
     if (firstRender.current) {
       firstRender.current = false
+      target?.scrollIntoView()
       return
     }
-    window.scrollTo(0, 0)
     mainRef.current?.focus({ preventScroll: true })
-  }, [location.pathname])
+    if (target) target.scrollIntoView()
+    else window.scrollTo(0, 0)
+  }, [location.pathname, location.hash])
 
   // Meniul de pe telefon: Esc închide, pagina din spate nu se mai derulează,
   // focusul merge pe primul link la deschidere și înapoi pe buton la închidere.
@@ -257,6 +261,7 @@ export default function Layout() {
                 ['/harta', 'Harta stațiunii'],
                 ['/cazare', 'Cazare și camping'],
                 ['/despre', 'Despre proiect'],
+                ['/despre#credite-foto', 'Credite foto'],
               ].map(([to, label]) => (
                 <li key={to}>
                   <Link to={to} className="inline-flex min-h-9 items-center text-muted hover:text-ink">
