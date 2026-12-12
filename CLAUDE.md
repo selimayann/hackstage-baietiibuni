@@ -26,17 +26,31 @@ X este unul dintre: **Ayan, Robert, Alex, Petru, Onete, Denis**.
 2. Pregătește branch-ul:
    - `git checkout main && git pull`
    - apoi `git checkout -b feat/<x>`, sau `git checkout feat/<x> && git merge main` dacă branch-ul există deja.
-3. Spune-i omului, pe scurt, ce vei face și în ce ordine. Apoi **începe implementarea task-urilor lui, în ordinea din fișier**, fără să mai aștepți alte instrucțiuni.
-4. Modifică **doar fișierele lui X** (vezi tabelul de mai jos).
-   - Dacă ai nevoie de o schimbare într-un fișier al altcuiva sau într-un fișier comun, **nu o face**. Spune-i lui X exact ce trebuie cerut și cui.
+3. **Verifică issue-urile lui X pe GitHub:** `gh issue list --assignee <github-X> --state open` (numele de GitHub sunt în tabelul de mai jos).
+   - Citește-le (`gh issue view <nr>`) și rezolvă-le **înaintea** task-urilor din `docs/team/<x>.md`, pentru că sunt cereri venite de la colegi după ce s-a lucrat deja.
+   - Commit-ul care rezolvă un issue are în mesaj `Closes #<nr>`, ca issue-ul să se închidă singur când ajunge pe `main`.
+4. Spune-i omului, pe scurt, ce vei face și în ce ordine (întâi issue-urile, apoi task-urile). Apoi **începe**, fără să mai aștepți alte instrucțiuni.
+5. Modifică **doar fișierele lui X** (vezi tabelul de mai jos).
+   - Dacă ai nevoie de o schimbare într-un fișier al altcuiva sau într-un fișier comun, **nu o face** și nu-i scrie omului un mesaj de transmis. **Deschide un issue pe GitHub, atribuit ownerului:** `gh issue create --assignee <github-owner> --title "..." --body "..."`. În corp: problema, fișierele, propunerea concretă.
    - Până atunci, folosește un fallback local în fișierele lui X.
-5. După fiecare task terminat:
+6. După fiecare task terminat:
    - verifică: `npm run build` în `frontend/`, iar pentru backend pornește serverul și apelează endpoint-ul;
    - fă commit pe `feat/<x>`;
    - adaugă un rând în secțiunea lui X din `AI_USAGE.md`.
-6. Push și PR (`gh pr create --base main`) numai când omul cere. Fiecare face merge la propriul PR, după ce build-ul trece.
+7. Push și PR (`gh pr create --base main`) numai când omul cere. Fiecare face merge la propriul PR, după ce build-ul trece.
 
 Dacă nu e clar cine e omul, întreabă: „Cine ești: Ayan, Robert, Alex, Petru, Onete sau Denis?”
+
+**La fiecare pull pe parcurs** (omul cere „dă pull” sau „vezi dacă e ceva nou”): după merge-ul din `main`, verifică din nou issue-urile deschise ale lui X și spune-i ce e nou.
+
+| Cine | GitHub |
+|---|---|
+| Ayan | `selimayann` |
+| Robert | `rbrt77` |
+| Alex | `AlexInod` |
+| Petru | `PeTruStEfAN21` |
+| Onete | `Axelu7` |
+| Denis | `Denis8480` |
 
 ## Echipa și cine ce deține
 
