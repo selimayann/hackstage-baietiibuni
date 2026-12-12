@@ -260,3 +260,4 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | #247: regulile punctelor publice în `GET /me/points` și `points_quiet` în răspunsul plății | Claude Code a scris schimbarea, tipurile și testele | `pytest` (142), `npm run build` |
 | 2026-12-12 | Repetiția demo-ului pe site-ul public: ofertele anti-aglomerație au o rundă pe fereastră de 30 de minute (un fan primește din nou după ce a expirat prima), iar avertizarea de zonă nu mai clipește; slug-urile porților din #223 aduse la harta nouă | Claude Code a găsit problemele pe site-ul public și a scris reparațiile și testul | `pytest` (150), scenariul „surge” local |
 | 2026-12-12 | #254: nici artistul nu mai vede funcțiile de fan (meniu, coș, subsol, Familie) | Claude Code a extins regula de la organizator | `npm run build`, verificat local ca artist, organizator și fan |
+| 2026-12-12 | #256: meniul artistului fără „Prietenii” | Claude Code a scos linkul | `npm run build` |

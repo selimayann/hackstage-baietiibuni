@@ -82,8 +82,8 @@ const PERSONAL_NAV: NavItem[] = [
 
 /** Organizatorul nu cumpără bilete și nu are portofel (#242): în locul funcțiilor de fan vede ce-i trebuie lui. */
 const ORGANIZER_NAV: NavItem[] = [{ to: '/organizator/reduceri', label: 'Reduceri pentru fani', icon: BadgePercent }, ZIRKA]
-/** Artistul nu cumpără bilete în aplicație (#254): are Studio (din roleNav), prietenii și Helios. */
-const ARTIST_NAV: NavItem[] = [FRIENDS, ZIRKA]
+/** Artistul nu cumpără bilete și nu-și caută gașca prin festival (#254, #256): are Studio (din roleNav) și Helios. */
+const ARTIST_NAV: NavItem[] = [ZIRKA]
 const isFan = (user: User | null) => user?.role !== 'organizer' && user?.role !== 'artist'
 const personalNav = (user: User | null): NavItem[] =>
   user?.role === 'organizer' ? ORGANIZER_NAV : user?.role === 'artist' ? ARTIST_NAV : PERSONAL_NAV
