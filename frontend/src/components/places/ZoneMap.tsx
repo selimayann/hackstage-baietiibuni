@@ -7,6 +7,7 @@ import { cn } from '../ui'
 import FestivalArt from './FestivalArt'
 import PlanetArt from './PlanetArt'
 import { routeBetween } from './route'
+import { routeFocus } from './routeLabels'
 import RouteLine from './RouteLine'
 
 /** O zonă din GET /zones. `x`, `y` și `size` sunt în procente din desen. */
@@ -58,7 +59,7 @@ export default function ZoneMap({ zones, people = [], meetingPoint, selected, on
 
   // Pe telefon desenul e mai lat decât ecranul: pornește de la rută, de la zona aleasă sau de la primul om
   const first = people.find((p) => p.zone)?.zone
-  const x = from && to ? (from.map_xy[0] + to.map_xy[0]) / 2 : (spot(selected ?? first ?? meetingPoint ?? undefined)?.map_xy[0] ?? 50)
+  const x = path ? routeFocus(path) : (spot(selected ?? first ?? meetingPoint ?? undefined)?.map_xy[0] ?? 50)
   useEffect(() => {
     const el = box.current
     if (el) el.scrollLeft = (el.scrollWidth * x) / 100 - el.clientWidth / 2

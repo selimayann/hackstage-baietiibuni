@@ -2,12 +2,12 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Droplets, HeartPulse, Users } from 'lucide-react'
-import { getLive, getPlaces } from '../../api/client'
+import { getLive, getMyLocation, getPlaces, getZones } from '../../api/client'
 import type { Place, PlaceCategory } from '../../api/types'
 import { CrowdLegend, CrowdZones } from '../../components/festival/CrowdInfo'
 import { useLive } from '../../components/festival/useLive'
 import { CATEGORIES, CATEGORY_IDS } from '../../components/places/categories'
-import { nearestRoute } from '../../components/places/route'
+import { nearestRoute, routeBetween, type Spot } from '../../components/places/route'
 import RoutePanel from '../../components/places/RoutePanel'
 import { useLoad } from '../../components/places/useLoad'
 import { matches, plural } from '../../components/places/utils'
@@ -33,11 +33,26 @@ export default function MapPage() {
   const { data, error, loading, reload } = useLoad('places', () => getPlaces())
   const places = data ?? NO_PLACES
   const goal = GOALS.find((g) => g === category)
+
+  // /harta?spre=scena-plajei: drumul până la zona unui prieten, din locul meu (dacă mi-l împart) sau dintr-unul ales
+  const zoneSlug = goal ? null : params.get('spre')
+  const zoneTrip = useLoad(zoneSlug && `zona-${zoneSlug}`, async () => {
+    const [list, me] = await Promise.all([getZones(), getMyLocation().catch(() => null)]) // fără cont nu avem locul
+    const spots: Spot[] = list.map((z) => ({ slug: z.slug, name: z.name, map_xy: [z.x, z.y] }))
+    return { to: spots.find((z) => z.slug === zoneSlug), me: spots.find((z) => z.slug === me?.place?.zone) }
+  })
+  const toZone = zoneTrip.data?.to
+  const fromMe = !fromSlug && !!zoneTrip.data?.me
+
   const route = useMemo(() => {
     const from = places.find((p) => p.slug === fromSlug)
+    if (toZone) {
+      const start = from ?? zoneTrip.data?.me
+      return start && routeBetween(start, toZone)
+    }
     return from && goal && from.category !== goal ? nearestRoute(from, places.filter((p) => p.category === goal)) : undefined
-  }, [places, fromSlug, goal])
-  const selectedSlug = route?.to.slug ?? placeSlug
+  }, [places, fromSlug, goal, toZone, zoneTrip.data])
+  const selectedSlug = toZone ? undefined : (route?.to.slug ?? placeSlug)
   const selected = places.find((p) => p.slug === selectedSlug)
   const list = useRef<HTMLUListElement>(null)
 
@@ -52,27 +67,28 @@ export default function MapPage() {
     [places, category, query, selectedSlug],
   )
 
-  // Cu aglomerația pornită, toți pinii ar acoperi zonele: rămân doar cei ceruți (categorie, căutare, loc ales)
+  // Cu aglomerația pornită, toți pinii ar acoperi zonele: rămân doar cei ceruți (categorie, căutare, loc ales).
+  // Pe drumul către un prieten nu e nevoie de niciunul
   const zones = crowd ? live.data?.zones : undefined
   const pins = useMemo(
-    () => (crowd && !category && !query ? visible.filter((p) => p.slug === selectedSlug) : visible),
-    [crowd, category, query, visible, selectedSlug],
+    () => (toZone ? NO_PLACES : crowd && !category && !query ? visible.filter((p) => p.slug === selectedSlug) : visible),
+    [toZone, crowd, category, query, visible, selectedSlug],
   )
 
   const select = (slug: string | null) => setParams(slug ? { place: slug } : {}, { replace: true })
 
   /** Ruta se vede doar pe harta festivalului: cea reală nu știe aleile noastre. */
-  const routeFrom = (slug: string, to: PlaceCategory) => {
-    setCategory(to)
+  const routeFrom = (slug: string, to: string) => {
+    setCategory(GOALS.find((g) => g === to) ?? null)
     setQuery('')
     setReal(false)
-    setParams(slug ? { spre: to, de: slug } : {}, { replace: true })
+    setParams(slug ? { spre: to, de: slug } : toZone ? { spre: to } : {}, { replace: true })
   }
 
   /** Butoanele mari: arată doar categoria asta, pe toată harta. A doua apăsare revine la toate locurile. */
   const show = (id: PlaceCategory) => {
     // Cu ruta pornită, trecerea de la apă la prim ajutor păstrează locul de plecare
-    if (route && category !== id) return routeFrom(route.from.slug, id)
+    if (route && !fromMe && category !== id) return routeFrom(route.from.slug, id)
     setCategory(category === id ? null : id)
     setQuery('')
     select(null)
@@ -98,6 +114,13 @@ export default function MapPage() {
       </div>
 
       {goal && data && <RoutePanel goal={goal} places={places} from={route?.from.slug ?? ''} route={route} onFrom={(slug) => routeFrom(slug, goal)} />}
+      {toZone && data && (
+        <RoutePanel goal={toZone} places={places} from={fromMe ? '' : (route?.from.slug ?? '')} fromMe={fromMe} route={route} onFrom={(slug) => routeFrom(slug, toZone.slug)} onClose={() => select(null)} />
+      )}
+      {zoneSlug && zoneTrip.error !== undefined && <ErrorState className="mt-4" error={zoneTrip.error} onRetry={zoneTrip.reload} />}
+      {zoneTrip.data && !toZone && (
+        <p role="alert" className="mt-4 rounded-2xl bg-warning-soft p-3 text-warning">Zona căutată nu este pe hartă.</p>
+      )}
 
       {crowd && live.data && <CrowdLegend live={live.data} />}
       {crowd && !live.data && live.error !== undefined && <ErrorState className="mt-4" error={live.error} onRetry={live.reload} />}
