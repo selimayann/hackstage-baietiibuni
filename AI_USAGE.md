@@ -50,6 +50,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `frontend/src/pages/discovery/*` | Adaptare la API-ul real al lui Ayan (descriere HTML, calendar, „Urmează”), testat cu Playwright | da |
 | 2026-12-12 | `frontend/src/pages/discovery/*`, `components/discovery/*` | Stil de festival (temă închisă la culoare, postere SVG proprii `PosterArt`, bandă de date, carduri pe orizontală, calendar pe zile) | da |
 | 2026-12-12 | `frontend/src/pages/discovery/*`, `components/discovery/*` | Trecerea pe tokenii temei și pe componentele UI ale lui Denis, accesibilitate (combobox, ordinea titlurilor), reparații vizuale (#28) | da |
+| 2026-12-12 | `components/discovery/PosterArt.tsx`, `motion.css`, `Reveal.tsx`, `pages/discovery/Home.tsx`, `EventDetail.tsx` | Soare nou fără bare, valuri animate, sclipiri pe apă, titlu care urcă, bandă aurie care curge singură, apariție la scroll (toate oprite la prefers-reduced-motion) | da |
 
 ## Alex
 
