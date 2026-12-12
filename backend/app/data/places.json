@@ -421,5 +421,75 @@
     "lng": 28.708305,
     "description": "Sosiri și plecări ale autocarelor de festival.",
     "location_slug": "scena-dunelor"
+  },
+  {
+    "slug": "apa-scena-dunelor",
+    "name": "Apă Scena Dunelor",
+    "category": "water",
+    "lat": 44.380926,
+    "lng": 28.713026,
+    "description": "Apă potabilă gratuită, opt robinete. Vino cu sticla ta.",
+    "location_slug": "scena-dunelor",
+    "open_hours": "în zilele cu evenimente, până la o oră după final"
+  },
+  {
+    "slug": "apa-intrarea-nord",
+    "name": "Apă Intrarea Nord",
+    "category": "water",
+    "lat": 44.383011,
+    "lng": 28.711567,
+    "description": "Apă potabilă gratuită, imediat după intrare.",
+    "location_slug": "scena-dunelor",
+    "open_hours": "în zilele cu evenimente"
+  },
+  {
+    "slug": "apa-faleza",
+    "name": "Apă Faleză",
+    "category": "water",
+    "lat": 44.37835,
+    "lng": 28.70908,
+    "description": "Apă potabilă gratuită și umbră.",
+    "location_slug": "faleza-valurilor",
+    "open_hours": "non-stop"
+  },
+  {
+    "slug": "apa-curtea-cu-nuci",
+    "name": "Apă Curtea cu Nuci",
+    "category": "water",
+    "lat": 44.37455,
+    "lng": 28.70685,
+    "description": "Apă potabilă gratuită, lângă intrarea în curte.",
+    "location_slug": "curtea-cu-nuci",
+    "open_hours": "10:00–24:00"
+  },
+  {
+    "slug": "apa-scena-plajei",
+    "name": "Apă Scena Plajei",
+    "category": "water",
+    "lat": 44.371478,
+    "lng": 28.705902,
+    "description": "Apă potabilă gratuită, patru robinete și un duș de picioare.",
+    "location_slug": "scena-plajei",
+    "open_hours": "non-stop"
+  },
+  {
+    "slug": "apa-camping",
+    "name": "Apă Camping",
+    "category": "water",
+    "lat": 44.37663,
+    "lng": 28.70385,
+    "description": "Apă potabilă gratuită, lângă bucătăria comună.",
+    "location_slug": "camping-pescarusul",
+    "open_hours": "non-stop"
+  },
+  {
+    "slug": "punct-medical-faleza",
+    "name": "Punct medical Faleză",
+    "category": "medical",
+    "lat": 44.378472,
+    "lng": 28.70855,
+    "description": "Prim ajutor, umbră și apă.",
+    "location_slug": "faleza-valurilor",
+    "open_hours": "10:00–02:00"
   }
 ]

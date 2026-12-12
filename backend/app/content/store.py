@@ -13,7 +13,7 @@ from app.core.errors import Conflict, Invalid, NotFound
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 CATEGORIES = (
-    "toalete", "intrari", "medical", "mancare", "cafea", "shopping",
+    "toalete", "intrari", "medical", "water", "mancare", "cafea", "shopping",
     "nightlife", "entertainment", "activitati", "evenimente", "info",
 )
 SEASON_START, SEASON_END = date(2027, 7, 1), date(2027, 8, 31)

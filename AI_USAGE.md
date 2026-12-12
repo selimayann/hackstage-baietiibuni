@@ -105,7 +105,9 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `frontend/src/pages/places/*`, `frontend/src/components/places/*` | Harta (Leaflet, OpenStreetMap), pagina locației, rezervările de camping, mese și padel, FAQ și regulament | da |
 | 2026-12-12 | `frontend/src/pages/places/*`, `frontend/src/components/places/*` | Trecerea la tema închisă și la componentele lui Denis, pini mai mari pe hartă | da |
 | 2026-12-12 | `SlotBooking.tsx`, `PriceLines.tsx`, `content/store.py`, `routers/bookings.py` | Comisioanele defalcate la mese și padel (#44) | da |
-| 2026-12-12 | `PlacesMap.tsx`, `Faq.tsx` | Pinii apropiați strânși în grupuri, FAQ fără săritura paginii la încărcare (#54) | nu |
+| 2026-12-12 | `PlacesMap.tsx`, `Faq.tsx` | Pinii apropiați strânși în grupuri, FAQ fără săritura paginii la încărcare (#54) | da |
+| 2026-12-12 | `backend/app/festival/*`, `routers/festival.py`, `zones.json`, `places.json`, `tests/test_festival.py` | WAVEZ: aglomerația simulată, avertizările cu 30 de minute înainte, punctele de apă | da |
+| 2026-12-12 | `pages/festival/Organizer.tsx`, `components/festival/*`, `MapPage.tsx`, `PlacesMap.tsx` | WAVEZ: tabloul organizatorului și harta live | da |
 
 ## Denis
 
