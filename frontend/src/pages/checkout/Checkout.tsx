@@ -1,6 +1,6 @@
 // Owner: Alex. Task: docs/team/alex.md
 // Checkout simulat: formular scurt cu validare pe loc, termeni clari, card sau rate cu taxa afișată imediat.
-import { AlertTriangle, CreditCard, Info, Loader2, ShieldCheck, Wallet } from 'lucide-react'
+import { AlertTriangle, CreditCard, Info, Loader2, ShieldCheck, UserRound, Wallet } from 'lucide-react'
 import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { checkout } from '../../api/client'
@@ -12,6 +12,7 @@ import { formatDay, formatRon, formatSelection } from '../../components/checkout
 import { saveOrder } from '../../components/checkout/orders'
 import { useCartReady } from '../../components/checkout/useCartReady'
 import { Loading } from '../../components/discovery/StateViews'
+import { useAuth } from '../../state/AuthContext'
 import { useCart } from '../../state/CartContext'
 
 type Field = keyof Contact | 'terms'
@@ -53,7 +54,19 @@ export default function Checkout() {
   const [placed, setPlaced] = useState(false)
   const refs = useRef<Partial<Record<Field, HTMLInputElement | null>>>({})
 
+  const { user } = useAuth()
   const [contact, setContact] = useState<Contact>({ email: '', first_name: '', last_name: '', phone: '' })
+  // Precompletare din cont: o singură dată per utilizator, fără să suprascrie ce a scris omul deja.
+  const [prefilledFor, setPrefilledFor] = useState<number | null>(null)
+  if (user && prefilledFor !== user.id) {
+    setPrefilledFor(user.id)
+    setContact((c) => ({
+      email: c.email || user.email,
+      first_name: c.first_name || user.first_name,
+      last_name: c.last_name || user.last_name,
+      phone: c.phone || (user.phone ?? ''),
+    }))
+  }
   const [terms, setTerms] = useState(false)
   const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({})
   const [submitted, setSubmitted] = useState(false)
@@ -169,6 +182,19 @@ export default function Checkout() {
           <fieldset className="rounded-2xl border border-slate-200 bg-white p-5">
             <legend className="px-1 font-semibold text-slate-900">Datele tale</legend>
             <p className="mb-4 text-sm text-slate-600">Doar ce ne trebuie ca să-ți trimitem biletele.</p>
+            {user ? (
+              <p className="mb-4 flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+                <UserRound size={16} aria-hidden /> Am completat datele din contul tău. Comanda va apărea și în contul tău.
+              </p>
+            ) : (
+              <p className="mb-4 text-sm text-slate-600">
+                Ai cont?{' '}
+                <Link to="/autentificare?next=/checkout" className="font-medium text-sky-800 underline">
+                  Intră în cont
+                </Link>{' '}
+                și completăm noi datele. Poți comanda și fără cont.
+              </p>
+            )}
             <div className="grid gap-4 sm:grid-cols-2">
               {FIELDS.map((f) => (
                 <div key={f.name} className={f.half ? '' : 'sm:col-span-2'}>
