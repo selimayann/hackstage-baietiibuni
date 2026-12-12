@@ -49,7 +49,12 @@ export default function FestivalMap({ all, places, selectedSlug, onSelect, zones
             {zones.map((z) => {
               const [cx, cy, r] = ZONES[z.slug]?.blob ?? []
               const { color } = LEVELS[z.level]
-              return r && <ellipse key={z.slug} cx={cx} cy={cy} rx={r} ry={r * 0.7} fill={color} fillOpacity=".4" stroke={color} strokeWidth="4" />
+              return r && (
+                <g key={z.slug}>
+                  <ellipse cx={cx} cy={cy} rx={r} ry={r * 0.7} fill={color} fillOpacity=".16" />
+                  <ellipse cx={cx} cy={cy} rx={r} ry={r * 0.7} fill="none" stroke={color} strokeOpacity=".7" strokeWidth="2" strokeDasharray="6 6" />
+                </g>
+              )
             })}
           </svg>
         )}
@@ -64,11 +69,11 @@ export default function FestivalMap({ all, places, selectedSlug, onSelect, zones
             aria-label={p.name}
             onClick={() => onSelect(p.slug)}
             style={{ left: `${p.map_xy[0]}%`, top: `${p.map_xy[1]}%` }}
-            className="group absolute flex h-[17%] w-[14%] -translate-x-1/2 -translate-y-1/2 items-end justify-center rounded-3xl aria-pressed:ring-3 aria-pressed:ring-primary"
+            className="group absolute flex h-[17%] w-[14%] -translate-x-1/2 -translate-y-1/2 items-end justify-center rounded-[22px] transition-colors hover:bg-white/[0.03] aria-pressed:bg-primary/[0.06]"
           >
             {/* Cu aglomerația pornită, numele vine din eticheta zonei */}
             {!(zones && p.slug !== 'terenuri-padel') && (
-              <span className="translate-y-3/5 rounded-full bg-canvas px-2.5 py-0.5 font-display text-sm whitespace-nowrap group-hover:text-primary group-aria-pressed:bg-primary group-aria-pressed:text-on-primary">
+              <span className="translate-y-3/5 rounded-full bg-canvas/90 px-3 py-1 font-display text-[13px] font-semibold tracking-tight whitespace-nowrap text-ink ring-1 ring-white/10 backdrop-blur-sm transition-colors group-hover:ring-white/30 group-aria-pressed:bg-primary group-aria-pressed:text-on-primary group-aria-pressed:ring-primary">
                 {p.name}
               </span>
             )}
@@ -81,17 +86,18 @@ export default function FestivalMap({ all, places, selectedSlug, onSelect, zones
           return at && (
             <span
               key={z.slug}
-              style={{ left: `${at[0]}%`, top: `${at[1]}%`, borderColor: color }}
-              className="pointer-events-none absolute -translate-x-1/2 rounded-lg border-2 bg-white px-1.5 py-0.5 text-center text-xs leading-tight font-semibold whitespace-nowrap text-slate-950"
+              style={{ left: `${at[0]}%`, top: `${at[1]}%` }}
+              className="pointer-events-none absolute z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-canvas/90 py-1 pr-2.5 pl-2 text-xs font-semibold whitespace-nowrap text-ink ring-1 ring-white/10 backdrop-blur-sm"
             >
-              {z.name}: {label}
+              <span aria-hidden className="size-2 rounded-full" style={{ background: color }} />
+              {z.name} <span className="text-muted">· {label}</span>
             </span>
           )
         })}
 
         {pins.map((p) => {
           if (!p.map_xy) return null
-          const { color, icon: Icon, label } = CATEGORIES[p.category]
+          const { color, ink, icon: Icon, label } = CATEGORIES[p.category]
           const chosen = p.slug === selectedSlug
           return (
             <button
@@ -101,15 +107,20 @@ export default function FestivalMap({ all, places, selectedSlug, onSelect, zones
               aria-label={`${p.name}, ${label}`}
               title={p.name}
               onClick={() => onSelect(p.slug)}
-              style={{ left: `${p.map_xy[0]}%`, top: `${p.map_xy[1]}%`, background: color }}
-              className={cn(
-                'absolute grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-canvas text-canvas ring-2 ring-white hover:z-10',
-                chosen && 'z-20 size-11 ring-4 ring-primary',
-              )}
+              style={{ left: `${p.map_xy[0]}%`, top: `${p.map_xy[1]}%` }}
+              className={cn('group absolute grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full hover:z-10', chosen && 'z-20')}
             >
-              <Icon aria-hidden className={chosen ? 'size-6' : 'size-4'} strokeWidth={2.5} />
+              <span
+                style={{ background: color, color: ink }}
+                className={cn(
+                  'grid place-items-center rounded-full shadow-[0_0_0_2px_#07080a,0_2px_6px_rgba(0,0,0,.5)] transition-transform duration-150 motion-reduce:transition-none',
+                  chosen ? 'size-10 shadow-[0_0_0_2px_#07080a,0_0_0_5px_#d6ff3d,0_6px_16px_rgba(0,0,0,.6)]' : 'size-7 group-hover:scale-115',
+                )}
+              >
+                <Icon aria-hidden className={chosen ? 'size-5' : 'size-3.5'} strokeWidth={2.5} />
+              </span>
               {chosen && (
-                <span className={cn('absolute rounded-full bg-primary px-2.5 py-0.5 text-sm font-bold whitespace-nowrap text-on-primary', (route ? startsAbove(route) : p.map_xy[1] < 15) ? 'top-full mt-2' : 'bottom-full mb-2', p.map_xy[0] < 12 ? 'left-0' : p.map_xy[0] > 88 ? 'right-0' : '')}>
+                <span className={cn('absolute rounded-full bg-primary px-3 py-1 font-display text-[13px] font-semibold tracking-tight whitespace-nowrap text-on-primary shadow-[0_4px_14px_rgba(0,0,0,.5)]', (route ? startsAbove(route) : p.map_xy[1] < 15) ? 'top-full mt-2.5' : 'bottom-full mb-2.5', p.map_xy[0] < 12 ? 'left-0' : p.map_xy[0] > 88 ? 'right-0' : '')}>
                   {p.name}{route && ` · ${route.minutes} min`}
                 </span>
               )}

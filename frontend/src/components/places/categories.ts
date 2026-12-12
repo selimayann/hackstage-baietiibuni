@@ -7,20 +7,26 @@ import type { Place, PlaceCategory } from '../../api/types'
 /** Locul pe harta desenată, în procente [x, y] (places.json). Câmpul nu e încă în types.ts. */
 export type MapPlace = Place & { map_xy?: [number, number] }
 
-/** Culori deschise: se văd ca iconițe pe fundalul închis și, cu contur închis, ca pini pe hartă. */
-export const CATEGORIES: Record<PlaceCategory, { label: string; color: string; icon: LucideIcon }> = {
-  evenimente: { label: 'Evenimente', color: '#fb7185', icon: CalendarDays },
-  mancare: { label: 'Mâncare', color: '#fb923c', icon: Utensils },
-  cafea: { label: 'Cafea', color: '#d6a76c', icon: Coffee },
-  nightlife: { label: 'Nightlife', color: '#a78bfa', icon: Moon },
-  entertainment: { label: 'Entertainment', color: '#e879f9', icon: FerrisWheel },
-  activitati: { label: 'Activități', color: '#4ade80', icon: Volleyball },
-  shopping: { label: 'Shopping', color: '#f9a8d4', icon: ShoppingBag },
-  water: { label: 'Apă', color: '#3b82f6', icon: Droplets },
-  toalete: { label: 'Toalete', color: '#38bdf8', icon: Toilet },
-  medical: { label: 'Medical', color: '#ef4444', icon: Plus },
-  intrari: { label: 'Intrări', color: '#cbd5e1', icon: DoorOpen },
-  info: { label: 'Info și servicii', color: '#2dd4bf', icon: Info },
+/**
+ * Puține culori, pe familii: distracție roz, mâncare galben, activități lime, apă cyan, servicii neutru.
+ * Prim ajutorul e pinul alb cu cruce roșie, ca să se vadă primul. `ink` e culoarea iconiței pe pin.
+ */
+export const CATEGORIES: Record<PlaceCategory, { label: string; color: string; ink: string; icon: LucideIcon }> = {
+  evenimente: { label: 'Evenimente', color: '#ff6fae', ink: '#07080a', icon: CalendarDays },
+  mancare: { label: 'Mâncare', color: '#ffd84a', ink: '#07080a', icon: Utensils },
+  cafea: { label: 'Cafea', color: '#ffd84a', ink: '#07080a', icon: Coffee },
+  nightlife: { label: 'Nightlife', color: '#ff6fae', ink: '#07080a', icon: Moon },
+  entertainment: { label: 'Entertainment', color: '#ff6fae', ink: '#07080a', icon: FerrisWheel },
+  activitati: { label: 'Activități', color: '#d6ff3d', ink: '#07080a', icon: Volleyball },
+  shopping: { label: 'Shopping', color: '#d6ff3d', ink: '#07080a', icon: ShoppingBag },
+  water: { label: 'Apă', color: '#5ad8f2', ink: '#07080a', icon: Droplets },
+  toalete: { label: 'Toalete', color: '#5ad8f2', ink: '#07080a', icon: Toilet },
+  medical: { label: 'Medical', color: '#f3f1ea', ink: '#e5484d', icon: Plus },
+  intrari: { label: 'Intrări', color: '#a9aca8', ink: '#07080a', icon: DoorOpen },
+  info: { label: 'Info și servicii', color: '#a9aca8', ink: '#07080a', icon: Info },
 }
 
 export const CATEGORY_IDS = Object.keys(CATEGORIES) as PlaceCategory[]
+
+/** Culoarea iconiței pe fundal închis (filtre, listă): culoarea pinului, cu excepția pinului alb de prim ajutor. */
+export const tint = (id: PlaceCategory) => (id === 'medical' ? '#ff6a7d' : CATEGORIES[id].color)

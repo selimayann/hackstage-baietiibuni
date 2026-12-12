@@ -103,20 +103,25 @@ function bottomNav(user: User | null): NavItem[] {
 
 /** O propoziție pentru fiecare loc din meniu: la ce-ți folosește, spusă ca de la om la om. */
 const HINTS: Record<string, string> = {
-  '/evenimente': 'Tot ce cântă vara asta, cu prețul final.',
-  '/calendar': 'Ce faci în fiecare seară.',
-  '/comunitate': 'Artiștii îți scriu, tu le răspunzi.',
-  '/harta': 'Scene, apă, punct medical, toalete.',
-  '/planete': 'Alte orașe, alte festivaluri.',
-  '/prieteni': 'Unde sunt ai tăi, chiar acum.',
-  '/zirka': 'Întreab-o orice, cu vocea.',
-  '/biletele-mele': 'Codul de la poartă.',
-  '/portofel': 'Banii de pe brățară.',
-  '/familie': 'Copilul a intrat? Afli pe loc.',
-  '/reduceri': 'Ce ți-a dat Zirka.',
-  '/studio': 'Fanii tăi, pe orașe.',
-  '/organizator': 'Festivalul, în timp real.',
+  '/evenimente': 'Tot ce cântă vara asta',
+  '/calendar': 'Seară de seară',
+  '/comunitate': 'Postări de la artiști',
+  '/harta': 'Scene, apă, toalete',
+  '/planete': 'Alte festivaluri',
+  '/prieteni': 'Unde sunt ai tăi',
+  '/zirka': 'Asistentul cu voce',
+  '/biletele-mele': 'Codul de la poartă',
+  '/portofel': 'Banii de pe brățară',
+  '/familie': 'A intrat copilul?',
+  '/reduceri': 'Reducerile tale',
+  '/puncte': 'Premii din puncte',
+  '/presale': 'Bilete înaintea tuturor',
+  '/revanzare': 'La preț corect',
+  '/studio': 'Fanii tăi',
+  '/organizator': 'În timp real',
 }
+
+const TILE_COLORS = ['var(--color-pop-lime)', 'var(--color-pop-cyan)', 'var(--color-pop-coral)', 'var(--color-pop-pink)', 'var(--color-pop-sun)']
 
 /** Ora de acum, ca pe un ceas de mână: festivalul se trăiește pe ore, nu pe pagini. */
 function NightClock({ className }: { className?: string }) {
@@ -274,16 +279,6 @@ function Logo({ compact = false }: { compact?: boolean }) {
   )
 }
 
-/** true după ce pagina a fost derulată puțin (header-ul devine opac). */
-function useScrolled(threshold = 16) {
-  const [scrolled, setScrolled] = useState(() => typeof window !== 'undefined' && window.scrollY > threshold)
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > threshold)
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [threshold])
-  return scrolled
-}
 
 export default function Layout() {
   return (
@@ -317,11 +312,9 @@ function Shell() {
   const searchOpen = searchOpenFor === here
   const mainRef = useRef<HTMLElement>(null)
   const firstRender = useRef(true)
-  const scrolled = useScrolled()
 
   // Pe Acasă, header-ul stă transparent peste banner până derulezi (sau deschizi meniul).
   const isHome = location.pathname === '/'
-  const overlay = isHome && !scrolled && !menuOpen
 
   // La schimbarea paginii: urcăm sus și mutăm focusul pe conținut
   // (cititoarele de ecran află că s-a schimbat pagina).
@@ -405,8 +398,7 @@ function Shell() {
       <header
         className={cn(
           'top-0 z-40 transition-colors duration-500',
-          isHome ? 'fixed inset-x-0' : 'sticky',
-          overlay ? 'bg-transparent' : 'bg-canvas',
+          'sticky bg-canvas',
         )}
       >
         <div className="flex h-16 items-center justify-between gap-2 px-[var(--m)]">
@@ -452,55 +444,50 @@ function Shell() {
         </div>
       </header>
 
-      {/* Meniul mare, pe toate ecranele: destinațiile scrise mare, fiecare cu o propoziție care spune la ce-ți folosește. */}
+      {/* Meniul: plăci mari, colorate, ca ecranul de start al unui telefon. Una apăsare și ești acolo. */}
       <nav id="meniu-mobil" aria-label="Navigare principală" data-open={menuOpen} className="mobile-menu">
-        <div className="grid min-h-full gap-12 px-[var(--m)] pt-8 pb-28 lg:grid-cols-[1fr_22rem] lg:pt-14">
-          <div className="flex flex-col gap-10">
-            {[
-              { title: 'Festivalul', items: nav },
-              ...(user ? [{ title: 'Al tău', items: mobileNav.filter((n) => !nav.some((m) => m.to === n.to)) }] : []),
-            ].map((group, gi) => (
-              <section key={group.title} aria-label={group.title}>
-                <p className="mm-item mb-3 text-sm text-faint" style={{ '--i': gi * 6 } as CSSProperties}>
-                  {group.title}
-                </p>
-                <ul className="flex flex-col">
-                  {group.items.map((n, i) => (
-                    <li key={n.to} className="mm-item" style={{ '--i': gi * 6 + i + 1 } as CSSProperties}>
+        <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-[var(--m)] pt-6 pb-28">
+          <div className="mm-item flex flex-wrap items-end justify-between gap-4" style={{ '--i': 0 } as CSSProperties}>
+            <p className="font-display text-[clamp(1.75rem,4vw,2.75rem)] leading-none font-bold tracking-[-0.04em]">
+              {user ? `Salut, ${user.first_name}!` : 'Unde mergem?'}
+            </p>
+            {!user && (
+              <Button to="/autentificare" size="sm">
+                Intră în cont
+              </Button>
+            )}
+          </div>
+          {[
+            { title: 'Festivalul', items: nav },
+            ...(user ? [{ title: 'Ale tale', items: mobileNav.filter((n) => !nav.some((m) => m.to === n.to)) }] : []),
+          ].map((group, gi) => (
+            <section key={group.title} aria-label={group.title}>
+              <p className="mm-item mb-3 text-[15px] font-medium text-muted" style={{ '--i': gi * 5 + 1 } as CSSProperties}>
+                {group.title}
+              </p>
+              <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+                {group.items.map((n, i) => {
+                  const color = TILE_COLORS[(i + gi * 2) % TILE_COLORS.length]
+                  return (
+                    <li key={n.to} className="mm-item" style={{ '--i': gi * 5 + i + 2 } as CSSProperties}>
                       <NavLink
                         ref={gi === 0 && i === 0 ? firstMenuLinkRef : undefined}
                         to={n.to}
-                        className={({ isActive }) =>
-                          cn('mm-link group flex flex-wrap items-baseline gap-x-5 gap-y-1 py-1.5', isActive && 'is-active')
-                        }
+                        className={({ isActive }) => cn('tile group', isActive && 'is-active')}
+                        style={{ '--tile': color } as CSSProperties}
                       >
-                        <span className="font-display text-[clamp(2rem,5.2vw,4.25rem)] leading-[1.02] tracking-[-0.04em]">{n.label}</span>
-                        {HINTS[n.to] && <span className="max-w-[28ch] text-[15px] text-muted">{HINTS[n.to]}</span>}
+                        <span className="tile-icon">
+                          <n.icon aria-hidden="true" className="size-6" />
+                        </span>
+                        <span className="mt-auto block font-display text-xl leading-tight font-bold tracking-[-0.03em]">{n.label}</span>
+                        {HINTS[n.to] && <span className="mt-1 block text-[13px] leading-snug opacity-70">{HINTS[n.to]}</span>}
                       </NavLink>
                     </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
-          </div>
-          <aside className="mm-item flex flex-col gap-5 self-end lg:sticky lg:bottom-14" style={{ '--i': 14 } as CSSProperties}>
-            <p className="font-display text-2xl leading-tight tracking-[-0.03em]">
-              {user ? `Salut, ${user.first_name}.` : 'Prima dată pe aici?'}
-            </p>
-            <p className="text-[15px] text-muted">
-              {user
-                ? 'Ai biletele, banii de pe brățară și oamenii tăi într-un singur loc. Zirka te ajută cu restul.'
-                : 'Intră în cont ca să-ți găsești prietenii pe plajă, să plătești cu brățara și să afli primul de concerte.'}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button to="/evenimente">Ia-ți bilet</Button>
-              {!user && (
-                <Button to="/autentificare" variant="secondary">
-                  Intră în cont
-                </Button>
-              )}
-            </div>
-          </aside>
+                  )
+                })}
+              </ul>
+            </section>
+          ))}
         </div>
       </nav>
 
@@ -521,43 +508,59 @@ function Shell() {
         </div>
       )}
 
-      {/* Finalul fiecărei pagini: numele pe toată lățimea și un rămas-bun, nu o hartă a site-ului. */}
-      <footer inert={menuOpen} className="mt-24 overflow-hidden bg-canvas pb-[var(--bottom-nav-h)] lg:pb-0">
-        <div className="flex flex-col gap-10 px-[var(--m)] pt-16 pb-10">
-          <div className="grid gap-8 md:grid-cols-[1fr_auto] md:items-end">
-            <p className="max-w-[22ch] font-display text-[clamp(1.75rem,3.4vw,3rem)] leading-[1.05] tracking-[-0.04em]">
-              Ne vedem pe plajă, la apus.
-            </p>
-            <nav aria-label="Linkuri utile">
-              <ul className="flex max-w-xl flex-wrap gap-x-6 gap-y-1 text-[15px] md:justify-end">
-                {[
-                  ['/biletele-mele', 'Biletele mele'],
-                  ['/intrebari-frecvente', 'Întrebări'],
-                  ['/harta', 'Harta'],
-                  ['/transport', 'Autobuz'],
-                  ['/cazare', 'Cazare și camping'],
-                  ['/despre', 'Despre proiect'],
-                  ['/despre#credite-foto', 'Credite foto'],
-                  ['/confidentialitate', 'Confidențialitate'],
-                ].map(([to, label]) => (
+      {/* Subsolul: scurt și util. Cine suntem, unde găsești ajutor, ce e simulat. */}
+      <footer inert={menuOpen} className="mt-24 bg-surface pb-[var(--bottom-nav-h)] lg:pb-0">
+        <div className="mx-auto grid max-w-[1200px] gap-10 px-[var(--m)] py-12 md:grid-cols-[1.3fr_1fr_1fr]">
+          <div className="flex flex-col gap-4">
+            <Logo />
+            <p className="max-w-[34ch] text-[15px] text-muted">Biletele, banii de pe brățară și prietenii tăi, într-o singură aplicație de festival.</p>
+            <div className="flex flex-wrap gap-2">
+              <Button to="/evenimente" size="sm">
+                Ia-ți bilet
+              </Button>
+              <Button to="/zirka" size="sm" variant="secondary">
+                Întreab-o pe Zirka
+              </Button>
+            </div>
+          </div>
+          {[
+            {
+              title: 'La festival',
+              links: [
+                ['/harta', 'Harta'],
+                ['/transport', 'Autobuz'],
+                ['/cazare', 'Cazare și camping'],
+                ['/intrebari-frecvente', 'Întrebări frecvente'],
+              ],
+            },
+            {
+              title: 'Despre',
+              links: [
+                ['/biletele-mele', 'Biletele mele'],
+                ['/despre', 'Despre proiect'],
+                ['/despre#credite-foto', 'Credite foto'],
+                ['/confidentialitate', 'Confidențialitate'],
+              ],
+            },
+          ].map((col) => (
+            <nav key={col.title} aria-label={col.title}>
+              <h2 className="mb-3 text-[15px] font-semibold tracking-normal text-ink">{col.title}</h2>
+              <ul className="flex flex-col">
+                {col.links.map(([to, label]) => (
                   <li key={to}>
-                    <Link to={to} className="inline-flex min-h-9 items-center text-muted hover:text-ink">
+                    <Link to={to} className="inline-flex min-h-9 items-center text-[15px] text-muted hover:text-ink">
                       {label}
                     </Link>
                   </li>
                 ))}
               </ul>
             </nav>
-          </div>
-          <p aria-hidden="true" className="wordmark-xl select-none font-display leading-[0.8] tracking-[-0.07em] text-ink">
-            wavez
-          </p>
-          <p className="max-w-3xl text-[13px] text-faint">
-            © {BRAND.edition} {BRAND.name} · proiect de hackathon (HACKSTAGE 2026). Brand, artiști și locații fictive; banii,
-            datele live și notificările sunt simulate. Fără trackere, iar conturile de sub 18 ani nu văd reclame la alcool,
-            pariuri sau tutun.
-          </p>
+          ))}
         </div>
+        <p className="mx-auto max-w-[1200px] px-[var(--m)] pb-8 text-[13px] text-faint">
+          © {BRAND.edition} {BRAND.name} · proiect HACKSTAGE 2026. Brand, artiști și locații fictive; plățile și datele live sunt simulate.
+          Fără trackere; conturile de sub 18 ani nu văd reclame la alcool, pariuri sau tutun.
+        </p>
       </footer>
 
       {/* Pe telefon: cele mai folosite cinci locuri, doar cuvinte și un punct sub cel activ. */}

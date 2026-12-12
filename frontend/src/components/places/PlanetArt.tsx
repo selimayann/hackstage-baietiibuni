@@ -8,26 +8,28 @@ interface Spot {
 
 /** Pământul fiecărei planete, în nuanța închisă a culorii ei (planets.json). Una nouă primește un albastru neutru. */
 const TINTS: Record<string, [string, string]> = {
-  zenit: ['#2a1c08', '#4a3210'],
-  brumar: ['#1e1838', '#352a60'],
-  amurg: ['#33121f', '#5a2333'],
-  crivat: ['#0f2238', '#1f4264'],
+  zenit: ['#15120c', '#1d1910'],
+  brumar: ['#13121a', '#1b1926'],
+  amurg: ['#161012', '#21161a'],
+  crivat: ['#0e1419', '#141d25'],
 }
 const TREES = [[60, 70], [150, 40], [930, 80], [860, 40], [70, 560], [160, 600], [920, 560], [500, 40], [480, 605], [40, 320], [960, 330], [330, 60], [680, 600], [700, 50], [300, 590]]
 
 export default function PlanetArt({ zones }: { zones: Spot[] }) {
-  const [top, bottom] = TINTS[zones[0]?.planet] ?? ['#111111', '#1e3a5f']
+  const [land, park] = TINTS[zones[0]?.planet] ?? ['#0f1316', '#151b20']
   const at = (z: Spot) => [z.x * 10, z.y * 6.4]
   return (
     <svg viewBox="0 0 1000 640" aria-hidden className="absolute inset-0 size-full">
-      <defs><linearGradient id="pa-land" x2="0" y2="1"><stop stopColor={top} /><stop offset="1" stopColor={bottom} /></linearGradient></defs>
-      <rect width="1000" height="640" fill="url(#pa-land)" />
-      <g fill="none" stroke="#e8d5a9" strokeOpacity=".3" strokeWidth="10" strokeLinecap="round">
-        {zones.flatMap((a, i) => zones.slice(i + 1).map((b) => <path key={`${a.slug}-${b.slug}`} d={`M${at(a)} L${at(b)}`} />))}
+      <rect width="1000" height="640" fill={land} />
+      <g fill={park}>{TREES.map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="26" />)}</g>
+      <g fill="none" strokeLinecap="round">
+        <g stroke="#2a3139" strokeWidth="12">
+          {zones.flatMap((a, i) => zones.slice(i + 1).map((b) => <path key={`${a.slug}-${b.slug}`} d={`M${at(a)} L${at(b)}`} />))}
+        </g>
+        <g stroke="#20262d" strokeWidth="8">
+          {zones.flatMap((a, i) => zones.slice(i + 1).map((b) => <path key={`${a.slug}-${b.slug}`} d={`M${at(a)} L${at(b)}`} />))}
+        </g>
       </g>
-      {TREES.map(([x, y]) => (
-        <g key={`${x}-${y}`}><circle cx={x} cy={y} r="14" fill="#166534" /><circle cx={x - 3} cy={y - 4} r="9" fill="#22864a" /></g>
-      ))}
     </svg>
   )
 }

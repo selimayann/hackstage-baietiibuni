@@ -2,7 +2,7 @@
 // Sfera arată starea (ascultă, gândește, vorbește), tot ce se spune apare și scris, iar butonul mare pornește microfonul.
 // Răspunsurile vin din asistentul lui Petru (chat), iar vocea din hook-ul lui (useZirkaVoice, cu „Hei, Zirka”).
 // Acțiunile din răspuns: navigate (o pagină), locate (omul pe /prieteni), discount (cardul de reducere).
-import { Keyboard, Mic, Send, Square } from 'lucide-react'
+import { ArrowRight, ArrowUp, Keyboard, Mic, Square } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useZirkaVoice } from '../../components/assistant/useZirkaVoice'
@@ -10,12 +10,17 @@ import { useCart } from '../../state/CartContext'
 import { chat } from '../../api/client'
 import type { AssistantAction, ChatMessage } from '../../api/types'
 import RichText from '../../components/assistant/RichText'
+import ZirkaOrb, { type ZirkaOrbState } from '../../components/assistant/ZirkaOrb'
 import DiscountCard from '../../components/hud/DiscountCard'
-import HudOrb from '../../components/hud/HudOrb'
-import { ORB_LABEL, type OrbState } from '../../components/hud/orb'
-import '../../components/hud/hud.css'
 
 const SUGGESTIONS = ['Unde e Lena?', 'Cine cântă acum?', 'Unde găsesc apă?', 'Am vreo reducere la mâncare?']
+const CHIP_DOTS = ['bg-pop-lime', 'bg-pop-cyan', 'bg-pop-coral', 'bg-pop-pink']
+const LABEL: Record<ZirkaOrbState, string> = {
+  idle: 'Apasă și întreabă',
+  listening: 'Te ascult…',
+  thinking: 'Mă gândesc…',
+  speaking: 'Vorbesc',
+}
 
 export default function Zirka() {
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -57,7 +62,7 @@ export default function Zirka() {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight })
   }, [messages, voice.interim])
 
-  const state: OrbState = voice.listening ? 'listening' : thinking ? 'thinking' : voice.speaking ? 'speaking' : 'idle'
+  const state: ZirkaOrbState = voice.listening ? 'listening' : thinking ? 'thinking' : voice.speaking ? 'speaking' : 'idle'
   const voiceError = voice.error
   const mic = () => {
     if (voice.listening || voice.speaking) return voice.stop()
@@ -69,77 +74,139 @@ export default function Zirka() {
     setText('')
   }
   const last = [...messages].reverse().find((m) => m.role === 'assistant')
+  const active = voice.listening || voice.speaking
+  const lvl = Math.min(1, Math.max(0, voice.level))
 
   return (
-    <div className="hud-bg min-h-full text-ink">
-      <section className="mx-auto flex max-w-3xl flex-col items-center px-4 py-10 text-center">
-        <p className="hud-label">WAVEZ · asistentul tău</p>
-        <h1 className="mt-1 text-5xl font-black tracking-tighter">Zirka</h1>
+    <div className="relative min-h-full overflow-hidden bg-canvas text-ink">
+      {/* lumina de sub sferă: marea de noapte */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-24 mx-auto h-[420px] max-w-2xl rounded-full opacity-60 blur-3xl"
+        style={{
+          background:
+            state === 'thinking'
+              ? 'radial-gradient(closest-side, rgba(255,111,174,0.28), transparent)'
+              : 'radial-gradient(closest-side, rgba(90,216,242,0.22), transparent)',
+        }}
+      />
+      <section className="relative mx-auto flex max-w-2xl flex-col items-center px-4 pt-8 pb-16 text-center sm:pt-12">
+        <p className="text-sm font-semibold text-faint">Asistentul tău de festival</p>
+        <h1 className="mt-1 font-display text-6xl leading-none font-bold tracking-tighter sm:text-7xl">
+          Zirka<span className="text-wave">.</span>
+        </h1>
 
-        <div className="mt-6"><HudOrb state={state} level={voice.level} size={260} /></div>
-        <p className="hud-label mt-2" aria-live="polite">{ORB_LABEL[state]}</p>
+        <div className="mt-6">
+          <ZirkaOrb state={state} level={voice.level} size={290} className="size-60 sm:size-[290px]" />
+        </div>
+        <p
+          aria-live="polite"
+          className="mt-3 flex items-center gap-2 rounded-full bg-surface px-4 py-2 text-sm font-semibold text-muted"
+        >
+          <span
+            aria-hidden
+            className={`size-2 rounded-full ${state === 'idle' ? 'bg-primary' : state === 'thinking' ? 'bg-pop-pink' : 'bg-wave'}`}
+          />
+          {LABEL[state]}
+        </p>
 
         {/* ce se spune apare și scris */}
-        <div ref={logRef} aria-live="polite" className="mt-5 max-h-60 w-full space-y-3 overflow-y-auto text-left">
+        <div ref={logRef} aria-live="polite" className="mt-8 max-h-72 w-full space-y-3 overflow-y-auto overscroll-contain px-1 text-left">
           {messages.length === 0 && !voice.interim && (
-            <p className="text-center text-muted">Apasă microfonul și întreabă: unde ți-e prietenul, cine cântă, unde e apă.</p>
+            <p className="mx-auto max-w-sm text-center text-[15px] leading-relaxed text-muted">
+              Apasă microfonul și întreabă: unde ți-e prietenul, cine cântă, unde e apă.
+            </p>
           )}
           {messages.slice(-4).map((m, i) => (
-            <div key={i} className={m.role === 'user' ? 'text-right' : ''}>
-              <span className={`inline-block max-w-[90%] rounded-2xl px-4 py-2.5 text-sm ${m.role === 'user' ? 'bg-[#22d3ee]/15 text-[#a5f3fc]' : 'hud-panel'}`}>
+            <div key={`${messages.length}-${i}`} className={`zirka-msg flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+              <div
+                className={`max-w-[88%] px-4 py-2.5 text-[15px] ${
+                  m.role === 'user'
+                    ? 'rounded-[22px] rounded-br-md bg-primary font-medium text-on-primary'
+                    : 'rounded-[22px] rounded-tl-md bg-surface text-ink'
+                }`}
+              >
                 {m.role === 'assistant' ? <RichText text={m.content} /> : m.content}
-              </span>
+              </div>
             </div>
           ))}
-          {voice.interim && voice.listening && <p className="text-right text-sm italic text-muted">{voice.interim}…</p>}
+          {thinking && (
+            <div className="zirka-msg flex" role="status">
+              <span className="flex items-center gap-2.5 rounded-[22px] rounded-tl-md bg-surface px-4 py-3">
+                <span className="zirka-dots flex items-center gap-1" aria-hidden>
+                  <span className="bg-wave" />
+                  <span className="bg-pop-pink" />
+                  <span className="bg-primary" />
+                </span>
+                <span className="text-sm text-muted">Zirka se gândește</span>
+              </span>
+            </div>
+          )}
+          {voice.interim && voice.listening && (
+            <p className="text-right text-[15px] text-wave italic">{voice.interim}…</p>
+          )}
         </div>
-        {(error || voiceError) && <p role="alert" className="mt-3 rounded-xl bg-danger-soft px-4 py-2 text-sm text-danger">{error ?? voiceError}</p>}
+        {(error || voiceError) && (
+          <p role="alert" className="mt-3 rounded-2xl bg-danger-soft px-4 py-2.5 text-sm text-danger">
+            {error ?? voiceError}
+          </p>
+        )}
 
         {actions.map((a) => a.type === 'discount' && (
           <DiscountCard key={a.code} offer={{ code: a.code, percent: a.percent, expires_at: a.expires_at, label: a.label }}
             onApply={cart && cart.items.length > 0 ? () => applyCoupon(a.code) : undefined} />
         ))}
         {actions.some((a) => a.type !== 'discount' && a.type !== 'add_to_cart') && (
-          <div className="mt-3 flex flex-wrap justify-center gap-2">
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
             {actions.map((a, i) => {
               const to = a.type === 'navigate' ? a.path : a.type === 'locate' ? `/prieteni?om=${a.user_id}` : a.type === 'open_event' ? `/eveniment/${a.slug}` : a.type === 'show_place' ? `/harta?loc=${a.slug}` : null
-              return to && <Link key={i} to={to} className="flex min-h-11 items-center rounded-full border border-[#22d3ee]/50 px-4 text-sm font-bold text-[#67e8f9] hover:bg-[#22d3ee]/10">{a.label}</Link>
+              return to && (
+                <Link key={i} to={to} className="zirka-chip flex min-h-11 items-center gap-2 rounded-full bg-wave/15 px-4 text-sm font-bold text-wave hover:bg-wave/25 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none">
+                  {a.label}
+                  <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+              )
             })}
           </div>
         )}
 
-        <div className="mt-8 flex items-center gap-4">
+        <div className="mt-10 flex items-center gap-5">
           <button type="button" onClick={() => setTyping((t) => !t)} aria-pressed={typing}
-            className="grid size-12 place-items-center rounded-full border border-line-strong text-muted hover:border-[#22d3ee] hover:text-ink">
-            <Keyboard size={20} aria-hidden="true" /><span className="sr-only">Scrie în loc să vorbești</span>
+            className={`grid size-14 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none ${typing ? 'bg-ink text-canvas' : 'bg-surface text-muted hover:text-ink'}`}>
+            <Keyboard size={22} aria-hidden="true" /><span className="sr-only">Scrie în loc să vorbești</span>
           </button>
           <button type="button" onClick={mic} disabled={thinking}
-            className={`grid size-20 place-items-center rounded-full transition-colors disabled:opacity-60 ${voice.listening || voice.speaking ? 'bg-danger text-white' : 'bg-[#22d3ee] text-[#000000] hover:bg-[#67e8f9]'}`}>
-            {voice.listening || voice.speaking ? <Square size={28} aria-hidden="true" /> : <Mic size={32} aria-hidden="true" />}
+            style={active ? { boxShadow: `0 0 0 ${6 + lvl * 22}px rgba(90,216,242,${0.12 + lvl * 0.18})` } : undefined}
+            className={`zirka-launcher grid size-24 place-items-center rounded-full transition-[background-color,box-shadow] duration-100 focus-visible:ring-4 focus-visible:ring-focus focus-visible:outline-none disabled:opacity-60 ${active ? 'bg-wave text-canvas' : 'bg-primary text-on-primary hover:bg-primary-hover'}`}>
+            {active ? <Square size={30} fill="currentColor" aria-hidden="true" /> : <Mic size={36} aria-hidden="true" />}
             <span className="sr-only">{voice.listening ? 'Oprește ascultarea' : voice.speaking ? 'Oprește vocea' : 'Vorbește cu Zirka'}</span>
           </button>
-          <span className="size-12" aria-hidden="true" />
+          <span className="size-14" aria-hidden="true" />
         </div>
-        {!voice.canListen && <p className="mt-3 text-xs text-muted">Browserul tău nu ascultă vocea: scrie întrebarea mai jos.</p>}
+        {!voice.canListen && <p className="mt-4 text-sm text-faint">Browserul tău nu ascultă vocea: scrie întrebarea mai jos.</p>}
 
         {(typing || !voice.canListen) && (
-          <form onSubmit={send} className="mt-4 flex w-full max-w-md gap-2">
+          <form onSubmit={send} className="zirka-msg mt-5 flex w-full max-w-md items-center gap-1.5 rounded-[24px] bg-surface p-1.5 ring-2 ring-transparent focus-within:ring-wave/60">
             <label htmlFor="zirka-text" className="sr-only">Întreabă-l pe Zirka</label>
             <input id="zirka-text" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder="Întreabă-l pe Zirka…"
-              className="min-h-12 flex-1 rounded-full border border-line-strong bg-[#030712] px-5 text-sm" />
-            <button type="submit" disabled={!text.trim() || thinking} className="grid size-12 place-items-center rounded-full bg-primary text-on-primary disabled:opacity-50">
-              <Send size={18} aria-hidden="true" /><span className="sr-only">Trimite</span>
+              className="min-h-11 flex-1 bg-transparent px-4 text-[15px] placeholder:text-faint focus:outline-none" />
+            <button type="submit" disabled={!text.trim() || thinking} className="grid size-11 place-items-center rounded-full bg-primary text-on-primary active:scale-90 disabled:bg-line-strong disabled:text-faint">
+              <ArrowUp size={20} aria-hidden="true" /><span className="sr-only">Trimite</span>
             </button>
           </form>
         )}
         {messages.length === 0 && (
-          <div className="mt-5 flex flex-wrap justify-center gap-2">
-            {SUGGESTIONS.map((s) => (
-              <button key={s} type="button" onClick={() => void ask(s)} className="rounded-full border border-line-strong px-4 py-2 text-sm hover:border-[#22d3ee]">{s}</button>
+          <div className="mt-6 flex flex-wrap justify-center gap-2">
+            {SUGGESTIONS.map((s, i) => (
+              <button key={s} type="button" onClick={() => void ask(s)}
+                className="zirka-chip flex items-center gap-2 rounded-full bg-surface py-2.5 pr-4 pl-3 text-sm font-medium hover:bg-subtle focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none">
+                <span className={`size-2.5 rounded-full ${CHIP_DOTS[i % CHIP_DOTS.length]}`} aria-hidden="true" />
+                {s}
+              </button>
             ))}
           </div>
         )}
-        {last && !voice.canSpeak && <p className="mt-3 text-xs text-muted">Browserul tău nu are voce: răspunsul e doar scris.</p>}
+        {last && !voice.canSpeak && <p className="mt-4 text-sm text-faint">Browserul tău nu are voce: răspunsul e doar scris.</p>}
       </section>
     </div>
   )

@@ -11,17 +11,20 @@ export default function RouteLine({ route, end }: { route: Route; end?: string }
     <>
       <svg viewBox="0 0 1000 640" aria-hidden className="pointer-events-none absolute inset-0 z-10 size-full">
         <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-          <polyline points={points} stroke="#000000" strokeWidth="13" />
-          <polyline points={points} stroke="#fff" strokeWidth="6" strokeDasharray="1 13" />
+          <polyline points={points} stroke="#07080a" strokeWidth="12" />
+          <polyline points={points} stroke="#d6ff3d" strokeWidth="5" />
+          <polyline points={points} stroke="#07080a" strokeOpacity=".55" strokeWidth="2" strokeDasharray="0 12" />
         </g>
-        <circle cx={x} cy={y} r="11" fill="#fff" stroke="#000000" strokeWidth="5" />
-        {end && <circle cx={endX} cy={endY} r="13" fill="#fbbf24" stroke="#000000" strokeWidth="5" />}
+        {/* plecarea: punctul albastru „ești aici”, cu un halou */}
+        <circle cx={x} cy={y} r="18" fill="#5ad8f2" fillOpacity=".18" />
+        <circle cx={x} cy={y} r="8" fill="#5ad8f2" stroke="#07080a" strokeWidth="3" />
+        {end && <circle cx={endX} cy={endY} r="9" fill="#d6ff3d" stroke="#07080a" strokeWidth="3" />}
       </svg>
       <span
         style={{ left: `${x / 10}%`, top: `${y / 6.4}%` }}
         className={cn(
-          'pointer-events-none absolute z-20 rounded-full bg-white px-2.5 py-0.5 text-sm font-bold whitespace-nowrap text-slate-950',
-          startsAbove(route) ? '-translate-y-[170%]' : 'translate-y-[70%]',
+          'pointer-events-none absolute z-20 rounded-full bg-ink px-3 py-1 font-display text-[13px] font-semibold tracking-tight whitespace-nowrap text-canvas shadow-[0_4px_14px_rgba(0,0,0,.5)]',
+          startsAbove(route) ? '-translate-y-[175%]' : 'translate-y-[75%]',
           x < 80 ? '' : x > 920 ? '-translate-x-full' : '-translate-x-1/2',
         )}
       >
@@ -31,8 +34,8 @@ export default function RouteLine({ route, end }: { route: Route; end?: string }
         <span
           style={{ left: `${endX / 10}%`, top: `${endY / 6.4}%` }}
           className={cn(
-            'pointer-events-none absolute z-20 rounded-full bg-primary px-2.5 py-0.5 text-sm font-bold whitespace-nowrap text-on-primary',
-            startsAbove(route) ? 'translate-y-[70%]' : '-translate-y-[170%]',
+            'pointer-events-none absolute z-20 rounded-full bg-primary px-3 py-1 font-display text-[13px] font-semibold tracking-tight whitespace-nowrap text-on-primary shadow-[0_4px_14px_rgba(0,0,0,.5)]',
+            startsAbove(route) ? 'translate-y-[75%]' : '-translate-y-[175%]',
             endX < 120 ? '' : endX > 880 ? '-translate-x-full' : '-translate-x-1/2',
           )}
         >

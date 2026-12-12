@@ -17,9 +17,9 @@ function pinIcon(color: string, selected: boolean) {
   return L.divIcon({
     className: '',
     iconSize: [size, size],
-    html: `<span style="display:block;width:100%;height:100%;border-radius:9999px;background:${color};border:${
-      selected ? 5 : 3
-    }px solid #000000;box-shadow:0 0 0 2px #fff"></span>`,
+    html: `<span style="display:block;width:100%;height:100%;border-radius:9999px;background:${color};border:3px solid #07080a;box-shadow:${
+      selected ? '0 0 0 4px #d6ff3d,0 6px 16px rgba(0,0,0,.45)' : '0 2px 6px rgba(0,0,0,.4)'
+    }"></span>`,
   })
 }
 
@@ -27,7 +27,7 @@ function groupIcon(count: number) {
   return L.divIcon({
     className: '',
     iconSize: [36, 36],
-    html: `<span data-group style="display:grid;place-items:center;width:100%;height:100%;border-radius:9999px;background:#000000;color:#fff;border:2px solid #fff;font:700 14px/1 sans-serif">${count}</span>`,
+    html: `<span data-group style="display:grid;place-items:center;width:100%;height:100%;border-radius:9999px;background:#07080a;color:#f3f1ea;border:3px solid #f3f1ea;font:700 14px/1 Inter,sans-serif">${count}</span>`,
   })
 }
 

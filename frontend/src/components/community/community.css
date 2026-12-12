@@ -1,0 +1,24 @@
+/* Owner: Robert. Mișcările mici din Comunitate: inima care sare la like, inelul de „story” al artiștilor. */
+
+.cm-heart-pop { animation: cm-heart-pop 420ms var(--ease-festival); }
+@keyframes cm-heart-pop {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.45); }
+  60% { transform: scale(0.9); }
+  100% { transform: scale(1); }
+}
+
+/* inel colorat în jurul avatarului: artist cu ceva nou */
+.cm-ring-new {
+  background: conic-gradient(from 210deg, var(--color-pop-lime), var(--color-pop-cyan), var(--color-pop-pink), var(--color-pop-coral), var(--color-pop-sun), var(--color-pop-lime));
+}
+.cm-ring-spin { animation: cm-spin 8s linear infinite; }
+@keyframes cm-spin { to { transform: rotate(360deg); } }
+
+/* banda orizontală fără bară de derulare vizibilă */
+.cm-scroll { scrollbar-width: none; }
+.cm-scroll::-webkit-scrollbar { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cm-heart-pop, .cm-ring-spin { animation: none !important; }
+}

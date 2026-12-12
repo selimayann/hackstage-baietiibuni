@@ -1,17 +1,17 @@
 // Owner: Onete. Task: docs/team/onete.md
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Droplets, HeartPulse, Users } from 'lucide-react'
+import { Clock, Droplets, HeartPulse, Users, X } from 'lucide-react'
 import { getLive, getMyLocation, getPlaces, getZones } from '../../api/client'
 import type { Place, PlaceCategory } from '../../api/types'
 import { CrowdLegend, CrowdZones } from '../../components/festival/CrowdInfo'
 import { useLive } from '../../components/festival/useLive'
-import { CATEGORIES, CATEGORY_IDS } from '../../components/places/categories'
+import { CATEGORIES, CATEGORY_IDS, tint } from '../../components/places/categories'
 import { nearestRoute, routeBetween, type Spot } from '../../components/places/route'
 import RoutePanel from '../../components/places/RoutePanel'
 import { useLoad } from '../../components/places/useLoad'
 import { matches, plural } from '../../components/places/utils'
-import { Button, cn, ErrorState, Input, PageHeader, PageSpinner } from '../../components/ui'
+import { Button, cn, ErrorState, Input, PageSpinner } from '../../components/ui'
 
 const FestivalMap = lazy(() => import('../../components/places/FestivalMap'))
 const PlacesMap = lazy(() => import('../../components/places/PlacesMap'))
@@ -104,10 +104,18 @@ export default function MapPage() {
   }, [selected])
 
   return (
-    <section className="mx-auto max-w-7xl p-4 sm:p-6">
-      <PageHeader eyebrow="Festival" title="Harta stațiunii" description="Apă, prim ajutor, scene și mâncare, plus drumul până la ele." />
+    <section className="mx-auto max-w-7xl px-[var(--m)] pt-6 pb-10 sm:pt-10">
+      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
+        <div>
+          <p className="inline-flex items-center gap-2 text-sm text-muted">
+            <span aria-hidden className="size-1.5 rounded-full bg-primary" /> Festival
+          </p>
+          <h1 className="mt-2 font-display text-[28px] leading-none font-bold tracking-tight sm:text-[32px]">Harta stațiunii</h1>
+        </div>
+        <p className="max-w-[44ch] text-[15px] text-muted">Apă, prim ajutor, scene și mâncare, plus drumul până la ele.</p>
+      </header>
 
-      <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
+      <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
         <QuickButton active={category === 'water'} icon={Droplets} onClick={() => show('water')}>Unde e apă</QuickButton>
         <QuickButton active={category === 'medical'} icon={HeartPulse} onClick={() => show('medical')}>Prim ajutor</QuickButton>
         <QuickButton active={crowd} icon={Users} onClick={() => setCrowd(!crowd)}>Aglomerație</QuickButton>
@@ -125,24 +133,30 @@ export default function MapPage() {
       {crowd && live.data && <CrowdLegend live={live.data} />}
       {crowd && !live.data && live.error !== undefined && <ErrorState className="mt-4" error={live.error} onRetry={live.reload} />}
 
-      <div className="mt-4 flex flex-col gap-3">
-        <div className="max-w-md">
-          <Input
-            label="Caută pe hartă"
-            hideLabel
-            type="search"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value)
-              select(null)
-            }}
-            placeholder="Caută un loc, de exemplu plăcinte"
-          />
+      <div className="mt-5 flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="w-full sm:max-w-sm">
+            <Input
+              label="Caută pe hartă"
+              hideLabel
+              type="search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value)
+                select(null)
+              }}
+              placeholder="Caută un loc, de exemplu plăcinte"
+            />
+          </div>
+          <div role="group" aria-label="Felul hărții" className="flex rounded-full bg-surface p-1 max-sm:w-full">
+            <Segment active={!real} onClick={() => setReal(false)}>Harta festivalului</Segment>
+            <Segment active={real} onClick={() => { setReal(true); if (route) select(null) }}>Harta reală</Segment>
+          </div>
         </div>
-        <div role="group" aria-label="Categorii" className="flex gap-2 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 max-sm:[scrollbar-width:none] sm:flex-wrap">
+        <div role="group" aria-label="Categorii" className="-mx-[var(--m)] flex gap-2 overflow-x-auto px-[var(--m)] py-1 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0">
           <Filter active={!category} onClick={() => { setCategory(null); select(null) }}>Toate</Filter>
           {CATEGORY_IDS.map((id) => {
-            const { label, color, icon: Icon } = CATEGORIES[id]
+            const { label, icon: Icon } = CATEGORIES[id]
             return (
               <Filter
                 key={id}
@@ -152,7 +166,7 @@ export default function MapPage() {
                   select(null)
                 }}
               >
-                <Icon aria-hidden className="size-4" style={category === id ? undefined : { color }} /> {label}
+                <Icon aria-hidden className="size-4" style={category === id ? undefined : { color: tint(id) }} /> {label}
               </Filter>
             )
           })}
@@ -168,17 +182,10 @@ export default function MapPage() {
               Locul căutat nu este pe hartă. Alege unul din listă.
             </p>
           )}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-            <p aria-live="polite" className="text-sm text-muted">{plural(visible.length, 'loc', 'locuri')}</p>
-            <div role="group" aria-label="Felul hărții" className="flex gap-2">
-              <Filter active={!real} onClick={() => setReal(false)}>Harta festivalului</Filter>
-              <Filter active={real} onClick={() => { setReal(true); if (route) select(null) }}>Harta reală</Filter>
-            </div>
-          </div>
-          <div className="mt-2 grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-            <Suspense fallback={<div className="aspect-[1000/640]"><PageSpinner label="Se încarcă harta…" /></div>}>
+          <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-4">
+            <Suspense fallback={<div className="aspect-[1000/640] rounded-[28px] bg-surface"><PageSpinner label="Se încarcă harta…" /></div>}>
               {real ? (
-                <div className="h-[55vh] overflow-hidden rounded-3xl border border-line lg:h-[70vh]">
+                <div className="h-[55vh] overflow-hidden rounded-[28px] bg-surface lg:h-[70vh]">
                   <PlacesMap places={pins} selectedSlug={selectedSlug} onSelect={select} zones={zones} />
                 </div>
               ) : (
@@ -188,30 +195,33 @@ export default function MapPage() {
             {/* Pe ecran lat, lista ia înălțimea hărții și se derulează în ea */}
             <div className="flex min-h-0 flex-col gap-3 lg:h-0 lg:min-h-full">
               {selected && !route && <SelectedPlace place={selected} onClose={() => select(null)} onRoute={(to) => routeFrom(selected.slug, to)} />}
-              <ul ref={list} className="max-h-96 min-h-0 flex-1 overflow-y-auto [scrollbar-color:var(--color-line-strong)_transparent] rounded-[28px] bg-surface lg:max-h-none">
-                {visible.map((p) => {
-                  const { label, color, icon: Icon } = CATEGORIES[p.category]
-                  return (
-                    <li key={p.slug} className="border-b border-line last:border-b-0">
-                      <button
-                        type="button"
-                        aria-pressed={p.slug === selectedSlug}
-                        onClick={() => select(p.slug)}
-                        className="flex w-full items-center gap-3 p-3 text-left hover:bg-surface focus-visible:-outline-offset-3 aria-pressed:bg-subtle"
-                      >
-                        <Icon aria-hidden className="size-5 shrink-0" style={{ color }} />
-                        <span>
-                          <span className="block font-medium">{p.name}</span>
-                          <span className="block text-sm text-muted">{label}</span>
-                        </span>
-                      </button>
-                    </li>
-                  )
-                })}
-                {visible.length === 0 && (
-                  <li className="p-4 text-muted">Niciun loc găsit. Schimbă căutarea sau alege „Toate”.</li>
-                )}
-              </ul>
+              <div className="flex min-h-0 flex-col overflow-hidden rounded-[28px] bg-surface">
+                <p aria-live="polite" className="px-5 pt-4 pb-2 text-sm font-semibold text-muted">{plural(visible.length, 'loc', 'locuri')}</p>
+                <ul ref={list} className="max-h-96 min-h-0 flex-1 overflow-y-auto px-2 pb-2 [scrollbar-color:var(--color-line-strong)_transparent] lg:max-h-none">
+                  {visible.map((p) => {
+                    const { label, icon: Icon } = CATEGORIES[p.category]
+                    return (
+                      <li key={p.slug}>
+                        <button
+                          type="button"
+                          aria-pressed={p.slug === selectedSlug}
+                          onClick={() => select(p.slug)}
+                          className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors hover:bg-subtle focus-visible:-outline-offset-3 aria-pressed:bg-subtle"
+                        >
+                          <Icon aria-hidden className="size-5 shrink-0" style={{ color: tint(p.category) }} />
+                          <span className="min-w-0">
+                            <span className="block truncate font-medium">{p.name}</span>
+                            <span className="block text-sm text-muted">{label}</span>
+                          </span>
+                        </button>
+                      </li>
+                    )
+                  })}
+                  {visible.length === 0 && (
+                    <li className="p-4 text-muted">Niciun loc găsit. Schimbă căutarea sau alege „Toate”.</li>
+                  )}
+                </ul>
+              </div>
             </div>
           </div>
           {crowd && live.data && <CrowdZones live={live.data} />}
@@ -228,11 +238,11 @@ function QuickButton({ active, icon: Icon, onClick, children }: { active: boolea
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'flex min-h-14 items-center justify-center gap-x-3 gap-y-1 rounded-3xl px-1 py-3 font-bold ring-1 ring-inset max-sm:flex-col max-sm:text-sm sm:text-lg',
-        active ? 'bg-primary text-on-primary ring-primary' : 'bg-surface ring-line-strong hover:bg-subtle',
+        'flex min-h-14 items-center justify-center gap-x-2.5 gap-y-1.5 rounded-[22px] px-2 py-3 font-display font-semibold tracking-tight transition-colors max-sm:flex-col max-sm:text-[13px] sm:text-base',
+        active ? 'bg-primary text-on-primary' : 'bg-surface text-ink hover:bg-subtle',
       )}
     >
-      <Icon aria-hidden className="size-6" /> {children}
+      <Icon aria-hidden className="size-5" /> {children}
     </button>
   )
 }
@@ -244,8 +254,24 @@ function Filter(props: { active: boolean; onClick: () => void; children: React.R
       aria-pressed={props.active}
       onClick={props.onClick}
       className={cn(
-        'flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 ring-inset',
-        props.active ? 'bg-primary text-on-primary ring-primary' : 'bg-surface ring-line-strong hover:bg-subtle',
+        'flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors',
+        props.active ? 'bg-primary text-on-primary' : 'bg-surface text-ink hover:bg-subtle',
+      )}
+    >
+      {props.children}
+    </button>
+  )
+}
+
+function Segment(props: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={props.active}
+      onClick={props.onClick}
+      className={cn(
+        'min-h-10 flex-1 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-colors',
+        props.active ? 'bg-ink text-canvas' : 'text-muted hover:text-ink',
       )}
     >
       {props.children}
@@ -254,24 +280,33 @@ function Filter(props: { active: boolean; onClick: () => void; children: React.R
 }
 
 function SelectedPlace({ place, onClose, onRoute }: { place: Place; onClose: () => void; onRoute: (to: PlaceCategory) => void }) {
+  const { label, color, ink, icon: Icon } = CATEGORIES[place.category]
   return (
-    <div className="rounded-3xl bg-surface p-5">
-      <h2 className="text-lg font-bold">{place.name}</h2>
-      {place.description && <p className="mt-1">{place.description}</p>}
-      {place.open_hours && <p className="mt-1 text-sm text-muted">Program: {place.open_hours}</p>}
+    <div className="rounded-[28px] bg-subtle p-5">
+      <div className="flex items-start gap-3">
+        <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full" style={{ background: color, color: ink }}>
+          <Icon className="size-5" strokeWidth={2.5} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm text-muted">{label}</p>
+          <h2 className="font-display text-xl leading-tight font-bold tracking-tight">{place.name}</h2>
+        </div>
+        <button type="button" aria-label="Arată toate locurile" onClick={onClose} className="-mt-1 -mr-1 grid size-10 shrink-0 place-items-center rounded-full text-muted hover:bg-white/10 hover:text-ink">
+          <X aria-hidden className="size-5" />
+        </button>
+      </div>
+      {place.description && <p className="mt-3 text-[15px] leading-relaxed">{place.description}</p>}
+      {place.open_hours && <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-muted"><Clock aria-hidden className="size-4" /> {place.open_hours}</p>}
       <p className="mt-4 text-sm font-semibold">Ești aici? Vezi drumul până la</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {place.category !== 'water' && <Button variant="secondary" size="sm" onClick={() => onRoute('water')}>Cea mai apropiată apă</Button>}
         {place.category !== 'medical' && <Button variant="secondary" size="sm" onClick={() => onRoute('medical')}>Prim ajutor</Button>}
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-        {place.location_slug && (
-          <Link to={`/locatie/${place.location_slug}`} className="link">
-            Vezi zona și evenimentele ei
-          </Link>
-        )}
-        <Button variant="ghost" size="sm" onClick={onClose}>Arată toate locurile</Button>
-      </div>
+      {place.location_slug && (
+        <Link to={`/locatie/${place.location_slug}`} className="link mt-4 inline-block text-sm">
+          Vezi zona și evenimentele ei
+        </Link>
+      )}
     </div>
   )
 }

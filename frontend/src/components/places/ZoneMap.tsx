@@ -64,13 +64,16 @@ export default function ZoneMap({ zones, people = [], meetingPoint, selected, on
         {festival ? <FestivalArt /> : <PlanetArt zones={zones} />}
         <svg viewBox="0 0 1000 640" aria-hidden className="absolute inset-0 size-full">
           {zones.map((z) => {
-            const color = z.level ? LEVELS[z.level].color : '#38bdf8'
+            const color = z.level ? LEVELS[z.level].color : '#5ad8f2'
             const active = z.slug === selected
             return (
-              <ellipse
-                key={z.slug} cx={z.x * 10} cy={z.y * 6.4} rx={z.size * 10} ry={z.size * 7}
-                fill={color} fillOpacity={active ? 0.6 : 0.35} stroke={active ? '#fbbf24' : color} strokeWidth={active ? 7 : 4}
-              />
+              <g key={z.slug}>
+                <ellipse cx={z.x * 10} cy={z.y * 6.4} rx={z.size * 10} ry={z.size * 7} fill={active ? '#d6ff3d' : color} fillOpacity={active ? 0.2 : 0.14} />
+                <ellipse
+                  cx={z.x * 10} cy={z.y * 6.4} rx={z.size * 10} ry={z.size * 7} fill="none"
+                  stroke={active ? '#d6ff3d' : color} strokeOpacity={active ? 1 : 0.7} strokeWidth={active ? 3 : 2} strokeDasharray={active ? undefined : '6 6'}
+                />
+              </g>
             )
           })}
         </svg>
@@ -101,14 +104,14 @@ export default function ZoneMap({ zones, people = [], meetingPoint, selected, on
                     <span
                       key={p.id}
                       className={cn(
-                        'rounded-full border-2 px-2 py-0.5 text-sm font-bold whitespace-nowrap',
-                        p.live === false ? 'border-dashed border-white bg-slate-800 text-white' : 'border-slate-950 bg-white text-slate-950',
+                        'rounded-full border-2 px-2.5 py-0.5 font-display text-[13px] font-semibold tracking-tight whitespace-nowrap shadow-[0_4px_12px_rgba(0,0,0,.45)]',
+                        p.live === false ? 'border-dashed border-ink/60 bg-subtle text-ink' : 'border-canvas bg-ink text-canvas',
                       )}
                     >
                       {p.name}
                     </span>
                   ))}
-                  {here.length > MAX_NAMES && <span className="rounded-full bg-white px-2 py-0.5 text-sm font-bold text-slate-950">+{here.length - MAX_NAMES}</span>}
+                  {here.length > MAX_NAMES && <span className="rounded-full bg-ink px-2 py-0.5 text-sm font-bold text-canvas">+{here.length - MAX_NAMES}</span>}
                 </span>
               )}
               {meet && (
@@ -116,7 +119,7 @@ export default function ZoneMap({ zones, people = [], meetingPoint, selected, on
                   <Flag aria-hidden className="size-3.5" /> Ne vedem aici
                 </span>
               )}
-              <span className="rounded-full bg-canvas px-2.5 py-0.5 text-center text-xs font-semibold whitespace-nowrap text-ink group-hover:text-primary group-aria-pressed:bg-primary group-aria-pressed:text-on-primary">
+              <span className="rounded-full bg-canvas/90 px-2.5 py-1 text-center text-xs font-semibold whitespace-nowrap text-ink ring-1 ring-white/10 backdrop-blur-sm transition-colors group-hover:ring-white/30 group-aria-pressed:bg-primary group-aria-pressed:text-on-primary group-aria-pressed:ring-primary">
                 {z.name}{level && ` · ${level}`}
               </span>
             </Tag>

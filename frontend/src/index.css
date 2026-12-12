@@ -4,8 +4,8 @@
    latin-ext acoperă ă, ș, ț; unicode-range face ca browserul să descarce doar ce folosește pagina. */
 /* WAVEZ, stilul nou: negru adevărat, plat, minimalist. Inter (OFL), găzduit de noi, cu ă, ș, ț. */
 @import "@fontsource-variable/inter/wght.css";
-/* Titlurile: Unbounded (OFL), lată și rotundă, cu litere mici. Doar ea și Inter. */
-@import "@fontsource-variable/unbounded/wght.css";
+/* Titlurile: Bricolage Grotesque (OFL): jucăușă, dar ușor de citit. Doar ea și Inter. */
+@import "@fontsource-variable/bricolage-grotesque/wght.css";
 @import "tailwindcss";
 
 /*
@@ -52,8 +52,15 @@
 
   --color-focus: #5ad8f2;
 
+  /* Culorile de festival, pentru plăci și etichete (nu pentru text lung). */
+  --color-pop-lime: #d6ff3d;
+  --color-pop-cyan: #5ad8f2;
+  --color-pop-coral: #ff7a59;
+  --color-pop-pink: #ff6fae;
+  --color-pop-sun: #ffd84a;
+
   --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: "Unbounded Variable", "Unbounded", "Inter Variable", ui-sans-serif, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", "Inter Variable", ui-sans-serif, sans-serif;
 
   --radius-card: 28px;
   --radius-3xl: 28px;
@@ -104,9 +111,9 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    font-weight: 500;
+    font-weight: 700;
     text-transform: none;
-    letter-spacing: -0.04em;
+    letter-spacing: -0.035em;
     line-height: 1.02;
     text-wrap: balance;
   }
@@ -328,7 +335,7 @@
 h1,
 h2,
 h3 {
-  font-weight: 500;
+  font-weight: 700;
 }
 .font-black,
 .font-extrabold,
@@ -379,6 +386,8 @@ h3 {
 .mobile-menu {
   --origin: calc(100% - 3rem) 2rem;
   padding-top: 4rem;
+  overflow-x: clip;
+  max-width: 100vw;
 }
 .mm-link {
   color: var(--color-ink);
@@ -396,12 +405,6 @@ h3 {
   color: var(--color-primary);
 }
 
-/* Numele, pe toată lățimea, la finalul fiecărei pagini. */
-.wordmark-xl {
-  font-size: clamp(5rem, 25.5vw, 24rem);
-  margin-left: -0.04em;
-  font-weight: 500;
-}
 
 /* Bara de jos: punctul de sub locul în care ești. */
 .tab {
@@ -472,4 +475,58 @@ h3 {
 }
 .ticket-stub::after {
   right: -11px;
+}
+
+/* ---------- Plăcile din meniu ---------- */
+.tile {
+  display: flex;
+  min-height: 9.5rem;
+  flex-direction: column;
+  border-radius: 24px;
+  background: var(--color-surface);
+  padding: 1rem 1.1rem 1.1rem;
+  color: var(--color-ink);
+  transition:
+    background-color 0.35s var(--ease-festival),
+    color 0.35s var(--ease-festival),
+    transform 0.35s var(--ease-festival);
+}
+.tile:hover,
+.tile.is-active {
+  background: var(--tile);
+  color: #0a0c05;
+}
+.tile:active {
+  transform: scale(0.97);
+}
+.tile-icon {
+  display: inline-flex;
+  width: 3rem;
+  height: 3rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--tile);
+  color: #0a0c05;
+  margin-bottom: 1rem;
+  transition:
+    background-color 0.35s var(--ease-festival),
+    color 0.35s var(--ease-festival),
+    transform 0.5s var(--ease-festival);
+}
+.tile:hover .tile-icon,
+.tile.is-active .tile-icon {
+  background: #0a0c05;
+  color: var(--tile);
+  transform: rotate(-8deg) scale(1.06);
+}
+.tile-sm {
+  min-height: 7.5rem;
+  border-radius: 22px;
+  padding: 0.85rem;
+}
+.tile-sm .tile-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-bottom: 0.75rem;
 }
