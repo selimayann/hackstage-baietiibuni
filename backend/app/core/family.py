@@ -226,8 +226,15 @@ def get_wristband(user_id: int) -> dict | None:
 
 
 def set_wristband(user_id: int, display_name: str, ble_id: int | None = None, rfid_uid: str | None = None) -> dict:
-    """Leagă numele de pe brățară de cont. `ble_id` îl alege serverul, dacă nu e dat (conturile demo îl dau)."""
+    """Leagă numele de pe brățară de cont. `ble_id` îl alege serverul, dacă nu e dat (conturile demo îl dau).
+
+    `rfid_uid` e cipul brățării, pentru plata la stand: hex, 4–10 octeți; se ține cu majuscule, fără separatori.
+    None îl lasă cum e, textul gol îl șterge. Un cip legat deja de alt cont: Conflict."""
     name = " ".join(display_name.split())
+    if rfid_uid is not None:
+        rfid_uid = re.sub(r"[\s:.\-]", "", str(rfid_uid)).upper()
+        if rfid_uid and not re.fullmatch(r"(?:[0-9A-F]{2}){4,10}", rfid_uid):
+            raise Invalid("Cipul brățării se scrie în hexa, între 4 și 10 octeți (de exemplu A1B2C3D4).")
     if not _NAME.match(name) or name.lower() == UNKNOWN_FAN:
         raise Invalid("Numele de pe brățară poate avea între 2 și 40 de litere, cifre, spații sau cratime.")
     key = name.lower()
@@ -250,6 +257,10 @@ def set_wristband(user_id: int, display_name: str, ble_id: int | None = None, rf
             raise Conflict("Numărul brățării e deja folosit.")
         values = {"display_name": name, "name_key": key, "ble_id": ble_id}
         if rfid_uid is not None:
+            if rfid_uid and conn.execute(
+                    select(w.c.user_id).where(w.c.rfid_uid == rfid_uid, w.c.user_id != user_id)).first() is not None:
+                raise Conflict("Cipul e deja legat de altă brățară.")
+            rfid_uid = rfid_uid or None
             values["rfid_uid"] = rfid_uid
         if mine:
             conn.execute(update(w).where(w.c.user_id == user_id).values(**values))

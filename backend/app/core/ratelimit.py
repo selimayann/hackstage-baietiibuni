@@ -37,6 +37,7 @@ RULES: list[tuple[str | re.Pattern, tuple[str, ...], int, int]] = [
     ("/api/groups/join", ("POST",), 10, 60),         # codul de grup are 6 caractere: nu-l lăsăm ghicit
     ("/api/groups", ("POST", "PUT", "DELETE"), 30, 60),
     ("/api/me/discounts/ask", ("POST",), 10, 60),
+    ("/api/organizer/planets", ("POST", "PATCH", "DELETE"), 30, 60),   # editorul de planete
     ("/api/location/sightings", ("POST",), 60, 60),  # telefonul care aude coduri prin Bluetooth
     ("/api/me/location", ("POST", "PUT"), 60, 60),
     ("/rest/v1/zone_sightings", ("POST",), 240, 60), # plăcile puse în zone

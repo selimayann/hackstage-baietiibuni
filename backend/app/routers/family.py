@@ -62,7 +62,7 @@ def get_wristband(user: dict = Depends(auth.require_user)) -> dict | None:
 
 @router.post("/me/wristband")
 def set_wristband(body: WristbandBody, user: dict = Depends(auth.require_user)) -> dict:
-    return family.set_wristband(user["id"], body.display_name)
+    return family.set_wristband(user["id"], body.display_name, rfid_uid=body.rfid_uid)
 
 
 # ------------------------------------------------ notificări

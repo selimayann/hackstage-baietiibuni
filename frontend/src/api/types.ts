@@ -333,6 +333,7 @@ export interface Wristband {
   display_name: string
   /** 0–255: octetul pe care telefonul îl emite prin Bluetooth, pentru ieșire */
   ble_id: number
+  /** cipul brățării (hexa, majuscule), pentru plata la stand; null dacă nu e legat */
   rfid_uid?: string | null
 }
 
@@ -844,6 +845,59 @@ export interface Planet {
   events_count: number
   /** are zone desenate (harta pe zone) */
   has_map: boolean
+  /** suprafața planetei, pentru desen */
+  look: PlanetLook
+  /** are inel */
+  ring: boolean
+  /** câți sateliți are, 0–3 */
+  moons: number
+  /** făcută de un organizator în editor (nu e una dintre planetele de bază) */
+  custom: boolean
+  /** al cui e planeta („Radu S.”), doar la cele din editor */
+  owner_name: string | null
+}
+
+export type PlanetLook = 'swirl' | 'bands' | 'rock' | 'ice' | 'lava'
+
+/** Editorul de planete: ce trimite organizatorul. La schimbare, doar câmpurile de schimbat. */
+export interface PlanetInput {
+  /** 2–24 de caractere; serverul îl scrie cu majuscule; trebuie să fie unic în galaxie */
+  name: string
+  kind: 'festival' | 'concert'
+  /** orașul; serverul pune coordonatele pentru harta țării */
+  city: string
+  /** AAAA-LL-ZZ */
+  starts_at: string
+  ends_at: string
+  /** #RRGGBB */
+  color: string
+  venue?: string
+  tagline?: string
+  look?: PlanetLook
+  ring?: boolean
+  moons?: number
+  /** slug-urile artiștilor de pe afiș, cel mult 12 */
+  artists?: string[]
+  /** e-mailul contului care primește planeta (organizator sau artist); gol = rămâne a ta */
+  owner_email?: string
+}
+
+/** O planetă pe care o poți edita: făcută de tine sau primită. */
+export interface MyPlanet extends Planet {
+  owner_email: string | null
+  artist_slugs: string[]
+  /** doar cel care a făcut-o o poate șterge sau da altcuiva */
+  can_delete: boolean
+  created_at: string | null
+}
+
+export interface MyPlanets {
+  planets: MyPlanet[]
+  /** doar organizatorii fac planete noi; un artist le poate schimba pe cele primite */
+  can_create: boolean
+  /** câte planete mai poți face */
+  left: number
+  looks: PlanetLook[]
 }
 
 export interface Galaxy {

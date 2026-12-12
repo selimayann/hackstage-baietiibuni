@@ -32,9 +32,12 @@ import type {
   DiscountSettings,
   FriendGroup,
   Galaxy,
+  MyPlanet,
+  MyPlanets,
   LocationStatus,
   Person,
   PlanetDetail,
+  PlanetInput,
   Zone,
   Subscription,
   SubscriptionTier,
@@ -272,7 +275,9 @@ export const getMyTickets = () => api<Ticket[]>('/me/tickets')
 /** brățara contului logat; `null` dacă nu are încă una */
 export const getWristband = () => api<Wristband | null>('/me/wristband')
 /** numele de pe brățară trebuie să fie cel din firmware; `ble_id` îl alege serverul */
-export const setWristband = (displayName: string) => api<Wristband>('/me/wristband', post({ display_name: displayName }))
+/** `rfidUid`: cipul brățării în hexa (4–10 octeți), pentru plata la stand. Lipsă = rămâne cum e, '' = se șterge. 409 dacă e pe altă brățară. */
+export const setWristband = (displayName: string, rfidUid?: string) =>
+  api<Wristband>('/me/wristband', post({ display_name: displayName, rfid_uid: rfidUid }))
 /** ce s-a întâmplat la porți (rol `organizer`) */
 export const getGateOverview = () => api<GateOverview>('/organizer/gate')
 /**
@@ -426,3 +431,10 @@ export const setDiscountSettings = (
 export const getZones = (planet?: string) => api<Zone[]>(`/zones${qs({ planet })}`)
 export const getPlanets = () => api<Galaxy>('/planets')
 export const getPlanet = (slug: string) => api<PlanetDetail>(`/planets/${slug}`)
+// Editorul de planete (rol `organizer`; un `artist` le poate schimba pe cele primite)
+export const getMyPlanets = () => api<MyPlanets>('/organizer/planets')
+/** 409 dacă numele există deja sau ai atins limita; 400 cu mesaj în `message` pentru câmpuri greșite */
+export const createPlanet = (body: PlanetInput) => api<MyPlanet>('/organizer/planets', post(body))
+export const updatePlanet = (slug: string, body: Partial<PlanetInput>) =>
+  api<MyPlanet>(`/organizer/planets/${slug}`, { method: 'PATCH', body: JSON.stringify(body) })
+export const deletePlanet = (slug: string) => api<void>(`/organizer/planets/${slug}`, { method: 'DELETE' })
