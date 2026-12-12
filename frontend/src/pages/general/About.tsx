@@ -1,5 +1,5 @@
 // Owner: Denis. Task: docs/team/denis.md (4). Pagina „Despre proiect”: ce am construit și de ce.
-import { BadgeCheck, Bot, Gauge, QrCode, ShoppingCart, Timer } from 'lucide-react'
+import { BadgeCheck, Bot, Gauge, Heart, HeartHandshake, Mic2, QrCode, ShoppingCart, Timer } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { BRAND } from '../../brand'
 import { Badge, Button, Card } from '../../components/ui'
@@ -84,6 +84,13 @@ const TEAM = [
   { name: 'Denis', role: 'Design system, layout, accesibilitate, pitch' },
 ]
 
+const ROLES = [
+  { icon: Heart, title: 'Fanul', text: 'Află primul de piesele noi, se abonează la artiști, strânge puncte și prinde bilete la presale înaintea boților.' },
+  { icon: HeartHandshake, title: 'Părintele', text: 'Contul copilului e legat de al lui. Primește o notificare când copilul intră sau iese din festival.' },
+  { icon: Mic2, title: 'Artistul', text: 'Își vede comunitatea pe țări și orașe, le scrie fanilor în limba lor și primește recomandări de la AI.' },
+  { icon: Gauge, title: 'Organizatorul', text: 'Are un tablou live al mulțimii și e avertizat din timp când o zonă devine aglomerată.' },
+]
+
 export default function About() {
   return (
     <div>
@@ -92,10 +99,25 @@ export default function About() {
           <Badge tone="accent">HACKSTAGE 2026</Badge>
           <h1 className="mt-4 max-w-3xl text-4xl font-extrabold sm:text-5xl">Despre {BRAND.name}</h1>
           <p className="mt-4 max-w-2xl text-lg text-muted">
-            Versiunea noastră a unei aplicații de stațiune și festival pe litoral: bilete, calendar, hartă, un singur coș,
-            checkout simulat și un asistent AI. Construită în 24 de ore.
+            {BRAND.tagline}. Fanii, artiștii, părinții și organizatorii, în aceeași aplicație: de la sneak peek-ul unei piese
+            noi până la poarta festivalului. Aici are loc {BRAND.festival}. Construită în 24 de ore.
           </p>
         </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 py-12" aria-labelledby="roluri">
+        <h2 id="roluri" className="text-2xl font-bold">
+          Patru roluri, o singură aplicație
+        </h2>
+        <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {ROLES.map((r) => (
+            <Card as="li" key={r.title}>
+              <r.icon aria-hidden="true" className="size-6 text-primary" />
+              <h3 className="mt-3 text-lg">{r.title}</h3>
+              <p className="mt-1 text-sm text-muted">{r.text}</p>
+            </Card>
+          ))}
+        </ul>
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-12" aria-labelledby="de-ce">
@@ -185,7 +207,12 @@ export default function About() {
           </h2>
           <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-muted">
             <li>{BRAND.name}, artiștii și locațiile sunt fictive. Nu folosim nume, imagini sau texte ale vreunei mărci reale.</li>
-            <li>Plățile sunt doar simulate. Nu introduceți date de card reale.</li>
+            <li>Banii sunt simulați peste tot: bilete, portofel, abonamente, revânzare. Nu introduceți date de card reale.</li>
+            <li>Datele live (aglomerația, alertele) sunt simulate: nu avem senzori. Notificările sunt doar în aplicație, fără SMS sau email.</li>
+            <li>
+              Conturile de sub 18 ani nu văd reclame la alcool, pariuri sau tutun și nu pot cumpăra alcool din portofel. Părintele vede
+              doar intrarea și ieșirea pe la poartă, nu locația copilului.
+            </li>
             <li>Nu există niciun tracker, cookie de marketing sau serviciu de analytics.</li>
             <li>Codul și conținutul sunt scrise de echipă, cu ajutorul AI, documentat în AI_USAGE.md.</li>
           </ul>

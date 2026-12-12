@@ -1,0 +1,140 @@
+// Owner: Denis. Cardul copilului (WAVEZ P1.4): starea la poartă, ultima trecere, istoricul.
+// Se actualizează singur: când brățara trece pe la poartă, cardul se schimbă sub ochii juriului.
+import { useEffect, useRef, useState } from 'react'
+import { Bus, ChevronDown, DoorOpen, LogOut, ShieldAlert } from 'lucide-react'
+import { getChildGateEvents } from '../../api/client'
+import type { FamilyMember, GateEvent } from '../../api/types'
+import { Button, Card, Spinner, cn } from '../ui'
+import { DEMO_EVENTS } from './demo'
+import { EVENT_LABEL, STATUS_LABEL, formatDay, formatTime, statusOf } from './gate'
+import { usePoll } from './usePoll'
+
+const STATUS_STYLE = {
+  inside: 'bg-success-soft text-success ring-success/30',
+  outside: 'bg-subtle text-ink ring-line-strong',
+  unknown: 'bg-subtle text-muted ring-line',
+}
+
+function EventIcon({ e }: { e: GateEvent }) {
+  const Icon = e.event === 'intrat' ? DoorOpen : e.event === 'iesit' ? LogOut : ShieldAlert
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'flex size-8 shrink-0 items-center justify-center rounded-full',
+        e.event === 'intrat' ? 'bg-success-soft text-success' : e.event === 'iesit' ? 'bg-subtle text-ink' : 'bg-danger-soft text-danger',
+      )}
+    >
+      <Icon className="size-4" />
+    </span>
+  )
+}
+
+function History({ child, demo }: { child: FamilyMember; demo: boolean }) {
+  const { data, loading, unavailable, error } = usePoll(demo ? null : () => getChildGateEvents(child.user_id))
+  const events = demo || unavailable ? DEMO_EVENTS : (data ?? [])
+  if (!demo && loading) return <Spinner size="sm" label="Se încarcă istoricul" />
+  if (error) return <p className="text-sm text-danger">{error}</p>
+  if (events.length === 0) return <p className="text-sm text-muted">Nicio trecere pe la poartă încă.</p>
+  return (
+    <ol className="flex flex-col gap-3">
+      {events.slice(0, 20).map((e) => (
+        <li key={e.id} className="flex items-center gap-3">
+          <EventIcon e={e} />
+          <span className="min-w-0 flex-1 text-sm">
+            <span className="font-semibold text-ink">{EVENT_LABEL[e.event]}</span>
+            <span className="text-muted"> · {e.gate}</span>
+          </span>
+          <time dateTime={e.at} className="shrink-0 text-sm text-muted tabular-nums">
+            {formatDay(e.at)}, {formatTime(e.at)}
+          </time>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+export default function ChildCard({ child, demo = false, onRemove }: { child: FamilyMember; demo?: boolean; onRemove?: () => void }) {
+  const status = statusOf(child)
+  const [open, setOpen] = useState(false)
+  // Când starea se schimbă (a intrat / a ieșit), cardul „pulsează” o dată.
+  const prev = useRef(status)
+  const [flash, setFlash] = useState(0)
+  useEffect(() => {
+    if (prev.current !== status) setFlash((f) => f + 1)
+    prev.current = status
+  }, [status])
+
+  const last = child.last_event
+  const historyId = `istoric-${child.user_id}`
+
+  return (
+    <Card as="article" padding="lg" key={flash} className={cn(flash > 0 && 'status-flash')} aria-labelledby={`copil-${child.user_id}`}>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <span aria-hidden="true" className="flex size-14 items-center justify-center rounded-full bg-primary font-[family-name:var(--font-display)] text-2xl text-on-primary">
+            {child.first_name.charAt(0)}
+          </span>
+          <div>
+            <h3 id={`copil-${child.user_id}`} className="text-xl">
+              {child.first_name} {child.last_name}
+            </h3>
+            <p className="text-sm text-muted">{child.is_minor ? 'Sub 18 ani' : 'Cont legat'}</p>
+          </div>
+        </div>
+        <p
+          className={cn('inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold ring-1', STATUS_STYLE[status])}
+          aria-live="polite"
+        >
+          {status === 'inside' && (
+            <span aria-hidden="true" className="relative flex size-2.5">
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-60" />
+              <span className="relative inline-flex size-2.5 rounded-full bg-success" />
+            </span>
+          )}
+          {STATUS_LABEL[status]}
+        </p>
+      </div>
+
+      <div className="mt-6 rounded-2xl bg-subtle p-4">
+        <p className="text-xs font-bold tracking-[0.15em] text-muted uppercase">Ultima trecere pe la poartă</p>
+        {last ? (
+          <p className="mt-1 text-lg font-bold text-ink">
+            {EVENT_LABEL[last.event]} · {last.gate} ·{' '}
+            <time dateTime={last.at} className="tabular-nums">
+              {formatDay(last.at)}, {formatTime(last.at)}
+            </time>
+          </p>
+        ) : (
+          <p className="mt-1 text-ink">Încă nu. Vei primi o notificare când {child.first_name} intră în festival.</p>
+        )}
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          aria-controls={historyId}
+          icon={<ChevronDown aria-hidden="true" className={cn('size-4 transition-transform', open && 'rotate-180')} />}
+        >
+          Istoric
+        </Button>
+        <Button variant="secondary" size="sm" to="/transport" icon={<Bus aria-hidden="true" className="size-4" />}>
+          Rezervă autobuzul
+        </Button>
+        {onRemove && (
+          <Button variant="ghost" size="sm" onClick={onRemove} className="ml-auto text-muted">
+            Rupe legătura
+          </Button>
+        )}
+      </div>
+      {open && (
+        <div id={historyId} className="mt-4 border-t border-line pt-4">
+          <History child={child} demo={demo} />
+        </div>
+      )}
+    </Card>
+  )
+}
