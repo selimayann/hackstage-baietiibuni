@@ -11,6 +11,7 @@ Excepție: add_to_cart cu confirmed=true și cart_id primit adaugă direct în c
 from __future__ import annotations
 
 import json
+import os
 import re
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -346,9 +347,21 @@ def _show_on_map(ctx: ToolContext, slug: str, label: str):
 _TZ = ZoneInfo("Europe/Bucharest")
 
 
+def _now() -> datetime:
+    """Ora de acum; pentru demo, ASSISTANT_DEMO_NOW (de ex. 2027-07-17T22:30) fixează „acum” în sezon."""
+    demo = os.environ.get("ASSISTANT_DEMO_NOW", "").strip()
+    if demo:
+        try:
+            moment = datetime.fromisoformat(demo)
+            return moment if moment.tzinfo else moment.replace(tzinfo=_TZ)
+        except ValueError:
+            pass
+    return datetime.now(_TZ)
+
+
 def _parse_at(at: str | None) -> datetime:
     if not at:
-        return datetime.now(_TZ)
+        return _now()
     try:
         moment = datetime.fromisoformat(at.strip())
     except ValueError as e:

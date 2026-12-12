@@ -43,6 +43,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `frontend/src/pages/account/*`, `frontend/src/components/account/*`, `frontend/index.html`, `frontend/src/api/types.ts` | Paginile de cont pe tema închisă (#32), tag-uri pentru previzualizarea linkului (#37), `BookableSlot.product` (#16) (Claude Code) | da (build, verificat în browser) |
 | 2026-12-12 | `backend/app/core/services.py` | Locurile pentru camping, mese și padel se verifică pe fiecare noapte sau slot (prin `check_availability` al lui Onete), nu din stocul global; stocul global nu mai scade pentru ele (Claude Code) | da (testat) |
 | 2026-12-12 | `docs/WAVEZ.md`, `docs/API_CONTRACT.md` (partea WAVEZ), `docs/team/*.md`, `CLAUDE.md`, scheletul WAVEZ (`types.ts`, `client.ts`, rute și routere goale) | Claude Code a împărțit direcția WAVEZ pe task-uri pentru toți șase, a scris contractul și scheletul și a potrivit ruta porții cu firmware-ul lui Petru | da (teste și build) |
+| 2026-12-12 | `frontend/src/App.tsx`, `frontend/vite.config.ts`, `frontend/index.html` | Paginile încărcate la cerere (`React.lazy`, în afară de Acasă), preload pentru poza din bannerul de pe Acasă (plugin Vite) și textele WAVEZ din `index.html` (Claude Code) | da (`npm run build`, pachetul de start 595 → 371 KB; verificat în browser cu `vite preview`: poza se descarcă o singură dată, paginile se încarcă separat) |
 
 ## Robert
 
@@ -93,6 +94,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `FanWave_ATmega_Semnale.ino` | Suport pentru buzzer pasiv (`tone()`), după testele pe placă; scris cu Claude Code | da (26 de verificări pe PC, urcat și pornit pe placă) |
 | 2026-12-12 | `routers/studio.py`, `components/studio/BroadcastPanel.tsx`, `pages/studio/Studio.tsx`, `.env.example` | Fix #67: studioul doar pentru rolul artist; `STUDIO_DEMO=1` deschide doar citirea; scris cu Claude Code | da (matricea de roluri prin TestClient, pytest) |
 | 2026-12-12 | `components/assistant/AssistantWidget.tsx` | Fix #66: butonul și panoul stau deasupra barei de jos de pe telefon (`--bottom-nav-h`); scris cu Claude Code | da (`npm run build`) |
+| 2026-12-12 | `assistant/tools.py`, `.env.example` | `ASSISTANT_DEMO_NOW`: „acum” fix în sezon pentru pasul 3 din PITCH; scris cu Claude Code | da (Claude real: „Who's playing now?” → Echo Delta) |
 
 ## Onete
 
@@ -120,3 +122,5 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | meniul de pe telefon (`Layout.tsx`, `index.css`), issue #40 | Claude Code a făcut burgerul animat în X, panoul pe tot ecranul dezvăluit în cerc, linkurile mari care apar pe rând, blocarea scroll-ului și gestionarea focusului | `npm run build`, `oxlint`, testat în browser la 390 px: deschidere, Esc, focus, scroll, `inert` |
 | 2026-12-12 | `About.tsx` (credite foto), footer | Claude Code a afișat pe pagina Despre creditele fotografiilor (citite din `CREDITS.md` al lui Robert, cerute de licențele CC BY / CC BY-SA), cu link „Credite foto” în footer și derulare la ancoră | `npm run build`, `oxlint`, verificat în browser |
 | 2026-12-12 | căutarea din header (`SearchDialog.tsx`, `Layout.tsx`, `Dialog` size „sheet”), issue #51 | Claude Code a adăugat iconița de căutare pe orice pagină, panoul cu `SearchBar`-ul lui Robert, scurtăturile „/” și Ctrl/⌘+K și închiderea automată la alegerea unui rezultat | `npm run build`, `oxlint`, testat în browser pe desktop și la 390 px |
+| 2026-12-12 | WAVEZ P1.1–P1.5: brandul WAVEZ (`brand.ts`, logo, favicon, iconițe, manifest, og-image, README, Despre), meniul pe roluri și bara de jos (`Layout.tsx`), notificările (`notifications.tsx`, `NotificationBell.tsx`, `/notificari`), mesajele scurte (`ui/Toast.tsx`, „Adăugat în coș”), zona părinților (`pages/family/**`, `components/family/**`) | Claude Code a scris componentele după `docs/WAVEZ.md` și contract, cu date de probă cât timp rutele `/family` și `/me/notifications` răspund 404 | `npm run build`, `oxlint`, testat în browser pe desktop și la 390 px, notificările simulate prin interceptarea răspunsului |
+| 2026-12-12 | `docs/PITCH.md` pe povestea WAVEZ (P1.6) | Claude Code a rescris pitch-ul, cei 6 pași de demo cu cine vorbește și planul B (simulatorul `/poarta`) după `docs/WAVEZ.md` | recitit de Denis |

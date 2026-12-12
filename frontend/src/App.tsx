@@ -1,46 +1,53 @@
 // Owner: Ayan. Toate rutele sunt înregistrate de la început, ca nimeni să nu mai editeze fișierul ăsta.
 // Fiecare pagină stă în fișierul ownerului ei (vezi CLAUDE.md).
+import { lazy, Suspense } from 'react'
+import type { ReactNode } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { PageSpinner } from './components/ui'
 import { AuthProvider } from './state/AuthContext'
 import { CartProvider } from './state/CartContext'
 import Layout from './components/layout/Layout'
+// Doar Acasă și Layout intră în pachetul de start; restul paginilor se descarcă la prima deschidere.
 // Robert: descoperire
 import Home from './pages/discovery/Home'
-import Events from './pages/discovery/Events'
-import Calendar from './pages/discovery/Calendar'
-import EventDetail from './pages/discovery/EventDetail'
-import ArtistPage from './pages/discovery/ArtistPage'
+const Events = lazy(() => import('./pages/discovery/Events'))
+const Calendar = lazy(() => import('./pages/discovery/Calendar'))
+const EventDetail = lazy(() => import('./pages/discovery/EventDetail'))
+const ArtistPage = lazy(() => import('./pages/discovery/ArtistPage'))
 // Alex: coș, checkout, bilete
-import CartPage from './pages/checkout/CartPage'
-import Checkout from './pages/checkout/Checkout'
-import Confirmation from './pages/checkout/Confirmation'
-import MyTickets from './pages/checkout/MyTickets'
-import TicketView from './pages/checkout/TicketView'
+const CartPage = lazy(() => import('./pages/checkout/CartPage'))
+const Checkout = lazy(() => import('./pages/checkout/Checkout'))
+const Confirmation = lazy(() => import('./pages/checkout/Confirmation'))
+const MyTickets = lazy(() => import('./pages/checkout/MyTickets'))
+const TicketView = lazy(() => import('./pages/checkout/TicketView'))
 // Onete: hartă, locații, FAQ, rezervări
-import MapPage from './pages/places/MapPage'
-import LocationPage from './pages/places/LocationPage'
-import Faq from './pages/places/Faq'
-import Stay from './pages/places/Stay'
+const MapPage = lazy(() => import('./pages/places/MapPage'))
+const LocationPage = lazy(() => import('./pages/places/LocationPage'))
+const Faq = lazy(() => import('./pages/places/Faq'))
+const Stay = lazy(() => import('./pages/places/Stay'))
 // Denis: pagini generale
-import Login from './pages/account/Login'
-import Register from './pages/account/Register'
-import Account from './pages/account/Account'
+const Login = lazy(() => import('./pages/account/Login'))
+const Register = lazy(() => import('./pages/account/Register'))
+const Account = lazy(() => import('./pages/account/Account'))
 
 // WAVEZ
-import Feed from './pages/community/Feed'
-import Rewards from './pages/wallet/Rewards'
-import WalletPage from './pages/wallet/WalletPage'
-import Presale from './pages/wallet/Presale'
-import Resale from './pages/wallet/Resale'
-import Transport from './pages/festival/Transport'
-import Organizer from './pages/festival/Organizer'
-import Studio from './pages/studio/Studio'
-import Gate from './pages/gate/Gate'
-import Family from './pages/family/Family'
-import Notifications from './pages/general/Notifications'
+const Feed = lazy(() => import('./pages/community/Feed'))
+const Rewards = lazy(() => import('./pages/wallet/Rewards'))
+const WalletPage = lazy(() => import('./pages/wallet/WalletPage'))
+const Presale = lazy(() => import('./pages/wallet/Presale'))
+const Resale = lazy(() => import('./pages/wallet/Resale'))
+const Transport = lazy(() => import('./pages/festival/Transport'))
+const Organizer = lazy(() => import('./pages/festival/Organizer'))
+const Studio = lazy(() => import('./pages/studio/Studio'))
+const Gate = lazy(() => import('./pages/gate/Gate'))
+const Family = lazy(() => import('./pages/family/Family'))
+const Notifications = lazy(() => import('./pages/general/Notifications'))
 
-import About from './pages/general/About'
-import NotFound from './pages/general/NotFound'
+const About = lazy(() => import('./pages/general/About'))
+const NotFound = lazy(() => import('./pages/general/NotFound'))
+
+// Fiecare pagină are propriul Suspense, ca antetul și subsolul din Layout să rămână pe ecran cât se descarcă.
+const page = (el: ReactNode) => <Suspense fallback={<PageSpinner />}>{el}</Suspense>
 
 export default function App() {
   return (
@@ -50,41 +57,41 @@ export default function App() {
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Home />} />
-            <Route path="evenimente" element={<Events />} />
-            <Route path="calendar" element={<Calendar />} />
-            <Route path="eveniment/:slug" element={<EventDetail />} />
-            <Route path="artist/:slug" element={<ArtistPage />} />
+            <Route path="evenimente" element={page(<Events />)} />
+            <Route path="calendar" element={page(<Calendar />)} />
+            <Route path="eveniment/:slug" element={page(<EventDetail />)} />
+            <Route path="artist/:slug" element={page(<ArtistPage />)} />
 
-            <Route path="cos" element={<CartPage />} />
-            <Route path="checkout" element={<Checkout />} />
-            <Route path="comanda/:number" element={<Confirmation />} />
-            <Route path="biletele-mele" element={<MyTickets />} />
-            <Route path="bilet/:code" element={<TicketView />} />
+            <Route path="cos" element={page(<CartPage />)} />
+            <Route path="checkout" element={page(<Checkout />)} />
+            <Route path="comanda/:number" element={page(<Confirmation />)} />
+            <Route path="biletele-mele" element={page(<MyTickets />)} />
+            <Route path="bilet/:code" element={page(<TicketView />)} />
 
-            <Route path="harta" element={<MapPage />} />
-            <Route path="locatie/:slug" element={<LocationPage />} />
-            <Route path="intrebari-frecvente" element={<Faq />} />
-            <Route path="cazare" element={<Stay />} />
+            <Route path="harta" element={page(<MapPage />)} />
+            <Route path="locatie/:slug" element={page(<LocationPage />)} />
+            <Route path="intrebari-frecvente" element={page(<Faq />)} />
+            <Route path="cazare" element={page(<Stay />)} />
 
-            <Route path="autentificare" element={<Login />} />
-            <Route path="inregistrare" element={<Register />} />
-            <Route path="cont" element={<Account />} />
+            <Route path="autentificare" element={page(<Login />)} />
+            <Route path="inregistrare" element={page(<Register />)} />
+            <Route path="cont" element={page(<Account />)} />
 
             {/* WAVEZ: paginile noi, câte una pe owner (docs/WAVEZ.md) */}
-            <Route path="comunitate" element={<Feed />} />
-            <Route path="puncte" element={<Rewards />} />
-            <Route path="portofel" element={<WalletPage />} />
-            <Route path="presale" element={<Presale />} />
-            <Route path="revanzare" element={<Resale />} />
-            <Route path="transport" element={<Transport />} />
-            <Route path="organizator" element={<Organizer />} />
-            <Route path="studio" element={<Studio />} />
-            <Route path="poarta" element={<Gate />} />
-            <Route path="familie" element={<Family />} />
-            <Route path="notificari" element={<Notifications />} />
+            <Route path="comunitate" element={page(<Feed />)} />
+            <Route path="puncte" element={page(<Rewards />)} />
+            <Route path="portofel" element={page(<WalletPage />)} />
+            <Route path="presale" element={page(<Presale />)} />
+            <Route path="revanzare" element={page(<Resale />)} />
+            <Route path="transport" element={page(<Transport />)} />
+            <Route path="organizator" element={page(<Organizer />)} />
+            <Route path="studio" element={page(<Studio />)} />
+            <Route path="poarta" element={page(<Gate />)} />
+            <Route path="familie" element={page(<Family />)} />
+            <Route path="notificari" element={page(<Notifications />)} />
 
-            <Route path="despre" element={<About />} />
-            <Route path="*" element={<NotFound />} />
+            <Route path="despre" element={page(<About />)} />
+            <Route path="*" element={page(<NotFound />)} />
           </Route>
         </Routes>
       </CartProvider>
