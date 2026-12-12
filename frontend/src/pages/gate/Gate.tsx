@@ -3,6 +3,7 @@
 import GateSimulator from './GateSimulator'
 import MyGateHistory from './MyGateHistory'
 import MyWristband from './MyWristband'
+import StandPanel from './StandPanel'
 
 export default function Gate() {
   return (
@@ -15,6 +16,7 @@ export default function Gate() {
         </p>
       </header>
       <GateSimulator />
+      <StandPanel />
       <MyWristband />
       <MyGateHistory />
     </div>
