@@ -74,6 +74,7 @@ function DiscountCard({ d }: { d: Discount }) {
               <Copy className="size-3.5" aria-hidden /> {copied ? 'Copiat' : 'Copiază'}
             </button>
           </p>
+          {d.reason && <p className="mt-2 text-sm text-muted">Ai cerut: „{d.reason}”</p>}
         </div>
         <Status d={d} />
       </div>
@@ -81,7 +82,7 @@ function DiscountCard({ d }: { d: Discount }) {
       <p className="flex items-center gap-1.5 text-sm text-muted">
         <Clock className="size-4 shrink-0" aria-hidden />
         {d.used
-          ? `Folosită${d.used_order ? ` la comanda ${d.used_order}` : ''}.`
+          ? `Folosită${d.used_at ? ` pe ${formatDateTime(d.used_at)}` : ''}${d.used_order ? `, la comanda ${d.used_order}` : ''}.`
           : usable
             ? `Valabilă până pe ${formatDateTime(d.expires_at)}. Merge o singură dată, doar pe contul tău.`
             : `A expirat pe ${formatDateTime(d.expires_at)}.`}
