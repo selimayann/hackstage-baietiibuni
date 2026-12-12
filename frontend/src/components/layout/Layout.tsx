@@ -10,6 +10,7 @@ import {
   Bell,
   Clapperboard,
   CalendarDays,
+  Bus,
   Map as MapIcon,
   Sparkles,
   Star,
@@ -59,6 +60,7 @@ const PUBLIC_NAV: NavItem[] = [
   { to: '/calendar', label: 'Calendar', icon: CalendarDays },
   { to: '/comunitate', label: 'Comunitate', icon: MessagesSquare },
   { to: '/harta', label: 'Hartă', icon: MapIcon },
+  { to: '/drum', label: 'Drum', icon: Bus },
 ]
 
 /** Pentru omul logat. */
@@ -109,6 +111,7 @@ const MENU_COLOR: Record<string, string> = {
   '/calendar': 'var(--color-pop-coral)',
   '/comunitate': 'var(--color-pop-coral)',
   '/harta': 'var(--color-pop-coral)',
+  '/drum': 'var(--color-pop-coral)',
   '/planete': 'var(--color-pop-coral)',
   '/biletele-mele': 'var(--color-pop-coral)',
   '/presale': 'var(--color-pop-coral)',
@@ -129,6 +132,7 @@ const HINTS: Record<string, string> = {
   '/calendar': 'Seară de seară',
   '/comunitate': 'Postări de la artiști',
   '/harta': 'Scene, apă, toalete',
+  '/drum': 'Autobuz sau mașină',
   '/planete': 'Alte festivaluri',
   '/prieteni': 'Unde sunt ai tăi',
   '/zirka': 'Asistentul cu voce',
@@ -598,7 +602,7 @@ function Shell() {
               title: 'La festival',
               links: [
                 ['/harta', 'Harta'],
-                ['/transport', 'Autobuz'],
+                ['/drum', 'Drum: autobuz și carpooling'],
                 ['/cazare', 'Cazare și camping'],
                 ['/intrebari-frecvente', 'Întrebări frecvente'],
               ],
