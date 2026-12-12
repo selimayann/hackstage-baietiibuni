@@ -2,6 +2,10 @@
 
 Orice schimbare de pini, de protocol (mesajele UNO → ATmega + ESP32) sau de format trimis de ESP32 (`gate_events`) se notează aici și în tabelele din `hardware/README.md`.
 
+## 2026-12-12 (seara): WAVEZ 2
+
+- ESP32: modul **punct de zonă**. Cu `ZONA` = id-ul unei zone (`backend/app/data/zones.json`), placa trimite `POST /rest/v1/zone_sightings` cu `{"fan_name", "zone"}` (aceeași cheie `apikey`), cel mult o dată pe minut pentru același fan, în loc de `iesit`. Cu `ZONA` gol, comportamentul nu se schimbă. Pinii și protocolul UNO → ATmega + ESP32 nu se schimbă; formatul `gate_events` nu se schimbă. Detalii în `README.md`, 7.1b.
+
 ## 2026-12-12 (după-amiază)
 
 - ATmega: buzzer-ul din montaj e pasiv (sună doar cu ton, testat pe placă), deci `FanWave_ATmega_Semnale.ino` are `BUZZER_PASSIVE = true` și folosește `tone(D8, 2000 Hz)`. Pinii și protocolul nu se schimbă.
