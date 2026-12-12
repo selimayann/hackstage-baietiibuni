@@ -1,7 +1,8 @@
 // Owner: Robert. WAVEZ 2: ajutoare pentru interfața HUD. Datele vin din serverul de locație al lui Ayan
 // (src/api/client.ts și src/api/location.ts); aici sunt doar textele de afișat, punctul de întâlnire ținut
 // pe telefon (vizibil fără semnal) și planeta aleasă.
-import type { MeetingPoint, PlaceSource } from '../../api/types'
+import { getPlanets as fetchGalaxy } from '../../api/client'
+import type { MeetingPoint, PlaceSource, Planet } from '../../api/types'
 
 export const SOURCE_LABEL: Record<PlaceSource, string> = {
   gps: 'GPS',
@@ -55,3 +56,12 @@ export function choosePlanet(slug: string) {
 
 const fmt = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' })
 export const planetDates = (p: { starts_at: string; ends_at: string }) => (p.starts_at === p.ends_at ? fmt(p.starts_at) : `${fmt(p.starts_at)} – ${fmt(p.ends_at)}`)
+
+// ------------------------------------------------------------------ pentru pastila planetei din antet (Denis)
+
+export type { Planet }
+
+/** Planetele galaxiei, ca listă (pastila din antet le folosește pentru culoare). Date de la server. */
+export async function getPlanets(): Promise<Planet[]> {
+  return (await fetchGalaxy()).planets
+}
