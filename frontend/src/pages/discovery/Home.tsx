@@ -129,7 +129,7 @@ export default function Home() {
         <section aria-labelledby="zirka" className="relative isolate grid items-center gap-6 overflow-hidden rounded-[32px] bg-surface p-6 sm:p-10 md:grid-cols-[auto_1fr]">
           <ZirkaOrb state="idle" size={120} />
           <div>
-            <h2 id="zirka" className="text-[clamp(1.75rem,3vw,2.5rem)] leading-tight">Nu știi ce să faci? Întreab-o pe Zirka.</h2>
+            <h2 id="zirka" className="text-[clamp(1.75rem,3vw,2.5rem)] leading-tight">Nu știi ce să faci? Întreabă-l pe Aphelios.</h2>
             <p className="mt-2 max-w-[52ch] text-muted">Îi spui cu vocea ce vrei. Îți găsește concertul, prietenii, apa cea mai apropiată și pune biletele în coș.</p>
             <ul className="mt-5 flex flex-wrap gap-2">
               {['Ce cântă sâmbătă seara?', 'Am 600 de lei pentru 3 zile', 'Ce am voie să aduc?'].map((q) => (
@@ -258,7 +258,7 @@ const TILES: { to: string; label: string; icon: LucideIcon; color: string; auth?
   { to: '/biletele-mele', label: 'Biletele mele', icon: Ticket, color: 'var(--color-pop-lime)', auth: true },
   { to: '/prieteni', label: 'Prietenii', icon: Radar, color: 'var(--color-pop-cyan)', auth: true },
   { to: '/harta', label: 'Harta', icon: MapIcon, color: 'var(--color-pop-sun)' },
-  { to: '/zirka', label: 'Zirka', icon: AudioLines, color: 'var(--color-pop-pink)' },
+  { to: '/zirka', label: 'Aphelios', icon: AudioLines, color: 'var(--color-pop-pink)' },
   { to: '/portofel', label: 'Portofel', icon: Wallet, color: 'var(--color-pop-coral)', auth: true },
   { to: '/familie', label: 'Familie', icon: HeartHandshake, color: 'var(--color-pop-lime)', auth: true },
 ]

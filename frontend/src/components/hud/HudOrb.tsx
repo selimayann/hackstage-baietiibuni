@@ -1,4 +1,4 @@
-// Owner: Robert. Sfera lui Zirka (WAVEZ 2): ascultă (unde care pleacă), gândește (inele care se rotesc),
+// Owner: Robert. Sfera lui Aphelios (WAVEZ 2): ascultă (unde care pleacă), gândește (inele care se rotesc),
 // vorbește (miezul crește cu volumul), stă (respiră încet). Desen propriu, SVG, în culorile WAVEZ.
 import './hud.css'
 
@@ -8,7 +8,7 @@ export default function HudOrb({ state, level = 0, size = 280 }: { state: OrbSta
   const scale = state === 'speaking' ? 1 + Math.min(1, level) * 0.18 : 1
   const core = state === 'listening' ? '#22d3ee' : state === 'thinking' ? '#a78bfa' : '#fbbf24'
   return (
-    <svg viewBox="0 0 200 200" width={size} height={size} className="hud-orb" data-state={state} role="img" aria-label={`Zirka: ${ORB_LABEL[state]}`}>
+    <svg viewBox="0 0 200 200" width={size} height={size} className="hud-orb" data-state={state} role="img" aria-label={`Aphelios: ${ORB_LABEL[state]}`}>
       <defs>
         <radialGradient id="orb-core" cx="50%" cy="42%" r="60%">
           <stop offset="0%" stopColor="#fff7ed" />
