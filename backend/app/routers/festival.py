@@ -66,6 +66,25 @@ def simulate(body: Simulation):
     return store.simulate(body.scenario)
 
 
+class Zone(BaseModel):
+    slug: str
+    planet: str
+    name: str
+    lat: float
+    lng: float
+    radius_m: int
+    # locul pe desen, în procente din lățime (x, size) și din înălțime (y); `size` e raza petei
+    x: float
+    y: float
+    size: float
+    level: Level
+
+
+@router.get("/zones", response_model=list[Zone])
+def zones(planet: str = store.PLANET):
+    return store.list_zones(planet)
+
+
 class TransportTrip(BaseModel):
     id: str
     from_: str = Field(alias="from")

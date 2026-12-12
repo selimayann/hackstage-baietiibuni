@@ -49,6 +49,12 @@ def child_events(child_id: int, user: dict = Depends(auth.require_user)) -> list
 # ------------------------------------------------ brățara
 
 
+@router.get("/me/gate_events")
+def my_gate_events(user: dict = Depends(auth.require_user)) -> list[dict]:
+    """Trecerile prin poartă ale contului logat (fiecare fan își vede propriul istoric)."""
+    return family.events_of(user["id"])
+
+
 @router.get("/me/wristband")
 def get_wristband(user: dict = Depends(auth.require_user)) -> dict | None:
     return family.get_wristband(user["id"])

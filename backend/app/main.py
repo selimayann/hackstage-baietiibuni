@@ -17,6 +17,7 @@ from app.core import demo, ratelimit  # noqa: E402
 from app.core.errors import CoreError  # noqa: E402
 from app.routers import assistant, auth, bookings, cart, catalog, checkout, content, places, tickets  # noqa: E402
 from app.routers import community, family, festival, loyalty, market, studio, wallet  # noqa: E402  (WAVEZ)
+from app.routers import discounts, location  # noqa: E402  (WAVEZ 2)
 
 app = FastAPI(title="VALURI API", description="Proiect de hackathon. Date fictive, plăți simulate.")
 
@@ -58,11 +59,12 @@ app.add_middleware(
 )
 
 for module in (catalog, cart, checkout, tickets, auth, places, bookings, content, assistant,
-               community, family, festival, loyalty, market, studio, wallet):
+               community, family, festival, loyalty, market, studio, wallet, discounts, location):
     app.include_router(module.router, prefix="/api")
 
 
 app.include_router(family.gate_router)  # poarta (ESP32): /rest/v1/gate_events, în afara /api
+app.include_router(location.gate_router)  # punctele de zonă (ESP32): /rest/v1/zone_sightings
 
 try:  # conturile de demo (doar cu DEMO_SEED=1 și DEMO_PASSWORD); o problemă aici nu oprește pornirea
     demo.seed()

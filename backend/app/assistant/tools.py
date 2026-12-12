@@ -40,6 +40,32 @@ class ToolError(Exception):
     """Eroare pe care o trimitem modelului ca tool_result cu is_error=true."""
 
 
+# Singurul loc cu paginile în care Zirka te poate duce (cheie -> (ruta, ce găsești acolo)).
+ROUTES: dict[str, tuple[str, str]] = {
+    "acasa": ("/", "pagina de start"),
+    "evenimente": ("/evenimente", "toate evenimentele"),
+    "calendar": ("/calendar", "programul pe zile"),
+    "harta": ("/harta", "harta festivalului"),
+    "prieteni": ("/prieteni", "prietenii și familia pe hartă"),
+    "familie": ("/familie", "copiii legați de cont și trecerile lor la poartă"),
+    "portofel": ("/portofel", "soldul, alimentarea și plata la baruri"),
+    "biletele-mele": ("/biletele-mele", "biletele cumpărate"),
+    "cos": ("/cos", "coșul"),
+    "presale": ("/presale", "vânzarea înainte de public"),
+    "revanzare": ("/revanzare", "revânzarea biletelor la preț plafonat"),
+    "reduceri": ("/reduceri", "reducerile primite"),
+    "puncte": ("/puncte", "punctele și recompensele"),
+    "comunitate": ("/comunitate", "artiștii urmăriți și postările lor"),
+    "transport": ("/transport", "autobuzul spre festival"),
+    "cazare": ("/cazare", "cazările verificate"),
+    "notificari": ("/notificari", "notificările"),
+    "intrebari": ("/intrebari-frecvente", "întrebările frecvente"),
+    "cont": ("/cont", "contul și setările"),
+    "poarta": ("/poarta", "brățara și intrările la poartă"),
+    "planete": ("/planete", "festivalurile (planetele) din WAVEZ"),
+}
+
+
 # ---------- definițiile pentru Messages API ----------
 
 _SELECTION_SCHEMA = {
@@ -220,6 +246,51 @@ TOOLS: list[dict] = [
                 "from_city": {"type": "string", "enum": ["Constanța", "Mangalia", "stațiune"], "description": "De unde pleacă cursa."},
             },
             "required": ["day"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "navigate",
+        "description": (
+            "Propune omului un buton care îl duce într-o pagină a aplicației (acțiunea navigate). Folosește-l când "
+            "omul vrea să ajungă undeva („du-mă la portofel”, „unde îmi văd biletele?”). Paginile: "
+            + "; ".join(f"{k} = {v[1]}" for k, v in ROUTES.items())
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "page": {"type": "string", "enum": list(ROUTES)},
+                "label": {"type": "string", "description": "Textul scurt al butonului, în limba omului."},
+            },
+            "required": ["page"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "find_friend",
+        "description": (
+            "Unde e un prieten sau un membru al familiei care își împarte locația cu omul (zona și de când a fost "
+            "văzut). Doar pentru omul logat. Dacă persoana nu își împarte locația sau nu e găsită, spune asta "
+            "simplu, fără să ghicești. Când e găsită, apare și butonul care o arată pe hartă."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {"name": {"type": "string", "description": "Numele (sau prenumele) persoanei."}},
+            "required": ["name"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "ask_discount",
+        "description": (
+            "Cere la server o reducere pentru omul logat. Serverul hotărăște dacă se dă și cât; tu doar transmiți "
+            "rezultatul. Un refuz (de ex. are deja una, s-au terminat) e un răspuns normal. Nu promite nimic "
+            "înainte de rezultat și nu spune limitele organizatorului."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {"reason": {"type": "string", "description": "Motivul omului, pe scurt, în cuvintele lui."}},
+            "required": ["reason"],
             "additionalProperties": False,
         },
     },
@@ -441,6 +512,71 @@ def _presale(ctx: ToolContext, slug: str | None = None):
     return presale.all_for(ctx.user_id) or {"note": "Acum nu e niciun eveniment cu presale."}
 
 
+# ---------- WAVEZ 2: navigare, prieteni, reduceri ----------
+
+
+
+def _navigate(ctx: ToolContext, page: str, label: str | None = None):
+    route = ROUTES.get(page)
+    if route is None:
+        raise ToolError(f"Nu știu pagina „{page}”. Alege una dintre: {', '.join(ROUTES)}.")
+    ctx.add_action({"type": "navigate", "path": route[0], "label": label or route[1]})
+    return {"status": "proposed", "path": route[0]}
+
+
+def _current_user(ctx: ToolContext) -> dict:
+    if ctx.user_id is None:
+        raise ToolError("Omul nu e logat: roagă-l să intre în cont.")
+    from app.core import auth  # Ayan
+
+    user = auth.get_user(ctx.user_id)
+    if not user:
+        raise ToolError("Omul nu e logat: roagă-l să intre în cont.")
+    return user
+
+
+def _find_friend(ctx: ToolContext, name: str):
+    user = _current_user(ctx)
+    try:
+        from app.core import location  # Ayan (WAVEZ 2)
+    except ImportError:
+        raise ToolError("Găsirea prietenilor nu e încă pornită în aplicație. Spune-i omului asta, fără să ghicești.") from None
+    people = location.people_for(user)
+    wanted = name.strip().casefold()
+    matches = [p for p in people if wanted and wanted in str(p.get("name") or p.get("display_name") or "").casefold()]
+    if not matches:
+        return {
+            "found": False,
+            "note": "Omul ăsta nu e printre cei care își împart locația cu tine (prieteni din grupuri sau familie). "
+            "Nu ghici unde e.",
+            "visible_people": [p.get("name") or p.get("display_name") for p in people],
+        }
+    person = matches[0]
+    if person.get("zone"):
+        ctx.add_action(
+            {
+                "type": "locate",
+                "user_id": person.get("user_id"),
+                "name": person.get("name") or person.get("display_name"),
+                "zone": person.get("zone"),
+                "label": f"{person.get('name') or person.get('display_name')} pe hartă",
+            }
+        )
+    return {"found": True, "person": person}
+
+
+def _ask_discount(ctx: ToolContext, reason: str):
+    user = _current_user(ctx)
+    try:
+        from app.core import discounts  # Ayan (WAVEZ 2)
+    except ImportError:
+        raise ToolError("Reducerile nu sunt încă pornite în aplicație. Spune-i omului asta.") from None
+    result = discounts.grant(user, reason)
+    if result.get("granted") or result.get("code") or result.get("percent"):
+        ctx.add_action({"type": "discount", **{k: v for k, v in result.items() if k != "type"}, "label": "Reducerea ta"})
+    return result  # un refuz e un răspuns normal (ex. „ai deja o reducere”), nu o eroare
+
+
 def _list_lodging(ctx: ToolContext):
     from app.festival import store as festival  # Onete
 
@@ -539,6 +675,9 @@ _HANDLERS: dict[str, Callable[..., Any]] = {
     "bus_trips": _bus_trips,
     "list_lodging": _list_lodging,
     "presale": _presale,
+    "navigate": _navigate,
+    "find_friend": _find_friend,
+    "ask_discount": _ask_discount,
 }
 
 

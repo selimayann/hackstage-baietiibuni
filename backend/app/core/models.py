@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import re
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -75,6 +75,7 @@ class EventSummary(_Out):
     tags: list[str]
     min_price: float
     is_featured: bool
+    planet: str = "valuri"
 
 
 class Happening(_Out):
@@ -383,6 +384,65 @@ class WristbandBody(BaseModel):
 
 class ReadNotificationsBody(BaseModel):
     ids: list[str] | None = Field(default=None, max_length=200)
+
+
+class SharingBody(BaseModel):
+    on: bool
+
+
+class LocationBody(BaseModel):
+    """Locul trimis de telefon: din GPS (lat, lng) sau ales cu mâna (zone). `at` = când a fost măsurat."""
+
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lng: float | None = Field(default=None, ge=-180, le=180)
+    accuracy: float | None = Field(default=None, ge=0, le=100000)
+    zone: str | None = Field(default=None, max_length=60)
+    at: datetime | None = None
+
+
+class SightingsBody(BaseModel):
+    """Coduri Bluetooth auzite de un telefon cu internet, cu locul lui."""
+
+    codes: list[str] = Field(min_length=1, max_length=30)
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lng: float | None = Field(default=None, ge=-180, le=180)
+    accuracy: float | None = Field(default=None, ge=0, le=100000)
+    zone: str | None = Field(default=None, max_length=60)
+
+
+class ZoneSightingBody(BaseModel):
+    """Corpul trimis de o placă pusă într-o zonă (hardware/README.md)."""
+
+    model_config = ConfigDict(extra="ignore")
+    fan_name: str = Field(min_length=1, max_length=80)
+    zone: str = Field(min_length=1, max_length=60)
+
+
+class GroupBody(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+
+
+class JoinGroupBody(BaseModel):
+    code: str = Field(min_length=1, max_length=20)
+
+
+class MeetingPointBody(BaseModel):
+    zone: str | None = Field(default=None, max_length=60)
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lng: float | None = Field(default=None, ge=-180, le=180)
+    note: str | None = Field(default=None, max_length=200)
+
+
+class AskDiscountBody(BaseModel):
+    reason: str = Field(default="", max_length=400)
+
+
+class DiscountSettingsBody(BaseModel):
+    enabled: bool | None = None
+    max_percent: int | None = None
+    total: int | None = None
+    valid_hours: int | None = None
+    new_round: bool = False
 
 
 class GateEventBody(BaseModel):
