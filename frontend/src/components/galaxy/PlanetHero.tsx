@@ -45,9 +45,7 @@ export default function PlanetHero({ galaxyName, planets, favorites, current, on
 
   const live = planet?.status === 'live'
   return (
-    <section className="gx-space relative z-10 flex min-h-[92vh] flex-col justify-end" style={{ '--gc': planet?.color ?? '#22d3ee' } as CSSProperties} aria-label="Planeta ta">
-      <div className="gx-stars gx-stars--far" aria-hidden="true" />
-      <div className="gx-stars" aria-hidden="true" />
+    <section className="gx-part relative z-10 flex min-h-[92vh] flex-col justify-end" aria-label="Planeta ta">
       <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-2 px-4 pb-12 pt-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-8 lg:pb-16 lg:pt-24">
         {/* planetele: pe telefon sus, pe ecran mare în dreapta */}
         <div className="relative min-w-0 lg:order-2">
@@ -70,7 +68,7 @@ export default function PlanetHero({ galaxyName, planets, favorites, current, on
                   aria-current={far ? undefined : 'true'} tabIndex={far > 1 ? -1 : 0}
                   aria-label={far ? `Mergi pe planeta ${p.name}, ${p.city}` : `Ești pe planeta ${p.name}, ${p.city}`}>
                   <span className="gx-arrive" style={{ '--i': i } as CSSProperties}>
-                    <PlanetOrb color={p.color} look={p.look} ring={p.ring} moons={far ? 0 : p.moons} aura={p.slug === MAIN_PLANET} seed={seedOf(p.slug)} spin={far ? 90 : 55} paused={far > 2} />
+                    <PlanetOrb color={p.color} look={p.look} ring={p.ring} moons={far ? 0 : p.moons} aura={p.slug === MAIN_PLANET} logo={p.logo} seed={seedOf(p.slug)} spin={far ? 90 : 55} paused={far > 2} />
                   </span>
                 </button>
               )
@@ -106,9 +104,9 @@ export default function PlanetHero({ galaxyName, planets, favorites, current, on
               {planet.owner_name && <p className="gx-fade mt-1 text-sm text-white/60">Planeta lui {planet.owner_name}</p>}
               <div className="gx-fade mt-7 flex flex-wrap items-center gap-3">
                 {live ? (
-                  <Link to={index === 0 && ticketHref ? ticketHref : `/evenimente?planet=${planet.slug}`}
+                  <Link to={ticketHref ? ticketHref : `/evenimente?planet=${planet.slug}`}
                     className="flex items-center gap-2 rounded-full px-7 py-4 text-base font-black uppercase tracking-wide text-[#04030d]" style={{ background: 'var(--gc)' }}>
-                    <Ticket size={20} aria-hidden="true" /> {index === 0 && ticketHref ? 'Cumpără bilet' : 'Vezi programul'}
+                    <Ticket size={20} aria-hidden="true" /> {ticketHref ? 'Cumpără bilet' : 'Vezi programul'}
                   </Link>
                 ) : (
                   <span className="rounded-full border border-white/30 px-6 py-4 font-bold uppercase tracking-wide text-white/80">Programul se anunță în curând</span>
@@ -116,7 +114,7 @@ export default function PlanetHero({ galaxyName, planets, favorites, current, on
                 <a href="#galaxie" className="flex items-center gap-2 rounded-full border border-white/35 px-6 py-4 font-bold uppercase tracking-wide hover:bg-white hover:text-[#04030d]">
                   Toată galaxia <ArrowDown size={18} aria-hidden="true" />
                 </a>
-                {live && index === 0 && ticketHref && (
+                {live && ticketHref && (
                   <Link to={`/evenimente?planet=${planet.slug}`} className="flex items-center gap-1 px-2 py-4 font-bold text-white/85 underline-offset-4 hover:underline">
                     Programul <ArrowRight size={16} aria-hidden="true" />
                   </Link>

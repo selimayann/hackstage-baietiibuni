@@ -9,8 +9,8 @@ export type OrbParams = {
   /** 0 nori, 1 benzi, 2 stâncă, 3 gheață, 4 lavă */
   look: number
   ring: boolean
-  /** aripi de lumină în jur (planeta principală) */
-  aura: boolean
+  /** 0 fără; 1 aripi de lumină (planeta principală); 2 centrul galaxiei: aripi, raze, unde de energie și scântei */
+  aura: number
   moons: number
   seed: number
   sun: boolean
@@ -34,7 +34,7 @@ precision highp float;
 precision mediump float;
 #endif
 uniform vec2 uRes;
-uniform float uTime, uSpin, uSeed, uLook, uRing, uAura, uMoons, uR, uSun;
+uniform float uTime, uSpin, uSeed, uLook, uRing, uAura, uMoons, uR, uSun, uDetail;
 uniform vec3 uColor, uLight;
 
 float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -44,30 +44,34 @@ float noise(vec3 x) {
   return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
              mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
-float fbm(vec3 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a * noise(p); p = p * 2.03 + vec3(1.7, 9.2, 3.1); a *= 0.5; } return s; }
+float fbm(vec3 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 6; i++) { s += a * noise(p); p = p * 2.03 + vec3(1.7, 9.2, 3.1); a *= 0.5; } return s; }
 float fbm3(vec3 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 3; i++) { s += a * noise(p); p = p * 2.07 + vec3(4.1, 2.3, 7.7); a *= 0.5; } return s; }
 mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
 
 // din spațiul privitorului în cel al planetei (axă înclinată + rotația în jurul ei)
 vec3 toObj(vec3 v) { v.xy = rot(0.32) * v.xy; v.xz = rot(uSpin) * v.xz; return v; }
 
+// uDetail: 0 pe o planetă mică (sistemul solar), 1 pe una mare. Detaliul fin apare doar unde are loc să se vadă.
 float height(vec3 p) {
   vec3 q = p + vec3(uSeed * 0.37, uSeed * 0.11, uSeed * 0.23);
   if (uLook < 0.5) { // nori groși, cu furtuni
-    float w = fbm3(q * 1.6 + vec3(0.0, uTime * 0.012, 0.0));
-    return fbm(vec3(q.x * 1.3, q.y * 3.2, q.z * 1.3) + w * 1.9);
+    float w = fbm3(q * 1.5 + vec3(0.0, uTime * 0.012, 0.0));
+    float base = fbm(vec3(q.x * 1.3, q.y * 3.0, q.z * 1.3) + w * 1.9);
+    return base + (fbm3(q * 7.0 + w * 2.0) - 0.45) * 0.1 * uDetail;
   }
   if (uLook < 1.5) { // benzi de gaz
     float w = fbm3(vec3(q.x * 2.0, q.y * 5.0, q.z * 2.0));
-    float b = sin(p.y * 11.0 + w * 3.6 + uSeed) * 0.5 + 0.5;
-    return mix(b, fbm3(vec3(q.x * 2.5, q.y * 22.0, q.z * 2.5)), 0.35);
+    float b = sin(p.y * 11.0 + w * 3.4 + uSeed) * 0.5 + 0.5;
+    return mix(b, fbm3(vec3(q.x * 2.5, q.y * 20.0, q.z * 2.5)), 0.28 + 0.07 * uDetail);
   }
-  if (uLook < 2.5) { // stâncă: munți și creste
-    return fbm(q * 2.4) * 0.65 + (1.0 - abs(2.0 * fbm3(q * 5.0) - 1.0)) * 0.35;
+  if (uLook < 2.5) { // stâncă: munți, creste și câteva cratere
+    float c = noise(q * 4.5);
+    float h = fbm(q * 2.4) * 0.7 + (1.0 - abs(2.0 * fbm3(q * 4.5) - 1.0)) * 0.3;
+    return h + (smoothstep(0.62, 0.68, c) * 0.05 - smoothstep(0.68, 0.74, c) * 0.14) * (0.4 + 0.6 * uDetail);
   }
   if (uLook < 3.5) { // gheață cu crăpături
     float c = 1.0 - abs(2.0 * fbm3(q * 4.5 + 7.0) - 1.0);
-    return fbm(q * 2.0) - pow(c, 10.0) * 0.25;
+    return fbm(q * 2.0) - pow(c, 10.0) * 0.22;
   }
   return fbm(q * 2.6); // lavă
 }
@@ -135,6 +139,28 @@ void main() {
     back.a = clamp(back.a + wing * 0.6, 0.0, 1.0);
   }
 
+  // centrul galaxiei: raze care se rotesc, unde de energie în planul orbitelor și scântei care le urmează
+  if (uAura > 1.5) {
+    float fade = smoothstep(edge, edge * 0.78, d);
+    float ang = atan(uv.y, uv.x);
+    float rays = fbm3(vec3(cos(ang) * 3.2, sin(ang) * 3.2, uTime * 0.14));
+    rays = pow(rays, 2.2) * 2.6 * exp(-max(d - 1.0, 0.0) * 1.2) * fade;
+    back.rgb += mix(uColor, vec3(1.0), 0.3) * rays * 0.6;
+    back.a = clamp(back.a + rays * 0.35, 0.0, 1.0);
+    vec2 e = vec2(uv.x, uv.y / 0.45);
+    float re = length(e);
+    float wave = pow(0.5 + 0.5 * sin(re * 7.0 - uTime * 1.5), 10.0) * exp(-max(re - 1.0, 0.0) * 0.85) * smoothstep(1.02, 1.25, re) * fade;
+    float a2 = atan(e.y, e.x) / 6.2831853 + uTime * 0.02 / max(re, 0.5);
+    vec2 g = vec2(re * 6.0, a2 * 60.0);
+    vec2 f = fract(g) - 0.5;
+    float hs = hash(vec3(floor(g), 5.0));
+    float spark = step(0.86, hs) * smoothstep(0.22, 0.0, length(f)) * (0.4 + 0.6 * sin(uTime * 2.5 + hs * 50.0)) * smoothstep(1.1, 1.4, re) * exp(-max(re - 1.0, 0.0) * 0.45) * fade;
+    vec3 ec = mix(uColor, vec3(1.0, 0.9, 0.97), 0.4) * (wave * 0.85 + spark * 1.7);
+    float ea = clamp(wave * 0.5 + spark, 0.0, 1.0) * 0.6;
+    if (uv.y < 0.0) { front.rgb += ec; front.a = clamp(front.a + ea, 0.0, 1.0); } // jumătatea dinspre privitor trece prin fața planetei
+    else if (d > 1.0 - px) { back.rgb += ec; back.a = clamp(back.a + ea, 0.0, 1.0); }
+  }
+
   // inelul: un plan înclinat prin centrul planetei
   vec3 Nr = vec3(0.0, cos(0.34), sin(0.34));
   Nr.xy = rot(-0.3) * Nr.xy;
@@ -184,10 +210,10 @@ void main() {
     float h = height(p);
     vec3 t1 = normalize(cross(p, vec3(0.0, 1.0, 0.001)));
     vec3 t2 = cross(p, t1);
-    float e = 0.012;
+    float e = 0.01;
     float h1 = height(normalize(p + t1 * e));
     float h2 = height(normalize(p + t2 * e));
-    float bump = uLook < 0.5 ? 0.035 : uLook < 1.5 ? 0.02 : uLook < 2.5 ? 0.26 : uLook < 3.5 ? 0.12 : 0.2;
+    float bump = (uLook < 0.5 ? 0.035 : uLook < 1.5 ? 0.022 : uLook < 2.5 ? 0.2 : uLook < 3.5 ? 0.1 : 0.18) * (0.55 + 0.45 * uDetail);
     vec3 nb = normalize(p - bump * ((h1 - h) / e * t1 + (h2 - h) / e * t2));
 
     vec3 c = uColor;
@@ -195,17 +221,19 @@ void main() {
     vec3 emi = vec3(0.0);
     float spec = 0.1;
     if (uLook < 0.5) {
-      float v = smoothstep(0.25, 0.75, h);
-      col = mix(c * 0.26 + vec3(0.02, 0.0, 0.05), c, smoothstep(0.0, 0.55, v));
-      col = mix(col, mix(c, vec3(1.0), 0.5), smoothstep(0.6, 1.0, v));
+      float v = smoothstep(0.3, 0.68, h);
+      col = mix(c * 0.2 + vec3(0.02, 0.0, 0.04), c, smoothstep(0.0, 0.55, v));
+      col = mix(col, mix(c, vec3(1.0), 0.5), smoothstep(0.62, 1.0, v));
       spec = 0.16;
     } else if (uLook < 1.5) {
-      col = mix(c * 0.38, mix(c, vec3(1.0, 0.95, 0.85), 0.6), smoothstep(0.2, 0.8, h));
+      col = mix(c * 0.28 + vec3(0.04, 0.01, 0.0), c, smoothstep(0.18, 0.5, h));
+      col = mix(col, mix(c, vec3(1.0, 0.95, 0.85), 0.68), smoothstep(0.52, 0.85, h));
       vec3 sp = normalize(vec3(cos(uSeed), -0.35, sin(uSeed)));
       float sd = length((p - sp) * vec3(1.0, 2.2, 1.0));
       col = mix(col, c * 0.55 + vec3(0.25, 0.05, 0.0), smoothstep(0.3, 0.12, sd)); // furtuna ovală
     } else if (uLook < 2.5) {
-      col = mix(c * 0.22, mix(c, vec3(0.78, 0.72, 0.66), 0.35), smoothstep(0.25, 0.8, h));
+      col = mix(c * 0.14, c * 0.75, smoothstep(0.2, 0.5, h));
+      col = mix(col, mix(c, vec3(0.9, 0.84, 0.78), 0.45), smoothstep(0.5, 0.85, h));
       spec = 0.03;
     } else if (uLook < 3.5) {
       col = mix(mix(c * 0.45, vec3(0.05, 0.2, 0.5), 0.4), mix(c, vec3(1.0), 0.75), smoothstep(0.3, 0.7, h));
@@ -225,9 +253,11 @@ void main() {
       float t = -dot(n, Nr) / (abs(dn) < 0.001 ? 0.001 : dn);
       if (t > 0.0) lit *= 1.0 - 0.6 * ringAlpha(length(n + t * L));
     }
-    col = col * (0.035 + 1.2 * lit) + emi;
+    col = col * (0.03 + 1.25 * lit) + emi;
     col += spec * pow(max(dot(nb, normalize(Lo + Vo)), 0.0), 42.0) * smoothstep(0.0, 0.2, gdl);
     col += atm * pow(1.0 - n.z, 2.5) * (0.1 + 0.8 * smoothstep(-0.3, 0.6, gdl)); // marginea atmosferei
+    col = clamp(col, 0.0, 1.0);
+    col = mix(col, col * col * (3.0 - 2.0 * col), 0.25); // puțin contrast în plus
     over(acc, col, smoothstep(1.0, 1.0 - 1.5 * px, d));
   }
   acc = front + acc * (1.0 - front.a);
@@ -235,13 +265,16 @@ void main() {
 }
 `
 
-const UNIFORMS = ['uRes', 'uTime', 'uSpin', 'uSeed', 'uLook', 'uRing', 'uAura', 'uMoons', 'uR', 'uSun', 'uColor', 'uLight'] as const
+const UNIFORMS = ['uRes', 'uTime', 'uSpin', 'uSeed', 'uLook', 'uRing', 'uAura', 'uMoons', 'uR', 'uSun', 'uDetail', 'uColor', 'uLight'] as const
 const DEFAULT_LIGHT = [-0.55, 0.5, 0.67]
 
 let state: null | false | { cv: HTMLCanvasElement; gl: WebGLRenderingContext; u: Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null> } = null
 const items = new Set<Item>()
 let raf = 0
 let frame = 0
+let lastTick = 0
+let slow = 0
+let quality = 1 // scade pe un dispozitiv care nu ține pasul
 let counter = 0
 
 function init() {
@@ -291,10 +324,14 @@ function tick(now: number) {
   const s = state
   if (!s || document.hidden) return
   frame++
+  // dacă două cadre din trei durează peste 30 ms, desenăm la o rezoluție mai mică
+  if (lastTick && now - lastTick < 250) slow = now - lastTick > 30 ? slow + 2 : Math.max(0, slow - 1)
+  lastTick = now
+  if (slow > 40 && quality > 0.5) { quality = Math.max(0.5, quality * 0.8); slow = 0 }
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const t = still ? 20 : now / 1000
   const dpr = Math.min(window.devicePixelRatio || 1, 2)
-  const cap = window.innerWidth < 700 ? 720 : 1024
+  const cap = Math.round((window.innerWidth < 700 ? 900 : 1536) * quality)
   const { gl, u, cv } = s
   for (const it of items) {
     if (!it.visible) continue
@@ -303,9 +340,9 @@ function tick(now: number) {
     const css = it.canvas.clientWidth
     if (css < 2) continue
     if (css < 170 && (frame + it.n) % 2) continue // cele mici se redesenează la fiecare al doilea cadru
-    const size = Math.max(16, Math.min(cap, Math.round(css * dpr)))
+    const size = Math.max(16, Math.min(cap, Math.round(css * dpr * quality)))
     if (it.canvas.width !== size) it.canvas.width = it.canvas.height = size
-    if (cv.width < size) cv.width = cv.height = Math.min(1024, Math.ceil(size / 128) * 128)
+    if (cv.width < size) cv.width = cv.height = Math.min(1536, Math.ceil(size / 128) * 128)
     gl.viewport(0, 0, size, size)
     gl.uniform2f(u.uRes, size, size)
     gl.uniform1f(u.uTime, t % 3600)
@@ -313,10 +350,11 @@ function tick(now: number) {
     gl.uniform1f(u.uSeed, o.seed % 97)
     gl.uniform1f(u.uLook, o.look)
     gl.uniform1f(u.uRing, o.ring ? 1 : 0)
-    gl.uniform1f(u.uAura, o.aura ? 1 : 0)
+    gl.uniform1f(u.uAura, o.aura)
     gl.uniform1f(u.uMoons, o.moons)
     gl.uniform1f(u.uR, 1 / o.k)
     gl.uniform1f(u.uSun, o.sun ? 1 : 0)
+    gl.uniform1f(u.uDetail, Math.min(1, Math.max(0, (size / o.k - 140) / 360))) // diametrul sferei: sub 140 px fără detaliu fin, peste 500 px tot
     gl.uniform3f(u.uColor, o.rgb[0], o.rgb[1], o.rgb[2])
     const l = o.light ?? DEFAULT_LIGHT
     gl.uniform3f(u.uLight, l[0], l[1], l[2])

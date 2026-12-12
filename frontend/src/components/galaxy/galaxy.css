@@ -27,6 +27,23 @@
   pointer-events: none;
 }
 
+/* logo-ul festivalului, plutind în fața planetei */
+.gx-orb-logo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 122%;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+  transform: translate(-50%, -50%) rotate(-5deg);
+  filter: drop-shadow(0 0.5em 0.9em rgb(0 0 0 / 0.6)) drop-shadow(0 0 1.2em color-mix(in oklab, var(--pc) 70%, transparent));
+  animation: gx-logo 7s ease-in-out infinite;
+}
+@keyframes gx-logo {
+  50% { transform: translate(-50%, -54%) rotate(-2deg) scale(1.04); }
+}
+
 /* fără WebGL: o sferă simplă, luminată dintr-o parte */
 .gx-orb-flat {
   position: absolute;
@@ -46,9 +63,28 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: #04030d;
+  overflow: clip; /* nu „hidden”: altfel ecranul care rămâne pe loc la aterizare (sticky) nu mai merge */
+  background: var(--color-canvas, #04030d);
   color: #fff;
   transition: --gc 900ms ease;
+}
+.gx-part { position: relative; z-index: 2; } /* peste trecerile de sus și de jos */
+/* sus și jos, galaxia iese din culoarea paginii și se stinge înapoi în ea */
+.gx-fade-in {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 200px;
+  background: linear-gradient(to top, transparent, var(--color-canvas, #04030d));
+  pointer-events: none;
+}
+.gx-fade-out {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  height: 240px;
+  background: linear-gradient(to bottom, transparent, var(--color-canvas, #04030d));
+  pointer-events: none;
 }
 .gx-space::before {
   content: '';
@@ -56,10 +92,10 @@
   inset: 0;
   z-index: -2;
   background:
-    radial-gradient(ellipse 70% 55% at 78% 30%, color-mix(in oklab, var(--gc) 34%, transparent), transparent 70%),
-    radial-gradient(ellipse 60% 50% at 8% 88%, rgb(124 58 237 / 0.3), transparent 70%),
-    radial-gradient(ellipse 50% 40% at 95% 100%, rgb(236 72 153 / 0.18), transparent 70%),
-    linear-gradient(180deg, #04030d 0%, #0a0620 55%, #070414 100%);
+    radial-gradient(ellipse 70% 30% at 78% 16%, color-mix(in oklab, var(--gc) 34%, transparent), transparent 70%),
+    radial-gradient(ellipse 60% 28% at 8% 46%, rgb(124 58 237 / 0.26), transparent 70%),
+    radial-gradient(ellipse 65% 30% at 40% 72%, color-mix(in oklab, var(--gc) 20%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--color-canvas, #04030d) 0%, #0a0620 30%, #070414 78%, var(--color-canvas, #04030d) 100%);
 }
 .gx-stars {
   position: absolute;
@@ -164,15 +200,27 @@
 
 .gx-orbits { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
-.gx-sun {
+/* planeta principală, în centrul galaxiei */
+.gx-core {
   position: absolute;
   left: 50%;
   top: 50%;
   z-index: 50;
-  width: 10.5%;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 13%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  transform: translate(-50%, -62%);
 }
+.gx-core .gx-body-name { margin: 0 0 26%; }
+@media (max-width: 639px) { .gx-core { width: 18%; } }
+.gx-core:focus-visible { outline: 2px solid #fff; outline-offset: 6px; border-radius: 12px; }
+.gx-core.is-here .gx-body-name::after { content: ' · aici'; color: #fde68a; }
 
 .gx-body {
   position: absolute;
@@ -200,7 +248,7 @@
   transition: opacity 200ms;
 }
 /* planeta aleasă: un cerc subțire în jurul ei, în culoarea planetei */
-.gx-body .gx-orb::after {
+.gx-body .gx-orb::after, .gx-core .gx-orb::after {
   content: '';
   position: absolute;
   inset: -16%;
@@ -210,7 +258,7 @@
   transform: scale(0.8);
   transition: opacity 300ms, transform 300ms;
 }
-.gx-body.is-focus .gx-orb::after { opacity: 0.85; transform: none; }
+.gx-body.is-focus .gx-orb::after, .gx-core.is-focus .gx-orb::after { opacity: 0.85; transform: none; }
 .gx-body.is-focus .gx-body-name { color: #fff; }
 .gx-body.is-here .gx-body-name::after { content: ' · aici'; color: #fde68a; }
 
@@ -222,8 +270,106 @@
   backdrop-filter: blur(10px);
 }
 
+/* ------------------------------------------------------------------ aterizarea pe planetă (legată de derulare) */
+
+.gx-dive { height: 360vh; }
+.gx-dive-stage {
+  position: sticky;
+  top: 0;
+  display: grid;
+  height: 100vh;
+  height: 100svh;
+  place-items: center;
+  overflow: hidden;
+  perspective: 1000px;
+  perspective-origin: 50% 46%;
+}
+.gx-dive-stage > * { grid-area: 1 / 1; }
+.gx-dive-orb { width: min(58vw, 46vh, 460px); will-change: transform, opacity; }
+.gx-dive-intro {
+  align-self: end;
+  margin-bottom: 7vh;
+  text-align: center;
+  pointer-events: none;
+}
+/* intrarea în atmosferă: ecranul se umple cu lumina planetei */
+.gx-dive-wash {
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 50%, #fff 0%, color-mix(in oklab, var(--pc) 85%, white) 22%, var(--pc) 55%, color-mix(in oklab, var(--pc) 45%, #05020f) 100%);
+  pointer-events: none;
+}
+/* deasupra planetei: orizontul luminat și solul care vine spre tine */
+.gx-dive-ground {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 80% 38% at 50% 52%, color-mix(in oklab, var(--pc) 55%, transparent), transparent 70%),
+    linear-gradient(180deg, #05030f 0%, color-mix(in oklab, var(--pc) 16%, #05030f) 50%, #05030f 100%);
+  pointer-events: none;
+}
+.gx-dive-floor {
+  position: absolute;
+  left: -60%;
+  right: -60%;
+  top: 52%;
+  height: 130%;
+  transform: perspective(520px) rotateX(74deg);
+  transform-origin: 50% 0;
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--pc) 75%, transparent) 2px, transparent 2px),
+    linear-gradient(90deg, color-mix(in oklab, var(--pc) 75%, transparent) 2px, transparent 2px);
+  background-size: 90px 90px;
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 35%, #000 100%);
+}
+.gx-dive-cards { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; pointer-events: none; }
+.gx-dive-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: block;
+  width: min(84vw, 400px);
+  margin: -110px 0 0 calc(min(84vw, 400px) / -2);
+  padding: 1.4rem 1.5rem;
+  border: 1px solid color-mix(in oklab, var(--pc) 55%, transparent);
+  border-radius: 1.5rem;
+  background: rgb(8 6 22 / 0.78);
+  box-shadow: 0 0 60px color-mix(in oklab, var(--pc) 35%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.12);
+  color: #fff;
+  visibility: hidden;
+  backdrop-filter: blur(8px);
+  will-change: transform, opacity;
+}
+.gx-dive-icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--pc);
+  color: #04030d;
+}
+.gx-dive-cta { width: min(92vw, 760px); text-align: center; opacity: 0; visibility: hidden; }
+.gx-dive-skip {
+  place-self: end;
+  margin: 0 1.25rem 1.25rem 0;
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  background: rgb(4 3 13 / 0.55);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: rgb(255 255 255 / 0.7);
+}
+.gx-dive-skip:hover { color: #fff; }
+/* fără animație, opririle sunt o listă obișnuită */
+.gx-part:not(.gx-dive) > div > .gx-dive-card { position: static; width: auto; margin: 0; visibility: visible; }
+
 @media (prefers-reduced-motion: reduce) {
   /* desenul WebGL își oprește singur timpul (planetGL.ts) */
-  .gx-float, .gx-stars, .gx-arrive, .gx-name, .gx-fade { animation: none !important; }
+  .gx-float, .gx-stars, .gx-arrive, .gx-name, .gx-fade, .gx-orb-logo { animation: none !important; }
   .gx-flow-item, .gx-space, .gx-body .gx-orb::after { transition: none; }
 }

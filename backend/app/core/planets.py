@@ -99,6 +99,7 @@ def _out(p: dict) -> dict:
         **{k: p[k] for k in _PUBLIC}, "look": p.get("look") or "swirl", "ring": bool(p.get("ring")),
         "moons": int(p.get("moons") or 0), "artists": artists, "status": "live" if events else "soon",
         "events_count": len(events), "has_map": has_map, "custom": custom,
+        "logo": p.get("logo") or None,   # logo-ul festivalului, desenat în fața planetei (fișier din frontend/public)
         "owner_name": _owner_name(p.get("owner_id")) if custom else None,
     }
 

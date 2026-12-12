@@ -18,7 +18,7 @@ function stored(): string[] | null {
 /** Slug-urile favorite, în ordinea din galaxie. Planeta principală e mereu printre ele. */
 export function favoriteSlugs(planets: Planet[]): string[] {
   const saved = stored()
-  const wanted = new Set(saved ?? planets.filter((p) => p.status === 'live').map((p) => p.slug))
+  const wanted = new Set(saved ?? planets.filter((p) => p.status === 'live' || p.logo).map((p) => p.slug))
   wanted.add(MAIN_PLANET)
   return planets.filter((p) => wanted.has(p.slug)).map((p) => p.slug)
 }
