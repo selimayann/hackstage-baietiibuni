@@ -23,8 +23,6 @@ const EARN: { icon: LucideIcon; label: string; points: string }[] = [
   { icon: Film, label: 'Îți e aprobat un clip de la concert', points: '+50' },
   { icon: MapPin, label: 'Votezi „Vreau concert aici”', points: '+10' },
   { icon: ShoppingBag, label: 'Plătești o comandă', points: '1 la 10 lei' },
-  // #243: punctele de la standuri, ca la un card de fidelitate
-  { icon: Store, label: 'Plătești la un stand (portofel sau brățară)', points: `1 la ${FALLBACK_RULES.lei_per_point} lei` },
 ]
 
 const fmt = (n: number) => n.toLocaleString('ro-RO')
@@ -83,6 +81,9 @@ function RewardsContent() {
   if (view === 'guest') return shell(<LoginPrompt what="punctele" next="/puncte" />)
   if (view === 'error' || !points) return shell(<ErrorState error={error} onRetry={() => void load()} />)
 
+  // regulile publice vin cu punctele (#247); fallback doar dacă serverul e mai vechi
+  const rules = points.rules ?? FALLBACK_RULES
+
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(points.referral_code)
@@ -131,7 +132,11 @@ function RewardsContent() {
             <Sparkles className="size-5 text-primary" aria-hidden /> Cum câștigi puncte
           </h2>
           <ul className="space-y-3">
-            {EARN.map(({ icon: Icon, label, points: pts }) => (
+            {[
+              ...EARN,
+              // #243: punctele de la standuri, ca la un card de fidelitate; regula vine de la server (#247)
+              { icon: Store, label: 'Plătești la un stand (portofel sau brățară)', points: `1 la ${rules.lei_per_point} lei` },
+            ].map(({ icon: Icon, label, points: pts }) => (
               <li key={label} className="flex items-center gap-3 text-sm">
                 <span className="grid size-9 shrink-0 place-items-center rounded-full bg-subtle text-primary">
                   <Icon className="size-4" aria-hidden />
@@ -141,7 +146,7 @@ function RewardsContent() {
               </li>
             ))}
           </ul>
-          <p className="mt-4 text-sm text-muted">{rulesLine(FALLBACK_RULES)}</p>
+          <p className="mt-4 text-sm text-muted">{rulesLine(rules)}</p>
         </Card>
 
         <div className="space-y-6">

@@ -1,6 +1,6 @@
 // Owner: Alex. Issue #243: regulile punctelor de la standuri, pentru paginile de fan.
-// Serverul le dă doar organizatorului (`PointsEconomy.rules`, GET /organizer/points). Pentru fan folosim valorile
-// de mai jos, aceleași ca în backend/app/core/perks.py, până când serverul le dă și public (cerut în #243).
+// Serverul le dă fanului în `PointsSummary.rules` (#247) și organizatorului în `PointsEconomy.rules`.
+// FALLBACK_RULES (aceleași ca în backend/app/core/perks.py) doar pentru un server mai vechi sau datele de probă.
 import type { PointsEconomy } from '../../api/types'
 
 export type PointsRules = Pick<PointsEconomy['rules'], 'lei_per_point' | 'quiet_multiplier' | 'voucher_days'>

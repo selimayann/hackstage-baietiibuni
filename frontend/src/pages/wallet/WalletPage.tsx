@@ -145,7 +145,7 @@ function StandMenu({
  * Textul după o plată la stand: cu o ofertă anti-aglomerație (#231) sau cu un voucher din puncte (#243) arată cât s-a economisit,
  * apoi punctele primite.
  */
-function paidText(name: string, price: number, r: Pick<Wallet, 'discount_percent' | 'charged' | 'voucher' | 'saved' | 'points_earned'>) {
+function paidText(name: string, price: number, r: Pick<Wallet, 'discount_percent' | 'charged' | 'voucher' | 'saved' | 'points_earned' | 'points_quiet'>) {
   const pct = r.discount_percent ?? 0
   const charged = r.charged ?? price
   let text =
@@ -154,9 +154,9 @@ function paidText(name: string, price: number, r: Pick<Wallet, 'discount_percent
       : r.voucher
         ? `Ai plătit ${name}: ${formatRon(charged)}. Voucher: ${r.voucher}, ai economisit ${formatRon(r.saved ?? price - charged)}.`
         : `Ai plătit ${name}: ${formatRon(charged)}.`
-  // „mai multe puncte în zonă liberă” apare când serverul spune asta în răspunsul plății (cerut în #243); nu-l ghicim din sumă
+  // `points_quiet` (#247): serverul spune când punctele au fost înmulțite pentru că standul e într-o zonă liberă
   const pts = r.points_earned ?? 0
-  if (pts > 0) text += ` +${pts} ${pts === 1 ? 'punct' : 'puncte'}.`
+  if (pts > 0) text += ` +${pts} ${pts === 1 ? 'punct' : 'puncte'}${r.points_quiet ? ' (mai multe, pentru că ai cumpărat dintr-o zonă liberă)' : ''}.`
   return text
 }
 
