@@ -42,6 +42,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `backend/app/core/{services,auth,ratelimit,store}.py`, `backend/app/routers/{tickets,checkout,auth}.py`, `frontend/src/api/client.ts`, `backend/tests/test_security.py` | Fixurile de securitate din issue-urile #24–#27: token pe comandă, biletul îl schimbă doar cumpărătorul, fără preluare de comenzi în modul demo, IP dintr-un singur antet de încredere (Claude Code) | da (11 teste noi, verificat prin Docker și în browser) |
 | 2026-12-12 | `frontend/src/pages/account/*`, `frontend/src/components/account/*`, `frontend/index.html`, `frontend/src/api/types.ts` | Paginile de cont pe tema închisă (#32), tag-uri pentru previzualizarea linkului (#37), `BookableSlot.product` (#16) (Claude Code) | da (build, verificat în browser) |
 | 2026-12-12 | `backend/app/core/services.py` | Locurile pentru camping, mese și padel se verifică pe fiecare noapte sau slot (prin `check_availability` al lui Onete), nu din stocul global; stocul global nu mai scade pentru ele (Claude Code) | da (testat) |
+| 2026-12-12 | `docs/WAVEZ.md`, `docs/API_CONTRACT.md` (partea WAVEZ), `docs/team/*.md`, `CLAUDE.md`, scheletul WAVEZ (`types.ts`, `client.ts`, rute și routere goale) | Claude Code a împărțit direcția WAVEZ pe task-uri pentru toți șase, a scris contractul și scheletul și a potrivit ruta porții cu firmware-ul lui Petru | da (teste și build) |
 
 ## Robert
 

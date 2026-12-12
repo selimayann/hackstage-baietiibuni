@@ -1,8 +1,37 @@
 // Owner: Ayan. Singurul loc din frontend care face fetch către backend.
 // Toți ceilalți importă de aici, nu scriu fetch-uri proprii.
 import type {
+  AppNotification,
   Artist,
+  ArtistHub,
   AuthResult,
+  Broadcast,
+  CityDemand,
+  Clip,
+  Comment,
+  FamilyInvite,
+  FamilyMember,
+  GateEvent,
+  GateEventKind,
+  GateOverview,
+  LiveStatus,
+  Lodging,
+  ModerationResult,
+  PointsSummary,
+  Post,
+  PostKind,
+  Presale,
+  ResaleListing,
+  Reward,
+  StudioInsight,
+  StudioOverview,
+  Subscription,
+  SubscriptionTier,
+  TourDate,
+  TransportTrip,
+  Wallet,
+  WalletMenuItem,
+  Wristband,
   BookableSlot,
   CampingOption,
   Cart,
@@ -176,3 +205,119 @@ export async function claimKnownOrders(userId: number): Promise<number> {
   if (n || Object.keys(s.claimed).length) writeTokens(s)
   return n
 }
+
+// =====================================================================================================
+// WAVEZ. Contract: docs/API_CONTRACT.md, partea „WAVEZ”. Toate funcțiile de mai jos cer cont (401 fără),
+// în afară de cele marcate „public”. Până e gata backend-ul unei zone, apelul întoarce 404 sau 501.
+// =====================================================================================================
+const del = (): RequestInit => ({ method: 'DELETE' })
+
+// Notificări (Ayan)
+export const getNotifications = () => api<AppNotification[]>('/me/notifications')
+/** fără `ids`: le marchează pe toate ca citite */
+export const markNotificationsRead = (ids?: string[]) => api<{ ok: boolean }>('/me/notifications/read', post({ ids }))
+
+// Familie și poartă (Ayan)
+export const getFamily = () => api<FamilyMember[]>('/family')
+/** părintele cere un cod și i-l dă copilului */
+export const createFamilyInvite = () => api<FamilyInvite>('/family/invite', post())
+/** copilul introduce codul primit de la părinte */
+export const joinFamily = (code: string) => api<FamilyMember[]>('/family/join', post({ code }))
+export const removeFamilyMember = (userId: number) => api<FamilyMember[]>(`/family/${userId}`, del())
+export const getChildGateEvents = (childId: number) => api<GateEvent[]>(`/family/${childId}/events`)
+/** dă un bilet (de exemplu locul în autobuz) unui copil legat de contul tău */
+export const assignTicket = (code: string, userId: number) =>
+  api<Ticket>(`/tickets/${code}/assign`, withToken(readTokens().tickets[code.toUpperCase()], post({ user_id: userId })))
+/** brățara contului logat; `null` dacă nu are încă una */
+export const getWristband = () => api<Wristband | null>('/me/wristband')
+/** numele de pe brățară trebuie să fie cel din firmware; `ble_id` îl alege serverul */
+export const setWristband = (displayName: string) => api<Wristband>('/me/wristband', post({ display_name: displayName }))
+/** ce s-a întâmplat la porți (rol `organizer`) */
+export const getGateOverview = () => api<GateOverview>('/organizer/gate')
+/**
+ * Simulatorul de poartă: trimite exact cererea pe care o trimite ESP32 (hardware/README.md, 7.1).
+ * Ruta NU e sub /api, ca firmware-ul să rămână neschimbat. `apiKey` e cheia porții (GATE_API_KEY).
+ */
+export async function sendGateEvent(apiKey: string, body: { fan_name: string; event: GateEventKind; gate: string }): Promise<void> {
+  const res = await fetch('/rest/v1/gate_events', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: apiKey, Prefer: 'return=minimal' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) throw new ApiError(res.status, res.status === 401 ? 'Cheia porții nu e bună.' : 'Evenimentul nu a putut fi trimis.')
+}
+
+// Portofelul de festival (Ayan). Bani simulați.
+export const getWallet = () => api<Wallet>('/wallet')
+/** `forUserId`: părintele alimentează portofelul copilului */
+export const topUpWallet = (amount: number, forUserId?: number) => api<Wallet>('/wallet/topup', post({ amount, for_user_id: forUserId }))
+export const getWalletMenu = () => api<WalletMenuItem[]>('/wallet/menu') // public
+/** 403 dacă produsul e doar pentru adulți și contul e de minor */
+export const payFromWallet = (sku: string, qty = 1) => api<Wallet>('/wallet/pay', post({ sku, qty }))
+/** returnează în „card” ce a rămas necheltuit */
+export const refundWallet = () => api<Wallet>('/wallet/refund', post())
+
+// Puncte și recompense (Ayan)
+export const getPoints = () => api<PointsSummary>('/me/points')
+export const getRewards = () => api<Reward[]>('/rewards') // public; `available` ține cont de contul logat
+export const redeemReward = (id: string) => api<PointsSummary>(`/rewards/${id}/redeem`, post())
+/** codul unui prieten: amândoi primiți puncte */
+export const claimReferral = (code: string) => api<PointsSummary>('/referral/claim', post({ code }))
+
+// Abonamente (Ayan). Plată simulată.
+export const getTiers = (artistSlug: string) => api<SubscriptionTier[]>(`/artists/${artistSlug}/tiers`) // public
+export const subscribe = (artistSlug: string, tierId: string) => api<Subscription>(`/artists/${artistSlug}/subscribe`, post({ tier_id: tierId }))
+export const unsubscribe = (artistSlug: string) => api<{ ok: boolean }>(`/artists/${artistSlug}/subscribe`, del())
+export const getMySubscriptions = () => api<Subscription[]>('/me/subscriptions')
+
+// Presale și revânzare (Ayan)
+export const getPresales = () => api<Presale[]>('/presales') // public; `eligible` ține cont de contul logat
+export const getPresale = (eventSlug: string) => api<Presale>(`/events/${eventSlug}/presale`) // public
+export const getResale = (eventSlug?: string) => api<ResaleListing[]>(`/resale${qs({ event: eventSlug })}`) // public
+/** prețul nu poate depăși `max_price` (prețul de la casă) */
+export const listForResale = (ticketCode: string, price: number) =>
+  api<ResaleListing>('/resale', withToken(readTokens().tickets[ticketCode.toUpperCase()], post({ ticket_code: ticketCode, price })))
+export const cancelResale = (id: string) => api<{ ok: boolean }>(`/resale/${id}`, del())
+/** plată simulată; cumpărătorul primește un bilet nou, iar cel vechi nu mai e valabil */
+export const buyResale = (id: string) => api<Order>(`/resale/${id}/buy`, post()).then(rememberOrder)
+
+// Comunitate (Robert)
+export const getArtistHub = (slug: string) => api<ArtistHub>(`/artists/${slug}/hub`) // public
+export const followArtist = (slug: string) => api<{ following: boolean; followers: number }>(`/artists/${slug}/follow`, post())
+export const unfollowArtist = (slug: string) => api<{ following: boolean; followers: number }>(`/artists/${slug}/follow`, del())
+/** postările artiștilor pe care îi urmărești */
+export const getFeed = () => api<Post[]>('/feed')
+export const getPost = (id: string) => api<Post>(`/posts/${id}`) // public
+export const likePost = (id: string) => api<Post>(`/posts/${id}/like`, post())
+export const getComments = (postId: string) => api<Comment[]>(`/posts/${postId}/comments`) // public
+/** 422 cu `detail` dacă moderarea AI oprește mesajul */
+export const addComment = (postId: string, body: string) => api<Comment>(`/posts/${postId}/comments`, post({ body }))
+/** doar contul artistului */
+export const createPost = (artistSlug: string, body: { kind: PostKind; title: string; body: string; media_url?: string; early_access_hours?: number; starts_at?: string }) =>
+  api<Post>(`/artists/${artistSlug}/posts`, post(body))
+export const getClips = (artistSlug: string) => api<Clip[]>(`/clips${qs({ artist: artistSlug })}`) // public
+export const addClip = (body: { artist_slug: string; event_slug?: string; title: string; url: string }) => api<Clip>('/clips', post(body))
+/** calendarul unic: concertele de pe WAVEZ și cele din alte orașe */
+export const getTour = (f: { artist?: string; from?: string; to?: string } = {}) => api<TourDate[]>(`/tour${qs(f)}`) // public
+export const getDemand = (artistSlug: string) => api<CityDemand[]>(`/artists/${artistSlug}/demand`) // public
+/** „Vreau concert aici” */
+export const voteCity = (artistSlug: string, city: string) => api<CityDemand[]>(`/artists/${artistSlug}/demand`, post({ city }))
+
+// Ziua festivalului (Onete)
+export const getTrips = (f: { date?: string; from?: string } = {}) => api<TransportTrip[]>(`/transport/trips${qs(f)}`) // public
+export const getLodging = () => api<Lodging[]>('/lodging') // public
+/** harta live pentru vizitatori: aglomerație pe zone și avertizări */
+export const getLive = () => api<LiveStatus>('/live') // public
+/** tabloul organizatorului, cu estimarea pe 30 de minute (rol `organizer`) */
+export const getOrganizerLive = () => api<LiveStatus>('/organizer/live')
+/** demo: pornește un scenariu simulat (rol `organizer`) */
+export const simulateScenario = (scenario: 'normal' | 'surge' | 'heat') => api<LiveStatus>('/organizer/simulate', post({ scenario }))
+
+// AI (Petru)
+export const checkModeration = (text: string) => api<ModerationResult>('/moderation/check', post({ text }))
+/** studioul artistului (rol `artist`) */
+export const getStudioOverview = () => api<StudioOverview>('/studio/overview')
+export const getStudioInsights = () => api<StudioInsight[]>('/studio/insights')
+/** mesajul ajunge la fiecare fan tradus în limba lui */
+export const sendBroadcast = (text: string) => api<Broadcast>('/studio/broadcast', post({ text }))
+export const getBroadcasts = () => api<Broadcast[]>('/studio/broadcasts')

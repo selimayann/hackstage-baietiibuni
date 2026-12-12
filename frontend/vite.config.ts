@@ -6,6 +6,7 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
-    proxy: { '/api': 'http://localhost:8000' },
+    // /rest e ruta pe care o apelează poarta (ESP32); vezi hardware/README.md
+    proxy: { '/api': 'http://localhost:8000', '/rest': 'http://localhost:8000' },
   },
 })

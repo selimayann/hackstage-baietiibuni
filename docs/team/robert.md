@@ -36,6 +36,41 @@ Folosești:
 - **Valul următor, vizibil:** „Prețul crește la 149 RON în 3 zile”, ca să încurajeze cumpărarea.
 - **Filtre clare** în calendar și în listă (zi, locație, gen sau tag) și căutare rapidă.
 
+## WAVEZ: task-urile tale noi (12 dec)
+
+**Astea au prioritate față de tot ce e mai jos în fișier.** Aplicația devine WAVEZ, locul în care artiștii se întâlnesc cu fanii lor.
+
+**Citește întâi:**
+- `docs/WAVEZ.md`: povestea, rolurile, cine ce face și drumul de demo;
+- `docs/API_CONTRACT.md`, partea „WAVEZ”: „Comunitate”, plus „Puncte, recompense și abonamente”;
+- `frontend/src/api/types.ts` și `client.ts`, partea „WAVEZ”: tipurile și funcțiile sunt deja scrise.
+
+**Reguli:** fă P1 cap-coadă înainte de P2. Banii sunt simulați, numele sunt fictive, iar paginile arată o stare goală cât timp un backend nu e gata (rutele răspund 404).
+
+**Partea ta: fanul și artistul lui.** Faci și backend-ul, și paginile.
+
+**Fișierele tale noi:** `backend/app/community/**`, `backend/app/routers/community.py` (deja înregistrat), `backend/app/data/community.json`, `frontend/src/pages/community/**`, `frontend/src/components/community/**`. Rămân ale tale și `pages/discovery/**`.
+
+**P1: intră în demo**
+1. **Datele de pornire** (`backend/app/data/community.json`): pentru 3–4 artiști din `events.json`, câte 3–5 postări (o noutate, un sneak peek în premieră pentru abonați, un listening party cu oră de început), 4–6 concerte în alte orașe și voturi de pornire pe orașe. Totul fictiv.
+2. **Backend-ul hub-ului:** `GET /artists/{slug}/hub`, urmărire, `GET /feed`, like. Postarea în premieră vine cu `locked: true` și fără conținut pentru cine nu e abonat (`subscriptions.is_subscribed`).
+3. **Pagina artistului devine hub** (`ArtistPage.tsx`): buton „Urmărește”, postările, cardul de sneak peek cu lacăt și butonul „Abonează-te ca să-l vezi”, abonarea (`getTiers`, `subscribe`, plată simulată), listening party cu numărătoare inversă.
+4. **Feed-ul** (`/comunitate`, `Feed.tsx`): postările artiștilor urmăriți. Fără cont sau fără urmăriri: artiști recomandați.
+5. **Calendarul unic:** `GET /tour` și, în `Calendar.tsx`, concertele din alte orașe lângă cele de pe WAVEZ, cu un filtru „Doar artiștii mei”.
+6. **„Vreau concert aici”:** `GET` / `POST /artists/{slug}/demand`, plus în hub butonul și harta cu orașele (Leaflet e deja în proiect). Un vot dă puncte: `points.award`.
+7. **Funcțiile pentru Petru** din `app/community/store.py`: `followers`, `demand`, `posts` (semnăturile sunt în contract). Studioul artistului le folosește.
+
+**P2: întregește promisiunea**
+8. **Comentarii** la postări, trecute prin `ai.moderation.check`. Mesajul oprit se întoarce cu explicația, fără să dispară ce a scris omul.
+9. **Clipuri de la show-uri:** omul lipește un link, clipul trece prin moderare și, aprobat, dă puncte. Arată-le în hub.
+10. **Postarea artistului:** formularul din care contul de artist publică (`createPost`), cu „în premieră pentru abonați, X ore”.
+11. **Acasă** (`Home.tsx`): pentru omul logat, o bandă „De la artiștii tăi”.
+
+**P3**
+12. Camera de listening party: numărătoare, apoi „Ascultă acum” cu un player și comentarii live.
+
+**Depinzi de:** Ayan (`is_subscribed`, `points.award`, `docstore`), Petru (`moderation.check`, doar la P2). Până apar, pornește din JSON și ține urmăririle în memorie.
+
 ## Schimbări din core care te privesc (de la Ayan, 12 dec)
 
 Citește-le înainte de task-uri. Nu ai nimic de schimbat în paginile tale.
