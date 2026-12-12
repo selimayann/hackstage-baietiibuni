@@ -48,6 +48,9 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 
 | Data | Fișier sau parte | Ce a făcut AI-ul | Verificat |
 |---|---|---|---|
+| 2026-12-12 | `frontend/src/components/checkout/*`, `frontend/src/pages/checkout/CartPage.tsx` | Coșul grupat pe eveniment, cronometrul rezervării cu prelungire, cupon, total defalcat (Claude Code) | da (testat în browser pe API-ul real) |
+| 2026-12-12 | `frontend/src/pages/checkout/Checkout.tsx` | Checkout simulat: formular cu validare, card sau rate cu taxa afișată, sumar pe mobil și desktop (Claude Code) | da (testat în browser pe API-ul real) |
+| 2026-12-12 | `frontend/src/pages/checkout/{Confirmation,TicketView,MyTickets}.tsx` | Confirmarea cu graficul de rate, biletul tip portofel (QR, mod poartă, personalizare, check-in, partajare, calendar) și biletele mele (Claude Code) | da (testat în browser pe API-ul real) |
 
 ## Petru
 
@@ -63,9 +66,9 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 
 | Data | Fișier sau parte | Ce a făcut AI-ul | Verificat |
 |---|---|---|---|
-| 2026-12-12 | `backend/app/data/{places,locations,faq,bookables}.json`, `regulament.md` | Date fictive: 43 de pini, 6 locații, 22 de întrebări, 6 produse, regulamentul | nu |
-| 2026-12-12 | `backend/app/content/store.py`, `backend/app/routers/{places,content,bookings}.py` | Citirea datelor, disponibilitatea pe nopți și pe ore, rutele API | nu |
-| 2026-12-12 | `frontend/src/pages/places/*`, `frontend/src/components/places/*` | Harta (Leaflet, OpenStreetMap), pagina locației, rezervările de camping, mese și padel, FAQ și regulament | nu |
+| 2026-12-12 | `backend/app/data/{places,locations,faq,bookables}.json`, `regulament.md` | Date fictive: 43 de pini, 6 locații, 22 de întrebări, 6 produse, regulamentul | da |
+| 2026-12-12 | `backend/app/content/store.py`, `backend/app/routers/{places,content,bookings}.py` | Citirea datelor, disponibilitatea pe nopți și pe ore, rutele API | da |
+| 2026-12-12 | `frontend/src/pages/places/*`, `frontend/src/components/places/*` | Harta (Leaflet, OpenStreetMap), pagina locației, rezervările de camping, mese și padel, FAQ și regulament | da |
 
 ## Denis
 
