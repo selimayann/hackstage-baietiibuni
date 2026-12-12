@@ -1,10 +1,11 @@
 """Owner: Onete. Task: docs/team/onete.md, secțiunea „WAVEZ”. Contract: docs/API_CONTRACT.md, „Ziua festivalului”."""
 from typing import Literal
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, Field
 
 from app.core import auth
+from app.core.models import Product
 from app.festival import store
 
 router = APIRouter(tags=["festival"])
@@ -63,3 +64,35 @@ def organizer_live():
 @router.post("/organizer/simulate", response_model=LiveStatus, dependencies=organizer_only)
 def simulate(body: Simulation):
     return store.simulate(body.scenario)
+
+
+class TransportTrip(BaseModel):
+    id: str
+    from_: str = Field(alias="from")
+    to: str
+    departs_at: str
+    arrives_at: str
+    seats_left: int
+    product: Product
+    selection: dict[str, str]
+
+
+class Lodging(BaseModel):
+    slug: str
+    name: str
+    kind: str
+    distance_km: float
+    price_from: float
+    verified: bool
+    verified_checks: list[str]
+    description: str | None = None
+
+
+@router.get("/transport/trips", response_model=list[TransportTrip])
+def trips(date: str | None = None, from_: str | None = Query(None, alias="from")):
+    return store.list_trips(date, from_)
+
+
+@router.get("/lodging", response_model=list[Lodging])
+def lodging():
+    return store.list_lodging()

@@ -98,3 +98,34 @@ def test_harta_desenata_are_toate_locurile(client):
     for i, a in enumerate(slugs):
         for b in slugs[:i]:
             assert math.dist(at[a], at[b]) >= 50, (a, b)  # pe telefon rămân la 38 px, iar pinii au 32
+
+
+def test_autobuzul_se_cumpara_prin_cos_si_scade_locurile(client, cart):
+    trips = client.get("/api/transport/trips", params={"date": "2027-07-16", "from": "Constanța"}).json()
+    assert [t["departs_at"][11:16] for t in trips] == ["10:00", "14:30", "16:45"]
+    trip = next(t for t in trips if t["seats_left"] >= 4)
+    assert trip["arrives_at"] > trip["departs_at"] and trip["product"]["kind"] == "transport"
+
+    def add(qty):
+        return client.post(f"/api/cart/{cart}/items", json={"sku": trip["product"]["sku"], "qty": qty, "selection": trip["selection"]})
+
+    r = add(3)
+    assert r.status_code == 200 and r.json()["items"][0]["line_total"] == 3 * trip["product"]["price_total"]
+    after = client.get("/api/transport/trips", params={"date": "2027-07-16"}).json()
+    assert next(t for t in after if t["id"] == trip["id"])["seats_left"] == trip["seats_left"] - 3
+    assert len(after) == 12
+    r = client.post(f"/api/cart/{cart}/items", json={"sku": trip["product"]["sku"], "qty": 1, "selection": {"date": "2027-07-16", "time": "11:11"}})
+    assert r.status_code == 400  # oră fără cursă
+
+
+def test_nu_se_vand_mai_multe_locuri_decat_are_cursa(client, cart):
+    trips = client.get("/api/transport/trips", params={"date": "2027-07-13"}).json()
+    trip = min((t for t in trips if 0 < t["seats_left"] < 20), key=lambda t: t["seats_left"])
+    body = {"sku": trip["product"]["sku"], "qty": trip["seats_left"] + 1, "selection": trip["selection"]}
+    assert client.post(f"/api/cart/{cart}/items", json=body).status_code == 409
+
+
+def test_cazarea_verificata_spune_ce_s_a_verificat(client):
+    places = client.get("/api/lodging").json()
+    assert len(places) == 6 and places[0]["verified"] and not places[-1]["verified"]
+    assert all(len(p["verified_checks"]) >= 4 for p in places if p["verified"])

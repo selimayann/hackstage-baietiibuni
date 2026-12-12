@@ -5,8 +5,10 @@ Fiecare fișier are un singur owner. Nimic NIBIRU: nume, texte, poze și artișt
 | Fișier | Owner | Conținut |
 |---|---|---|
 | `events.json` | Ayan | evenimente, artiști, happenings, produse-bilet |
-| `bookables.json` | Onete | camping, mese, padel (produse cu `sku`) |
+| `bookables.json` | Onete | camping, mese, padel, autobuz (produse cu `sku`) |
+| `lodging.json` | Onete | cazările verificate |
+| `zones.json` | Onete | zonele pentru aglomerația simulată |
 | `places.json` | Onete | pinii de pe hartă |
-| `locations.json` | Onete | locațiile (scene, berărie, promenadă) |
+| `locations.json` | Onete | locațiile (scene, curte, faleză, camping, padel) |
 | `faq.json` | Onete | întrebări frecvente |
 | `regulament.md` | Onete | regulament fictiv (folosit și de asistent) |
