@@ -230,6 +230,7 @@ def test_parintele_afla_cand_copilul_intra_si_iese(gate):
     band = child.post("/api/me/wristband", json={"display_name": name}).json()
     assert band["display_name"] == name and 10 <= band["ble_id"] <= 255
     assert stranger.post("/api/me/wristband", json={"display_name": name.upper()}).status_code == 409
+    assert stranger.post("/api/me/wristband", json={"display_name": "Andrei"}).status_code == 409  # numele brățării de demo
 
     r = gate(name.upper(), "intrat")  # numele se compară fără majuscule
     assert r.status_code == 201 and r.content == b""

@@ -26,6 +26,7 @@ _ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # fără 0/O și 1/I, ca să nu 
 EVENTS = ("intrat", "iesit", "trecere_fara_scanare")
 UNKNOWN_FAN = "necunoscut"
 FIRST_FREE_BLE_ID = 10  # 1–9 sunt rezervate pentru numele scrise direct în firmware
+RESERVED_NAMES = {"andrei", "maria", "ioana"}  # lista FANS din firmware: sunt ale conturilor de demo
 _NAME = re.compile(r"^[^\W_](?:[^\W_]|[ \-]){1,39}$")
 
 
@@ -208,6 +209,9 @@ def set_wristband(user_id: int, display_name: str, ble_id: int | None = None, rf
         taken = conn.execute(select(w.c.user_id).where(w.c.name_key == key)).scalar()
         if taken is not None and taken != user_id:
             raise Conflict("Numele e deja pe altă brățară. Alege altul.")
+        if ble_id is None and key in RESERVED_NAMES and taken != user_id:
+            # altfel oricine și-ar putea lua numele brățării de demo și ar primi evenimentele ei de la poartă
+            raise Conflict("Numele e rezervat pentru brățările de demo. Alege altul.")
         mine = conn.execute(select(w).where(w.c.user_id == user_id)).mappings().first()
         used = set(conn.execute(select(w.c.ble_id).where(w.c.user_id != user_id)).scalars())
         if ble_id is None:
