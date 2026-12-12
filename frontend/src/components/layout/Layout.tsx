@@ -34,6 +34,7 @@ import { Toaster, toast } from '../ui/Toast'
 import AssistantWidget from '../assistant/AssistantWidget'
 import NotificationBell from './NotificationBell'
 import PlanetBadge from './PlanetBadge'
+import CrowdBanner from './CrowdBanner'
 import { OfflineBanner, registerServiceWorker } from './offline'
 import { NotificationsProvider } from './notifications'
 import PageErrorBoundary from './PageErrorBoundary'
@@ -445,6 +446,8 @@ function Shell() {
           </div>
         </div>
       </header>
+      {/* Aglomerație sau caniculă acum (#210): pentru toată lumea, sub antet. */}
+      <CrowdBanner />
 
       {/* Meniul: în stânga, locurile festivalului scrise mare; în dreapta, ale tale, ca o listă scurtă cu iconițe. */}
       <nav ref={menuRef} tabIndex={-1} id="meniu-mobil" aria-label="Navigare principală" data-open={menuOpen} className="mobile-menu outline-none">
