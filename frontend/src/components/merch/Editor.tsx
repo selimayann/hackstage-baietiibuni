@@ -1,7 +1,8 @@
-// Owner: Ayan. Editorul de merch: poza fanului -> decupajul propus de AI -> efecte -> text -> tricoul în 3D.
-// Poza rămâne în browser. La server pleacă doar: o copie micșorată pentru analiză (nepăstrată), decupajul pentru
+// Owner: Alex (#270, preluat de la Ayan). Editorul de merch: momentul din live -> decupajul propus de AI -> efecte
+// -> text -> tricoul în 3D. Publicul nu mai încarcă poze: alege un cadru din live-ul NIBIRU (`moments.ts`; la demo,
+// cadre desenate de noi). La server pleacă doar: o copie micșorată pentru analiză (nepăstrată), decupajul pentru
 // „Stil AI” (nepăstrat) și, la salvare, designul final.
-import { Download, ImagePlus, Send, Shuffle, Sparkles, Type, Wand2 } from 'lucide-react'
+import { Clapperboard, Download, Send, Shuffle, Sparkles, Type, Wand2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { ApiError } from '../../api/client'
 import {
@@ -16,6 +17,7 @@ import {
   SHAPE_LABEL, STYLE_LABEL, type DesignSpec, type FontId, type Shape, type TextFx, type TextPos,
 } from './design'
 import Garment3D from './Garment3D'
+import { demoMoments, type MerchMoment } from './moments'
 
 const WORK_MAX = 1600     // latura lungă a pozei cu care lucrăm
 const ANALYZE_MAX = 1024  // latura lungă a copiei trimise la analiză
@@ -102,7 +104,7 @@ function CropFrame({ photo, crop, onChange }: { photo: HTMLCanvasElement; crop: 
   return (
     <div className="space-y-3">
       <div ref={box} className="relative mx-auto w-full max-w-md select-none overflow-hidden rounded-2xl bg-canvas">
-        <img src={src} alt="Poza ta" className="block w-full" draggable={false} />
+        <img src={src} alt="Cadrul ales" className="block w-full" draggable={false} />
         <div aria-hidden="true" className="absolute inset-0 bg-black/55"
           style={{ clipPath: `polygon(0 0,100% 0,100% 100%,0 100%,0 0,${crop.x * 100}% ${crop.y * 100}%,${crop.x * 100}% ${(crop.y + crop.h) * 100}%,${(crop.x + crop.w) * 100}% ${(crop.y + crop.h) * 100}%,${(crop.x + crop.w) * 100}% ${crop.y * 100}%,${crop.x * 100}% ${crop.y * 100}%)` }} />
         <div role="presentation" onPointerDown={down} onPointerMove={move} onPointerUp={() => (drag.current = null)}
@@ -126,6 +128,7 @@ export default function Editor({ options, onSaved }: { options: MerchOptions; on
   const [reading, setReading] = useState(false)
   const [aiNote, setAiNote] = useState<{ text: string; ai: boolean; warn: boolean } | null>(null)
   const [photoError, setPhotoError] = useState<string | null>(null)
+  const [moment, setMoment] = useState<MerchMoment | null>(null)
 
   const [style, setStyle] = useState<MerchStyle>('duotone')
   const [palette, setPalette] = useState<string[]>(PALETTES[0])
@@ -182,22 +185,14 @@ export default function Editor({ options, onSaved }: { options: MerchOptions; on
     return () => cancelAnimationFrame(id)
   }, [photo, crop, style, palette, shape, intensity, seed, aiImg, useAi, text, textPos, textFx, font, textColor, showArtist, artistName, canvas, fontsReady])
 
-  const pickFile = useCallback(async (file: File | undefined) => {
-    if (!file) return
+  const pickMoment = useCallback(async (m: MerchMoment) => {
     setPhotoError(null)
-    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
-      setPhotoError('Alege o poză JPEG, PNG sau WebP.')
-      return
-    }
-    if (file.size > 25 * 1024 * 1024) {
-      setPhotoError('Poza are peste 25 MB. Alege una mai mică.')
-      return
-    }
+    setMoment(m)
     setReading(true)
     setAiNote(null)
     setAiImg(null)
     setUseAi(false)
-    const url = URL.createObjectURL(file)
+    const url = m.image
     try {
       const img = await loadImage(url)
       const work = downscale(img, WORK_MAX)
@@ -219,13 +214,12 @@ export default function Editor({ options, onSaved }: { options: MerchOptions; on
           setAiNote({ ai: false, warn: false, text: e instanceof ApiError && e.status === 429 ? e.message : 'Analiza AI nu a mers, am decupat automat.' })
         }
       } else {
-        setAiNote({ ai: false, warn: false, text: 'Am decupat automat. Intră în cont ca AI-ul să găsească artistul în poză.' })
+        setAiNote({ ai: false, warn: false, text: 'Am decupat automat. Intră în cont ca AI-ul să găsească artistul în cadru.' })
       }
       setCrop(box ?? autoCrop(work))
     } catch (e) {
-      setPhotoError(e instanceof Error ? e.message : 'Nu am putut citi poza.')
+      setPhotoError(e instanceof Error ? e.message : 'Nu am putut citi cadrul.')
     } finally {
-      URL.revokeObjectURL(url)
       setReading(false)
     }
   }, [user, artist])
@@ -246,7 +240,7 @@ export default function Editor({ options, onSaved }: { options: MerchOptions; on
     }
   }
 
-  const missing = !photo ? 'Alege întâi o poză.' : !artist ? 'Alege artistul de pe design.' : unsuitable ? 'Poza nu e potrivită pentru un print. Alege alta.' : null
+  const missing = !photo ? 'Alege întâi un moment din live.' : !artist ? 'Alege artistul de pe design.' : unsuitable ? 'Cadrul nu e potrivit pentru un print. Alege altul.' : null
 
   async function save(publish: boolean): Promise<MerchDesign> {
     if (saved && !publish) return saved
@@ -285,21 +279,50 @@ export default function Editor({ options, onSaved }: { options: MerchOptions; on
   }
 
   const palettes = aiPalette ? [aiPalette, ...PALETTES] : PALETTES
+  // #270: până are serverul `GET /merch/moments`, momentele sunt cadre demo desenate de noi
+  const artistObj = options.artists.find((a) => a.slug === artist)
+  const moments = artistObj ? demoMoments(artistObj) : []
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:items-start">
       <div className="space-y-6">
-        <Step n={1} title="Poza și artistul" hint="Folosește doar poze făcute de tine. Poza rămâne pe telefon; AI-ul primește o copie mică, pe care nu o păstrăm.">
-          <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
-            <Select label="Artistul de pe poză" value={artist} onChange={(e) => setArtist(e.target.value)} placeholder="Alege artistul"
-              options={options.artists.map((a) => ({ value: a.slug, label: a.name }))} />
-            <label className={cn('inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full bg-primary px-6 font-semibold text-on-primary hover:bg-primary-hover',
-              reading && 'pointer-events-none opacity-60')}>
-              <ImagePlus className="size-5" aria-hidden />
-              {reading ? 'Citesc poza…' : photo ? 'Altă poză' : 'Alege poza'}
-              <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = '' }} />
-            </label>
-          </div>
+        <Step n={1} title="Momentul și artistul" hint="Alege un moment din live-ul NIBIRU. AI-ul decupează artistul din cadru și propune efectele.">
+          <Select label="Artistul" value={artist} placeholder="Alege artistul"
+            onChange={(e) => {
+              setArtist(e.target.value)
+              // alt artist: alt set de momente, deci cadrul ales nu mai e valabil
+              setMoment(null)
+              setPhoto(null)
+              setCrop(null)
+              setAiNote(null)
+            }}
+            options={options.artists.map((a) => ({ value: a.slug, label: a.name }))} />
+          {moments.length > 0 && (
+            <div className="mt-5">
+              <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-ink">
+                <Clapperboard className="size-4 text-primary" aria-hidden /> Momentele din live
+              </p>
+              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {moments.map((m) => (
+                  <li key={m.id}>
+                    <button type="button" onClick={() => void pickMoment(m)} disabled={reading} aria-pressed={moment?.id === m.id}
+                      className={cn('block w-full overflow-hidden rounded-2xl bg-subtle text-left ring-2 ring-inset transition',
+                        moment?.id === m.id ? 'ring-primary' : 'ring-transparent hover:ring-line-strong', reading && 'opacity-60')}>
+                      <img src={m.image} alt={`${m.title}, ${artistName}`} className="aspect-video w-full object-cover" draggable={false} />
+                      <span className="block px-3 py-2">
+                        <span className="block text-sm font-semibold text-ink">{m.title}</span>
+                        <span className="block text-xs text-muted">{m.stage} · {m.time}{m.demo && ' · demo'}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {moments.some((m) => m.demo) && (
+                <p className="mt-2 text-xs text-muted">Cadre demo, desenate de echipa WAVEZ. La festival vin din transmisiunea live, alese de organizator.</p>
+              )}
+            </div>
+          )}
+          {reading && <p role="status" className="mt-3 text-sm text-muted">Pregătesc cadrul…</p>}
           {photoError && <p role="alert" className="mt-3 text-sm text-danger">{photoError}</p>}
           {aiNote && (
             <p role="status" className={cn('mt-4 flex items-start gap-2 rounded-2xl p-3 text-sm', aiNote.warn ? 'bg-warning-soft text-warning' : 'bg-subtle text-ink')}>
@@ -312,7 +335,7 @@ export default function Editor({ options, onSaved }: { options: MerchOptions; on
 
         {photo && crop && (
           <>
-            <Step n={2} title="Efectele" hint="AI-ul a ales un stil pentru poza ta. Încearcă și altele.">
+            <Step n={2} title="Efectele" hint="AI-ul a ales un stil pentru cadrul ales. Încearcă și altele.">
               <div className="space-y-5">
                 {options.stylize && (
                   <div className="rounded-2xl bg-subtle p-4">
