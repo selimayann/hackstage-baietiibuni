@@ -46,7 +46,7 @@
 
 /* Oamenii de pe hartă (familie, prieteni, tu). Adăugat de Ayan pentru /familie și /prieteni. */
 .map3d-person {
-  --who: #d6ff3d;
+  --who: #b79bff; /* prieten */
   position: absolute;
   top: 0;
   left: 0;
@@ -62,7 +62,7 @@
   will-change: transform;
 }
 .map3d-person[data-kind='me'] { --who: #5ad8f2; }
-.map3d-person[data-kind='family'] { --who: #ff6fae; }
+.map3d-person[data-kind='family'] { --who: var(--color-primary, #ff3d9a); }
 .map3d-person[data-kind='meet'] { --who: #ffd84a; }
 .map3d-person[data-alert='true'] { --who: #ff4d5e; z-index: 10; }
 .map3d-person[data-on='true'] { opacity: 1; visibility: visible; pointer-events: auto; }

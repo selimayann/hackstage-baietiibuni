@@ -31,29 +31,29 @@
   --color-line-strong: #3a4048;
   --color-raised: #13171b;
 
-  --color-primary: #d6ff3d;
-  --color-primary-hover: #e4ff7a;
+  --color-primary: #ff3d9a;
+  --color-primary-hover: #ff74b6;
   --color-on-primary: #0a0c05;
-  --color-accent: #d6ff3d;
-  --color-accent-hover: #e4ff7a;
+  --color-accent: #ff3d9a;
+  --color-accent-hover: #ff74b6;
   --color-on-accent: #0a0c05;
 
-  --color-wave: #5ad8f2;
+  --color-wave: #ff86bf;
   --color-price: #f3f1ea;
-  --color-link: #5ad8f2;
-  --color-link-hover: #9ae8f8;
+  --color-link: #ff86bf;
+  --color-link-hover: #ffb3d6;
 
-  --color-success: #d6ff3d;
-  --color-success-soft: #1c2210;
+  --color-success: #ff3d9a;
+  --color-success-soft: #2a1220;
   --color-warning: #f2b84b;
   --color-warning-soft: #2a2213;
   --color-danger: #ff6a7d;
   --color-danger-soft: #2c171c;
 
-  --color-focus: #5ad8f2;
+  --color-focus: #ff86bf;
 
   /* Culorile de festival, pentru plăci și etichete (nu pentru text lung). */
-  --color-pop-lime: #d6ff3d;
+  --color-pop-lime: #ff3d9a;
   --color-pop-cyan: #5ad8f2;
   --color-pop-coral: #ff7a59;
   --color-pop-pink: #ff6fae;

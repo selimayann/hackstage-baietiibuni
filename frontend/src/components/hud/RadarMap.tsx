@@ -66,7 +66,7 @@ export default function RadarMap({ zones, dots, meetingZone, selected, focus, on
               const a = (i / Math.max(1, here.length)) * Math.PI * 2 - Math.PI / 2
               const d = here.length === 1 ? 0 : Math.min(15, p.r - 8)
               const px = p.x + d * Math.cos(a), py = p.y + d * Math.sin(a)
-              const c = x.kind === 'me' ? '#5ad8f2' : x.kind === 'family' ? '#ff6fae' : '#d6ff3d'
+              const c = x.kind === 'me' ? '#5ad8f2' : x.kind === 'family' ? '#ff3d9a' : '#b79bff'
               return (
                 <g key={x.id} aria-hidden="true">
                   {x.live && <circle className="hud-live" cx={px} cy={py} r={6} fill={c} />}

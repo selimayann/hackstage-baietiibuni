@@ -8,10 +8,10 @@ export type ZirkaOrbState = 'idle' | 'listening' | 'thinking' | 'speaking'
 
 const PALETTE: Record<ZirkaOrbState, [string, string, string]> = {
   // [valul din spate, valul din mijloc, valul din față]
-  idle: ['#5ad8f2', '#2fa9c4', '#d6ff3d'],
-  listening: ['#9ae8f8', '#5ad8f2', '#5ad8f2'],
-  thinking: ['#ff6fae', '#b56cff', '#5ad8f2'],
-  speaking: ['#5ad8f2', '#2fa9c4', '#d6ff3d'],
+  idle: ['#b79bff', '#7c5cff', '#ff3d9a'],
+  listening: ['#d9c8ff', '#b79bff', '#b79bff'],
+  thinking: ['#ff6fae', '#b56cff', '#7c5cff'],
+  speaking: ['#b79bff', '#7c5cff', '#ff3d9a'],
 }
 
 /** Cât de înalte sunt valurile și cât de repede merg, după stare. */

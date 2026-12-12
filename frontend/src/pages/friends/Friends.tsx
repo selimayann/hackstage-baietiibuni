@@ -257,8 +257,8 @@ export default function Friends() {
             )}
             <div className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1.5 text-[13px] text-muted">
               <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-pop-cyan" aria-hidden="true" /> tu</span>
-              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-pop-lime" aria-hidden="true" /> prieteni</span>
-              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-pop-pink" aria-hidden="true" /> familie</span>
+              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-[#b79bff]" aria-hidden="true" /> prieteni</span>
+              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-primary" aria-hidden="true" /> familie</span>
               <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full border-2 border-dashed border-muted" aria-hidden="true" /> ultimul loc</span>
               <span className="flex items-center gap-1.5"><Star size={13} className="fill-pop-sun text-pop-sun" aria-hidden="true" /> întâlnire</span>
             </div>
@@ -557,12 +557,12 @@ function PeopleList({ people, stale, focus, now, canRoute, placeName, onRoute, o
             <li key={p.user_id} className={`flex items-center gap-3 rounded-[18px] p-2 ${focus === String(p.user_id) ? 'bg-pop-sun/10 ring-1 ring-pop-sun' : ''}`}>
               <span className="relative">
                 <PersonAvatar name={p.first_name} seed={String(p.user_id)} className="size-11 text-base" />
-                <span className={`absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full border-[3px] border-surface ${live(p) ? (p.relation === 'family' ? 'bg-pop-pink' : 'bg-pop-lime') : 'bg-line-strong'}`} aria-hidden="true" />
+                <span className={`absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full border-[3px] border-surface ${live(p) ? (p.relation === 'family' ? 'bg-primary' : 'bg-[#b79bff]') : 'bg-line-strong'}`} aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-2 font-semibold">
                   {p.first_name}
-                  {p.relation === 'family' && <span className="rounded-full bg-pop-pink/15 px-2 py-0.5 text-[11px] font-semibold text-pop-pink">{p.family_role === 'child' ? 'copil' : 'familie'}</span>}
+                  {p.relation === 'family' && <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-semibold text-primary">{p.family_role === 'child' ? 'copil' : 'familie'}</span>}
                   {live(p) && <span className="text-[11px] font-semibold text-wave">live</span>}
                 </span>
                 <span className="block truncate text-[13px] text-faint">
