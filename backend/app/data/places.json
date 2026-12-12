@@ -1,0 +1,425 @@
+[
+  {
+    "slug": "arena-valuri",
+    "name": "Arena VALURI",
+    "category": "evenimente",
+    "lat": 44.381662,
+    "lng": 28.711739,
+    "description": "Scena mare a stațiunii, în capătul de nord. Are zonă de acces general, zonă Golden Circle în fața scenei și platformă ridicată pentru persoane cu mobilitate redusă.",
+    "location_slug": "arena-valuri"
+  },
+  {
+    "slug": "promenada",
+    "name": "Promenada",
+    "category": "activitati",
+    "lat": 44.376386,
+    "lng": 28.709335,
+    "description": "Aleea pietonală de pe malul mării, cu food-truck-uri, ateliere și concerte mici seara. Leagă Arena VALURI de Scena Plajei și se parcurge pe jos în aproximativ 15 minute.",
+    "location_slug": "promenada",
+    "open_hours": "non-stop"
+  },
+  {
+    "slug": "gradina-de-bere",
+    "name": "Grădina de Bere",
+    "category": "mancare",
+    "lat": 44.374055,
+    "lng": 28.707619,
+    "description": "Mese lungi sub nuci și beculețe, bucătărie deschisă și muzică live de câteva ori pe săptămână. Masa se rezervă pe intervale de două ore.",
+    "location_slug": "gradina-de-bere",
+    "open_hours": "12:00–01:00"
+  },
+  {
+    "slug": "scena-plajei",
+    "name": "Scena Plajei",
+    "category": "evenimente",
+    "lat": 44.370987,
+    "lng": 28.706417,
+    "description": "Scenă mică, direct pe nisip. Aici sunt petrecerile de la apus și nopțile de drum and bass.",
+    "location_slug": "scena-plajei"
+  },
+  {
+    "slug": "camping-pescarusul",
+    "name": "Camping Pescărușul",
+    "category": "info",
+    "lat": 44.376754,
+    "lng": 28.704872,
+    "description": "Camping păzit, la câteva minute de plajă, cu dușuri calde, prize la fiecare parcelă și bucătărie comună. Poți veni cu cortul tău sau poți sta într-unul gata montat.",
+    "location_slug": "camping-pescarusul",
+    "open_hours": "non-stop"
+  },
+  {
+    "slug": "terenuri-padel",
+    "name": "Terenurile de padel",
+    "category": "activitati",
+    "lat": 44.379576,
+    "lng": 28.706417,
+    "description": "Trei terenuri de padel cu nocturnă, lângă camping. Rachetele și mingile se pot lua de la recepția terenurilor.",
+    "location_slug": "terenuri-padel",
+    "open_hours": "08:00–23:00"
+  },
+  {
+    "slug": "intrarea-nord",
+    "name": "Intrarea Nord",
+    "category": "intrari",
+    "lat": 44.382643,
+    "lng": 28.710709,
+    "description": "Intrarea principală în Arena VALURI. Are culoar separat pentru cei cu check-in făcut online.",
+    "location_slug": "arena-valuri",
+    "open_hours": "de la 16:00, în zilele cu evenimente"
+  },
+  {
+    "slug": "intrarea-golden-circle",
+    "name": "Intrarea Golden Circle",
+    "category": "intrari",
+    "lat": 44.382275,
+    "lng": 28.712769,
+    "description": "Acces doar cu bilet Golden Circle.",
+    "location_slug": "arena-valuri",
+    "open_hours": "de la 16:00, în zilele cu evenimente"
+  },
+  {
+    "slug": "intrarea-promenada",
+    "name": "Intrarea Promenadă",
+    "category": "intrari",
+    "lat": 44.376754,
+    "lng": 28.707962,
+    "description": "Acces liber dinspre camping și parcare.",
+    "location_slug": "promenada",
+    "open_hours": "non-stop"
+  },
+  {
+    "slug": "intrarea-plaja-sud",
+    "name": "Intrarea Plajă Sud",
+    "category": "intrari",
+    "lat": 44.368778,
+    "lng": 28.704529,
+    "description": "Intrarea dinspre sud, cea mai apropiată de Scena Plajei.",
+    "location_slug": "scena-plajei",
+    "open_hours": "10:00–02:00"
+  },
+  {
+    "slug": "receptia-campingului",
+    "name": "Recepția campingului",
+    "category": "intrari",
+    "lat": 44.377613,
+    "lng": 28.704014,
+    "description": "Aici faci check-in-ul și primești brățara de camping.",
+    "location_slug": "camping-pescarusul",
+    "open_hours": "non-stop"
+  },
+  {
+    "slug": "toalete-arena-est",
+    "name": "Toalete Arena Est",
+    "category": "toalete",
+    "lat": 44.381294,
+    "lng": 28.713112,
+    "description": "Include o cabină accesibilă și masă de înfășat.",
+    "location_slug": "arena-valuri"
+  },
+  {
+    "slug": "toalete-arena-vest",
+    "name": "Toalete Arena Vest",
+    "category": "toalete",
+    "lat": 44.381294,
+    "lng": 28.710537,
+    "description": "Include două cabine accesibile.",
+    "location_slug": "arena-valuri"
+  },
+  {
+    "slug": "toalete-promenada",
+    "name": "Toalete Promenadă",
+    "category": "toalete",
+    "lat": 44.375404,
+    "lng": 28.70882,
+    "description": "Include o cabină accesibilă.",
+    "location_slug": "promenada",
+    "open_hours": "non-stop"
+  },
+  {
+    "slug": "toalete-scena-plajei",
+    "name": "Toalete Scena Plajei",
+    "category": "toalete",
+    "lat": 44.370496,
+    "lng": 28.705559,
+    "description": "Lângă dușurile de plajă.",
+    "location_slug": "scena-plajei"
+  },
+  {
+    "slug": "toalete-si-dusuri-camping",
+    "name": "Toalete și dușuri camping",
+    "category": "toalete",
+    "lat": 44.37614,
+    "lng": 28.704357,
+    "description": "Dușuri calde, chiuvete și oglinzi.",
+    "location_slug": "camping-pescarusul",
+    "open_hours": "non-stop"
+  },
+  {
+    "slug": "punct-medical-arena",
+    "name": "Punct medical Arena",
+    "category": "medical",
+    "lat": 44.380803,
+    "lng": 28.711052,
+    "description": "Echipă de prim ajutor prezentă pe toată durata evenimentelor.",
+    "location_slug": "arena-valuri",
+    "open_hours": "în zilele cu evenimente, până la o oră după final"
+  },
+  {
+    "slug": "punct-medical-plaja",
+    "name": "Punct medical Plajă",
+    "category": "medical",
+    "lat": 44.372091,
+    "lng": 28.706932,
+    "description": "Prim ajutor și umbră. Lângă postul de salvamar.",
+    "location_slug": "scena-plajei",
+    "open_hours": "09:00–21:00"
+  },
+  {
+    "slug": "punct-medical-camping",
+    "name": "Punct medical Camping",
+    "category": "medical",
+    "lat": 44.376018,
+    "lng": 28.705387,
+    "description": "Prim ajutor pentru cei cazați în camping.",
+    "location_slug": "camping-pescarusul",
+    "open_hours": "non-stop"
+  },
+  {
+    "slug": "terasa-trei-scoici",
+    "name": "Terasa Trei Scoici",
+    "category": "mancare",
+    "lat": 44.37749,
+    "lng": 28.709679,
+    "description": "Pește la grătar, midii și salate.",
+    "location_slug": "promenada",
+    "open_hours": "11:00–23:00"
+  },
+  {
+    "slug": "placinte-la-nisip",
+    "name": "Plăcinte la Nisip",
+    "category": "mancare",
+    "lat": 44.375895,
+    "lng": 28.708992,
+    "description": "Plăcinte calde cu brânză, dovleac sau mere.",
+    "location_slug": "promenada",
+    "open_hours": "08:00–02:00"
+  },
+  {
+    "slug": "burger-dig",
+    "name": "Burger Dig",
+    "category": "mancare",
+    "lat": 44.379944,
+    "lng": 28.711395,
+    "description": "Burgeri, cartofi și o variantă vegană.",
+    "location_slug": "arena-valuri",
+    "open_hours": "16:00–04:00"
+  },
+  {
+    "slug": "wok-meduza",
+    "name": "Wok Meduza",
+    "category": "mancare",
+    "lat": 44.375159,
+    "lng": 28.708477,
+    "description": "Tăiței și orez la wok, cu opțiuni fără gluten.",
+    "location_slug": "promenada",
+    "open_hours": "12:00–00:00"
+  },
+  {
+    "slug": "cantina-camping",
+    "name": "Cantina Camping",
+    "category": "mancare",
+    "lat": 44.377245,
+    "lng": 28.705559,
+    "description": "Mic dejun, ciorbă și meniul zilei.",
+    "location_slug": "camping-pescarusul",
+    "open_hours": "07:30–22:00"
+  },
+  {
+    "slug": "cafeneaua-farul-mic",
+    "name": "Cafeneaua Farul Mic",
+    "category": "cafea",
+    "lat": 44.376877,
+    "lng": 28.709507,
+    "description": "Espresso, cafea la rece și limonadă.",
+    "location_slug": "promenada",
+    "open_hours": "07:00–22:00"
+  },
+  {
+    "slug": "cafea-pe-roti",
+    "name": "Cafea pe Roți",
+    "category": "cafea",
+    "lat": 44.380803,
+    "lng": 28.712082,
+    "description": "Cafea la pahar, până târziu.",
+    "location_slug": "arena-valuri",
+    "open_hours": "16:00–05:00"
+  },
+  {
+    "slug": "ceainaria-alge",
+    "name": "Ceainăria Alge",
+    "category": "cafea",
+    "lat": 44.377736,
+    "lng": 28.705902,
+    "description": "Ceaiuri, kombucha și prăjituri de casă.",
+    "location_slug": "camping-pescarusul",
+    "open_hours": "08:00–21:00"
+  },
+  {
+    "slug": "magazinul-valuri",
+    "name": "Magazinul VALURI",
+    "category": "shopping",
+    "lat": 44.378104,
+    "lng": 28.710022,
+    "description": "Tricouri, șepci și pelerine de ploaie.",
+    "location_slug": "promenada",
+    "open_hours": "10:00–23:00"
+  },
+  {
+    "slug": "bacania-din-camping",
+    "name": "Băcănia din Camping",
+    "category": "shopping",
+    "lat": 44.376999,
+    "lng": 28.704529,
+    "description": "Apă, fructe, gheață și cartușe de gaz pentru primus.",
+    "location_slug": "camping-pescarusul",
+    "open_hours": "07:00–23:00"
+  },
+  {
+    "slug": "targul-de-atelier",
+    "name": "Târgul de Atelier",
+    "category": "shopping",
+    "lat": 44.376263,
+    "lng": 28.709164,
+    "description": "Ceramică, bijuterii și afișe făcute de artizani.",
+    "location_slug": "promenada",
+    "open_hours": "17:00–23:00"
+  },
+  {
+    "slug": "barul-contracurent",
+    "name": "Barul Contracurent",
+    "category": "nightlife",
+    "lat": 44.372705,
+    "lng": 28.707275,
+    "description": "Cocktailuri și seturi de DJ pe nisip. Acces 18+ după ora 23:00.",
+    "location_slug": "scena-plajei",
+    "open_hours": "18:00–05:00"
+  },
+  {
+    "slug": "clubul-geamandura",
+    "name": "Clubul Geamandura",
+    "category": "nightlife",
+    "lat": 44.37884,
+    "lng": 28.710709,
+    "description": "Club acoperit, deschis și când plouă. Acces 18+.",
+    "location_slug": "promenada",
+    "open_hours": "23:00–06:00"
+  },
+  {
+    "slug": "cinema-sub-stele",
+    "name": "Cinema sub Stele",
+    "category": "entertainment",
+    "lat": 44.37749,
+    "lng": 28.708649,
+    "description": "Filme în aer liber. Adu-ți o pătură.",
+    "location_slug": "promenada",
+    "open_hours": "de la 21:30"
+  },
+  {
+    "slug": "roata-orizont",
+    "name": "Roata Orizont",
+    "category": "entertainment",
+    "lat": 44.379331,
+    "lng": 28.710365,
+    "description": "Roată panoramică, cu vedere la toată plaja.",
+    "location_slug": "promenada",
+    "open_hours": "12:00–00:00"
+  },
+  {
+    "slug": "sala-de-jocuri-pixel",
+    "name": "Sala de Jocuri Pixel",
+    "category": "entertainment",
+    "lat": 44.378472,
+    "lng": 28.709679,
+    "description": "Jocuri arcade și mese de air hockey.",
+    "location_slug": "promenada",
+    "open_hours": "12:00–00:00"
+  },
+  {
+    "slug": "scoala-de-surf-creasta",
+    "name": "Școala de Surf Creasta",
+    "category": "activitati",
+    "lat": 44.373564,
+    "lng": 28.708305,
+    "description": "Lecții de surf și SUP, cu echipament inclus.",
+    "location_slug": "promenada",
+    "open_hours": "09:00–19:00"
+  },
+  {
+    "slug": "yoga-la-rasarit",
+    "name": "Yoga la Răsărit",
+    "category": "activitati",
+    "lat": 44.369883,
+    "lng": 28.70573,
+    "description": "Ședințe pe plajă. Saltelele sunt asigurate.",
+    "location_slug": "scena-plajei",
+    "open_hours": "06:30–08:00"
+  },
+  {
+    "slug": "teren-de-volei-pe-plaja",
+    "name": "Teren de volei pe plajă",
+    "category": "activitati",
+    "lat": 44.37295,
+    "lng": 28.707962,
+    "description": "Două terenuri, acces liber.",
+    "location_slug": "scena-plajei",
+    "open_hours": "08:00–21:00"
+  },
+  {
+    "slug": "amfiteatrul-mic",
+    "name": "Amfiteatrul Mic",
+    "category": "evenimente",
+    "lat": 44.376754,
+    "lng": 28.70882,
+    "description": "Stand-up, lecturi și discuții cu artiștii.",
+    "location_slug": "promenada"
+  },
+  {
+    "slug": "info-point-promenada",
+    "name": "Info Point Promenadă",
+    "category": "info",
+    "lat": 44.377122,
+    "lng": 28.70985,
+    "description": "Hărți, obiecte pierdute și ajutor cu biletele.",
+    "location_slug": "promenada",
+    "open_hours": "09:00–00:00"
+  },
+  {
+    "slug": "info-point-arena",
+    "name": "Info Point Arena",
+    "category": "info",
+    "lat": 44.381907,
+    "lng": 28.711224,
+    "description": "Ajutor cu biletele, brățări și obiecte pierdute.",
+    "location_slug": "arena-valuri",
+    "open_hours": "de la 16:00, în zilele cu evenimente"
+  },
+  {
+    "slug": "parcarea-camp",
+    "name": "Parcarea Câmp",
+    "category": "info",
+    "lat": 44.379085,
+    "lng": 28.703499,
+    "description": "Parcare păzită. Cinci minute pe jos până la camping.",
+    "location_slug": "camping-pescarusul",
+    "open_hours": "non-stop"
+  },
+  {
+    "slug": "statia-de-autocar",
+    "name": "Stația de autocar",
+    "category": "info",
+    "lat": 44.380803,
+    "lng": 28.708305,
+    "description": "Sosiri și plecări ale autocarelor de festival.",
+    "location_slug": "arena-valuri"
+  }
+]
