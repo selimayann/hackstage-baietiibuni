@@ -1,0 +1,134 @@
+[
+  {
+    "id": "bilete-1",
+    "category": "bilete",
+    "question": "Ce comisioane plătesc în plus față de prețul afișat?",
+    "answer": "Niciunul. Prețul afișat include deja comisioanele, iar defalcarea lor se vede lângă preț. Singura excepție este taxa de rate, afișată în momentul în care alegi plata în rate."
+  },
+  {
+    "id": "bilete-2",
+    "category": "bilete",
+    "question": "Cât timp îmi rămân produsele rezervate în coș?",
+    "answer": "10 minute de la primul produs adăugat. Poți prelungi rezervarea o singură dată, cu încă 5 minute."
+  },
+  {
+    "id": "bilete-3",
+    "category": "bilete",
+    "question": "Pot schimba numele de pe bilet?",
+    "answer": "Da, pentru bilete și abonamente, până cu 24 de ore înainte de eveniment. Deschide biletul și alege personalizarea."
+  },
+  {
+    "id": "bilete-4",
+    "category": "bilete",
+    "question": "Pot plăti în rate?",
+    "answer": "Da, dacă toate produsele din coș permit rate. Opțiunile și taxa de rate apar înainte să confirmi comanda."
+  },
+  {
+    "id": "bilete-5",
+    "category": "bilete",
+    "question": "Pot returna un bilet?",
+    "answer": "Biletele nu se returnează, dar le poți trece pe numele altcuiva, până cu 24 de ore înainte de eveniment. Dacă evenimentul este anulat, primești toți banii înapoi, inclusiv comisioanele."
+  },
+  {
+    "id": "acces-1",
+    "category": "acces",
+    "question": "Am 16 ani. Pot intra singur?",
+    "answer": "Da, la evenimentele care nu sunt marcate 18+, dacă ai la tine actul de identitate și acordul părinților, semnat. Regula este aceeași pentru toți cei între 14 și 18 ani."
+  },
+  {
+    "id": "acces-2",
+    "category": "acces",
+    "question": "Pot veni cu un copil sub 14 ani?",
+    "answer": "Da, dacă este însoțit de un adult pe toată durata evenimentului. La evenimentele 18+ nu au acces minorii, nici însoțiți."
+  },
+  {
+    "id": "acces-3",
+    "category": "acces",
+    "question": "Ce nu am voie să aduc?",
+    "answer": "Sticlă, obiecte ascuțite, băuturi din afară, artificii, substanțe interzise și drone. Lista completă este în regulament."
+  },
+  {
+    "id": "acces-4",
+    "category": "acces",
+    "question": "Pot aduce apă?",
+    "answer": "Poți veni cu o sticlă goală, din plastic sau metal, de cel mult 1 litru. O umpli gratuit la punctele de apă."
+  },
+  {
+    "id": "acces-5",
+    "category": "acces",
+    "question": "Este stațiunea accesibilă pentru persoane cu dizabilități?",
+    "answer": "Da. Arena VALURI are platformă ridicată și intrare fără trepte, iar pe hartă vezi toaletele care au cabine accesibile. Însoțitorul intră gratuit."
+  },
+  {
+    "id": "acces-6",
+    "category": "acces",
+    "question": "Pot ieși și intra din nou?",
+    "answer": "La evenimentele de o zi, nu: check-in-ul biletului se face o singură dată. Cu abonament poți reveni în fiecare zi a festivalului, pe baza brățării."
+  },
+  {
+    "id": "camping-1",
+    "category": "camping",
+    "question": "Ce este inclus în prețul campingului?",
+    "answer": "Parcela sau cortul, o priză, dușurile calde și paza non-stop. Prețul este pe noapte, pentru întreaga parcelă sau întregul cort, nu de persoană."
+  },
+  {
+    "id": "camping-2",
+    "category": "camping",
+    "question": "La ce oră este check-in-ul la camping?",
+    "answer": "De la ora 14:00. În ziua plecării eliberezi locul până la ora 11:00."
+  },
+  {
+    "id": "camping-3",
+    "category": "camping",
+    "question": "Am nevoie de bilet la festival ca să stau în camping?",
+    "answer": "Nu. Campingul se rezervă separat, dar nu include accesul la evenimentele cu bilet."
+  },
+  {
+    "id": "camping-4",
+    "category": "camping",
+    "question": "Pot face foc sau grătar în camping?",
+    "answer": "Focul deschis este interzis. Poți folosi un primus mic, doar în bucătăria comună."
+  },
+  {
+    "id": "camping-5",
+    "category": "camping",
+    "question": "Pot sta în camping dacă am sub 18 ani?",
+    "answer": "Doar împreună cu un adult, care face check-in-ul."
+  },
+  {
+    "id": "rezervari-1",
+    "category": "rezervari",
+    "question": "Cum rezerv o masă la Grădina de Bere?",
+    "answer": "Din pagina „Cazare și camping”, secțiunea „Mese”. Alegi data și ora, iar rezervarea intră în același coș cu biletele. Masa este a ta două ore."
+  },
+  {
+    "id": "rezervari-2",
+    "category": "rezervari",
+    "question": "Ce se întâmplă dacă întârzii la masă?",
+    "answer": "Îți păstrăm masa 20 de minute. După aceea o putem da altcuiva."
+  },
+  {
+    "id": "rezervari-3",
+    "category": "rezervari",
+    "question": "Ce primesc când rezerv un teren de padel?",
+    "answer": "Terenul pentru 90 de minute, cu nocturnă, pentru cel mult 4 jucători. Rachetele și mingile se iau separat, de la recepția terenurilor."
+  },
+  {
+    "id": "rezervari-4",
+    "category": "rezervari",
+    "question": "Pot avea masa și concertul la aceeași oră?",
+    "answer": "Poți, dar coșul te avertizează când două rezervări se suprapun, ca să alegi altă oră."
+  },
+  {
+    "id": "transport-1",
+    "category": "transport",
+    "question": "Unde opresc autocarele?",
+    "answer": "La Stația de autocar de lângă Arena VALURI. O găsești pe hartă, la categoria „Info și servicii”."
+  },
+  {
+    "id": "transport-2",
+    "category": "transport",
+    "question": "Există parcare?",
+    "answer": "Da, Parcarea Câmp este păzită non-stop și se află la cinci minute de mers pe jos de camping."
+  }
+]

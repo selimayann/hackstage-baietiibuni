@@ -3,7 +3,6 @@
 Tool-urile apelează funcțiile interne din docs/API_CONTRACT.md („Interfața Python internă”):
 - app/core/services.py (Ayan): evenimente, produse, coș;
 - app/content/store.py (Onete): locuri, FAQ, regulament, camping.
-Cât timp acelea ridică NotImplementedError, folosim datele fictive din stubs.py.
 
 Tool-urile de acțiune (add_to_cart, open_event, show_on_map) nu schimbă nimic singure:
 adaugă o acțiune propusă în ChatResponse.actions, pe care frontend-ul o execută după confirmarea omului.
@@ -16,18 +15,9 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any, Callable
 
-from app.assistant import stubs
 from app.content import store
 from app.core import services
 from app.core.errors import CoreError
-
-
-def _call(real: Callable, fallback: Callable, *args, **kwargs):
-    """Apelează implementarea reală; dacă nu e gata încă, folosește stub-ul."""
-    try:
-        return real(*args, **kwargs)
-    except NotImplementedError:
-        return fallback(*args, **kwargs)
 
 
 @dataclass
@@ -215,18 +205,18 @@ TOOLS: list[dict] = [
 # ---------- implementări ----------
 
 def _search_events(ctx: ToolContext, q=None, date_from=None, date_to=None, tag=None):
-    return _call(services.list_events, stubs.list_events, q=q, date_from=date_from, date_to=date_to, tag=tag)
+    return services.list_events(q=q, date_from=date_from, date_to=date_to, tag=tag)
 
 
 def _get_event(ctx: ToolContext, slug: str):
-    event = _call(services.get_event, stubs.get_event, slug)
+    event = services.get_event(slug)
     if event is None:
         raise ToolError(f"Nu există evenimentul „{slug}”. Folosește search_events ca să găsești slug-ul corect.")
     return event
 
 
 def _get_faq(ctx: ToolContext, query: str | None = None):
-    items = _call(store.list_faq, stubs.list_faq)
+    items = store.list_faq()
     if not query:
         return items
     words = [w for w in query.lower().split() if len(w) > 2]
@@ -235,11 +225,11 @@ def _get_faq(ctx: ToolContext, query: str | None = None):
 
 
 def _get_regulament(ctx: ToolContext):
-    return _call(store.get_regulament, stubs.get_regulament)
+    return store.get_regulament()
 
 
 def _find_places(ctx: ToolContext, category=None, query=None):
-    places = _call(store.list_places, stubs.list_places, category)
+    places = store.list_places(category)
     if query:
         q = query.lower()
         places = [p for p in places if q in f"{p['name']} {p.get('description') or ''}".lower()] or places
@@ -252,16 +242,11 @@ def _camping_availability(ctx: ToolContext, date_from: str, date_to: str, guests
             raise ToolError("date_to trebuie să fie după date_from.")
     except ValueError as e:
         raise ToolError(f"Dată invalidă: {e}. Folosește formatul YYYY-MM-DD.") from e
-    return _call(store.camping_availability, stubs.camping_availability, date_from, date_to, guests)
+    return store.camping_availability(date_from, date_to, guests)
 
 
 def _get_product(sku: str) -> dict:
-    product = _call(services.get_product, stubs.get_product, sku)
-    if product is None:
-        # CERERE către Onete: backend/app/data/bookables.json cu produsele de camping, mese și padel.
-        # Până atunci, sku-urile de camping vin din stubs.camping_availability și le găsim doar în stub-uri.
-        # TODO(Petru): scoate fallback-ul după ce bookables.json e pe main.
-        product = stubs.get_product(sku)
+    product = services.get_product(sku)
     if product is None:
         raise ToolError(f"Nu există produsul cu sku „{sku}”. Ia sku-ul din get_event sau camping_availability.")
     return product
@@ -311,8 +296,6 @@ def _add_to_cart(ctx: ToolContext, sku: str, qty: int, label: str, selection: di
         try:
             ctx.cart = services.add_item(ctx.cart_id, sku, qty, selection)
             return {"status": "added", "cart_grand_total": ctx.cart.get("totals", {}).get("grand_total")}
-        except NotImplementedError:
-            pass  # coșul nu e gata: propunem acțiunea, o face frontend-ul
         except (CoreError, ValueError) as e:  # Invalid, NotFound, Conflict din app.core.errors
             raise ToolError(str(e)) from e
 
@@ -331,7 +314,7 @@ def _open_event(ctx: ToolContext, slug: str, label: str):
 
 
 def _show_on_map(ctx: ToolContext, slug: str, label: str):
-    places = _call(store.list_places, stubs.list_places, None)
+    places = store.list_places(None)
     if not any(p["slug"] == slug for p in places):
         raise ToolError(f"Nu există locul „{slug}”. Folosește find_places.")
     ctx.add_action({"type": "show_place", "slug": slug, "label": label})
@@ -361,6 +344,8 @@ def run_tool(ctx: ToolContext, name: str, tool_input: dict) -> tuple[str, bool]:
         result = handler(ctx, **(tool_input or {}))
         return (result if isinstance(result, str) else json.dumps(result, ensure_ascii=False)), False
     except ToolError as e:
+        return str(e), True
+    except (CoreError, ValueError) as e:  # erorile din services/store ajung la model, nu opresc conversația
         return str(e), True
     except TypeError as e:
         return f"Parametri invalizi pentru {name}: {e}", True

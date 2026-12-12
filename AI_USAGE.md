@@ -34,6 +34,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `backend/app/core/*`, `backend/app/routers/{catalog,cart,checkout,tickets}.py`, `backend/app/main.py` | Catalog, motorul de prețuri, coș cu rezervare și conflicte, checkout simulat, bilete QR (Claude Code) | da (testat cap-coadă) |
 | 2026-12-12 | `backend/app/core/{store,pricing,services}.py`, `backend/.env.example` | Salvarea stării pe disc, prețuri rotunde, `TICKET_SECRET` (Claude Code) | da (testat, inclusiv repornirea) |
 | 2026-12-12 | `docker-compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf`, secțiunea Docker din `CLAUDE.md` | Containerizarea aplicației (Claude Code) | da (testat flux complet prin nginx) |
+| 2026-12-12 | `backend/app/core/services.py` | Locurile pentru camping, mese și padel se verifică pe fiecare noapte sau slot (prin `check_availability` al lui Onete), nu din stocul global; stocul global nu mai scade pentru ele (Claude Code) | da (testat) |
 
 ## Robert
 
@@ -47,6 +48,9 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 
 | Data | Fișier sau parte | Ce a făcut AI-ul | Verificat |
 |---|---|---|---|
+| 2026-12-12 | `frontend/src/components/checkout/*`, `frontend/src/pages/checkout/CartPage.tsx` | Coșul grupat pe eveniment, cronometrul rezervării cu prelungire, cupon, total defalcat (Claude Code) | da (testat în browser pe API-ul real) |
+| 2026-12-12 | `frontend/src/pages/checkout/Checkout.tsx` | Checkout simulat: formular cu validare, card sau rate cu taxa afișată, sumar pe mobil și desktop (Claude Code) | da (testat în browser pe API-ul real) |
+| 2026-12-12 | `frontend/src/pages/checkout/{Confirmation,TicketView,MyTickets}.tsx` | Confirmarea cu graficul de rate, biletul tip portofel (QR, mod poartă, personalizare, check-in, partajare, calendar) și biletele mele (Claude Code) | da (testat în browser pe API-ul real) |
 
 ## Petru
 
@@ -56,11 +60,16 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `frontend/src/components/assistant/{AssistantWidget,RichText}.tsx` | Widget-ul de chat: panou, sugestii, butoane de acțiune, stare de încărcare, accesibilitate, mod dezactivat fără cheie | da |
 | 2026-12-12 | `backend/app/assistant/{tools,agent}.py`, `backend/app/assistant/README.md` | Legarea tool-urilor de serviciile reale ale lui Ayan (erori, camping pe nopți) și lista de cereri către ceilalți | da (testat pe coșul real) |
 | 2026-12-12 | `backend/app/assistant/agent.py` | Limită de timp și rundă finală fără tool-uri, ca răspunsul să încapă în timeout-ul nginx (120s) | da (testat cu client fals) |
+| 2026-12-12 | `backend/app/assistant/tools.py` | Erorile din servicii (ex. dată invalidă) ajung la model ca eroare de tool, nu opresc conversația | da |
+| 2026-12-12 | `backend/app/assistant/{tools.py,README.md}` | Scoaterea datelor de test (stubs) după livrarea lui Onete; scenariile de demo verificate cu Claude real | da |
 
 ## Onete
 
 | Data | Fișier sau parte | Ce a făcut AI-ul | Verificat |
 |---|---|---|---|
+| 2026-12-12 | `backend/app/data/{places,locations,faq,bookables}.json`, `regulament.md` | Date fictive: 43 de pini, 6 locații, 22 de întrebări, 6 produse, regulamentul | da |
+| 2026-12-12 | `backend/app/content/store.py`, `backend/app/routers/{places,content,bookings}.py` | Citirea datelor, disponibilitatea pe nopți și pe ore, rutele API | da |
+| 2026-12-12 | `frontend/src/pages/places/*`, `frontend/src/components/places/*` | Harta (Leaflet, OpenStreetMap), pagina locației, rezervările de camping, mese și padel, FAQ și regulament | da |
 
 ## Denis
 
