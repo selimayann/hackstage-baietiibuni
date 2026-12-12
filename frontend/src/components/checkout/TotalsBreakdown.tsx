@@ -7,19 +7,19 @@ export default function TotalsBreakdown({ totals, coupon, installmentFee, grandT
   const instFee = installmentFee ?? totals.installment_fee
   const grand = grandTotal ?? totals.grand_total
   return (
-    <dl className="space-y-1.5 text-sm text-slate-600">
+    <dl className="space-y-1.5 text-sm text-muted">
       <div className={row}>
         <dt>Produse (fără comisioane)</dt>
-        <dd className="tabular-nums">{formatRon(totals.subtotal_base)}</dd>
+        <dd className="tabular-nums text-ink">{formatRon(totals.subtotal_base)}</dd>
       </div>
       {totals.fees.map((f) => (
         <div key={f.type} className={row}>
           <dt>{f.label}</dt>
-          <dd className="tabular-nums">{formatRon(f.amount)}</dd>
+          <dd className="tabular-nums text-ink">{formatRon(f.amount)}</dd>
         </div>
       ))}
       {totals.discount > 0 && (
-        <div className={`${row} text-emerald-700`}>
+        <div className={`${row} text-success`}>
           <dt>Reducere{coupon ? ` (${coupon})` : ''}</dt>
           <dd className="tabular-nums">−{formatRon(totals.discount)}</dd>
         </div>
@@ -27,14 +27,14 @@ export default function TotalsBreakdown({ totals, coupon, installmentFee, grandT
       {instFee > 0 && (
         <div className={row}>
           <dt>Taxă plată în rate</dt>
-          <dd className="tabular-nums">{formatRon(instFee)}</dd>
+          <dd className="tabular-nums text-ink">{formatRon(instFee)}</dd>
         </div>
       )}
-      <div className={`${row} border-t border-slate-200 pt-2 text-base font-semibold text-slate-900`}>
+      <div className={`${row} items-baseline border-t border-line pt-2 text-base font-bold text-ink`}>
         <dt>Total de plată</dt>
-        <dd className="tabular-nums">{formatRon(grand)}</dd>
+        <dd className="text-xl tabular-nums text-price">{formatRon(grand)}</dd>
       </div>
-      <p className="pt-1 text-xs text-slate-500">Toate comisioanele sunt incluse. Nu apar taxe noi la plată.</p>
+      <p className="pt-1 text-xs">Toate comisioanele sunt incluse. Nu apar taxe noi la plată.</p>
     </dl>
   )
 }

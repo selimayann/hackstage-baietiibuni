@@ -2,6 +2,7 @@
 import { Clock } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useCart } from '../../state/CartContext'
+import { Button, cn } from '../ui'
 
 function useSecondsLeft(expiresAt?: string | null): number | null {
   const target = expiresAt ? Date.parse(expiresAt) : null
@@ -33,9 +34,8 @@ export default function HoldTimer({ className = '' }: { className?: string }) {
 
   if (left === null || !cart?.items.length) return null
 
-  const urgent = left <= 30
-  const warn = left <= 120
-  const tone = urgent ? 'border-red-300 bg-red-50 text-red-900' : warn ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-sky-200 bg-sky-50 text-sky-900'
+  const tone =
+    left <= 30 ? 'bg-danger-soft text-danger ring-danger/40' : left <= 120 ? 'bg-warning-soft text-warning ring-warning/40' : 'bg-surface text-ink ring-line'
   // Anunțăm cititorul de ecran doar la praguri, nu în fiecare secundă.
   const announce = left === 120 ? 'Mai ai 2 minute să finalizezi comanda.' : left === 30 ? 'Mai ai 30 de secunde.' : ''
 
@@ -49,26 +49,27 @@ export default function HoldTimer({ className = '' }: { className?: string }) {
   }
 
   return (
-    <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-3 ${tone} ${className}`}>
-      <Clock size={18} aria-hidden />
+    <div className={cn('flex flex-wrap items-center gap-x-4 gap-y-2 rounded-3xl px-5 py-3 ring-1 ring-inset', tone, className)}>
+      <Clock className="size-5 shrink-0" aria-hidden />
       <p className="text-sm">
         Îți păstrăm produsele încă{' '}
-        <strong className="font-mono text-base tabular-nums" aria-label={`${Math.floor(left / 60)} minute și ${left % 60} secunde`}>
+        <strong className="font-mono text-lg tabular-nums" aria-label={`${Math.floor(left / 60)} minute și ${left % 60} secunde`}>
           {mmss(left)}
         </strong>
       </p>
       {cart.can_extend && (
-        <button
-          type="button"
-          onClick={onExtend}
-          disabled={loading}
-          className="ml-auto rounded-lg border border-current px-3 py-1 text-sm font-medium hover:bg-white/60 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
-        >
+        <Button variant="secondary" size="sm" onClick={onExtend} disabled={loading} className="ml-auto">
           Mai am nevoie de timp (+5 min)
-        </button>
+        </Button>
       )}
-      {error && <p className="w-full text-sm text-red-700" role="alert">{error}</p>}
-      <span className="sr-only" aria-live="polite">{announce}</span>
+      {error && (
+        <p className="w-full text-sm font-medium text-danger" role="alert">
+          {error}
+        </p>
+      )}
+      <span className="sr-only" aria-live="polite">
+        {announce}
+      </span>
     </div>
   )
 }

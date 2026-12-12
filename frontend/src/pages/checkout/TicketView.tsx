@@ -8,7 +8,7 @@ import { checkinTicket, getTicket, personalizeTicket } from '../../api/client'
 import type { Ticket } from '../../api/types'
 import StatusBadge from '../../components/checkout/StatusBadge'
 import { formatDateTime, formatValidOn, parseValidOn } from '../../components/checkout/format'
-import { ErrorView, Loading } from '../../components/discovery/StateViews'
+import { Button, Card, Dialog, ErrorState, Input, PageSpinner } from '../../components/ui'
 import { BRAND } from '../../brand'
 
 /** Fișier .ics de o zi, generat local, fără backend. */
@@ -84,6 +84,7 @@ export default function TicketView() {
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState('')
+  const [nameError, setNameError] = useState<string | undefined>()
   const [confirmCheckin, setConfirmCheckin] = useState(false)
   const [shared, setShared] = useState<string | null>(null)
   const [gate, setGate] = useState(false)
@@ -101,14 +102,16 @@ export default function TicketView() {
 
   if (loadError)
     return (
-      <section className="mx-auto max-w-md px-4 py-6">
-        <ErrorView message={loadError} />
-        <Link to="/biletele-mele" className="mt-4 inline-block text-sky-800 underline">
-          Mergi la biletele mele
-        </Link>
+      <section className="mx-auto max-w-md px-4 py-8">
+        <ErrorState title="Nu am găsit biletul" error={loadError} />
+        <div className="mt-4 text-center">
+          <Button to="/biletele-mele" variant="secondary">
+            Mergi la biletele mele
+          </Button>
+        </div>
       </section>
     )
-  if (!ticket) return <Loading label="Încărcăm biletul…" />
+  if (!ticket) return <PageSpinner label="Încărcăm biletul…" />
 
   const run = async (fn: () => Promise<Ticket>) => {
     setBusy(true)
@@ -126,9 +129,10 @@ export default function TicketView() {
 
   const onPersonalize = async (e: FormEvent) => {
     e.preventDefault()
+    setNameError(undefined)
     const n = name.trim()
     if (n.length < 2) {
-      setActionError('Scrie numele complet al titularului.')
+      setNameError('Scrie numele complet al titularului.')
       return
     }
     if (await run(() => personalizeTicket(ticket.code, n))) setEditing(false)
@@ -155,33 +159,29 @@ export default function TicketView() {
   }
 
   const used = ticket.status !== 'valid'
-  const base =
-    'flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600'
-  const btn = `${base} border-slate-300 bg-white hover:bg-slate-50`
-  const primary = `${base} border-sky-700 bg-sky-700 text-white hover:bg-sky-800`
-  const danger = `${base} border-amber-700 bg-amber-700 text-white hover:bg-amber-800`
 
   return (
-    <section className="mx-auto max-w-md px-4 py-6">
+    <section className="mx-auto max-w-md px-4 py-8">
       {gate && <GateMode ticket={ticket} onClose={closeGate} />}
 
-      <article className="overflow-hidden rounded-3xl bg-gradient-to-br from-sky-800 to-indigo-900 text-white shadow-lg" aria-labelledby="t-title">
+      <article className="bg-waves overflow-hidden rounded-3xl text-ink shadow-[var(--shadow-card)] ring-1 ring-inset ring-line-strong" aria-labelledby="t-title">
         <header className="flex items-start justify-between gap-3 p-5">
           <div className="min-w-0">
-            <p className="text-xs uppercase tracking-widest text-sky-200">{BRAND.name}</p>
-            <h1 id="t-title" className="text-xl font-bold leading-tight">
+            <p className="text-xs font-bold uppercase tracking-widest text-primary">{BRAND.name}</p>
+            <h1 id="t-title" className="text-3xl text-ink">
               {ticket.event_title ?? ticket.product_name}
             </h1>
-            {ticket.event_title && <p className="text-sm text-sky-100">{ticket.product_name}</p>}
+            {ticket.event_title && <p className="text-sm text-muted">{ticket.product_name}</p>}
           </div>
           <StatusBadge status={ticket.status} />
         </header>
 
-        <div className="mx-5 flex flex-col items-center rounded-2xl bg-white p-5 text-slate-900">
+        {/* QR-ul rămâne negru pe alb, ca să se poată scana. */}
+        <div className="mx-5 flex flex-col items-center rounded-3xl bg-white p-5 text-slate-950">
           <button
             type="button"
             onClick={() => setGate(true)}
-            className={`rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-600 ${used ? 'opacity-30' : ''}`}
+            className={used ? 'rounded-lg opacity-30' : 'rounded-lg'}
             aria-label="Deschide biletul pe tot ecranul pentru scanare"
           >
             <QRCodeSVG value={ticket.qr_payload} size={232} level="M" />
@@ -192,114 +192,124 @@ export default function TicketView() {
 
         <dl className="grid grid-cols-2 gap-4 p-5 text-sm">
           <div>
-            <dt className="text-sky-200">Valabil</dt>
-            <dd className="font-medium">{formatValidOn(ticket.valid_on) ?? 'Toate zilele evenimentului'}</dd>
+            <dt className="text-muted">Valabil</dt>
+            <dd className="font-semibold">{formatValidOn(ticket.valid_on) ?? 'Toate zilele evenimentului'}</dd>
           </div>
           <div>
-            <dt className="text-sky-200">Titular</dt>
-            <dd className="font-medium">{ticket.holder_name ?? (ticket.can_personalize ? 'Nepersonalizat' : '—')}</dd>
+            <dt className="text-muted">Titular</dt>
+            <dd className="font-semibold">{ticket.holder_name ?? (ticket.can_personalize ? 'Nepersonalizat' : '—')}</dd>
           </div>
         </dl>
       </article>
 
-      <div className="mt-4 space-y-3">
+      <div className="mt-5 space-y-3">
         {!used && (
-          <button type="button" onClick={() => setGate(true)} className={`${primary} w-full`}>
-            <Maximize2 size={18} aria-hidden /> Arată la intrare
-          </button>
+          <Button size="lg" fullWidth onClick={() => setGate(true)} icon={<Maximize2 className="size-5" aria-hidden />}>
+            Arată la intrare
+          </Button>
         )}
 
         {ticket.can_personalize && !used && (
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
-            {editing ? (
-              <form onSubmit={onPersonalize} className="space-y-2">
-                <label htmlFor="holder" className="block text-sm font-medium text-slate-700">
-                  Numele titularului (cum apare în buletin)
-                </label>
-                <input
-                  id="holder"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  autoComplete="name"
-                  autoFocus
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2.5 focus:border-sky-600 focus:outline-2 focus:outline-sky-600/30"
-                />
-                <div className="flex gap-2">
-                  <button type="submit" disabled={busy} className={`${primary} flex-1`}>
-                    <Check size={16} aria-hidden /> Salvează
-                  </button>
-                  <button type="button" onClick={() => setEditing(false)} className={`${btn} flex-1`}>
-                    Renunță
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  setName(ticket.holder_name ?? '')
-                  setEditing(true)
-                }}
-                className={`${btn} w-full`}
-              >
-                <Pencil size={16} aria-hidden /> {ticket.holder_name ? 'Schimbă titularul' : 'Personalizează biletul'}
-              </button>
-            )}
-            <p className="mt-2 text-xs text-slate-500">Poți schimba titularul până cu 24 de ore înainte de eveniment.</p>
-          </div>
+          <Card padding="sm" className="space-y-2 px-4">
+            <Button
+              variant="secondary"
+              fullWidth
+              onClick={() => {
+                setName(ticket.holder_name ?? '')
+                setNameError(undefined)
+                setEditing(true)
+              }}
+              icon={<Pencil className="size-4" aria-hidden />}
+            >
+              {ticket.holder_name ? 'Schimbă titularul' : 'Personalizează biletul'}
+            </Button>
+            <p className="text-center text-xs text-muted">Poți schimba titularul până cu 24 de ore înainte de eveniment.</p>
+          </Card>
         )}
 
         <div className="grid grid-cols-2 gap-3">
-          <button type="button" onClick={onShare} className={btn}>
-            <Share2 size={16} aria-hidden /> Trimite unui prieten
-          </button>
+          <Button variant="secondary" size="sm" className="min-h-11" onClick={onShare} aria-label="Trimite biletul unui prieten" icon={<Share2 className="size-4" aria-hidden />}>
+            Trimite
+          </Button>
           {parseValidOn(ticket.valid_on) ? (
-            <button type="button" onClick={() => downloadIcs(ticket)} className={btn}>
-              <CalendarPlus size={16} aria-hidden /> Adaugă în calendar
-            </button>
+            <Button variant="secondary" size="sm" className="min-h-11" onClick={() => downloadIcs(ticket)} aria-label="Adaugă în calendar" icon={<CalendarPlus className="size-4" aria-hidden />}>
+              Calendar
+            </Button>
           ) : (
-            <Link to="/biletele-mele" className={btn}>
+            <Button variant="secondary" size="sm" className="min-h-11" to="/biletele-mele">
               Biletele mele
-            </Link>
+            </Button>
           )}
         </div>
         {shared && (
-          <p className="break-all text-sm text-emerald-800" role="status">
+          <p className="break-all text-center text-sm text-success" role="status">
             {shared}
           </p>
         )}
 
-        {!used &&
-          (confirmCheckin ? (
-            <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4" role="alertdialog" aria-labelledby="ci-q">
-              <p id="ci-q" className="mb-3 text-sm text-amber-900">
-                Faci check-in acum? Biletul va fi marcat ca folosit și nu mai poate fi transferat.
-              </p>
-              <div className="flex gap-2">
-                <button type="button" onClick={onCheckin} disabled={busy} autoFocus className={`${danger} flex-1`}>
-                  Da, fac check-in
-                </button>
-                <button type="button" onClick={() => setConfirmCheckin(false)} className={`${btn} flex-1`}>
-                  Nu încă
-                </button>
-              </div>
-            </div>
-          ) : (
-            <button type="button" onClick={() => setConfirmCheckin(true)} className={`${btn} w-full`}>
-              <UserCheck size={16} aria-hidden /> Check-in online
-            </button>
-          ))}
+        {!used && (
+          <Button variant="ghost" fullWidth onClick={() => setConfirmCheckin(true)} icon={<UserCheck className="size-4" aria-hidden />}>
+            Check-in online
+          </Button>
+        )}
 
-        {actionError && (
-          <p className="text-sm text-red-700" role="alert">
+        {actionError && !editing && !confirmCheckin && (
+          <p className="text-center text-sm font-medium text-danger" role="alert">
             {actionError}
           </p>
         )}
 
-        <Link to="/biletele-mele" className="block pt-2 text-center text-sm text-sky-800 underline">
-          Toate biletele mele
-        </Link>
+        <p className="pt-2 text-center text-sm">
+          <Link to="/biletele-mele" className="link">
+            Toate biletele mele
+          </Link>
+        </p>
       </div>
+
+      <Dialog
+        open={editing}
+        onClose={() => setEditing(false)}
+        title="Personalizează biletul"
+        description="Numele titularului, cum apare în actul de identitate. Îl verificăm la intrare."
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setEditing(false)}>
+              Renunță
+            </Button>
+            <Button type="submit" form="holder-form" loading={busy} icon={<Check className="size-4" aria-hidden />}>
+              Salvează
+            </Button>
+          </>
+        }
+      >
+        <form id="holder-form" onSubmit={onPersonalize} noValidate>
+          <Input label="Numele titularului" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" autoFocus error={nameError ?? (editing ? actionError ?? undefined : undefined)} />
+        </form>
+      </Dialog>
+
+      <Dialog
+        open={confirmCheckin}
+        onClose={() => setConfirmCheckin(false)}
+        title="Faci check-in acum?"
+        description="Biletul va fi marcat ca folosit și nu mai poate fi transferat."
+        size="sm"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirmCheckin(false)}>
+              Nu încă
+            </Button>
+            <Button onClick={onCheckin} loading={busy}>
+              Da, fac check-in
+            </Button>
+          </>
+        }
+      >
+        {actionError && confirmCheckin && (
+          <p className="text-sm font-medium text-danger" role="alert">
+            {actionError}
+          </p>
+        )}
+      </Dialog>
     </section>
   )
 }

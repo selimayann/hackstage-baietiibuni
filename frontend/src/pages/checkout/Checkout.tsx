@@ -1,7 +1,7 @@
 // Owner: Alex. Task: docs/team/alex.md
 // Checkout simulat: formular scurt cu validare pe loc, termeni clari, card sau rate cu taxa afișată imediat.
-import { AlertTriangle, CreditCard, Info, Loader2, ShieldCheck, UserRound, Wallet } from 'lucide-react'
-import { useMemo, useRef, useState, type FormEvent } from 'react'
+import { AlertTriangle, CreditCard, Info, ShieldCheck, UserRound, Wallet } from 'lucide-react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { checkout } from '../../api/client'
 import type { Contact, PaymentMethod } from '../../api/types'
@@ -11,7 +11,7 @@ import TotalsBreakdown from '../../components/checkout/TotalsBreakdown'
 import { formatDay, formatRon, formatSelection } from '../../components/checkout/format'
 import { saveOrder } from '../../components/checkout/orders'
 import { useCartReady } from '../../components/checkout/useCartReady'
-import { Loading } from '../../components/discovery/StateViews'
+import { Button, Card, Checkbox, Input, PageSpinner, cn } from '../../components/ui'
 import { useAuth } from '../../state/AuthContext'
 import { useCart } from '../../state/CartContext'
 
@@ -41,6 +41,8 @@ const FIELDS: { name: keyof Contact; label: string; type: string; autoComplete: 
   { name: 'phone', label: 'Telefon', type: 'tel', autoComplete: 'tel', inputMode: 'tel' },
 ]
 
+const fieldId = (f: Field) => `co-${f}`
+
 function addDays(n: number): string {
   const d = new Date()
   d.setDate(d.getDate() + n)
@@ -52,7 +54,6 @@ export default function Checkout() {
   const ready = useCartReady()
   const navigate = useNavigate()
   const [placed, setPlaced] = useState(false)
-  const refs = useRef<Partial<Record<Field, HTMLInputElement | null>>>({})
 
   const { user } = useAuth()
   const [contact, setContact] = useState<Contact>({ email: '', first_name: '', last_name: '', phone: '' })
@@ -78,11 +79,11 @@ export default function Checkout() {
   const errors = useMemo(() => validate(contact, terms), [contact, terms])
   const options = cart?.installment_options ?? []
   const option = method === 'mock_installments' ? options.find((o) => o.count === count) ?? null : null
-  const show = (f: Field) => (submitted || touched[f]) && errors[f]
+  const show = (f: Field) => ((submitted || touched[f]) && errors[f]) || undefined
 
-  if (!ready) return <Loading label="Încărcăm coșul…" />
+  if (!ready) return <PageSpinner label="Încărcăm coșul…" />
   if (!placed && (!cart || cart.items.length === 0)) return <Navigate to="/cos" replace />
-  if (!cart) return <Loading label="Se finalizează comanda…" />
+  if (!cart) return <PageSpinner label="Se finalizează comanda…" />
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -91,7 +92,7 @@ export default function Checkout() {
     const order: Field[] = ['email', 'first_name', 'last_name', 'phone', 'terms']
     const firstBad = order.find((f) => errors[f])
     if (firstBad) {
-      refs.current[firstBad]?.focus()
+      document.getElementById(fieldId(firstBad))?.focus()
       return
     }
     if (method === 'mock_installments' && !option) {
@@ -121,75 +122,76 @@ export default function Checkout() {
     }
   }
 
-  const input =
-    'w-full rounded-lg border px-3 py-2.5 text-base focus:outline-2 focus:outline-sky-600/30 aria-[invalid=true]:border-red-500 border-slate-300 focus:border-sky-600'
-
   const summary = (
     <div className="space-y-4">
       <ul className="space-y-2 text-sm">
         {cart.items.map((it) => (
           <li key={it.uid} className="flex justify-between gap-3">
             <span className="min-w-0">
-              <span className="font-medium text-slate-800">
+              <span className="font-semibold text-ink">
                 {it.qty} × {it.name}
               </span>
               {(it.event_title || it.selection) && (
-                <span className="block truncate text-xs text-slate-500">
-                  {[it.event_title, formatSelection(it.selection)].filter(Boolean).join(' · ')}
-                </span>
+                <span className="block truncate text-xs text-muted">{[it.event_title, formatSelection(it.selection)].filter(Boolean).join(' · ')}</span>
               )}
             </span>
-            <span className="shrink-0 tabular-nums">{formatRon(it.line_total)}</span>
+            <span className="shrink-0 tabular-nums text-ink">{formatRon(it.line_total)}</span>
           </li>
         ))}
       </ul>
-      <TotalsBreakdown
-        totals={cart.totals}
-        coupon={cart.coupon}
-        installmentFee={option?.installment_fee}
-        grandTotal={option?.grand_total}
-      />
-      <Link to="/cos" className="block text-sm text-sky-800 underline">
+      <TotalsBreakdown totals={cart.totals} coupon={cart.coupon} installmentFee={option?.installment_fee} grandTotal={option?.grand_total} />
+      <Link to="/cos" className="link text-sm">
         Modifică coșul
       </Link>
     </div>
   )
 
-  return (
-    <section className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
-      <Steps current={1} />
-      <h1 className="mb-4 text-2xl font-bold text-slate-900">Detalii și plată</h1>
+  const methodCard = (active: boolean, disabled = false) =>
+    cn(
+      'flex gap-3 rounded-3xl p-4 ring-1 ring-inset transition has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-focus',
+      active ? 'bg-primary/10 ring-2 ring-primary' : 'bg-surface ring-line-strong hover:bg-subtle',
+      disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
+    )
 
-      <p className="mb-4 flex items-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm text-violet-900">
-        <Info size={18} className="shrink-0" aria-hidden />
+  const days = [...new Set(cart.items.map((i) => i.selection?.day).filter((d): d is string => !!d))]
+
+  return (
+    <section className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+      <Steps current={1} />
+      <h1 className="mb-6 text-4xl text-ink sm:text-5xl">Detalii și plată</h1>
+
+      <p className="mb-4 flex items-center gap-3 rounded-3xl bg-subtle px-5 py-3 text-sm text-ink ring-1 ring-inset ring-line-strong">
+        <Info className="size-5 shrink-0 text-link" aria-hidden />
         <span>
-          <strong>Plată simulată, nu se percep bani.</strong> Proiect demo: nu introduce date de card.
+          <strong>Plată simulată, nu se percep bani.</strong> <span className="text-muted">Proiect demo: nu introduce date de card.</span>
         </span>
       </p>
 
       <HoldTimer className="mb-4" />
 
       {/* Pe mobil: sumarul pliabil sus, cu totalul vizibil. */}
-      <details className="mb-4 rounded-2xl border border-slate-200 bg-white p-4 lg:hidden">
-        <summary className="flex cursor-pointer items-center justify-between font-semibold text-slate-900">
-          Comanda ta <span className="tabular-nums">{formatRon(option?.grand_total ?? cart.totals.grand_total)}</span>
+      <details className="mb-4 rounded-3xl bg-surface p-5 ring-1 ring-inset ring-line lg:hidden">
+        <summary className="flex cursor-pointer items-center justify-between font-semibold text-ink">
+          Comanda ta <span className="tabular-nums text-price">{formatRon(option?.grand_total ?? cart.totals.grand_total)}</span>
         </summary>
         <div className="mt-4">{summary}</div>
       </details>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <form onSubmit={onSubmit} noValidate className="space-y-6" aria-describedby={serverError ? 'server-err' : undefined}>
-          <fieldset className="rounded-2xl border border-slate-200 bg-white p-5">
-            <legend className="px-1 font-semibold text-slate-900">Datele tale</legend>
-            <p className="mb-4 text-sm text-slate-600">Doar ce ne trebuie ca să-ți trimitem biletele.</p>
+          <Card as="section" aria-labelledby="h-contact">
+            <h2 id="h-contact" className="text-2xl text-ink">
+              Datele tale
+            </h2>
+            <p className="mb-4 mt-1 text-sm text-muted">Doar ce ne trebuie ca să-ți trimitem biletele.</p>
             {user ? (
-              <p className="mb-4 flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
-                <UserRound size={16} aria-hidden /> Am completat datele din contul tău. Comanda va apărea și în contul tău.
+              <p className="mb-4 flex items-center gap-2 rounded-2xl bg-success-soft px-4 py-2 text-sm text-success">
+                <UserRound className="size-4 shrink-0" aria-hidden /> Am completat datele din contul tău. Comanda va apărea și în contul tău.
               </p>
             ) : (
-              <p className="mb-4 text-sm text-slate-600">
+              <p className="mb-4 text-sm text-muted">
                 Ai cont?{' '}
-                <Link to="/autentificare?next=/checkout" className="font-medium text-sky-800 underline">
+                <Link to="/autentificare?next=/checkout" className="link">
                   Intră în cont
                 </Link>{' '}
                 și completăm noi datele. Poți comanda și fără cont.
@@ -198,14 +200,9 @@ export default function Checkout() {
             <div className="grid gap-4 sm:grid-cols-2">
               {FIELDS.map((f) => (
                 <div key={f.name} className={f.half ? '' : 'sm:col-span-2'}>
-                  <label htmlFor={f.name} className="mb-1 block text-sm font-medium text-slate-700">
-                    {f.label}
-                  </label>
-                  <input
-                    id={f.name}
-                    ref={(el) => {
-                      refs.current[f.name] = el
-                    }}
+                  <Input
+                    id={fieldId(f.name)}
+                    label={f.label}
                     name={f.name}
                     type={f.type}
                     inputMode={f.inputMode}
@@ -213,37 +210,28 @@ export default function Checkout() {
                     value={contact[f.name]}
                     onChange={(e) => setContact((c) => ({ ...c, [f.name]: e.target.value }))}
                     onBlur={() => setTouched((t) => ({ ...t, [f.name]: true }))}
-                    aria-invalid={!!show(f.name)}
-                    aria-describedby={show(f.name) ? `${f.name}-err` : undefined}
+                    error={show(f.name)}
                     required
-                    className={input}
                   />
-                  {show(f.name) && (
-                    <p id={`${f.name}-err`} className="mt-1 text-sm text-red-700">
-                      {errors[f.name]}
-                    </p>
-                  )}
                 </div>
               ))}
             </div>
-          </fieldset>
+          </Card>
 
-          <fieldset className="rounded-2xl border border-slate-200 bg-white p-5">
-            <legend className="px-1 font-semibold text-slate-900">Cum plătești</legend>
-            <div className="mt-2 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Metoda de plată">
-              <label
-                className={`flex cursor-pointer gap-3 rounded-xl border p-4 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-sky-600 ${method === 'mock_card' ? 'border-sky-600 bg-sky-50' : 'border-slate-300'}`}
-              >
+          <Card as="section" aria-labelledby="h-pay">
+            <h2 id="h-pay" className="mb-4 text-2xl text-ink">
+              Cum plătești
+            </h2>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup" aria-labelledby="h-pay">
+              <label className={methodCard(method === 'mock_card')}>
                 <input type="radio" name="method" value="mock_card" checked={method === 'mock_card'} onChange={() => setMethod('mock_card')} className="sr-only" />
-                <CreditCard className="shrink-0 text-sky-800" aria-hidden />
+                <CreditCard className="size-6 shrink-0 text-primary" aria-hidden />
                 <span>
-                  <span className="block font-medium text-slate-900">Card (simulat)</span>
-                  <span className="text-sm text-slate-600">Plătești tot acum: {formatRon(cart.totals.grand_total)}</span>
+                  <span className="block font-semibold text-ink">Card (simulat)</span>
+                  <span className="text-sm text-muted">Plătești tot acum: {formatRon(cart.totals.grand_total)}</span>
                 </span>
               </label>
-              <label
-                className={`flex gap-3 rounded-xl border p-4 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-sky-600 ${options.length === 0 ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'} ${method === 'mock_installments' ? 'border-sky-600 bg-sky-50' : 'border-slate-300'}`}
-              >
+              <label className={methodCard(method === 'mock_installments', options.length === 0)}>
                 <input
                   type="radio"
                   name="method"
@@ -256,10 +244,10 @@ export default function Checkout() {
                   }}
                   className="sr-only"
                 />
-                <Wallet className="shrink-0 text-sky-800" aria-hidden />
+                <Wallet className="size-6 shrink-0 text-primary" aria-hidden />
                 <span>
-                  <span className="block font-medium text-slate-900">În rate (simulat)</span>
-                  <span className="text-sm text-slate-600">
+                  <span className="block font-semibold text-ink">În rate (simulat)</span>
+                  <span className="text-sm text-muted">
                     {options.length === 0
                       ? 'Indisponibil: unele produse din coș (ex. biletele de o zi) nu permit plata în rate.'
                       : `De la ${formatRon(options[options.length - 1].per_installment)} / lună`}
@@ -269,8 +257,8 @@ export default function Checkout() {
             </div>
 
             {method === 'mock_installments' && options.length > 0 && (
-              <div className="mt-4">
-                <p id="inst-label" className="mb-2 text-sm font-medium text-slate-700">
+              <div className="mt-5">
+                <p id="inst-label" className="mb-2 text-sm font-medium text-ink">
                   În câte rate?
                 </p>
                 <div className="flex flex-wrap gap-2" role="radiogroup" aria-labelledby="inst-label">
@@ -281,76 +269,60 @@ export default function Checkout() {
                       role="radio"
                       aria-checked={count === o.count}
                       onClick={() => setCount(o.count)}
-                      className={`rounded-lg border px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-sky-600 ${count === o.count ? 'border-sky-600 bg-sky-700 text-white' : 'border-slate-300 hover:bg-slate-50'}`}
+                      className={cn(
+                        'rounded-2xl px-4 py-2 text-sm ring-1 ring-inset transition',
+                        count === o.count ? 'bg-primary text-on-primary ring-primary' : 'bg-surface text-ink ring-line-strong hover:bg-subtle',
+                      )}
                     >
-                      <span className="block font-semibold">{o.count} rate</span>
+                      <span className="block font-bold">{o.count} rate</span>
                       <span className="tabular-nums">{formatRon(o.per_installment)} / lună</span>
                     </button>
                   ))}
                 </div>
                 {option && (
-                  <p className="mt-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-700" aria-live="polite">
-                    Plătești <strong>{option.count} × {formatRon(option.per_installment)}</strong>: prima rată azi, ultima pe{' '}
-                    {addDays(30 * (option.count - 1))}. Taxa de rate e <strong>{formatRon(option.installment_fee)}</strong>, deci totalul
-                    devine <strong>{formatRon(option.grand_total)}</strong>.
+                  <p className="mt-4 rounded-2xl bg-subtle p-4 text-sm text-ink" aria-live="polite">
+                    Plătești{' '}
+                    <strong>
+                      {option.count} × {formatRon(option.per_installment)}
+                    </strong>
+                    : prima rată azi, ultima pe {addDays(30 * (option.count - 1))}. Taxa de rate e <strong>{formatRon(option.installment_fee)}</strong>, deci
+                    totalul devine <strong className="text-price">{formatRon(option.grand_total)}</strong>.
                   </p>
                 )}
               </div>
             )}
-          </fieldset>
+          </Card>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <label className="flex items-start gap-3 text-sm text-slate-700">
-              <input
-                type="checkbox"
-                ref={(el) => {
-                  refs.current.terms = el
-                }}
-                checked={terms}
-                onChange={(e) => setTerms(e.target.checked)}
-                onBlur={() => setTouched((t) => ({ ...t, terms: true }))}
-                aria-invalid={!!show('terms')}
-                aria-describedby={show('terms') ? 'terms-err' : undefined}
-                className="mt-0.5 h-5 w-5 shrink-0 accent-sky-700"
-              />
-              <span>
-                Am citit și accept regulamentul evenimentului și politica de confidențialitate. Datele mele sunt folosite doar pentru
-                această comandă.
-              </span>
-            </label>
-            {show('terms') && (
-              <p id="terms-err" className="mt-1 pl-8 text-sm text-red-700">
-                {errors.terms}
-              </p>
-            )}
-            <p className="mt-2 pl-8 text-xs text-slate-500">Fără bife ascunse: nu te abonăm la nimic.</p>
-          </div>
+          <Card>
+            <Checkbox
+              id={fieldId('terms')}
+              checked={terms}
+              onChange={(e) => setTerms(e.target.checked)}
+              onBlur={() => setTouched((t) => ({ ...t, terms: true }))}
+              label="Am citit și accept regulamentul evenimentului și politica de confidențialitate. Datele mele sunt folosite doar pentru această comandă."
+              hint="Fără bife ascunse: nu te abonăm la nimic."
+              error={show('terms')}
+            />
+          </Card>
 
           {serverError && (
-            <p id="server-err" className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">
-              <AlertTriangle size={18} aria-hidden /> {serverError}
+            <p id="server-err" className="flex items-center gap-2 rounded-3xl bg-danger-soft p-4 text-sm font-medium text-danger ring-1 ring-inset ring-danger/30" role="alert">
+              <AlertTriangle className="size-5 shrink-0" aria-hidden /> {serverError}
             </p>
           )}
 
-          <button
-            type="submit"
-            disabled={busy}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-sky-700 px-4 py-3.5 text-lg font-semibold text-white hover:bg-sky-800 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
-          >
-            {busy ? <Loader2 className="animate-spin" size={20} aria-hidden /> : <ShieldCheck size={20} aria-hidden />}
+          <Button type="submit" size="lg" fullWidth loading={busy} icon={<ShieldCheck className="size-5" aria-hidden />} className="min-h-14 text-lg">
             {busy ? 'Se procesează…' : `Plătește ${formatRon(option ? option.per_installment : cart.totals.grand_total)}${option ? ' acum' : ''} (demo)`}
-          </button>
-          {cart.items.some((i) => i.selection?.day) && (
-            <p className="text-center text-xs text-slate-500">
-              Biletele de o zi sunt valabile doar în ziua aleasă ({[...new Set(cart.items.map((i) => i.selection?.day).filter((d): d is string => !!d))].map((d) => formatDay(d)).join(', ')}).
-            </p>
+          </Button>
+          {days.length > 0 && (
+            <p className="text-center text-xs text-muted">Biletele de o zi sunt valabile doar în ziua aleasă ({days.map((d) => formatDay(d)).join(', ')}).</p>
           )}
         </form>
 
-        <aside className="hidden h-fit rounded-2xl border border-slate-200 bg-white p-5 lg:sticky lg:top-4 lg:block">
-          <h2 className="mb-4 font-semibold text-slate-900">Comanda ta</h2>
+        <Card as="section" aria-label="Comanda ta" className="hidden h-fit lg:sticky lg:top-24 lg:block">
+          <h2 className="mb-4 text-2xl text-ink">Comanda ta</h2>
           {summary}
-        </aside>
+        </Card>
       </div>
     </section>
   )

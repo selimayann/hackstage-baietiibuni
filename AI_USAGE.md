@@ -48,6 +48,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `frontend/src/pages/discovery/*` | Paginile Acasă, Evenimente, Calendar, Eveniment (cu selectorul de bilete) și Artist | da |
 | 2026-12-12 | `frontend/src/pages/discovery/*` | Adaptare la API-ul real al lui Ayan (descriere HTML, calendar, „Urmează”), testat cu Playwright | da |
 | 2026-12-12 | `frontend/src/pages/discovery/*`, `components/discovery/*` | Stil de festival (temă închisă la culoare, postere SVG proprii `PosterArt`, bandă de date, carduri pe orizontală, calendar pe zile) | da |
+| 2026-12-12 | `frontend/src/pages/discovery/*`, `components/discovery/*` | Trecerea pe tokenii temei și pe componentele UI ale lui Denis, accesibilitate (combobox, ordinea titlurilor), reparații vizuale (#28) | da |
 
 ## Alex
 
@@ -57,6 +58,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `frontend/src/pages/checkout/Checkout.tsx` | Checkout simulat: formular cu validare, card sau rate cu taxa afișată, sumar pe mobil și desktop (Claude Code) | da (testat în browser pe API-ul real) |
 | 2026-12-12 | `frontend/src/pages/checkout/{Confirmation,TicketView,MyTickets}.tsx` | Confirmarea cu graficul de rate, biletul tip portofel (QR, mod poartă, personalizare, check-in, partajare, calendar) și biletele mele (Claude Code) | da (testat în browser pe API-ul real) |
 | 2026-12-12 | `frontend/src/pages/checkout/{Checkout,MyTickets}.tsx` | Precompletarea checkout-ului din cont și biletele din contul utilizatorului, plus cele de vizitator din browser (Claude Code) | da (testat în browser cu cont nou) |
+| 2026-12-12 | `frontend/src/pages/checkout/*`, `frontend/src/components/checkout/*` | Refacerea stilului pe tema închisă a lui Denis: tokeni și componente din `components/ui` (Button, Card, Input, Checkbox, Dialog, QuantityStepper, EmptyState, ErrorState) (Claude Code) | da (testat în browser, desktop și mobil) |
 
 ## Petru
 
@@ -88,3 +90,4 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `pages/general/About.tsx`, `NotFound.tsx` | Claude Code a generat pagina „Despre proiect” (principiile din RECON §9, echipa, ce e fictiv) și pagina 404 | `npm run build` + `oxlint` trec |
 | 2026-12-12 | audit Lighthouse, `README.md`, `docs/PITCH.md` | Claude Code a rulat Lighthouse pe 10 pagini ale noastre și o dată pe pagina publică a originalului, a reparat layout shift-ul, meta description și robots.txt, a scris README-ul, pitch-ul, scriptul demo-ului și planul B | cifrele din PITCH sunt copiate din rapoartele Lighthouse |
 | 2026-12-12 | tema închisă (`index.css`, `Layout.tsx`, `components/ui/**`) | Claude Code a trecut tokenii pe tema de festival cerută de Robert (slate-950, auriu, sky), a adăugat fontul Anton găzduit local, header transparent pe Acasă, link spre cont, și a reparat butonul din header pe mobil | `npm run build`, `oxlint`, Lighthouse 100 pe Despre și 404, verificat vizual pe desktop și mobil |
+| 2026-12-12 | `public/logo.svg`, lățimea layout-ului | Claude Code a redesenat logo-ul în paleta aurie (soare care apune peste valuri) și a aliniat header-ul, footer-ul și pagina Despre la `max-w-7xl`, ca paginile lui Robert | verificat vizual pe Acasă și Despre |

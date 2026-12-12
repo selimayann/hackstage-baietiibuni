@@ -5,7 +5,7 @@ import { useRef, type ReactNode } from 'react'
 export default function HScroller({ children, label }: { children: ReactNode; label: string }) {
   const ref = useRef<HTMLDivElement>(null)
   const go = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.8, behavior: 'smooth' })
-  const btn = 'grid h-11 w-11 place-items-center rounded-full border border-white/25 text-white hover:bg-white hover:text-slate-950'
+  const btn = 'grid h-11 w-11 place-items-center rounded-full border border-line-strong text-ink hover:bg-white hover:text-canvas'
   return (
     <div className="relative">
       <div className="mb-4 flex justify-end gap-2">

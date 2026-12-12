@@ -24,6 +24,8 @@ impact 30% · funcționalitate 25% · originalitate 20% · aplicabilitate 15% ·
 VALURI rulat cu `vite preview` + backend-ul local. Diferența de rețea (CDN vs local) e neutralizată în mare parte de throttling-ul simulat,
 dar cifrele de request-uri, KB și JS nu depind de rețea.
 
+**Singura excepție de la „zero terți”:** pagina Hartă încarcă dalele de hartă de la OpenStreetMap (`tile.openstreetmap.org`), cu atribuire. Nu e tracking, sunt imaginile hărții.
+
 **Paginile noastre (mobil):** performanță 100 și best practices 100 pe toate cele 10 pagini auditate
 (acasă, evenimente, eveniment, calendar, hartă, coș, FAQ, cazare, despre, 404). Accesibilitate 100 pe cazare, coș, hartă, FAQ, despre, 404;
 restul (91–97) au probleme de contrast raportate ownerilor și în curs de reparare.
