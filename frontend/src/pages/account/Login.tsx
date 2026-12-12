@@ -56,7 +56,7 @@ export default function Login() {
           {busy && <Loader2 size={18} className="animate-spin" aria-hidden />} Intră în cont
         </button>
       </form>
-      <p className="mt-5 text-sm text-slate-600">
+      <p className="mt-5 text-sm text-muted">
         Nu ai cont?{' '}
         <Link to={`/inregistrare${params.get('next') ? `?next=${encodeURIComponent(next)}` : ''}`} className={linkClass}>
           Creează unul

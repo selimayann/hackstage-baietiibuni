@@ -61,22 +61,22 @@ export default function CodeStep({ email, demoCode, onDone, onBack }: Props) {
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4">
-      <p className="flex items-start gap-2 text-slate-700">
-        <MailCheck size={20} className="mt-0.5 shrink-0 text-sky-800" aria-hidden />
+      <p className="flex items-start gap-2 text-muted">
+        <MailCheck size={20} className="mt-0.5 shrink-0 text-link" aria-hidden />
         <span>
-          Am trimis un cod din 6 cifre la <strong className="break-all">{email}</strong>. Scrie-l mai jos ca să confirmăm că
+          Am trimis un cod din 6 cifre la <strong className="break-all text-ink">{email}</strong>. Scrie-l mai jos ca să confirmăm că
           adresa e a ta.
         </span>
       </p>
 
       {demo && (
-        <div className="rounded-xl border border-violet-200 bg-violet-50 p-3 text-sm text-violet-900">
-          <p className="flex items-center gap-2 font-medium">
+        <div className="rounded-2xl bg-warning-soft p-3 text-sm text-ink ring-1 ring-warning/40 ring-inset">
+          <p className="flex items-center gap-2 font-medium text-warning">
             <FlaskConical size={16} aria-hidden /> Demo: nu trimitem emailuri reale
           </p>
           <p className="mt-1">
             Codul tău este <strong className="font-mono text-base tracking-widest">{demo}</strong>.{' '}
-            <button type="button" onClick={() => setCode(demo)} className="font-medium underline underline-offset-2">
+            <button type="button" onClick={() => setCode(demo)} className="link font-medium">
               Completează-l
             </button>
           </p>
@@ -84,7 +84,7 @@ export default function CodeStep({ email, demoCode, onDone, onBack }: Props) {
       )}
 
       <div>
-        <label htmlFor="otp" className="mb-1 block text-sm font-medium text-slate-700">
+        <label htmlFor="otp" className="mb-1.5 block text-sm font-medium text-ink">
           Codul de confirmare
         </label>
         <input
@@ -95,17 +95,17 @@ export default function CodeStep({ email, demoCode, onDone, onBack }: Props) {
           maxLength={6}
           value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-          aria-invalid={!!error}
+          aria-invalid={error ? true : undefined}
           autoFocus
           placeholder="000000"
           className={`${inputClass} text-center font-mono text-2xl tracking-[0.4em]`}
         />
-        <p className="mt-1 text-sm text-slate-500">Codul e valabil 10 minute.</p>
+        <p className="mt-1.5 text-xs text-muted">Codul e valabil 10 minute.</p>
       </div>
 
       <FormError message={error} />
       {info && (
-        <p className="text-sm text-emerald-800" role="status">
+        <p className="text-sm text-success" role="status">
           {info}
         </p>
       )}
@@ -115,7 +115,7 @@ export default function CodeStep({ email, demoCode, onDone, onBack }: Props) {
       </button>
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <button type="button" onClick={onResend} disabled={wait > 0} className={`${linkClass} disabled:text-slate-400 disabled:no-underline`}>
+        <button type="button" onClick={onResend} disabled={wait > 0} className={`${linkClass} disabled:cursor-not-allowed disabled:text-muted disabled:no-underline`}>
           {wait > 0 ? `Poți cere alt cod în ${wait} s` : 'Trimite alt cod'}
         </button>
         <button type="button" onClick={onBack} className={linkClass}>
