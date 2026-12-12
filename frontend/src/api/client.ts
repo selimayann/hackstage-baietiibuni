@@ -2,6 +2,7 @@
 // Toți ceilalți importă de aici, nu scriu fetch-uri proprii.
 import type {
   AppNotification,
+  BandPayResult,
   Artist,
   ArtistHub,
   AuthResult,
@@ -296,6 +297,22 @@ export const getWalletMenu = () => api<WalletMenuItem[]>('/wallet/menu') // publ
 export const payFromWallet = (sku: string, qty = 1) => api<Wallet>('/wallet/pay', post({ sku, qty }))
 /** returnează în „card” ce a rămas necheltuit */
 export const refundWallet = () => api<Wallet>('/wallet/refund', post())
+/**
+ * Plata cu brățara, pornită de stand (simulatorul de stand). Cere cheia porții, ca `sendGateEvent`.
+ * Omul e găsit după cipul brățării (`rfid_uid`) sau, în demo, după numele de pe brățară (`fan_name`).
+ */
+export async function bandPay(
+  apiKey: string,
+  body: { rfid_uid?: string; fan_name?: string; sku: string; qty?: number; stand?: string },
+): Promise<BandPayResult> {
+  const res = await fetch('/api/wallet/band-pay', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: apiKey },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) throw new ApiError(res.status, res.status === 401 ? 'Cheia standului nu e bună.' : 'Plata nu a putut fi trimisă.')
+  return res.json() as Promise<BandPayResult>
+}
 
 // Puncte și recompense (Ayan)
 export const getPoints = () => api<PointsSummary>('/me/points')
