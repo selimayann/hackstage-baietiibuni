@@ -136,11 +136,11 @@ export default function SolarSystem({ galaxyName, planets, current, favorites, o
 
   const tilt = dims.w ? tiltOf(dims.w, dims.h) : 0.45
   const isFav = sel ? favorites.includes(sel.slug) : false
-  const go = (slug: string) => { onChoose(slug); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+  const go = (slug: string) => onChoose(slug)
 
   return (
-    <section id="galaxie" className="gx-part scroll-mt-16" aria-labelledby="galaxie-titlu">
-      <div className="mx-auto max-w-7xl px-4 py-16">
+    <section className="gx-part" aria-labelledby="galaxie-titlu">
+      <div className="mx-auto max-w-7xl px-4 pt-16 pb-10 sm:pt-12">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-extrabold uppercase tracking-[0.3em] text-white/60">{planets.length} planete · rotește cu degetul</p>

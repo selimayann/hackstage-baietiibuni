@@ -1,7 +1,7 @@
 // Owner: Ayan. Partea de sus a paginii Acasă: planeta pe care ești, mare, și celelalte favorite lângă ea.
 // Glisezi (sau apeși săgețile, ori o planetă din lateral) și planetele se rotesc în adâncime, în 3D;
-// aplicația se mută pe planeta din față. Toate planetele sunt mai jos, în sistemul solar (#galaxie).
-import { ArrowDown, ArrowRight, ChevronLeft, ChevronRight, Ticket } from 'lucide-react'
+// aplicația se mută pe planeta din față. Toate planetele sunt în galaxie, deschisă cu „Toată galaxia”.
+import { ArrowRight, ChevronLeft, ChevronRight, Orbit, Ticket } from 'lucide-react'
 import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { Planet } from '../../api/types'
@@ -10,7 +10,7 @@ import './galaxy.css'
 import { MAIN_PLANET } from './favorites'
 import PlanetOrb, { seedOf } from './PlanetOrb'
 
-export default function PlanetHero({ galaxyName, planets, favorites, current, onChoose, ticketHref, children }: {
+export default function PlanetHero({ galaxyName, planets, favorites, current, onChoose, onOpenGalaxy, ticketHref, ticketLabel, children }: {
   galaxyName: string | null
   planets: Planet[]
   /** slug-urile favorite, în ordine */
@@ -19,7 +19,11 @@ export default function PlanetHero({ galaxyName, planets, favorites, current, on
   onChoose: (slug: string) => void
   /** biletul evenimentului principal, pentru planeta principală */
   ticketHref?: string
-  /** conținut în plus sub butoane (căutarea, numărătoarea) */
+  /** deschide toată galaxia */
+  onOpenGalaxy: () => void
+  /** textul butonului de bilete, de exemplu „Bilete de la 161 RON” */
+  ticketLabel?: string
+  /** conținut în plus sub butoane (ce urmează, numărătoarea) */
   children?: ReactNode
 }) {
   const shown = favorites.map((s) => planets.find((p) => p.slug === s)).filter((p): p is Planet => !!p)
@@ -105,16 +109,16 @@ export default function PlanetHero({ galaxyName, planets, favorites, current, on
                 {live ? (
                   <Link to={ticketHref ? ticketHref : `/evenimente?planet=${planet.slug}`}
                     className="flex items-center gap-2 rounded-full px-7 py-4 text-base font-black uppercase tracking-wide text-[#04030d]" style={{ background: 'var(--gc)' }}>
-                    <Ticket size={20} aria-hidden="true" /> {ticketHref ? 'Cumpără bilet' : 'Vezi programul'}
+                    <Ticket size={20} aria-hidden="true" /> {ticketHref ? ticketLabel ?? 'Cumpără bilet' : 'Vezi programul'}
                   </Link>
                 ) : (
                   <Link to="/evenimente" className="flex items-center gap-2 rounded-full px-7 py-4 text-base font-black uppercase tracking-wide text-[#04030d]" style={{ background: 'var(--gc)' }}>
                     <Ticket size={20} aria-hidden="true" /> Cumpără bilete
                   </Link>
                 )}
-                <a href="#galaxie" className="flex items-center gap-2 rounded-full border border-white/35 px-6 py-4 font-bold uppercase tracking-wide hover:bg-white hover:text-[#04030d]">
-                  Toată galaxia <ArrowDown size={18} aria-hidden="true" />
-                </a>
+                <button type="button" onClick={onOpenGalaxy} aria-haspopup="dialog" className="flex items-center gap-2 rounded-full border border-white/35 px-6 py-4 font-bold uppercase tracking-wide hover:bg-white hover:text-[#04030d]">
+                  <Orbit size={18} aria-hidden="true" /> Toată galaxia
+                </button>
                 {live && ticketHref && (
                   <Link to={`/evenimente?planet=${planet.slug}`} className="flex items-center gap-1 px-2 py-4 font-bold text-white/85 underline-offset-4 hover:underline">
                     Programul <ArrowRight size={16} aria-hidden="true" />
