@@ -35,12 +35,16 @@ export default function SeasonBar({ events, now }: { events: EventSummary[]; now
       <div className="relative mt-10 h-16">
         <div className="absolute inset-x-0 top-6 h-1 rounded-full bg-line" />
         {!before && <div className="v-fill absolute left-0 top-6 h-1 rounded-full bg-primary" style={{ width: `${here}%` }} />}
-        {months.map((mo) => (
-          <span key={mo.t} className="absolute top-9 text-xs font-bold uppercase tracking-wider text-muted" style={{ left: `${pos(mo.t)}%` }}>
-            <span aria-hidden="true" className="absolute -top-4 left-0 h-3 w-px bg-line-strong" />
+        {months.map((mo, i) => {
+          // ultima etichetă și cele din dreapta se aliniază la dreapta liniuței, ca să nu iasă din ecran (#161)
+          const right = i === months.length - 1 || pos(mo.t) > 75
+          return (
+          <span key={mo.t} className={`absolute top-9 text-xs font-bold uppercase tracking-wider text-muted ${right ? '-translate-x-full' : ''}`} style={{ left: `${pos(mo.t)}%` }}>
+            <span aria-hidden="true" className={`absolute -top-4 h-3 w-px bg-line-strong ${right ? 'right-0' : 'left-0'}`} />
             {mo.label}
           </span>
-        ))}
+          )
+        })}
         {/* punctele sunt doar vizuale; evenimentele se deschid din carduri și din calendar */}
         <div aria-hidden="true">
           {events.map((e) => (

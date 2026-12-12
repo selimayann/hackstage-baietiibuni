@@ -7,6 +7,7 @@ Un cont de minor nu poate cumpăra produse `adults_only` (alcool).
 from __future__ import annotations
 
 import json
+import re
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
@@ -87,7 +88,7 @@ def topup(user: dict, amount: float, for_user_id: int | None = None) -> dict:
     return wallet(user)
 
 
-def pay(user: dict, sku: str, qty: int = 1) -> dict:
+def pay(user: dict, sku: str, qty: int = 1, vendor: str | None = None) -> dict:
     item = _BY_SKU.get(sku)
     if not item:
         raise NotFound("Produsul nu există în meniu.")
@@ -100,8 +101,60 @@ def pay(user: dict, sku: str, qty: int = 1) -> dict:
         have = balance(user["id"], conn)
         if have < total:
             raise Conflict(f"Nu ai destui bani în portofel. Îți mai trebuie {_lei(total - have)}.")
-        _add(conn, user["id"], "purchase", -total, f"{qty} × {item['name']}", item["vendor"])
+        _add(conn, user["id"], "purchase", -total, f"{qty} × {item['name']}", vendor or item["vendor"])
     return wallet(user)
+
+
+def _band_owner(rfid_uid: str | None, fan_name: str | None) -> dict | None:
+    """Contul brățării: după cipul RFID, iar ca rezervă (demo fără cititor) după numele de pe brățară."""
+    from app.core import auth
+
+    w = db.wristbands
+    uid = None
+    with store.engine.connect() as conn:
+        chip = re.sub(r"[^0-9A-Za-z]", "", rfid_uid or "").upper()
+        if chip:
+            uid = conn.execute(select(w.c.user_id).where(func.upper(w.c.rfid_uid) == chip)).scalar()
+        name = " ".join(str(fan_name or "").split()).lower()
+        if uid is None and name:
+            uid = conn.execute(select(w.c.user_id).where(w.c.name_key == name)).scalar()
+    return auth.get_user(uid) if uid is not None else None
+
+
+def band_pay(sku: str, qty: int = 1, rfid_uid: str | None = None, fan_name: str | None = None,
+             stand: str | None = None) -> dict:
+    """Plata pornită de cititorul de la stand: fanul apropie brățara, standul alege produsul.
+
+    Aceleași reguli ca la `pay`. Răspunsul e scurt, pentru ecranul standului, și vine mereu ca dict:
+    {ok, name, balance, reason}. Un refuz nu e o eroare."""
+    user = _band_owner(rfid_uid, fan_name)
+    if not user:
+        return {"ok": False, "name": None, "balance": None, "total": None, "reason": "Brățară necunoscută"}
+    stand = " ".join(str(stand or "").split())[:80] or None
+    item = _BY_SKU.get(sku)
+    name = user["first_name"]
+
+    def refused(reason: str) -> dict:
+        return {"ok": False, "name": name, "balance": balance(user["id"]), "total": None, "reason": reason}
+
+    try:
+        result = pay(user, sku, qty, vendor=stand)
+    except Forbidden:   # produs doar pentru adulți, brățară de minor: părintele află
+        from app.core import family
+
+        where = f" la {stand}" if stand else ""
+        notifications.notify_many(
+            family.parents_of(user["id"]), "family", f"{name} a încercat să cumpere {item['name']}",
+            f"Plata a fost refuzată{where}: produsul e doar pentru adulți.", link="/familie")
+        return refused("Doar 18+")
+    except Conflict:
+        return refused("Sold insuficient")
+    except (NotFound, Invalid) as exc:
+        return refused(exc.message)
+    total = round(item["price"] * qty, 2)
+    notifications.notify(user["id"], "wallet", f"Ai plătit {_lei(total)} la {stand or item['vendor']}",
+                         f"{qty} × {item['name']}, cu brățara. Ți-au rămas {_lei(result['balance'])}.", link="/portofel")
+    return {"ok": True, "name": name, "balance": result["balance"], "total": total, "reason": None}
 
 
 def refund(user: dict) -> dict:

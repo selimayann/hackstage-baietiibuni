@@ -40,6 +40,7 @@ RULES: list[tuple[str | re.Pattern, tuple[str, ...], int, int]] = [
     ("/api/location/sightings", ("POST",), 60, 60),  # telefonul care aude coduri prin Bluetooth
     ("/api/me/location", ("POST", "PUT"), 60, 60),
     ("/rest/v1/zone_sightings", ("POST",), 240, 60), # plăcile puse în zone
+    ("/api/wallet/band-pay", ("POST",), 120, 60),    # cititoarele de la standuri
     ("/api/resale", ("POST", "DELETE"), 20, 60),   # anunțuri și cumpărări din revânzare
     ("/rest/v1/gate_events", ("POST",), 120, 60),  # poarta (ESP32) trimite de pe un singur IP
     ("/api/checkout", ("POST",), 20, 60),

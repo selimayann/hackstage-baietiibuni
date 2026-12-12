@@ -344,11 +344,30 @@ def _cart_view(c: dict) -> dict:
 
 
 @_persist
-def create_cart() -> dict:
+def create_cart(user_id: int | None = None) -> dict:
     with store.lock:
         cid = uuid.uuid4().hex[:16]
-        store.carts[cid] = {"id": cid, "items": [], "coupon": None, "hold_expires_at": None, "extended": False, "notices": []}
+        store.carts[cid] = {"id": cid, "items": [], "coupon": None, "hold_expires_at": None, "extended": False,
+                            "notices": [], "user_id": user_id}
         return _cart_view(store.carts[cid])
+
+
+def cart_access(cart_id: str, user_id: int | None) -> None:
+    """Granița HTTP a coșului: un coș folosit de un cont răspunde doar acelui cont.
+
+    Coșul unui vizitator merge pe id, ca până acum. La prima acțiune făcută cu un cont, coșul devine al lui;
+    de atunci, alt cont sau un vizitator primește 404, ca la un coș care nu există. Un coș care chiar nu
+    există trece mai departe: ruta dă ea răspunsul potrivit."""
+    with store.lock:
+        c = store.carts.get(cart_id)
+        if not c:
+            return
+        owner = c.get("user_id")
+        if owner is None:
+            if user_id is not None:
+                c["user_id"] = user_id
+        elif owner != user_id:
+            raise NotFound("Coșul nu există sau a expirat. Adaugă din nou produsele.")
 
 
 @_persist

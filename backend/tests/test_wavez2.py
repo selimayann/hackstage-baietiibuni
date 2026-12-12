@@ -5,7 +5,7 @@ import pytest
 
 from fastapi.testclient import TestClient
 
-from app.core import demo, discounts, location, points
+from app.core import demo, discounts, location, points, services
 from app.main import app
 from tests.conftest import pay
 from tests.test_wavez import account, link, with_role, years_ago
@@ -283,6 +283,83 @@ def test_conturile_de_demo_au_grup_si_locuri_simulate(client, monkeypatch):
     assert mama.get("/api/people").json()[0]["place"] is None
 
 
+def test_simulatorul_de_demo_nu_calca_locul_ales_de_om_sau_dat_de_bratara(client, monkeypatch):
+    monkeypatch.setenv("DEMO_SEED", "1")
+    monkeypatch.setenv("DEMO_PASSWORD", "parola-de-test-1")
+    monkeypatch.setenv("GATE_API_KEY", "cheie-de-test")
+    demo.seed()
+    lena, mama, andrei = TestClient(app), TestClient(app), TestClient(app)
+    for c, name in ((lena, "lena"), (mama, "mama"), (andrei, "andrei")):
+        assert c.post("/api/auth/login", json={"email": f"{name}@wavez.demo", "password": "parola-de-test-1"}).status_code == 200
+    andrei.put("/api/me/location/sharing", json={"on": True})   # un test de mai sus a oprit-o
+    demo.refresh_places(force=True)
+    simulated = lena.get("/api/me/location").json()["place"]
+    assert simulated["label"] == demo.DEMO_PLACE_LABEL
+    other = next(z for z in demo.DEMO_ROUTES["lena@wavez.demo"] if z != simulated["zone"])
+    assert lena.post("/api/me/location", json={"zone": other}).status_code == 200       # „Sunt aici”
+    assert client.post("/rest/v1/zone_sightings", json={"fan_name": "Andrei", "zone": "curtea-cu-nuci"},
+                       headers={"apikey": "cheie-de-test"}).status_code == 201           # brățara lui Andrei
+    demo.refresh_places(force=True)
+    place = lena.get("/api/me/location").json()["place"]
+    assert place["zone"] == other and place["label"] is None
+    kid = mama.get("/api/people").json()[0]["place"]
+    assert kid["zone"] == "curtea-cu-nuci" and kid["source"] == "beacon"
+    later = datetime.now(timezone.utc) + timedelta(minutes=45)                           # locul real s-a învechit
+    monkeypatch.setattr(location, "_now", lambda: later)
+    monkeypatch.setattr(demo, "datetime", type("D", (), {"now": staticmethod(lambda tz=None: later), "fromisoformat": staticmethod(datetime.fromisoformat)}))
+    demo.refresh_places(force=True)
+    assert lena.get("/api/me/location").json()["place"]["label"] == demo.DEMO_PLACE_LABEL
+
+
+# ------------------------------------------------ plata la stand cu brățara
+
+
+def test_plata_la_stand_cu_bratara(client, monkeypatch):
+    monkeypatch.setenv("GATE_API_KEY", "cheie-de-test")
+    key = {"apikey": "cheie-de-test"}
+    parent, _ = account()
+    kid, uk = account(birth_date=years_ago(15))
+    link(parent, kid)
+    name = f"Copil{uk['id']}"
+    assert kid.post("/api/me/wristband", json={"display_name": name}).status_code == 200
+    body = {"fan_name": name, "sku": "limonada", "qty": 2, "stand": "Limonăria de pe plajă"}
+    assert client.post("/api/wallet/band-pay", json=body).status_code == 401
+    assert client.post("/api/wallet/band-pay", json=body, headers={"apikey": "gresita"}).status_code == 401
+
+    def band(**extra):
+        r = client.post("/api/wallet/band-pay", json={**body, **extra}, headers=key)
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    assert band() == {"ok": False, "name": "Ana", "balance": 0, "total": None, "reason": "Sold insuficient"}
+    assert parent.post("/api/wallet/topup", json={"amount": 50, "for_user_id": uk["id"]}).status_code == 200
+    assert band() == {"ok": True, "name": "Ana", "balance": 14, "total": 36, "reason": None}
+    tx = kid.get("/api/wallet").json()["transactions"][0]
+    assert tx["amount"] == -36 and tx["vendor"] == "Limonăria de pe plajă"
+    assert any("Ai plătit 36" in n["title"] for n in kid.get("/api/me/notifications").json())
+    refused = band(sku="bere-draft", qty=1)                     # minor: berea e refuzată, iar părintele află
+    assert refused["ok"] is False and refused["reason"] == "Doar 18+" and refused["balance"] == 14
+    assert any("a încercat să cumpere" in n["title"] and n["kind"] == "family" for n in parent.get("/api/me/notifications").json())
+    assert band(sku="nu-exista")["ok"] is False
+    assert band(fan_name="Nimeni Niciodata") == {"ok": False, "name": None, "balance": None, "total": None, "reason": "Brățară necunoscută"}
+    assert kid.get("/api/wallet").json()["balance"] == 14
+
+
+def test_plata_la_stand_gaseste_omul_dupa_cipul_bratarii(client, monkeypatch):
+    from app.core import family, wallet
+
+    monkeypatch.setenv("GATE_API_KEY", "cheie-de-test")
+    fan, uf = account()
+    family.set_wristband(uf["id"], f"Fan{uf['id']}", rfid_uid=f"A1B2{uf['id']:04d}")
+    fan.post("/api/wallet/topup", json={"amount": 20})
+    r = client.post("/api/wallet/band-pay", headers={"apikey": "cheie-de-test"},
+                    json={"rfid_uid": f"a1:b2:{uf['id']:04d}", "sku": "apa-plata"})
+    assert r.json()["ok"] is True and r.json()["balance"] == 12
+    monkeypatch.delenv("GATE_API_KEY")
+    assert client.post("/api/wallet/band-pay", headers={"apikey": "x"}, json={"fan_name": "A", "sku": "apa-plata"}).status_code == 404
+    assert wallet.band_pay("apa-plata")["reason"] == "Brățară necunoscută"       # nici cip, nici nume
+
+
 # ------------------------------------------------ reducerile de la Zirka
 
 
@@ -332,14 +409,14 @@ def test_codul_personal_merge_doar_in_cosul_lui_si_o_singura_data(client):
     c, _ = account()
     other, _ = account()
     d = c.post("/api/me/discounts/ask", json={}).json()["discount"]
+    assert client.post(f"/api/cart/{cart_with(client)}/coupon", json={"code": d["code"]}).status_code == 400   # fără cont
+    assert other.post(f"/api/cart/{cart_with(other)}/coupon", json={"code": d["code"]}).status_code == 400     # alt cont
     cart = cart_with(c)
     base = c.get(f"/api/cart/{cart}").json()["totals"]
-    assert client.post(f"/api/cart/{cart}/coupon", json={"code": d["code"]}).status_code == 400   # fără cont
-    assert other.post(f"/api/cart/{cart}/coupon", json={"code": d["code"]}).status_code == 400    # alt cont
     assert c.post(f"/api/cart/{cart}/coupon", json={"code": "ZIRKA-NUEXIS"}).status_code == 400
     tot = c.post(f"/api/cart/{cart}/coupon", json={"code": d["code"].lower()}).json()["totals"]
     assert tot["discount"] == pytest.approx(base["subtotal_base"] * d["percent"] / 100, abs=0.01)
-    assert pay(other, cart).status_code == 400                # alt cont nu poate plăti cu reducerea mea
+    assert pay(other, cart).status_code == 404                # coșul meu nu răspunde altui cont
     order = pay(c, cart)
     assert order.status_code == 200, order.text
     assert order.json()["totals"]["discount"] == tot["discount"]
@@ -348,6 +425,18 @@ def test_codul_personal_merge_doar_in_cosul_lui_si_o_singura_data(client):
     cart2 = cart_with(c)
     assert c.post(f"/api/cart/{cart2}/coupon", json={"code": d["code"]}).status_code == 400
     assert "folosită" in c.post(f"/api/cart/{cart2}/coupon", json={"code": d["code"]}).json()["detail"]
+
+
+def test_reducerea_pusa_de_un_vizitator_nu_se_plateste_cu_alt_cont(client):
+    """Codul personal se verifică din nou la plată, chiar dacă a ajuns într-un coș pe altă cale."""
+    c, _ = account()
+    other, _ = account()
+    d = c.post("/api/me/discounts/ask", json={}).json()["discount"]
+    cart = cart_with(client)                                   # coș de vizitator
+    services.store.carts[cart]["coupon"] = d["code"]
+    assert pay(client, cart).status_code == 400                # vizitatorul nu poate plăti cu reducerea mea
+    assert pay(other, cart).status_code == 400                 # nici alt cont (care a luat între timp coșul)
+    assert c.get("/api/me/discounts").json()[0]["usable"] is True
 
 
 def test_reducerea_expirata_iese_singura_din_cos(client, monkeypatch):

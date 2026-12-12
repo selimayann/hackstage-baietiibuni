@@ -53,6 +53,8 @@ Comisioanele se văd **de la început**, pe fiecare produs, nu abia în coș.
 | DELETE | `/api/cart/{cart_id}/coupon` | – | `Cart` |
 | POST | `/api/cart/{cart_id}/extend` | – | `Cart` (prelungește rezervarea o singură dată) |
 
+**Al cui e coșul:** coșul unui vizitator merge pe id. La prima acțiune făcută cu un cont, coșul devine al acelui cont; de atunci, alt cont sau un vizitator primește 404 pe toate rutele de coș și la `POST /api/checkout/{cart_id}`. La intrarea în cont, coșul de vizitator rămâne al omului. Pentru alte rute care primesc `cart_id`: `services.cart_access(cart_id, user_id)`.
+
 **Rezervarea din coș (hold):**
 - pornește când intră primul produs, cu `hold_expires_at` = acum + 10 minute;
 - se poate prelungi o singură dată, cu încă 5 minute (`can_extend`);
@@ -262,6 +264,7 @@ Content-Type: application/json
 | POST | `/wallet/topup` `{amount, for_user_id?}` | Alimentare simulată, între 10 și 1000 lei (soldul nu trece de 5000). Cu `for_user_id`, părintele alimentează portofelul copilului. Întoarce mereu portofelul TĂU; soldul copilului se vede în `GET /family`. |
 | GET | `/wallet/menu` | public. `WalletMenuItem[]`: ce se poate cumpăra la standuri. |
 | POST | `/wallet/pay` `{sku, qty}` | Plată din sold. 409 dacă nu ajung banii. **403 dacă produsul e `adults_only` și contul e de minor.** |
+| POST | `/wallet/band-pay` `{rfid_uid?, fan_name?, sku, qty?, stand?}` | **Plata cu brățara, pornită de cititorul de la stand.** Antet `apikey` (cheia porții, `GATE_API_KEY`); 401 fără ea. Omul e găsit după cipul brățării (`rfid_uid`) sau, în demo, după numele de pe brățară (`fan_name`). Aceleași reguli ca la `/wallet/pay`. Întoarce `BandPayResult`: `{ok, name, balance, total, reason}`. Un refuz vine cu 200 și `ok: false` („Doar 18+”, „Sold insuficient”, „Brățară necunoscută”). Fanul primește o notificare la plată, iar părintele una (`family`) când copilul încearcă un produs doar pentru adulți. |
 | POST | `/wallet/refund` | Întoarce soldul rămas „pe card” (simulat) și îl aduce la zero. |
 
 ### Puncte, recompense și abonamente (Ayan; paginile: Alex și Robert)
