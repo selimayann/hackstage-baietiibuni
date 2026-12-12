@@ -81,7 +81,7 @@ Pașii 7 și mai departe (presale, revânzare, autobuz, recompense, clipuri) sun
 - **Banii sunt simulați peste tot:** portofel, abonamente, revânzare. Fără procesatori reali și fără date de card.
 - **Notificările sunt în aplicație.** Nu trimitem SMS-uri, emailuri sau push reale.
 - **Datele live sunt simulate:** nu avem senzori de mulțime. Scriem asta clar în pagină („date simulate”).
-- **Datele minorilor:** păstrăm doar ce e necesar. Părintele vede intrarea și ieșirea pe la poartă, nu locația copilului. Legătura se face cu acordul amândurora (codul părintelui, introdus de copil).
+- **Datele minorilor:** păstrăm doar ce e necesar. Părintele vede intrarea și ieșirea pe la poartă. Locul copilului îl vede doar dacă și copilul a pornit împărțirea locației (regula nouă din `docs/WAVEZ2.md`). Legătura se face cu acordul amândurora (codul părintelui, introdus de copil).
 - **AI-ul are plasă de siguranță:** moderarea, traducerea și recomandările trebuie să meargă și fără cheie API (reguli simple sau text fix), ca demo-ul să nu depindă de rețea.
 - **Cifrele din pitch au nevoie de sursă.** De exemplu „unul din cinci participanți e minor”: o spunem doar dacă avem de unde o cita.
 - **Nu copiem cod** de pe nibiru.net și actualizăm `AI_USAGE.md` (Art. 5.2).

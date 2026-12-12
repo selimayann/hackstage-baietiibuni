@@ -18,6 +18,23 @@
 - **Accesibilitate WCAG 2.2 AA** de la început: contrast, focus vizibil, navigare din tastatură, etichete.
 - **Un brand fictiv coerent.** Nimic NIBIRU (Art. 9.1).
 
+## WAVEZ 2: task-ul tău nou (12 dec, seara)
+
+**Are prioritate față de tot ce e mai jos, în afară de issue-urile deschise pe numele tău.** Citește întâi `docs/WAVEZ2.md` (ce construim, ordinea, regulile), apoi partea „WAVEZ 2” din `docs/API_CONTRACT.md`. Tipurile și funcțiile din `types.ts` și `client.ts` sunt deja scrise, iar rutele din `App.tsx` sunt înregistrate.
+
+**Tu legi totul în aplicație și spui povestea: meniul, confidențialitatea, familia și pitch-ul.**
+
+**Fișierele tale:** `Layout.tsx`, `frontend/src/pages/general/**`, `frontend/src/pages/family/**`, `frontend/src/components/family/**`, `docs/PITCH.md`.
+
+1. **Meniul:** intrări noi pentru „Prietenii” (`/prieteni`), „Zirka” (`/zirka`), „Reduceri” (`/reduceri`) și „Planete” (`/planete`). Butonul plutitor al asistentului duce la Zirka. Planeta aleasă apare în antet (Robert îți cere locul prin issue).
+2. **`/confidentialitate`** (`pages/general/Privacy.tsx`): pe înțelesul omului, ce se întâmplă cu locația: e oprită la început, păstrăm doar ultimul loc, îl ascundem după 24 de ore, organizatorul nu vede pe nimeni, codul Bluetooth e anonim, ce vede părintele. Link din subsol și din comutatorul de locație.
+3. **Familia:** pe cardul copilului, ultimul loc (`getPeople()`, cei cu `relation: 'family'`): „lângă Scena Plajei, acum 2 min”, cu link spre `/prieteni`. Dacă copilul nu își împarte locația, spune asta simplu. Copilul vede pe pagina lui cine îl vede.
+4. **Primul pas pe telefon:** un ecran scurt care explică de ce cerem locația, Bluetooth-ul și microfonul, înainte de întrebarea sistemului. Fiecare se poate sări.
+5. **Notificările:** tipul nou `location` (copilul a oprit împărțirea, a intrat într-un grup) are iconiță și duce la `/familie`.
+6. **Pitch și demo** (`docs/PITCH.md`): povestea nouă: planetele, „găsește-ți oamenii fără semnal”, Zirka. Pașii de demo, cu cine vorbește și planul B (brățara și placa în locul telefoanelor).
+
+**Cum verifici:** ca `mama`, vezi pe cardul lui Andrei unde a fost văzut ultima dată; ca `andrei`, oprești împărțirea și mama primește notificarea.
+
 ## WAVEZ: task-urile tale noi (12 dec)
 
 **Astea au prioritate față de tot ce e mai jos în fișier.** Aplicația devine WAVEZ, locul în care artiștii se întâlnesc cu fanii lor.

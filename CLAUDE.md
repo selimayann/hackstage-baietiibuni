@@ -57,6 +57,7 @@ Dacă nu e clar cine e omul, întreabă: „Cine ești: Ayan, Robert, Alex, Petr
 **Aplicația se numește WAVEZ** și nu mai e doar un site de bilete: e locul în care artiștii se întâlnesc cu fanii lor, cu roluri de fan, părinte, artist și organizator. Ce am construit până acum rămâne și devine partea de bilete și de ziua festivalului.
 
 - **Citește `docs/WAVEZ.md`** înainte de orice: povestea, cine ce face și drumul de demo.
+- **Apoi `docs/WAVEZ2.md`** (12 dec, seara): „găsește-ți oamenii” și fără semnal, asistentul cu voce Zirka, planetele și aplicația de Android. Task-ul fiecăruia e în `docs/team/<x>.md`, secțiunea „WAVEZ 2”, și are prioritate. Tot acolo e tabelul cu fișierele noi ale fiecăruia.
 - **Task-urile noi ale fiecăruia** sunt în `docs/team/<x>.md`, în secțiunea „WAVEZ: task-urile tale noi”. Au prioritate față de task-urile vechi din același fișier.
 - **Treptele:** P1 intră în demo, P2 întregește promisiunea, P3 dacă rămâne timp. Nu trece la P2 până nu merge P1 cap-coadă.
 - **Contractul** e în `docs/API_CONTRACT.md`, partea „WAVEZ”. Tipurile și funcțiile din `types.ts` și `client.ts` sunt deja scrise, iar rutele și routerele noi sunt deja înregistrate.
