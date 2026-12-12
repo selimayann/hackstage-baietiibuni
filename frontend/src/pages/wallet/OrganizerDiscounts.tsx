@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Button, Card, Checkbox, EmptyState, ErrorState, Input, PageSpinner } from '../../components/ui'
 import { getDiscountSettings, setDiscountSettings } from '../../api/client'
 import type { DiscountSettings } from '../../api/types'
+import { formatRon } from '../../components/checkout/format'
 import LoginPrompt from '../../components/wallet/LoginPrompt'
 import { messageOf } from '../../components/wallet/backend'
 import { useAuth } from '../../state/AuthContext'
@@ -56,6 +57,17 @@ function CrowdOffers({ settings, onSaved }: { settings: DiscountSettings; onSave
         <strong className="text-ink tabular-nums">{fmt(settings.crowd_sent)}</strong> oferte trimise ·{' '}
         <strong className="text-ink tabular-nums">{fmt(settings.crowd_used)}</strong> folosite la plată
       </p>
+      {settings.crowd_revenue !== undefined && (
+        <div className="rounded-2xl bg-raised p-4 ring-1 ring-inset ring-line">
+          <p className="text-sm text-muted">Încasat la standuri prin oferte</p>
+          <p className="text-3xl font-extrabold tabular-nums text-price">{formatRon(settings.crowd_revenue)}</p>
+          {settings.crowd_sales !== undefined && (
+            <p className="mt-1 text-sm text-muted">
+              din <strong className="tabular-nums text-ink">{fmt(settings.crowd_sales)}</strong> {settings.crowd_sales === 1 ? 'plată' : 'plăți'} cu ofertă: lumea pleacă din zona plină și cumpără în altă parte
+            </p>
+          )}
+        </div>
+      )}
       {err && (
         <p className="text-sm font-medium text-danger" role="alert">
           {err}
