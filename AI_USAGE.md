@@ -88,6 +88,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `backend/app/core/discounts.py`, `core/models.py`, `routers/discounts.py`, `api/types.ts`, `api/client.ts`, `docs/API_CONTRACT.md` | #210, partea A: oferta anti-aglomerație (reducere personală pentru o zonă liberă, doar celor din zona plină, în limitele organizatorului, pe o rundă separată) și notificarea de la porți pentru cei cu bilet care n-au intrat; câmpurile crowd_enabled, crowd_sent, crowd_used pentru comutatorul lui Alex; prefixul codurilor HELIOS- | da |
 | 2026-12-12 | `pages/friends/Friends.tsx`, `components/hud/RadarMap.tsx`, `pages/assistant/Helios.tsx` | #210, partea mea: pe radar „Aglomerat” pe zonele pline, sugestia „Întâlniți-vă la X, e liber” când un prieten e într-o zonă plină (cu „Ne întâlnim acolo”), iar Helios spune primul avertizarea, cu zona liberă și „Vezi pe hartă” | da |
 | 2026-12-12 | `data/community.json`, `community/store.py`, `components/discovery/mockData.ts` | #214: numele reale ale locurilor (NIBIRU Arena, NIBIRU Central Stage, Promenada NIBIRU, Berăria NIBIRU) și Costinești ca locație de rezervă | da |
+| 2026-12-12 | `components/galaxy/PlanetHero.tsx`, `components/discovery/TicketTierCard.tsx` | #218: butoanele și eticheta de pe Acasă fără majuscule; pe pagina evenimentului, stocul rămas real („Mai sunt 60 de bilete”, „Ultimele bilete”, procentul când serverul trimite capacitatea) | da |
 
 ## Alex
 
