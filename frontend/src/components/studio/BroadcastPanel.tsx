@@ -6,6 +6,7 @@ import type { Broadcast } from "../../api/types";
 import { Button, Card } from "../ui";
 
 const LANG: Record<string, string> = {
+  original: "Ce ai scris",
   ro: "Română",
   en: "Engleză",
   de: "Germană",
@@ -117,10 +118,14 @@ export default function BroadcastPanel({ canSend }: { canSend: boolean }) {
                 dateStyle: "medium",
                 timeStyle: "short",
               })}{" "}
-              · {b.recipients} fani
+              · {b.recipients === 1 ? "1 fan" : `${b.recipients} fani`}
             </p>
             <dl className="grid gap-2 text-sm sm:grid-cols-2">
-              {Object.entries(b.translations).map(([lang, t]) => (
+              {/* originalul, scris de artist, mereu primul; apoi traducerile în alte limbi */}
+              {[
+                ["original", b.text] as const,
+                ...Object.entries(b.translations).filter(([, t]) => t !== b.text),
+              ].map(([lang, t]) => (
                 <div key={lang} className="flex flex-col gap-0.5">
                   <dt className="text-xs font-semibold uppercase tracking-wide text-muted">
                     {LANG[lang] ?? lang}

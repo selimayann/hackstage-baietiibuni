@@ -14,6 +14,7 @@ import json
 import logging
 import time
 import uuid
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -80,7 +81,8 @@ def _facts(artist_slug: str) -> dict:
     s = _seed(artist_slug)
     e = s["engagement"]
     cities = [c | {"growth_pct": _pct(c["votes"], c["votes_last_week"]), "new_votes": c["votes"] - c["votes_last_week"]} for c in _demand(artist_slug)]
-    top_city = max(cities, key=lambda c: (c["votes"] - c["votes_last_week"], c["votes"]))
+    # un artist fără niciun vot încă: fără recomandarea de turneu, nu cu eroare
+    top_city = max(cities, key=lambda c: (c["votes"] - c["votes_last_week"], c["votes"]), default=None)
     releases = [
         r | {"save_rate_pct": round(r["saves_first_week"] / r["plays_first_week"] * 100, 1)} for r in s["releases"]
     ]
@@ -105,7 +107,7 @@ def _facts(artist_slug: str) -> dict:
 def _rule_insights(f: dict) -> list[dict]:
     c, r = f["top_city"], f["best_release"]
     avg_other = round(sum(o["save_rate_pct"] for o in f["other_releases"]) / len(f["other_releases"]), 1) if f["other_releases"] else 0
-    return [
+    out = [
         {
             "id": "churn",
             "kind": "churn",
@@ -128,15 +130,6 @@ def _rule_insights(f: dict) -> list[dict]:
             "confidence": "medium" if f["active_change_pct"] <= -10 else "low",
         },
         {
-            "id": "tour",
-            "kind": "tour",
-            "title": f"Unde ar merita un concert: {c['city']}",
-            "summary": f"{c['city']} are {c['votes']} de voturi „Vreau concert aici”, cu {c['growth_pct']}% mai multe decât săptămâna trecută.",
-            "evidence": [f"{x['city']}: {x['votes']} voturi ({x['growth_pct']:+d}% într-o săptămână)" for x in sorted(f["cities"], key=lambda x: -x["votes"])[:3]],
-            "action": f"Anunță o dată în {c['city']} întâi pentru abonați (pre-sale), apoi pentru toți.",
-            "confidence": "high" if c["growth_pct"] >= 25 else "medium",
-        },
-        {
             "id": "release",
             "kind": "release",
             "title": f"Ce lansare a mers bine: „{r['title']}”",
@@ -152,6 +145,17 @@ def _rule_insights(f: dict) -> list[dict]:
             "confidence": "high" if r["save_rate_pct"] >= avg_other * 1.4 else "medium",
         },
     ]
+    if c:
+        out.insert(1, {
+            "id": "tour",
+            "kind": "tour",
+            "title": f"Unde ar merita un concert: {c['city']}",
+            "summary": f"{c['city']} are {c['votes']} de voturi „Vreau concert aici”, cu {c['growth_pct']}% mai multe decât săptămâna trecută.",
+            "evidence": [f"{x['city']}: {x['votes']} voturi ({x['growth_pct']:+d}% într-o săptămână)" for x in sorted(f["cities"], key=lambda x: -x["votes"])[:3]],
+            "action": f"Anunță o dată în {c['city']} întâi pentru abonați (pre-sale), apoi pentru toți.",
+            "confidence": "high" if c["growth_pct"] >= 25 else "medium",
+        })
+    return out
 
 
 _INSIGHT_SCHEMA = {
@@ -198,9 +202,10 @@ def insights(artist_slug: str) -> list[dict]:
     ai = ask_json(_INSIGHT_SYSTEM, "Datele artistului (JSON):\n" + json.dumps(f, ensure_ascii=False), _INSIGHT_SCHEMA)
     result = rules
     if ai and isinstance(ai.get("insights"), list):
-        by_kind = {i["kind"]: i for i in ai["insights"] if i.get("kind") in ("churn", "tour", "release")}
-        if len(by_kind) == 3:
-            result = [{"id": k} | by_kind[k] for k in ("churn", "tour", "release")]
+        kinds = ("churn", "tour", "release") if f["top_city"] else ("churn", "release")  # fără voturi, fără turneu
+        by_kind = {i["kind"]: i for i in ai["insights"] if i.get("kind") in kinds}
+        if len(by_kind) == len(kinds):
+            result = [{"id": k} | by_kind[k] for k in kinds]
     _insights_cache[key] = (time.monotonic(), result)
     return result
 
@@ -385,6 +390,24 @@ def daily_summary(artist_slug: str, artist_name: str, user_id: int | None = None
     saved = _doc_get("studio_summaries", key, _summaries)
     if saved:
         return saved
+    # două cereri deodată (pagina deschisă de două ori): un singur apel AI și o singură notificare
+    with _summary_lock(key):
+        saved = _doc_get("studio_summaries", key, _summaries)
+        if saved:
+            return saved
+        return _make_summary(artist_slug, artist_name, user_id, today, key)
+
+
+_LOCKS: dict[str, threading.Lock] = {}
+_LOCKS_GUARD = threading.Lock()
+
+
+def _summary_lock(key: str) -> threading.Lock:
+    with _LOCKS_GUARD:
+        return _LOCKS.setdefault(key, threading.Lock())
+
+
+def _make_summary(artist_slug: str, artist_name: str, user_id: int | None, today: str, key: str) -> dict:
     now = _snapshot(artist_slug, today)
     changes = _changes(artist_slug, now, _previous_snapshot(artist_slug, today))
     data = ask_json(

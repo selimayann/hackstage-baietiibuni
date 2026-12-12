@@ -34,6 +34,7 @@ const Fan FANS[] = {
 };
 const unsigned long SCAN_TIMEOUT_MS = 8000;   // cat timp are omul sa scaneze
 const unsigned long RESULT_SHOW_MS  = 3000;   // cat sta mesajul pe ecran
+const unsigned long PASS_GRACE_MS   = 10000;  // dupa un "Acces permis", omul are atata timp sa treaca prin laser fara alarma
 // La majoritatea modulelor: lumina pe senzor = LOW, raza intrerupta = HIGH.
 // Daca LCD-ul cere scanarea cand NU e nimeni in fata, schimba in LOW.
 const int BEAM_BROKEN_LEVEL = HIGH;
@@ -51,6 +52,7 @@ State state = IDLE;
 unsigned long stateSince = 0;
 int prevBeam = -1;
 int lastSecondsShown = -1;
+unsigned long lastOkAt = 0;   // cand s-a scanat ultima bratara buna (0 = niciodata)
 
 void lcdShow(const char* l1, const char* l2) {
   lcd.clear();
@@ -105,7 +107,12 @@ void loop() {
   // ---------- 1. Laser: cineva a ajuns la poarta ----------
   int beam = digitalRead(BEAM_PIN);
   if (beam != prevBeam) {
-    if (prevBeam != -1 && beam == BEAM_BROKEN_LEVEL && state == IDLE) {
+    // Omul care tocmai a scanat si trece acum prin laser nu e un intrus: fara WAIT si fara ALERT
+    bool justScanned = lastOkAt != 0 && now - lastOkAt < PASS_GRACE_MS;
+    if (prevBeam != -1 && beam == BEAM_BROKEN_LEVEL && state == IDLE && justScanned) {
+      Serial.println(F("Raza intrerupta de cine tocmai a scanat - ok"));
+      lastOkAt = 0;  // un singur om per scanare
+    } else if (prevBeam != -1 && beam == BEAM_BROKEN_LEVEL && state == IDLE) {
       state = WAITING;
       stateSince = now;
       lastSecondsShown = -1;
@@ -127,6 +134,8 @@ void loop() {
     if (f >= 0) {
       lcdShow("Acces permis", FANS[f].name);
       send(String("OK:") + FANS[f].name);
+      // scanat inainte de laser: trecerea care urmeaza e a lui; scanat in WAITING: a trecut deja
+      lastOkAt = state == IDLE ? now : 0;
     } else {
       lcdShow("Bratara invalida", uid.c_str());
       send("NO");

@@ -57,5 +57,25 @@
     "lat": 44.379576,
     "lng": 28.706417,
     "children": []
+  },
+  {
+    "slug": "arena-zenit",
+    "planet": "zenit",
+    "name": "Arena Zenit, București",
+    "type": "arenă",
+    "description": "Arena planetei ZENIT: scena mare, Curtea Luminilor cu mâncare și băuturi, o terasă deasupra și intrarea pe la Poarta de Est. Loc fictiv, făcut pentru demo.",
+    "lat": 44.42772,
+    "lng": 26.10527,
+    "children": []
+  },
+  {
+    "slug": "parcul-brumar",
+    "planet": "brumar",
+    "name": "Parcul Brumar, Cluj-Napoca",
+    "type": "parc",
+    "description": "Parcul planetei BRUMAR: scena mare, Hala Frunzelor pentru zilele cu ploaie, Aleea Felinarelor cu tarabe și intrarea pe la Poarta de Vest. Loc fictiv, făcut pentru demo.",
+    "lat": 46.77201,
+    "lng": 23.62071,
+    "children": []
   }
 ]

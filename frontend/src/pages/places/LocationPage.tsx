@@ -1,11 +1,13 @@
 // Owner: Onete. Task: docs/team/onete.md
 import { lazy, Suspense } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ApiError, getLocation, getLocations, getPlaces } from '../../api/client'
+import { ApiError, getLocation, getLocations, getPlaces, getZones } from '../../api/client'
+import type { Location } from '../../api/types'
 import { useLoad } from '../../components/places/useLoad'
 import { formatDateTime } from '../../components/places/utils'
-import { Button, ErrorState, PageSpinner, Price } from '../../components/ui'
+import { Button, cn, ErrorState, PageHeader, PageSpinner, Price } from '../../components/ui'
 
+const ZoneMap = lazy(() => import('../../components/places/ZoneMap'))
 const PlacesMap = lazy(() => import('../../components/places/PlacesMap'))
 
 /** Ce se poate rezerva în fiecare locație, pe pagina de cazare. */
@@ -19,8 +21,11 @@ export default function LocationPage() {
   const { slug = '' } = useParams()
   const { data, error, loading, reload } = useLoad(slug, async () => {
     const [location, all, places] = await Promise.all([getLocation(slug), getLocations(), getPlaces()])
+    // Locațiile din alte orașe au câmpul `planet` (locations.json) și harta pe zone a planetei lor
+    const { planet } = location as Location & { planet?: string }
     return {
       location,
+      zones: planet ? await getZones(planet) : undefined,
       children: all.filter((l) => location.children.includes(l.slug)),
       parent: all.find((l) => l.children.includes(slug)),
       places: places.filter((p) => p.location_slug === slug),
@@ -30,7 +35,7 @@ export default function LocationPage() {
   if (error instanceof ApiError && error.status === 404) {
     return (
       <section className="mx-auto max-w-5xl p-6">
-        <h1 className="text-2xl font-bold">Locația nu există</h1>
+        <PageHeader title="Locația nu există" />
         <Link to="/harta" className="link mt-3 inline-block">Caută pe hartă</Link>
       </section>
     )
@@ -38,7 +43,7 @@ export default function LocationPage() {
   if (error !== undefined) return <section className="mx-auto max-w-5xl p-6"><ErrorState error={error} onRetry={reload} /></section>
   if (loading || !data) return <section className="mx-auto max-w-5xl p-6"><PageSpinner label="Se încarcă locația…" /></section>
 
-  const { location, children, parent, places } = data
+  const { location, zones, children, parent, places } = data
   const booking = BOOKING[slug]
 
   return (
@@ -48,23 +53,31 @@ export default function LocationPage() {
           Parte din <Link to={`/locatie/${parent.slug}`} className="link">{parent.name}</Link>
         </p>
       )}
-      <h1 className="text-3xl font-bold">{location.name}</h1>
-      <div className="mt-4 grid gap-6 md:grid-cols-2">
-        <div>
+      <PageHeader eyebrow="Locație" title={location.name} />
+      <div className={cn('mt-4 grid gap-6', !zones && 'md:grid-cols-2')}>
+        <div className="max-w-2xl">
           <p className="text-lg leading-relaxed">{location.description}</p>
           {booking && (
             <Button to={booking.to} size="lg" className="mt-5">{booking.label}</Button>
           )}
         </div>
-        <div>
-          <div className="h-72 overflow-hidden rounded-3xl border border-line">
+        <div className="min-w-0 max-w-4xl">
+          {zones ? (
             <Suspense fallback={<PageSpinner label="Se încarcă harta…" />}>
-              <PlacesMap key={slug} places={places} />
+              <ZoneMap zones={zones} label={`Zonele: ${location.name}`} />
             </Suspense>
-          </div>
-          <Link to={`/harta?place=${slug}`} className="link mt-2 inline-block text-sm">
-            Deschide pe harta mare
-          </Link>
+          ) : (
+            <>
+              <div className="h-72 overflow-hidden rounded-3xl border border-line">
+                <Suspense fallback={<PageSpinner label="Se încarcă harta…" />}>
+                  <PlacesMap key={slug} places={places} />
+                </Suspense>
+              </div>
+              <Link to={`/harta?place=${slug}`} className="link mt-2 inline-block text-sm">
+                Deschide pe harta mare
+              </Link>
+            </>
+          )}
         </div>
       </div>
 
