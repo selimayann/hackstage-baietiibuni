@@ -1,21 +1,9 @@
 // Owner: Petru. Rezumatul zilei pentru artist (WAVEZ P3): generat o dată pe zi, vine și ca notificare.
 import { Sun } from "lucide-react";
 import { useEffect, useState } from "react";
+import { getStudioSummary } from "../../api/client";
+import type { StudioSummary } from "../../api/types";
 import { Card } from "../ui";
-
-interface StudioSummary {
-  title: string;
-  text: string;
-  date: string;
-  ai: boolean;
-}
-
-// Fallback local până apare getStudioSummary în api/client.ts (Ayan): același cookie de sesiune.
-async function getStudioSummary(): Promise<StudioSummary> {
-  const res = await fetch("/api/studio/summary");
-  if (!res.ok) throw new Error(String(res.status));
-  return res.json();
-}
 
 export default function DailySummary() {
   const [summary, setSummary] = useState<StudioSummary | null>(null);

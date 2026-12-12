@@ -1,15 +1,10 @@
 // Owner: Petru. Zirka (WAVEZ 2): numele și acțiunile noi ale asistentului.
-// Acțiunile `navigate`, `locate` și `discount` vin de la backend (app/assistant/tools.py). Până le adaugă Ayan în
-// AssistantAction din api/types.ts, le ținem aici, peste tipul comun.
+// Acțiunile `navigate`, `locate` și `discount` vin de la backend (app/assistant/tools.py); tipul e în api/types.ts.
 import type { AssistantAction } from '../../api/types'
 
 export const ASSISTANT_NAME = 'Zirka'
 
-export type ZirkaAction =
-  | AssistantAction
-  | { type: 'navigate'; path: string; label: string }
-  | { type: 'locate'; user_id?: number | null; name?: string; zone?: string; label: string }
-  | { type: 'discount'; code?: string; percent?: number; label: string }
+export type ZirkaAction = AssistantAction
 
 /** Unde duce butonul unei acțiuni (în afară de add_to_cart, care pune în coș). */
 export function actionTarget(a: ZirkaAction): string | null {
@@ -23,7 +18,7 @@ export function actionTarget(a: ZirkaAction): string | null {
       // doar rute din aplicație, niciodată un link extern
       return a.path.startsWith('/') && !a.path.startsWith('//') ? a.path : null
     case 'locate':
-      return a.user_id ? `/prieteni?user=${a.user_id}` : '/prieteni'
+      return `/prieteni?user=${a.user_id}`
     case 'discount':
       return '/reduceri'
     default:
