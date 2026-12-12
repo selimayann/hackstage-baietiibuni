@@ -21,12 +21,55 @@ interface Fix {
   at: string
 }
 
-/** Puntea către aplicația de Android (mobile/). În browser nu există. */
-interface NativeBridge {
+/**
+ * Puntea către aplicația de Android (mobile/). În browser nu există.
+ * Vocea: WebView-ul nu are recunoaștere vocală, așa că aplicația o dă prin punte. `listen` trimite evenimentul
+ * `wavez:speech` cu `{text, final, error}`, iar `speak` trimite `wavez:spoken` când a terminat de vorbit.
+ */
+export interface NativeBridge {
   startBeacon(codes: string): void
   stopBeacon(): void
+  listen(lang: string): void
+  stopListening(): void
+  speak(text: string, lang: string): void
+  stopSpeaking(): void
+  /** JSON: `{version, ble, speech, beacon}` */
+  info(): string
 }
-const native = (): NativeBridge | undefined => (window as unknown as { WavezNative?: NativeBridge }).WavezNative
+export const nativeApp = (): NativeBridge | undefined => (window as unknown as { WavezNative?: NativeBridge }).WavezNative
+const native = nativeApp
+
+/** Un telefon cu WAVEZ auzit prin Bluetooth, acum, lângă tine. */
+export interface Nearby {
+  code: string
+  /** puterea semnalului, în dBm: cu cât e mai aproape de 0, cu atât e mai aproape omul */
+  rssi: number
+  at: string
+  /** omul din cercul tău căruia îi aparține codul; null = un străin */
+  person: Person | null
+  distance: 'very-close' | 'close' | 'around'
+}
+
+/**
+ * Doar în aplicația de Android: oamenii tăi aflați aproape, auziți direct prin Bluetooth. Merge și când
+ * niciun telefon nu are internet, pentru că prietenii sunt recunoscuți din lista ținută minte pe telefon.
+ * Întoarce funcția de oprire.
+ */
+export function onNearby(cb: (friends: Nearby[], strangers: number) => void): () => void {
+  const handler = (e: Event) => {
+    const detail = (e as CustomEvent<{ codes: { code: string; rssi: number; at: string }[] }>).detail
+    const people = read<{ people: Person[] }>(PEOPLE_KEY)?.people ?? []
+    const all: Nearby[] = (detail?.codes ?? []).map((c) => ({
+      ...c,
+      person: people.find((p) => p.beacons.includes(c.code)) ?? null,
+      distance: c.rssi > -62 ? 'very-close' : c.rssi > -80 ? 'close' : 'around',
+    }))
+    const friends = all.filter((n) => n.person).sort((a, b) => b.rssi - a.rssi)
+    cb(friends, all.length - friends.length)
+  }
+  window.addEventListener('wavez:nearby', handler)
+  return () => window.removeEventListener('wavez:nearby', handler)
+}
 
 const read = <T>(key: string): T | null => {
   try {
