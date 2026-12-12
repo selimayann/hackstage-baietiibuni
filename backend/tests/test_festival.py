@@ -160,3 +160,8 @@ def test_celelalte_planete_au_zonele_lor(client, planet):
     zones = client.get(f"/api/zones?planet={planet}").json()
     assert len(zones) >= 3 and all(z["slug"].startswith(f"{planet}-") for z in zones)
     assert not {z["slug"] for z in zones} & {z["slug"] for z in client.get("/api/live").json()["zones"]}
+
+
+def test_fiecare_eveniment_are_pagina_locatiei(client):
+    for slug in {e["location_slug"] for e in client.get("/api/events").json()}:
+        assert client.get(f"/api/locations/{slug}").status_code == 200, slug

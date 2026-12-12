@@ -1,11 +1,13 @@
 // Owner: Onete. Task: docs/team/onete.md
 import { lazy, Suspense } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ApiError, getLocation, getLocations, getPlaces } from '../../api/client'
+import { ApiError, getLocation, getLocations, getPlaces, getZones } from '../../api/client'
+import type { Location } from '../../api/types'
 import { useLoad } from '../../components/places/useLoad'
 import { formatDateTime } from '../../components/places/utils'
 import { Button, ErrorState, PageSpinner, Price } from '../../components/ui'
 
+const ZoneMap = lazy(() => import('../../components/places/ZoneMap'))
 const PlacesMap = lazy(() => import('../../components/places/PlacesMap'))
 
 /** Ce se poate rezerva în fiecare locație, pe pagina de cazare. */
@@ -19,8 +21,11 @@ export default function LocationPage() {
   const { slug = '' } = useParams()
   const { data, error, loading, reload } = useLoad(slug, async () => {
     const [location, all, places] = await Promise.all([getLocation(slug), getLocations(), getPlaces()])
+    // Locațiile din alte orașe au câmpul `planet` (locations.json) și harta pe zone a planetei lor
+    const { planet } = location as Location & { planet?: string }
     return {
       location,
+      zones: planet ? await getZones(planet) : undefined,
       children: all.filter((l) => location.children.includes(l.slug)),
       parent: all.find((l) => l.children.includes(slug)),
       places: places.filter((p) => p.location_slug === slug),
@@ -38,7 +43,7 @@ export default function LocationPage() {
   if (error !== undefined) return <section className="mx-auto max-w-5xl p-6"><ErrorState error={error} onRetry={reload} /></section>
   if (loading || !data) return <section className="mx-auto max-w-5xl p-6"><PageSpinner label="Se încarcă locația…" /></section>
 
-  const { location, children, parent, places } = data
+  const { location, zones, children, parent, places } = data
   const booking = BOOKING[slug]
 
   return (
@@ -57,14 +62,22 @@ export default function LocationPage() {
           )}
         </div>
         <div>
-          <div className="h-72 overflow-hidden rounded-3xl border border-line">
+          {zones ? (
             <Suspense fallback={<PageSpinner label="Se încarcă harta…" />}>
-              <PlacesMap key={slug} places={places} />
+              <ZoneMap zones={zones} label={`Zonele: ${location.name}`} />
             </Suspense>
-          </div>
-          <Link to={`/harta?place=${slug}`} className="link mt-2 inline-block text-sm">
-            Deschide pe harta mare
-          </Link>
+          ) : (
+            <>
+              <div className="h-72 overflow-hidden rounded-3xl border border-line">
+                <Suspense fallback={<PageSpinner label="Se încarcă harta…" />}>
+                  <PlacesMap key={slug} places={places} />
+                </Suspense>
+              </div>
+              <Link to={`/harta?place=${slug}`} className="link mt-2 inline-block text-sm">
+                Deschide pe harta mare
+              </Link>
+            </>
+          )}
         </div>
       </div>
 

@@ -1,9 +1,9 @@
-import { useEffect, useRef } from 'react'
 import type { CrowdZone } from '../../api/types'
 import { LEVELS } from '../festival/levels'
 import { cn } from '../ui'
 import { CATEGORIES, type MapPlace } from './categories'
 import FestivalArt from './FestivalArt'
+import MapScroller from './MapScroller'
 import type { Route } from './route'
 import RouteLine from './RouteLine'
 import { routeFocus, startsAbove } from './routeLabels'
@@ -35,26 +35,14 @@ interface Props {
 
 /** Pe telefon desenul e mai lat decât ecranul și se derulează pe orizontală, ca pinii să rămână ușor de atins. */
 export default function FestivalMap({ all, places, selectedSlug, onSelect, zones, route }: Props) {
-  const box = useRef<HTMLDivElement>(null)
   const landmarks = all.filter((p) => LANDMARKS.includes(p.slug))
   const pins = places.filter((p) => !LANDMARKS.includes(p.slug))
   const target = all.find((p) => p.slug === selectedSlug)
 
   // Locul ales din listă sau ruta ajunge în centru; fără ele, harta pornește centrată
   const x = route ? routeFocus(route) : (target?.map_xy?.[0] ?? 50)
-  useEffect(() => {
-    const el = box.current
-    if (el) el.scrollLeft = (el.scrollWidth * x) / 100 - el.clientWidth / 2
-  }, [x])
-
-  // Pe telefon harta stă sub filtre: după ce alegi de unde pleci, pagina coboară la ea
-  useEffect(() => {
-    if (route && window.matchMedia('(max-width: 1023px)').matches) box.current?.scrollIntoView({ block: 'nearest' })
-  }, [route])
-
   return (
-    <div ref={box} role="group" aria-label="Harta festivalului" className="scroll-mt-20 scroll-mb-20 overflow-x-auto rounded-3xl border border-line [scrollbar-color:var(--color-line-strong)_transparent]">
-      <div className="relative isolate aspect-[1000/640] min-w-[760px] overflow-hidden">
+    <MapScroller label="Harta festivalului" focus={x} minWidth="min-w-[760px]" reveal={route}>
         <FestivalArt />
         {zones && (
           <svg viewBox="0 0 1000 640" aria-hidden className="absolute inset-0 size-full">
@@ -128,7 +116,6 @@ export default function FestivalMap({ all, places, selectedSlug, onSelect, zones
             </button>
           )
         })}
-      </div>
-    </div>
+    </MapScroller>
   )
 }
