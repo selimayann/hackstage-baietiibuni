@@ -117,9 +117,17 @@ meta = Table(
 def database_url() -> str:
     url = os.environ.get("DATABASE_URL", "").strip()
     if url:
-        return url
+        return normalize_url(url)
     DEFAULT_SQLITE.parent.mkdir(parents=True, exist_ok=True)
     return f"sqlite:///{DEFAULT_SQLITE.as_posix()}"
+
+
+def normalize_url(url: str) -> str:
+    """Platformele de deploy dau `postgres://` sau `postgresql://`; noi folosim driverul psycopg 3."""
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
 
 
 def make_engine(url: str | None = None) -> Engine:

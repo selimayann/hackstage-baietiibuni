@@ -3,11 +3,12 @@
 import { Ticket as TicketIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ApiError, getOrder } from '../../api/client'
+import { ApiError, getMyOrders, getOrder } from '../../api/client'
 import type { Order, Ticket } from '../../api/types'
 import TicketCard from '../../components/checkout/TicketCard'
 import { forgetOrder, savedOrders } from '../../components/checkout/orders'
 import { Empty, ErrorView, Loading } from '../../components/discovery/StateViews'
+import { useAuth } from '../../state/AuthContext'
 
 function groupByEvent(orders: Order[]): { title: string; slug?: string; tickets: Ticket[] }[] {
   const groups = new Map<string, { title: string; slug?: string; tickets: Ticket[] }>()
@@ -20,29 +21,49 @@ function groupByEvent(orders: Order[]): { title: string; slug?: string; tickets:
   return [...groups.values()]
 }
 
+/** Comenzile din browser (vizitator), încărcate pe rând după număr. Cele care nu mai există sunt uitate. */
+async function loadSaved(skip: Set<string>): Promise<{ ok: Order[]; bad: number }> {
+  const numbers = savedOrders().filter((n) => !skip.has(n))
+  const res = await Promise.allSettled(numbers.map((n) => getOrder(n)))
+  const ok: Order[] = []
+  let bad = 0
+  res.forEach((r, i) => {
+    if (r.status === 'fulfilled') ok.push(r.value)
+    else if (r.reason instanceof ApiError && r.reason.status === 404) forgetOrder(numbers[i])
+    else bad++
+  })
+  return { ok, bad }
+}
+
 export default function MyTickets() {
+  const { user, loading: authLoading } = useAuth()
   const [orders, setOrders] = useState<Order[] | null>(null)
   const [failed, setFailed] = useState(0)
+  const userId = user?.id ?? null
 
   useEffect(() => {
+    if (authLoading) return
     let alive = true
-    const numbers = savedOrders()
-    Promise.allSettled(numbers.map((n) => getOrder(n))).then((res) => {
-      if (!alive) return
-      const ok: Order[] = []
+    ;(async () => {
+      // Cu cont: comenzile contului, plus cele de vizitator de pe acest dispozitiv care nu sunt deja acolo.
+      let mine: Order[] = []
       let bad = 0
-      res.forEach((r, i) => {
-        if (r.status === 'fulfilled') ok.push(r.value)
-        else if (r.reason instanceof ApiError && r.reason.status === 404) forgetOrder(numbers[i])
-        else bad++
-      })
-      setOrders(ok)
-      setFailed(bad)
-    })
+      if (userId !== null) {
+        try {
+          mine = await getMyOrders()
+        } catch {
+          bad++
+        }
+      }
+      const saved = await loadSaved(new Set(mine.map((o) => o.number)))
+      if (!alive) return
+      setOrders([...mine, ...saved.ok])
+      setFailed(bad + saved.bad)
+    })()
     return () => {
       alive = false
     }
-  }, [])
+  }, [authLoading, userId])
 
   if (!orders) return <Loading label="Încărcăm biletele…" />
 
@@ -55,7 +76,17 @@ export default function MyTickets() {
         <TicketIcon aria-hidden /> Biletele mele
       </h1>
       <p className="mb-6 text-sm text-slate-600">
-        Biletele din comenzile făcute pe acest dispozitiv. Fără cont: păstrează link-ul fiecărui bilet ca să-l deschizi și de pe alt telefon.
+        {user ? (
+          <>Biletele din contul tău ({user.email}) și din comenzile făcute pe acest dispozitiv.</>
+        ) : (
+          <>
+            Biletele din comenzile făcute pe acest dispozitiv.{' '}
+            <Link to="/autentificare?next=/biletele-mele" className="font-medium text-sky-800 underline">
+              Intră în cont
+            </Link>{' '}
+            ca să le vezi pe orice telefon.
+          </>
+        )}
       </p>
 
       {failed > 0 && (
