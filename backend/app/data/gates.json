@@ -1,0 +1,4 @@
+[
+  {"slug": "intrarea-nord", "name": "Poarta Nord", "aliases": ["Poarta 1", "Intrarea Nord"], "lanes": 4, "spare_lanes": 4, "lane_per_minute": 8, "usual_per_minute": 16, "bus": true},
+  {"slug": "intrarea-plaja-sud", "name": "Poarta Sud", "aliases": ["Poarta 2", "Intrarea Plajă Sud"], "lanes": 5, "spare_lanes": 2, "lane_per_minute": 8, "usual_per_minute": 10, "bus": false}
+]
