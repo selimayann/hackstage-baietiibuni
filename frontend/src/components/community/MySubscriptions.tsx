@@ -31,7 +31,7 @@ export default function MySubscriptions({ hubs, onChanged }: { hubs: ArtistHub[]
 
   return (
     <section aria-labelledby="abonamentele-mele" className="mt-12">
-      <h2 id="abonamentele-mele" className="mb-4 text-3xl font-black uppercase tracking-tight">Abonamentele mele</h2>
+      <h2 id="abonamentele-mele" className="mb-4 text-3xl font-extrabold tracking-tight">Abonamentele mele</h2>
       <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
         {active.map((s) => {
           const h = hubs.find((x) => x.artist.slug === s.artist_slug)
@@ -41,7 +41,7 @@ export default function MySubscriptions({ hubs, onChanged }: { hubs: ArtistHub[]
             <li key={s.artist_slug} className="flex flex-wrap items-center gap-3 p-4">
               <Check size={18} aria-hidden="true" className="text-success" />
               <span className="min-w-0 flex-1">
-                <Link to={`/artist/${s.artist_slug}`} className="font-black uppercase hover:text-price">{name}</Link>
+                <Link to={`/artist/${s.artist_slug}`} className="font-extrabold hover:text-price">{name}</Link>
                 <span className="block text-sm text-muted">
                   {tier ? `${tier.name} · ${formatRon(tier.price_month)} pe lună (simulat)` : 'Abonat'} · din {new Date(s.since).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' })}
                 </span>

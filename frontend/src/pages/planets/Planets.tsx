@@ -10,6 +10,7 @@ import { formatDate } from '../../components/discovery/format'
 import '../../components/hud/hud.css'
 import { choosePlanet, chosenPlanet, planetDates as dates } from '../../components/hud/people'
 import PlanetSphere, { type PlanetLook } from '../../components/hud/PlanetSphere'
+import '../../components/discovery/type.css'
 
 export default function Planets() {
   const nav = useNavigate()
@@ -48,10 +49,10 @@ export default function Planets() {
   }
 
   return (
-    <div className="hud-bg min-h-full text-ink">
+    <div className="wz hud-bg min-h-full text-ink">
       <section className="mx-auto max-w-6xl px-4 py-10">
         <p className="hud-label">WAVEZ · galaxia Talaz</p>
-        <h1 className="mt-1 text-5xl font-black uppercase leading-none tracking-tighter sm:text-6xl">Alege planeta</h1>
+        <h1 className="mt-1 text-5xl font-extrabold leading-none tracking-tight sm:text-6xl">Alege planeta</h1>
         <p className="mt-3 max-w-2xl text-muted">{galaxy?.tagline ?? 'Fiecare festival sau concert mare din țară e o planetă, cu programul, harta și oamenii ei. Alegi una și WAVEZ se mută pe ea.'}</p>
         {error && <p role="alert" className="mt-3 text-danger">{error}</p>}
 
@@ -88,7 +89,7 @@ export default function Planets() {
               {current === sel.slug ? (
                 <p className="mt-5 flex items-center gap-2 font-bold text-[#67e8f9]"><Check size={18} aria-hidden="true" /> Ești pe planeta asta</p>
               ) : (
-                <button type="button" onClick={() => go(sel.slug)} className="mt-5 flex items-center gap-2 rounded-full px-6 py-3 font-black uppercase text-[#020617]" style={{ background: sel.color }}>
+                <button type="button" onClick={() => go(sel.slug)} className="mt-5 flex items-center gap-2 rounded-full px-6 py-3 font-semibold text-[#020617]" style={{ background: sel.color }}>
                   Mergi pe {sel.name} <ArrowRight size={18} aria-hidden="true" />
                 </button>
               )}

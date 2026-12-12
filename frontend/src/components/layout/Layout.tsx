@@ -457,7 +457,7 @@ function Shell() {
                 to={n.to}
                 className={({ isActive }) =>
                   cn(
-                    'block py-1 font-[family-name:var(--font-display)] text-4xl uppercase leading-[1.15] transition-colors sm:text-5xl',
+                    'block py-1 text-4xl font-extrabold tracking-[-0.035em] leading-[1.15] transition-colors sm:text-5xl',
                     isActive ? 'text-primary' : 'text-ink hover:text-primary',
                   )
                 }

@@ -25,7 +25,7 @@ export default function SeasonBar({ events, now }: { events: EventSummary[]; now
   return (
     <section aria-labelledby="sezon" className="mx-auto max-w-7xl px-4 pt-20">
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <h2 id="sezon" className="text-sm font-bold uppercase tracking-[0.3em] text-price">Sezonul {new Date(start).getFullYear()}</h2>
+        <h2 id="sezon" className="text-sm font-bold tracking-[0.3em] text-price">Sezonul {new Date(start).getFullYear()}</h2>
         <p className="text-sm text-muted">
           {formatDate(new Date(start).toISOString(), { day: 'numeric', month: 'long' })} – {formatDate(new Date(end).toISOString(), { day: 'numeric', month: 'long' })}
           {before && <> · <strong className="text-ink">mai sunt {daysLeft} zile</strong></>}

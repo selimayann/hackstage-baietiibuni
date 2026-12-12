@@ -257,6 +257,35 @@ Content-Type: application/json
 - În modul zonă placa nu mai trimite `iesit`. Poarta existentă marchează deja singură locul omului la `intrat` și `iesit`.
 - **Fără placă:** simulatorul `/poarta` are „Punct de zonă”, care trimite aceeași cerere din browser.
 
+### 7.1c Cititorul de la stand: plata cu brățara
+O placă separată, la un stand de mâncare sau băuturi: fanul plătește din portofelul WAVEZ apropiind brățara. Sketch: `hardware/firmware/WAVEZ_ESP32_Stand/WAVEZ_ESP32_Stand.ino`. Nu atinge poarta: pinii și protocolul UNO → ATmega + ESP32 rămân la fel.
+- **Piese:** ESP32 DevKit și RC522 (la **3,3 V**). LCD 1602 cu modul I2C (`USE_LCD = 1`), LED verde, LED roșu și buzzer sunt opționale; fără ele, rezultatul apare în Serial Monitor.
+
+| Piesa | ESP32 |
+|---|---|
+| RC522 SDA (SS) | GPIO5 |
+| RC522 SCK / MOSI / MISO | GPIO18 / GPIO23 / GPIO19 |
+| RC522 RST | GPIO4 |
+| RC522 3.3V / GND | 3V3 / GND |
+| LCD I2C SDA / SCL (opțional) | GPIO21 / GPIO22 (VCC la 5 V) |
+| LED verde / LED roșu (opțional, prin 220 Ω) | GPIO25 / GPIO26 |
+| Buzzer (opțional; pasiv: `BUZZER_PASSIVE = true`) | GPIO27 |
+| Butonul BOOT (pe placă) | GPIO0: următorul produs |
+
+- **De completat local** (nu în repo): `WIFI_SSID`, `WIFI_PASS`, `SERVER_URL` (adresa aplicației), `GATE_KEY` (aceeași cheie ca la poartă) și `STAND`. Produsele standului sunt în `PRODUCTS`, cu `sku` din `backend/app/data/wallet_menu.json`.
+- **Ce trimite** când citește un card (același card e ignorat 4 s, ca să nu plătească de două ori):
+```
+POST {SERVER_URL}/api/wallet/band-pay
+apikey: {GATE_KEY}
+Content-Type: application/json
+
+{"rfid_uid": "A1B2C3D4", "sku": "limonada", "qty": 1, "stand": "Barul Dunelor"}
+```
+- **Răspunsul** vine cu 200 și la refuz: `{"ok": true, "name": "Andrei", "balance": 32.0, ...}` dă verde, bip scurt și „Plătit! Andrei / Rămas 32 lei”; `{"ok": false, "reason": "Doar 18+"}` dă roșu, bip lung și motivul. 401 = cheie greșită. Serverul decide tot (sold, 18+, al cui e cipul); placa nu reîncearcă o plată, ca să nu încaseze de două ori.
+- **Cipul trebuie legat de un cont** pe server (`rfid_uid` al brățării). Până la issue-ul #183, orice card real primește „Brățară necunoscută”. Rezerva pentru demo: în Serial Monitor, `nume Andrei` plătește după numele de pe brățară, doar dacă serverul are `DEMO_SEED=1`.
+- **Serial Monitor** (115200, Newline): `lista`, `p 2` (alege produsul), `uid A1B2C3D4` (simulează cardul), `nume Andrei`.
+- **Fără placă:** ecranul standului din `/poarta` trimite aceeași cerere din browser.
+
 ### 7.2 ntfy.sh (rezervă pentru demo, rămâne activ)
 - Topicul pentru părinți primește „Andrei a intrat în festival (Poarta 1) la ora 18:42.” și „… a ieșit …”.
 - Topicul pentru organizatori primește „Atenție: cineva a trecut prin Poarta 1 fără să scaneze brățara”.

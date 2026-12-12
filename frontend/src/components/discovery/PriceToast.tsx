@@ -46,12 +46,12 @@ export default function PriceToast({ event }: { event: EventDetail }) {
       <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-price">
         <span className="v-ping" aria-hidden="true" /> {p.wave.current} · în vânzare acum
       </p>
-      <p className="mt-2 font-black uppercase leading-tight">{event.title}</p>
+      <p className="mt-2 font-extrabold leading-tight">{event.title}</p>
       <p className="mt-1 text-sm text-muted">
         {p.name}: prețul de bază crește la <strong className="text-ink">{formatRon(p.wave.next_price!)}</strong> {relativeDays(p.wave.next_starts_at!)}.
       </p>
       <Link to={`/eveniment/${event.slug}?bilete=1`} onClick={close}
-        className="mt-3 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-4 py-2 text-sm font-black uppercase tracking-wide text-on-primary hover:bg-primary-hover">
+        className="mt-3 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover">
         Ia bilet la {formatRon(p.price_total)} <ArrowRight size={16} aria-hidden="true" />
       </Link>
     </aside>

@@ -1,0 +1,48 @@
+/* Owner: Robert. Tipografia paginilor mele (clasa .wz pe rădăcina paginii): Inter (SIL OFL, găzduit de noi prin
+   @fontsource, fără request-uri către terți), titluri groase cu litere mari și mici, strânse, ca la site-urile mari
+   de festival. Peste regula globală din index.css (Anton, majuscule), doar unde e pusă clasa. */
+@import "@fontsource-variable/inter/wght.css";
+
+.wz {
+  font-family: "Inter Variable", var(--font-sans);
+  font-feature-settings: "cv11", "ss01", "ss03";
+}
+
+.wz :is(h1, h2) {
+  font-family: "Inter Variable", var(--font-sans);
+  font-weight: 800;
+  text-transform: none;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+  font-synthesis: none;
+}
+.wz h3 { letter-spacing: -0.02em; }
+
+/* eticheta mică de deasupra titlului */
+.wz-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-price);
+}
+
+/* un cuvânt evidențiat cu fundal, în culoarea principală */
+.wz-mark {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  padding: 0 0.14em;
+  border-radius: 0.16em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* cardurile mari: colțuri ample, margine fină, fundal ușor transparent */
+.wz-card {
+  border-radius: 1.75rem;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  background: rgb(255 255 255 / 0.03);
+}
