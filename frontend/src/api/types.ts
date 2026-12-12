@@ -155,6 +155,8 @@ export interface Ticket {
   can_manage?: boolean
   /** WAVEZ: id-ul copilului căruia cumpărătorul i-a dat biletul (numele lui e în `holder_name`) */
   assigned_to?: number | null
+  /** activat pe un telefon: la poartă intră doar QR-ul viu, semnat de telefon (VALURI2) */
+  device_bound?: boolean
 }
 
 export interface Order {
@@ -240,7 +242,7 @@ export type AssistantAction =
   | { type: 'add_to_cart'; sku: string; qty: number; selection?: Selection; label: string }
   | { type: 'open_event'; slug: string; label: string }
   | { type: 'show_place'; slug: string; label: string }
-  // WAVEZ 2 (Aphelios): du-mă la o pagină, arată-mi un om pe hartă, reducerea primită
+  // WAVEZ 2 (Helios): du-mă la o pagină, arată-mi un om pe hartă, reducerea primită
   | { type: 'navigate'; path: string; label: string }
   | { type: 'locate'; user_id: number; zone?: string | null; label: string }
   | { type: 'discount'; code: string; percent: number; expires_at: ISODate; label: string }
@@ -383,6 +385,10 @@ export interface Wallet {
   /** false pentru minori */
   can_buy_alcohol: boolean
   transactions: WalletTx[]
+  /** doar la răspunsul plății: reducerea anti-aglomerație aplicată singură la stand (0 = fără) */
+  discount_percent?: number
+  /** doar la răspunsul plății: cât s-a plătit după reducere */
+  charged?: number
 }
 
 /** Răspunsul scurt pentru ecranul standului, la plata cu brățara. Un refuz vine tot cu 200. */
@@ -492,6 +498,10 @@ export interface ResaleListing {
   created_at: ISODate
   /** true dacă e anunțul tău */
   mine: boolean
+  /** taxa de transfer și schimbare de nume (75 de lei fix, cel mult cât prețul), reținută din preț; o plătește vânzătorul */
+  transfer_fee?: number
+  /** cât ajunge la vânzător după taxă */
+  seller_gets?: number
   /** codul biletului, doar la anunțurile tale */
   ticket_code?: string | null
 }
@@ -698,7 +708,7 @@ export interface StudioSummary {
 }
 
 // =====================================================================================================
-// WAVEZ 2 (Ayan): „găsește-ți oamenii”, reducerile de la Aphelios și planetele. Contract: docs/API_CONTRACT.md.
+// WAVEZ 2 (Ayan): „găsește-ți oamenii”, reducerile de la Helios și planetele. Contract: docs/API_CONTRACT.md.
 // =====================================================================================================
 
 /** O zonă a unei planete (Onete). `x`, `y` și `size` (raza) sunt în procente din desen. */
@@ -787,7 +797,7 @@ export interface FriendGroup {
   meeting_point: MeetingPoint | null
 }
 
-/** Reducere personală primită de la Aphelios. Codul se pune în coș cu `applyCoupon`. */
+/** Reducere personală primită de la Helios. Codul se pune în coș cu `applyCoupon`. */
 export interface Discount {
   code: string
   percent: number
@@ -822,6 +832,16 @@ export interface DiscountSettings {
   given: number
   used: number
   left: number
+  /** #210: ofertele anti-aglomerație, pornite sau oprite de organizator */
+  crowd_enabled: boolean
+  /** câte oferte anti-aglomerație s-au trimis în runda curentă */
+  crowd_sent: number
+  /** câte au fost folosite (în coș sau la standul din zona liberă) */
+  crowd_used: number
+  /** cât s-a încasat la standuri prin ofertele anti-aglomerație (lei, simulat) */
+  crowd_revenue?: number
+  /** câte plăți la standuri au folosit o ofertă */
+  crowd_sales?: number
 }
 
 export interface Planet {

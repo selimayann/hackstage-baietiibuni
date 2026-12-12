@@ -35,6 +35,7 @@ import AssistantWidget from '../assistant/AssistantWidget'
 import NotificationBell from './NotificationBell'
 import PlanetBadge from './PlanetBadge'
 import CrowdBanner from './CrowdBanner'
+import CrowdOffer from './CrowdOffer'
 import { OfflineBanner, registerServiceWorker } from './offline'
 import { NotificationsProvider } from './notifications'
 import PageErrorBoundary from './PageErrorBoundary'
@@ -63,9 +64,9 @@ const PUBLIC_NAV: NavItem[] = [
 const TICKETS: NavItem = { to: '/biletele-mele', label: 'Bilete', icon: Ticket }
 const WALLET: NavItem = { to: '/portofel', label: 'Portofel', icon: Wallet }
 const FAMILY: NavItem = { to: '/familie', label: 'Familie', icon: HeartHandshake }
-// WAVEZ 2: găsește-ți oamenii (harta-radar) și Aphelios (fost Zirka), asistentul cu voce; ruta rămâne /zirka.
+// WAVEZ 2: găsește-ți oamenii (harta-radar) și Helios (fost Zirka), asistentul cu voce; ruta rămâne /zirka.
 const FRIENDS: NavItem = { to: '/prieteni', label: 'Prietenii', icon: Radar }
-const ZIRKA: NavItem = { to: '/zirka', label: 'Aphelios', icon: AudioLines }
+const ZIRKA: NavItem = { to: '/zirka', label: 'Helios', icon: AudioLines }
 const PERSONAL_NAV: NavItem[] = [
   FRIENDS,
   ZIRKA,
@@ -447,6 +448,7 @@ function Shell() {
         </div>
       </header>
       {/* Aglomerație sau caniculă acum (#210): pentru toată lumea, sub antet. */}
+      <CrowdOffer />
       <CrowdBanner />
 
       {/* Meniul: în stânga, locurile festivalului scrise mare; în dreapta, ale tale, ca o listă scurtă cu iconițe. */}
@@ -561,7 +563,7 @@ function Shell() {
                 Ia-ți bilet
               </Button>
               <Button to="/zirka" size="sm" variant="secondary">
-                Întreabă-l pe Aphelios
+                Întreabă-l pe Helios
               </Button>
             </div>
           </div>
@@ -600,7 +602,7 @@ function Shell() {
           ))}
         </div>
         <p className="mx-auto max-w-[1200px] px-[var(--m)] pb-8 text-[13px] text-faint">
-          © {BRAND.edition} {BRAND.name} · proiect HACKSTAGE 2026. Brand, artiști și locații fictive; plățile și datele live sunt simulate.
+          © {BRAND.edition} {BRAND.name} · proiect demo la HACKSTAGE 2026, pentru NIBIRU, partenerul evenimentului. Plățile și datele live sunt simulate; sponsorii sunt fictivi.
           Fără trackere; conturile de sub 18 ani nu văd reclame la alcool, pariuri sau tutun.
         </p>
       </footer>

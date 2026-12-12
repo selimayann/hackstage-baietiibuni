@@ -33,8 +33,8 @@ export const PERMISSION_COPY: Record<PermissionKind, { icon: LucideIcon; title: 
   microphone: {
     icon: Mic,
     title: 'Microfonul',
-    why: 'Ca să vorbești cu Aphelios, asistentul, în loc să scrii.',
-    promise: 'Aphelios ascultă doar cât timp vorbești cu el. Poți scrie oricând în loc să vorbești.',
+    why: 'Ca să vorbești cu Helios, asistentul, în loc să scrii.',
+    promise: 'Helios ascultă doar cât timp vorbești cu el. Poți scrie oricând în loc să vorbești.',
   },
 }
 

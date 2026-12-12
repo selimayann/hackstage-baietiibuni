@@ -304,6 +304,23 @@ Content-Type: application/json
 
 **Revânzare, fără speculă.** Plafonul e cât a plătit vânzătorul pe bilet, cu taxe și minus cupon. Un bilet luat din revânzare are ca plafon prețul cu care a fost luat. Se revând doar biletele de intrare (nu camping, mese sau padel). Cumpărarea din revânzare nu dă puncte.
 
+**Taxa de transfer la revânzare:** 75 de lei fix (cel mult cât prețul). O plătește vânzătorul din suma primită. Anunțul are `transfer_fee` și `seller_gets`; în portofel intră `seller_gets`.
+
+### Biletul legat de telefon (anti-copiere; server: Denis în locul lui Ayan; pagini: Alex, poarta: Petru)
+
+- `POST /tickets/{code}/device-key` `{public_key}` → `Ticket`. Doar cumpărătorul (tokenul comenzii sau contul). `public_key` = cheia publică ECDSA P-256, raw (65 de octeți), base64url, făcută în browser cu `extractable: false`. A doua oară mută biletul pe alt telefon (cel mult 3 mutări, cu notificare la proprietar). În frontend: `bindDeviceKey(code, pub)`, iar componenta gata făcută e `components/ticketkey/LiveTicketQR.tsx`.
+- `Ticket.device_bound`: biletul e activat pe un telefon. De acum la poartă intră doar QR-ul viu `VALURI2.<COD>.<secunde unix>.<semnătura r‖s base64url>`, semnat pe loc de telefon și valabil 20 de secunde. QR-ul fix `VALURI1…` e refuzat.
+- Check-in-ul la poartă rămâne `POST /tickets/{code}/checkin` cu `X-Staff-Key` (`STAFF_KEY` sau `GATE_API_KEY`) și primește și antetul opțional `X-Gate` (numele porții). În frontend: `staffCheckin(code, qr, key, gate)`. Codul biletului e a doua bucată din QR, pentru ambele formate.
+- **Alertă:** la un QR copiat, o semnătură de pe alt telefon sau un cod expirat, poarta refuză (400), iar organizatorii și proprietarul primesc pe loc o notificare `safety` (cel mult una la 30 de secunde pe bilet).
+
+### Împrăștierea mulțimii cu reduceri la standuri (#210; server: Denis în locul lui Ayan)
+
+- **Ofertele pleacă singure:** serverul citește prognoza la 15 secunde (`core/crowdflow.py`; `CROWDFLOW=0` oprește verificarea). Când o zonă se va umple (estimarea trece de 80%), cei care și-au partajat locul și au fost văzuți în zonă primesc o ofertă la standul din cea mai goală zonă liberă: notificare `safety`, link `/harta?place=<zona>`.
+- **Procentul:** crește cu aglomerația. E 10% la 80%, plus 5% la fiecare 5 puncte peste, până la `max_percent` al organizatorului. Oferta e valabilă 30 de minute, iar aceeași zonă nu primește alt val de oferte mai devreme de 10 minute.
+- **La stand:** `POST /wallet/pay` și plata cu brățara aplică singure oferta valabilă la standul acela. Răspunsul plății are `discount_percent` și `charged`.
+- **Organizatorul:** `GET /organizer/discounts` are în plus `crowd_revenue` (lei încasați la standuri prin oferte) și `crowd_sales`.
+- **Fanul:** oferta apare în `GET /me/discounts`, cu `reason` = „anti-aglomerație: <zona plină> → <zona liberă>, la <stand>”. Banda din antet (`CrowdOffer`) o arată.
+
 ### Comunitate (Robert)
 
 | Metodă | Rută | Ce face |
@@ -408,8 +425,8 @@ Toate întorc lista mea de grupuri (`FriendGroup[]`).
 |---|---|---|
 | GET | `/me/discounts` | `Discount[]`: reducerile mele, cea mai nouă prima. |
 | POST | `/me/discounts/ask` `{reason?}` | `DiscountGrant`. Același lucru pe care îl face Zirka. Un refuz vine cu 200 și `granted: false`. |
-| GET | `/organizer/discounts` | Rol `organizer`. `DiscountSettings`, cu câte s-au dat și câte au rămas. |
-| PUT | `/organizer/discounts` `{enabled?, max_percent?, total?, valid_hours?, new_round?}` | Rol `organizer`. Schimbă limitele; `new_round: true` pornește o rundă nouă. |
+| GET | `/organizer/discounts` | Rol `organizer`. `DiscountSettings`, cu câte s-au dat și câte au rămas, plus `crowd_enabled`, `crowd_sent`, `crowd_used` pentru ofertele anti-aglomerație. |
+| PUT | `/organizer/discounts` `{enabled?, max_percent?, total?, valid_hours?, new_round?, crowd_enabled?}` | Rol `organizer`. Schimbă limitele; `new_round: true` pornește o rundă nouă; `crowd_enabled` pornește sau oprește ofertele anti-aglomerație (#210). |
 
 - **Serverul hotărăște, nu asistentul.** Procentul e din 5 în 5, până la `max_percent`. Cine e la nivelul Maree sau mai sus primește maximul.
 - **Cel mult una pe cont într-o rundă.** A doua cerere întoarce reducerea pe care o ai deja.
@@ -432,6 +449,15 @@ Toate întorc lista mea de grupuri (`FriendGroup[]`).
 - O planetă e un festival sau un concert mare. Planeta principală e **NIBIRU** (Constanța); celelalte poartă numele planetelor din sistemul solar. Slug-urile vechi au rămas identificatori interni și nu se schimbă: `valuri` = NIBIRU, `zenit` = JUPITER (București), `brumar` = SATURN (Cluj-Napoca), `amurg` = MARTE (Timișoara), `crivat` = NEPTUN (Iași, planeta de gheață). Noi: `mercur`, `terra`, `venus`, `uranus`. Cele cu evenimente sunt `live`, restul `soon`. Datele de bază sunt în `backend/app/data/planets.json`; planetele din editor stau în baza de date.
 - Un eveniment ține de o planetă prin câmpul `planet` din `events.json`. Fără câmp, e pe planeta principală (`valuri`).
 - Numele afișat vine mereu de la server (`Planet.name`). Nu scrie nume de planete în cod.
+
+**Împrăștierea mulțimii (#210), în `app/core/discounts.py`:**
+```python
+crowd_offer(from_zone, to_zone, percent, minutes, from_name=None, to_name=None) -> {sent, percent, minutes}
+# cei văzuți în from_zone în ultimele 30 de minute primesc o reducere personală pentru to_zone, cu notificare „safety”;
+# respectă enabled, crowd_enabled și max_percent; o ofertă pe cont într-o rundă, separată de reducerea lui Helios
+notify_gate_queue(gate, better, gate_slug=None, better_slug=None, minutes=None) -> int
+# cei cu bilet care n-au intrat află ce poartă e liberă (notificare „gate”); nu se repetă mai des de 10 minute
+```
 
 ### Acțiunile noi ale asistentului
 

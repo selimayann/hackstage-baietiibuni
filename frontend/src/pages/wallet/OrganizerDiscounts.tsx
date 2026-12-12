@@ -1,6 +1,6 @@
-// Owner: Alex. Task: docs/team/alex.md, „WAVEZ 2” 3 (issue #125). Contract: docs/API_CONTRACT.md, „Reducerile de la Aphelios”.
-// Organizatorul pune limitele în care Aphelios poate da reduceri: pornit/oprit, procentul maxim, câte în total, câte ore.
-// Serverul hotărăște fiecare reducere; Aphelios doar cere. Pagina e doar pentru rolul organizator.
+// Owner: Alex. Task: docs/team/alex.md, „WAVEZ 2” 3 (issue #125). Contract: docs/API_CONTRACT.md, „Reducerile de la Helios”.
+// Organizatorul pune limitele în care Helios poate da reduceri: pornit/oprit, procentul maxim, câte în total, câte ore.
+// Serverul hotărăște fiecare reducere; Helios doar cere. Pagina e doar pentru rolul organizator.
 import { CheckCircle2, Percent, RotateCcw, ShieldCheck, Users } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Button, Card, Checkbox, EmptyState, ErrorState, Input, PageSpinner } from '../../components/ui'
@@ -35,7 +35,7 @@ function CrowdOffers({ settings, onSaved }: { settings: Settings; onSaved: (d: D
     setErr(null)
     try {
       // `crowd_enabled` nu e încă în tipul din client.ts: îl trimitem pe lângă, serverul îl citește când îl are
-      onSaved(await setDiscountSettings({ crowd_enabled: on } as Parameters<typeof setDiscountSettings>[0]))
+      onSaved(await setDiscountSettings({ crowd_enabled: on }))
     } catch (e) {
       setErr(messageOf(e, 'Nu am putut salva.'))
     } finally {
@@ -151,7 +151,7 @@ export default function OrganizerDiscounts() {
         <EmptyState
           icon={<ShieldCheck className="size-7" />}
           title="Doar pentru organizatori"
-          description="Aici se pun limitele reducerilor date de Aphelios. Reducerile tale sunt în „Reducerile mele”."
+          description="Aici se pun limitele reducerilor date de Helios. Reducerile tale sunt în „Reducerile mele”."
           action={<Button to="/reduceri">Reducerile mele</Button>}
         />
       </section>
@@ -179,7 +179,7 @@ export default function OrganizerDiscounts() {
         }),
       )
       setSaved(
-        newRound ? 'Am pornit o rundă nouă. Reducerile date până acum rămân valabile.' : 'Setările sunt salvate. Aphelios le folosește de la următoarea cerere.',
+        newRound ? 'Am pornit o rundă nouă. Reducerile date până acum rămân valabile.' : 'Setările sunt salvate. Helios le folosește de la următoarea cerere.',
       )
     } catch (e) {
       setSaveErr(messageOf(e, 'Nu am putut salva setările.'))
@@ -198,9 +198,9 @@ export default function OrganizerDiscounts() {
 
   return (
     <section className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
-      <h1 className="text-4xl text-ink sm:text-5xl">Reducerile lui Aphelios</h1>
+      <h1 className="text-4xl text-ink sm:text-5xl">Reducerile lui Helios</h1>
       <p className="mb-6 mt-2 max-w-2xl text-muted">
-        Tu pui limitele, serverul hotărăște fiecare reducere, iar Aphelios doar cere. Un cont primește cel mult una. Banii sunt simulați.
+        Tu pui limitele, serverul hotărăște fiecare reducere, iar Helios doar cere. Un cont primește cel mult una. Banii sunt simulați.
       </p>
 
       <Card as="section" aria-labelledby="stat-h" className="mb-6">
@@ -224,9 +224,9 @@ export default function OrganizerDiscounts() {
         <p className="mt-3 text-sm text-muted">
           {settings.enabled
             ? left > 0
-              ? 'Aphelios poate da reduceri acum.'
-              : 'S-au dat toate: Aphelios refuză politicos până la o rundă nouă.'
-            : 'Oprite: Aphelios nu dă reduceri.'}
+              ? 'Helios poate da reduceri acum.'
+              : 'S-au dat toate: Helios refuză politicos până la o rundă nouă.'
+            : 'Oprite: Helios nu dă reduceri.'}
         </p>
       </Card>
 
@@ -237,7 +237,7 @@ export default function OrganizerDiscounts() {
           <h2 id="set-h" className="text-2xl text-ink">
             Limitele
           </h2>
-          <Checkbox label="Aphelios poate da reduceri" checked={form.enabled} onChange={(e) => set('enabled', e.target.checked)} />
+          <Checkbox label="Helios poate da reduceri" checked={form.enabled} onChange={(e) => set('enabled', e.target.checked)} />
           <div className="grid gap-4 sm:grid-cols-3">
             <Input
               label="Procent maxim"

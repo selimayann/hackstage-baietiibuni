@@ -1,5 +1,6 @@
 # Owner: Ayan (fișier comun: toate routerele sunt deja înregistrate, nu mai e nevoie să-l editeze nimeni).
 import mimetypes
+from contextlib import asynccontextmanager
 import os
 from pathlib import Path
 
@@ -19,7 +20,19 @@ from app.routers import assistant, auth, bookings, cart, catalog, checkout, cont
 from app.routers import community, family, festival, loyalty, market, studio, wallet  # noqa: E402  (WAVEZ)
 from app.routers import discounts, location  # noqa: E402  (WAVEZ 2)
 
-app = FastAPI(title="API", description="Proiect de hackathon. Date fictive, plăți simulate.")
+@asynccontextmanager
+async def _lifespan(_app):
+    """#210: prognoza de aglomerație trimite singură oferte spre zonele libere (app/core/crowdflow.py).
+    CROWDFLOW=0 în .env o oprește. Testele n-o pornesc (nu folosesc TestClient ca context)."""
+    if os.environ.get("CROWDFLOW", "1") != "0":
+        from app.core import crowdflow
+
+        crowdflow.start()
+    yield
+
+
+app = FastAPI(title="API", description="Proiect de hackathon. Date fictive, plăți simulate.", lifespan=_lifespan)
+
 
 
 @app.exception_handler(CoreError)

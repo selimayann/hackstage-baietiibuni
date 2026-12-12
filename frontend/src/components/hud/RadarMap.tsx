@@ -24,7 +24,7 @@ export default function RadarMap({ zones, dots, meetingZone, selected, focus, on
   dots: RadarDot[]
   meetingZone: string | null
   selected: string | null
-  /** omul căutat (de exemplu, din „arată-mi-l pe hartă” de la Aphelios) */
+  /** omul căutat (de exemplu, din „arată-mi-l pe hartă” de la Helios) */
   focus?: string | null
   onSelect: (slug: string) => void
 }) {
@@ -56,11 +56,14 @@ export default function RadarMap({ zones, dots, meetingZone, selected, focus, on
         const color = LEVEL_COLOR[z.level] ?? '#34d399'
         return (
           <g key={z.slug} role="button" tabIndex={0} aria-pressed={isSel}
-            aria-label={`${z.name}${here.length ? `: ${names}` : ''}${isMeet ? ', punctul de întâlnire' : ''}. Apasă ca să alegi zona.`}
+            aria-label={`${z.name}${z.level === 'crowded' || z.level === 'danger' ? ', aglomerat' : ''}${here.length ? `: ${names}` : ''}${isMeet ? ', punctul de întâlnire' : ''}. Apasă ca să alegi zona.`}
             onClick={() => onSelect(z.slug)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onSelect(z.slug))}
             className="cursor-pointer outline-none [&:focus-visible>circle:first-child]:stroke-[#ffd84a]">
             <circle cx={p.x} cy={p.y} r={p.r} fill={color} fillOpacity={0.1} stroke={isSel ? '#ffd84a' : color} strokeOpacity={isSel ? 1 : 0.55} strokeWidth={isSel ? 2.5 : 1.2} />
             <text x={p.x} y={p.y + p.r + 13} textAnchor="middle" fill="#f3f1ea" fontSize="11" fontWeight="700">{z.name}</text>
+            {(z.level === 'crowded' || z.level === 'danger') && (
+              <text x={p.x} y={p.y + p.r + 25} textAnchor="middle" fill={color} fontSize="9.5" fontWeight="800" letterSpacing="0.5">Aglomerat</text>
+            )}
             {isMeet && <path d={star(p.x, p.y - p.r, 9, 4)} fill="#ffd84a" stroke="#000000" strokeWidth="1.2" aria-hidden="true" />}
             {here.map((x, i) => {
               const a = (i / Math.max(1, here.length)) * Math.PI * 2 - Math.PI / 2
