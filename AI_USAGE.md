@@ -63,6 +63,8 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `backend/app/community/store.py`, `backend/app/routers/community.py`, `backend/app/data/community.json` | WAVEZ P1, backend: hub-ul artistului, urmărire, feed, like, lacăt pe postările în premieră aplicat în backend, calendarul unic (WAVEZ + alte orașe), „Vreau concert aici” cu un vot pe oraș, funcțiile followers/demand/posts pentru Petru; date de pornire fictive | da |
 | 2026-12-12 | `pages/discovery/ArtistPage.tsx`, `pages/discovery/Calendar.tsx`, `pages/community/Feed.tsx`, `components/community/*` | WAVEZ P1, frontend: pagina artistului devine hub (Urmărește, postări cu lacăt „Abonează-te ca să-l vezi”, alegerea abonamentului cu plată simulată, numărătoare pentru listening party, turneu, „Vreau concert aici” cu hartă Leaflet și vot), feed-ul /comunitate cu artiști recomandați, calendarul unic cu concertele din alte orașe și filtrul „Doar artiștii mei”; verificat cu Playwright pe desktop și telefon | da |
 | 2026-12-12 | `pages/discovery/Home.tsx`, `pages/discovery/ArtistPage.tsx` | Banda „Pentru tine” a lui Denis pe Acasă (#75); hub-ul verificat cu modulele noi ale lui Ayan (abonare reală care deblochează sneak peek-ul, +10 puncte la vot, urmăriri și voturi salvate în baza de date) | da |
+| 2026-12-12 | `backend/app/community/{store,moderation}.py`, `routers/community.py`, `components/community/{Comments,Clips,PostComposer,FromYourArtists}.tsx`, `ArtistPage.tsx`, `Home.tsx` | WAVEZ P2: comentarii și clipuri trecute prin moderare (422 cu explicația, textul rămâne în câmp), clip aprobat = +50 de puncte, formularul de postare pentru contul artistului cu „în premieră X ore” și notificare către urmăritori, banda „De la artiștii tăi” pe Acasă; nivelurile de abonament redenumite Fan/Superfan; verificat cu Playwright pe desktop și telefon | da |
+| 2026-12-12 | `components/discovery/{PresaleBand.tsx,presale.ts}`, `pages/discovery/EventDetail.tsx` | Banda de presale pe pagina evenimentului (#93): motivul din backend deasupra biletelor, link spre /presale, butonul de coș dezactivat cu motivul lângă el pentru cine nu are acces; verificat cu răspunsuri simulate, pe desktop și telefon | da |
 
 ## Alex
 
@@ -78,6 +80,8 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `frontend/src/components/wallet/{RewardsList.tsx,useChildren.ts}`, `frontend/src/pages/wallet/{Rewards,WalletPage}.tsx` | WAVEZ P2 (7, 10): lista de recompense cu „Ia recompensa” și motivul când nu se poate; selectorul „Pentru cine alimentezi” pentru părinți (Claude Code) | da (testat în browser cu `ioana` și `mama`) |
 | 2026-12-12 | `frontend/src/pages/wallet/{Resale,Presale,WalletPage}.tsx`, `frontend/src/components/wallet/{ResaleTicket.tsx,marketDemo.ts}`, `frontend/src/pages/checkout/{TicketView,Checkout,CartPage}.tsx` | WAVEZ P2 (8, 9): revânzarea (anunțuri cu prețul de la casă, „Cumpără”, „Revinde biletul” din pagina biletului, plafonat la prețul de la casă) și presale (stare, motivul accesului, link din erorile 403 din coș și checkout), pe date de probă până apar rutele; fix lățime pe mobil în portofel (Claude Code) | da (testat în browser, desktop și 390 px) |
 | 2026-12-12 | `frontend/src/components/wallet/PointsHistory.tsx`, `frontend/src/pages/wallet/Rewards.tsx` | WAVEZ P3 (11): istoricul punctelor, cu filtre după sens (câștigate, cheltuite) și după tip, plus totalul filtrat (Claude Code) | da (testat în browser cu `ioana`, desktop și 390 px) |
+| 2026-12-12 | `frontend/src/components/wallet/{useWallet.ts,useChildren.ts,RewardsList.tsx}`, `frontend/src/pages/wallet/{WalletPage,Rewards}.tsx` | Teste de performanță pe paginile mele (bundle, cereri, CLS, 3G simulat); cererile din portofel și puncte pornesc acum în paralel (Claude Code) | da (măsurat înainte și după pe build-ul de producție) |
+| 2026-12-12 | `frontend/src/pages/checkout/{CartPage,MyTickets,TicketView}.tsx`, `frontend/src/components/checkout/familyTickets.ts`, `frontend/src/pages/wallet/Presale.tsx`, `frontend/src/components/wallet/ResaleTicket.tsx` | Issue #95 (grupul Transport în coș) și #89 (biletele primite de la familie, presale-ul plin), plus potrivirea anunțului după `ticket_code`; compatibile cu PR-ul #87 înainte de merge (Claude Code) | da (testat pe backend-ul din PR-ul #87: `mama`, `andrei`, `lena`, `ioana`) |
 
 ## Petru
 
@@ -103,6 +107,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `assistant/tools.py`, `.env.example` | `ASSISTANT_DEMO_NOW`: „acum” fix în sezon pentru pasul 3 din PITCH; scris cu Claude Code | da (Claude real: „Who's playing now?” → Echo Delta) |
 | 2026-12-12 | `assistant/tools.py`, `assistant/agent.py` | Fix #74: tool-ul `crowd_status` (harta live, date simulate) și categoria `water` la `find_places`; scris cu Claude Code | da (Claude real: aglomerație în engleză, apă în română) |
 | 2026-12-12 | `pages/studio/Studio.tsx` | Fix #85: h1 ascuns vizual în stările fără studio (fără cont, alt rol, eroare); scris cu Claude Code | da (`npm run build`) |
+| 2026-12-12 | `assistant/tools.py`, `assistant/agent.py` | Fix #96: tool-urile `bus_trips` și `list_lodging`, cursele de noapte în ziua următoare; fix #92: contul omului la `add_item` (presale); scris cu Claude Code | da (pytest; Claude real: dus, bilete și întors în coș) |
 
 ## Onete
 
@@ -118,6 +123,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `pages/festival/Organizer.tsx`, `components/festival/*`, `MapPage.tsx`, `PlacesMap.tsx` | WAVEZ: tabloul organizatorului și harta live | da |
 | 2026-12-12 | `FestivalMap.tsx`, `FestivalArt.tsx`, `MapPage.tsx`, `places.json` (`map_xy`) | Harta ilustrată a festivalului, desen SVG original (#70) | da |
 | 2026-12-12 | `routers/festival.py`, `festival/store.py`, `tests/test_festival.py` | Rutele organizatorului cer rolul, avertizările ajung ca notificări (#78) | da |
+| 2026-12-12 | `festival/store.py`, `bookables.json`, `lodging.json`, `Transport.tsx`, `TripCard.tsx`, `LodgingList.tsx`, `Stay.tsx` | WAVEZ P2: autobuzul din Constanța și Mangalia, cazarea verificată | da |
 
 ## Denis
 
@@ -140,3 +146,4 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | banda „Pentru tine” pe roluri (`RoleBand.tsx`, P2.8) și „Dă un bilet” copilului (`AssignTicketDialog.tsx`, P2.9) | Claude Code a scris componentele după contract (`getFamily`, `getMyOrders`, `assignTicket`) | `npm run build`, testat în browser cu răspunsuri simulate pentru `/family` și `/me/orders` |
 | 2026-12-12 | test cap-coadă cu backend-ul real (părinte, copil, cod, brățară, poartă), reparat codul de invitație (`InviteDialog.tsx`), cifrele finale în PITCH și deck | Claude Code a găsit că a doua cerere de cod îl invalida pe primul și a refolosit aceeași cerere; a rulat Lighthouse de 3 ori pe Acasă | `npm run build`, trecere pe la poartă trimisă ca ESP32: cardul și notificarea s-au schimbat în 3,5 s |
 | 2026-12-12 | ecranul de bun venit (`Welcome.tsx`, P3.11) și trecerea între pagini (`Layout.tsx`, `index.css`) | Claude Code a scris alegerea limbii (`updateProfile`) și a artiștilor (`followArtist`), afișată o dată, doar la conturile noi | `npm run build`, `oxlint`, testat în browser cu un cont nou: limba salvată, 2 artiști urmăriți, nu mai apare la reîncărcare |
+| 2026-12-12 | `/familie` pe datele reale: scoase datele de probă, soldul portofelului pe cardul copilului, fără bun venit pentru conturile demo; `EmptyState` cu nivel de titlu | Claude Code a urmat nota lui Ayan din `docs/team/denis.md` | `npm run build`, `oxlint`, pasul 4 din demo cu `mama@wavez.demo` și simulatorul `/poarta`: cardul și notificarea s-au schimbat imediat |

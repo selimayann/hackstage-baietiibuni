@@ -18,6 +18,7 @@ const KIND_GROUP: Record<string, string> = {
   camping: 'Camping',
   table: 'Mese rezervate',
   padel: 'Padel',
+  transport: 'Transport',
 }
 
 function groupItems(items: CartItem[]): { title: string; slug?: string; items: CartItem[] }[] {

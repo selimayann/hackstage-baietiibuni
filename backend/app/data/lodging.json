@@ -1,0 +1,92 @@
+[
+  {
+    "slug": "casa-cu-stuf",
+    "name": "Casa cu Stuf",
+    "kind": "Pensiune",
+    "distance_km": 1.2,
+    "price_from": 260,
+    "verified": true,
+    "verified_checks": [
+      "Actul de proprietate sau contractul de închiriere",
+      "Vizită la fața locului",
+      "Fotografiile corespund cu realitatea",
+      "Prețul final, fără taxe ascunse",
+      "Încuietori, detector de fum și stingător"
+    ],
+    "description": "Opt camere în jurul unei curți cu viță. Micul dejun e inclus."
+  },
+  {
+    "slug": "hanul-scoicii",
+    "name": "Hanul Scoicii",
+    "kind": "Hotel mic",
+    "distance_km": 2.1,
+    "price_from": 340,
+    "verified": true,
+    "verified_checks": [
+      "Actul de proprietate sau contractul de închiriere",
+      "Vizită la fața locului",
+      "Fotografiile corespund cu realitatea",
+      "Prețul final, fără taxe ascunse",
+      "Încuietori, detector de fum și stingător"
+    ],
+    "description": "Camere cu balcon și recepție deschisă non-stop, utilă după concerte."
+  },
+  {
+    "slug": "apartament-briza-lina",
+    "name": "Briza Lină",
+    "kind": "Apartament",
+    "distance_km": 2.8,
+    "price_from": 310,
+    "verified": true,
+    "verified_checks": [
+      "Actul de proprietate sau contractul de închiriere",
+      "Vizită la fața locului",
+      "Fotografiile corespund cu realitatea",
+      "Prețul final, fără taxe ascunse"
+    ],
+    "description": "Două camere și bucătărie, pentru cel mult patru oameni."
+  },
+  {
+    "slug": "hostel-busola",
+    "name": "Hostel Busola",
+    "kind": "Hostel",
+    "distance_km": 3.4,
+    "price_from": 95,
+    "verified": true,
+    "verified_checks": [
+      "Actul de proprietate sau contractul de închiriere",
+      "Vizită la fața locului",
+      "Fotografiile corespund cu realitatea",
+      "Prețul final, fără taxe ascunse",
+      "Încuietori, detector de fum și stingător"
+    ],
+    "description": "Paturi în camere de patru și șase, cu dulap cu cheie pentru fiecare."
+  },
+  {
+    "slug": "casa-farului-vechi",
+    "name": "Casa Farului Vechi",
+    "kind": "Casă întreagă",
+    "distance_km": 5.6,
+    "price_from": 620,
+    "verified": true,
+    "verified_checks": [
+      "Actul de proprietate sau contractul de închiriere",
+      "Vizită la fața locului",
+      "Fotografiile corespund cu realitatea",
+      "Prețul final, fără taxe ascunse"
+    ],
+    "description": "Trei dormitoare și grădină, pentru grupuri de până la opt oameni."
+  },
+  {
+    "slug": "camere-la-duna",
+    "name": "Camere la Dună",
+    "kind": "Camere de închiriat",
+    "distance_km": 1.9,
+    "price_from": 180,
+    "verified": false,
+    "verified_checks": [
+      "Actul de proprietate sau contractul de închiriere"
+    ],
+    "description": "Patru camere cu baie. Așteaptă vizita noastră."
+  }
+]

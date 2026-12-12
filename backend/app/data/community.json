@@ -4,8 +4,8 @@
     "luna-valcu": {
       "base_followers": 18420,
       "tiers": [
-        { "id": "luna-val", "name": "Val", "price_month": 15, "perks": ["Sneak peek-uri înainte de lansare", "Insigna „Val” lângă nume"] },
-        { "id": "luna-maree", "name": "Maree", "price_month": 39, "perks": ["Tot ce are Val", "Merch în ediție limitată, înaintea tuturor", "Tragere la sorți pentru meet & greet"] }
+        { "id": "luna-val", "name": "Fan", "price_month": 15, "perks": ["Sneak peek-uri înainte de lansare", "Insigna „Val” lângă nume"] },
+        { "id": "luna-maree", "name": "Superfan", "price_month": 39, "perks": ["Tot ce are Val", "Merch în ediție limitată, înaintea tuturor", "Tragere la sorți pentru meet & greet"] }
       ],
       "posts": [
         { "id": "luna-1", "kind": "sneak_peek", "title": "30 de secunde din „Far în ceață”", "body": "Am terminat-o aseară, în studio, cu geamurile deschise spre mare. Voi o auziți primii: refrenul, pe care sper să-l cântăm împreună pe Faleză.", "media_url": null, "offset_h": -5, "early_access_h": 72 },
@@ -31,8 +31,8 @@
     "echo-delta": {
       "base_followers": 9310,
       "tiers": [
-        { "id": "echo-val", "name": "Val", "price_month": 12, "perks": ["ID-uri de piese nelansate", "Acces la camera de listening party"] },
-        { "id": "echo-furtuna", "name": "Furtună", "price_month": 45, "perks": ["Tot ce are Val", "Setul complet de 6 ore, în fiecare lună", "Invitație la filmarea următorului clip"] }
+        { "id": "echo-val", "name": "Fan", "price_month": 12, "perks": ["ID-uri de piese nelansate", "Acces la camera de listening party"] },
+        { "id": "echo-furtuna", "name": "Superfan", "price_month": 45, "perks": ["Tot ce are Val", "Setul complet de 6 ore, în fiecare lună", "Invitație la filmarea următorului clip"] }
       ],
       "posts": [
         { "id": "echo-1", "kind": "sneak_peek", "title": "ID nelansat din setul de închidere", "body": "Piesa cu care am închis la 5 dimineața și pe care m-ați întrebat-o de 200 de ori. Iese în august, voi o aveți acum.", "media_url": null, "offset_h": -2, "early_access_h": 48 },
@@ -55,7 +55,7 @@
     "corali": {
       "base_followers": 6150,
       "tiers": [
-        { "id": "corali-val", "name": "Val", "price_month": 10, "perks": ["Demo-uri din sala de repetiții", "Votezi setlist-ul următorului concert"] }
+        { "id": "corali-val", "name": "Fan", "price_month": 10, "perks": ["Demo-uri din sala de repetiții", "Votezi setlist-ul următorului concert"] }
       ],
       "posts": [
         { "id": "corali-1", "kind": "merch_drop", "title": "Tricoul „Vara asta” — 150 de bucăți", "body": "Imprimat manual, numerotat. Abonații îl pot rezerva cu o zi înaintea tuturor.", "media_url": null, "offset_h": -8, "early_access_h": 24 },
@@ -75,8 +75,8 @@
     "tudor-ancora": {
       "base_followers": 12780,
       "tiers": [
-        { "id": "tudor-val", "name": "Val", "price_month": 12, "perks": ["Versuri și demo-uri înainte de lansare", "Listening party-uri private"] },
-        { "id": "tudor-maree", "name": "Maree", "price_month": 35, "perks": ["Tot ce are Val", "Merch limitat", "Locuri rezervate la filmări"] }
+        { "id": "tudor-val", "name": "Fan", "price_month": 12, "perks": ["Versuri și demo-uri înainte de lansare", "Listening party-uri private"] },
+        { "id": "tudor-maree", "name": "Superfan", "price_month": 35, "perks": ["Tot ce are Val", "Merch limitat", "Locuri rezervate la filmări"] }
       ],
       "posts": [
         { "id": "tudor-1", "kind": "sneak_peek", "title": "Prima strofă din „Port la răsărit”", "body": "Am scris-o pe dig, la Mangalia, la 6 dimineața. Spuneți-mi dacă o păstrez așa.", "media_url": null, "offset_h": -12, "early_access_h": 96 },
