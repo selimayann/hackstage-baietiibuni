@@ -8,6 +8,7 @@ import { useAuth } from '../../state/AuthContext'
 import { useCart } from '../../state/CartContext'
 import { Button, cn } from '../ui'
 import AssistantWidget from '../assistant/AssistantWidget'
+import PageErrorBoundary from './PageErrorBoundary'
 
 const NAV = [
   { to: '/evenimente', label: 'Evenimente' },
@@ -124,6 +125,8 @@ export default function Layout() {
         content={`${BRAND.name}: ${BRAND.tagline.toLowerCase()}. Bilete cu prețul final de la început, calendar, hartă, cazare și asistent AI.`}
       />
       <meta name="theme-color" content="#020617" />
+      <link rel="manifest" href="/manifest.webmanifest" />
+      <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
       <a
         href="#continut"
@@ -202,7 +205,10 @@ export default function Layout() {
 
       {/* min-h-dvh: footer-ul stă sub ecran cât se încarcă datele, deci nu sare (CLS). */}
       <main id="continut" ref={mainRef} tabIndex={-1} className="min-h-dvh flex-1 outline-none">
-        <Outlet />
+        {/* key: la schimbarea paginii, eroarea se resetează. */}
+        <PageErrorBoundary key={location.pathname}>
+          <Outlet />
+        </PageErrorBoundary>
       </main>
 
       <footer className="mt-16 border-t border-line bg-canvas">
@@ -243,7 +249,10 @@ export default function Layout() {
         </div>
       </footer>
 
-      <AssistantWidget />
+      {/* Și asistentul e protejat: dacă el crapă, dispare doar butonul lui, restul merge. */}
+      <PageErrorBoundary fallback={null}>
+        <AssistantWidget />
+      </PageErrorBoundary>
     </div>
   )
 }

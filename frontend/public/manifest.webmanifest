@@ -1,0 +1,16 @@
+{
+  "name": "VALURI: stațiune și festival pe litoral",
+  "short_name": "VALURI",
+  "description": "Bilete cu prețul final de la început, calendar, hartă, cazare și asistent AI. Proiect demonstrativ HACKSTAGE 2026.",
+  "lang": "ro",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#020617",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
