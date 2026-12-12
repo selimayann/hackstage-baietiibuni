@@ -1,7 +1,7 @@
 [
   {
-    "slug": "arena-valuri",
-    "name": "Arena VALURI",
+    "slug": "scena-dunelor",
+    "name": "Scena Dunelor",
     "type": "scenă",
     "description": "Scena mare a stațiunii, în capătul de nord. Are zonă de acces general, zonă Golden Circle în fața scenei și platformă ridicată pentru persoane cu mobilitate redusă.",
     "lat": 44.381662,
@@ -9,21 +9,21 @@
     "children": []
   },
   {
-    "slug": "promenada",
-    "name": "Promenada",
-    "type": "promenadă",
-    "description": "Aleea pietonală de pe malul mării, cu food-truck-uri, ateliere și concerte mici seara. Leagă Arena VALURI de Scena Plajei și se parcurge pe jos în aproximativ 15 minute.",
+    "slug": "faleza-valurilor",
+    "name": "Faleza Valurilor",
+    "type": "faleză",
+    "description": "Aleea pietonală de pe malul mării, cu food-truck-uri, ateliere și concerte mici seara. Leagă Scena Dunelor de Scena Plajei și se parcurge pe jos în aproximativ 15 minute.",
     "lat": 44.376386,
     "lng": 28.709335,
     "children": [
-      "gradina-de-bere",
+      "curtea-cu-nuci",
       "scena-plajei"
     ]
   },
   {
-    "slug": "gradina-de-bere",
-    "name": "Grădina de Bere",
-    "type": "grădină",
+    "slug": "curtea-cu-nuci",
+    "name": "Curtea cu Nuci",
+    "type": "terasă",
     "description": "Mese lungi sub nuci și beculețe, bucătărie deschisă și muzică live de câteva ori pe săptămână. Masa se rezervă pe intervale de două ore.",
     "lat": 44.374055,
     "lng": 28.707619,

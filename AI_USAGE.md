@@ -38,6 +38,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `backend/tests/*`, `.github/workflows/ci.yml` | Teste automate și verificări la fiecare PR (Claude Code) | da (15 teste trec) |
 | 2026-12-12 | `frontend/src/state/AuthContext.tsx`, `frontend/src/pages/account/*`, `frontend/src/components/account/*` | Paginile de intrare în cont, cont nou și contul meu (Claude Code) | da (testat în browser) |
 | 2026-12-12 | `Dockerfile` (rădăcină), `render.yaml`, `.dockerignore`, `backend/app/main.py` | Configurarea de deploy: un singur container care servește aplicația și API-ul, plus blueprint pentru Render (Claude Code) | da (imaginea testată local cu PostgreSQL) |
+| 2026-12-12 | `backend/app/data/events.json`, `docs/API_CONTRACT.md` | Nume și slug-uri noi pentru locații, ca să nu semene cu cele reale (Art. 9.1, issue #30) (Claude Code) | da (toate evenimentele își găsesc locația) |
 | 2026-12-12 | `backend/app/core/services.py` | Locurile pentru camping, mese și padel se verifică pe fiecare noapte sau slot (prin `check_availability` al lui Onete), nu din stocul global; stocul global nu mai scade pentru ele (Claude Code) | da (testat) |
 
 ## Robert
@@ -49,6 +50,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `frontend/src/pages/discovery/*` | Adaptare la API-ul real al lui Ayan (descriere HTML, calendar, „Urmează”), testat cu Playwright | da |
 | 2026-12-12 | `frontend/src/pages/discovery/*`, `components/discovery/*` | Stil de festival (temă închisă la culoare, postere SVG proprii `PosterArt`, bandă de date, carduri pe orizontală, calendar pe zile) | da |
 | 2026-12-12 | `frontend/src/pages/discovery/*`, `components/discovery/*` | Trecerea pe tokenii temei și pe componentele UI ale lui Denis, accesibilitate (combobox, ordinea titlurilor), reparații vizuale (#28) | da |
+| 2026-12-12 | `components/discovery/PosterArt.tsx`, `motion.css`, `Reveal.tsx`, `pages/discovery/Home.tsx`, `EventDetail.tsx` | Soare nou fără bare, valuri animate, sclipiri pe apă, titlu care urcă, bandă aurie care curge singură, apariție la scroll (toate oprite la prefers-reduced-motion) | da |
 
 ## Alex
 
@@ -70,6 +72,8 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `backend/app/assistant/agent.py` | Limită de timp și rundă finală fără tool-uri, ca răspunsul să încapă în timeout-ul nginx (120s) | da (testat cu client fals) |
 | 2026-12-12 | `backend/app/assistant/tools.py` | Erorile din servicii (ex. dată invalidă) ajung la model ca eroare de tool, nu opresc conversația | da |
 | 2026-12-12 | `backend/app/assistant/{tools.py,README.md}` | Scoaterea datelor de test (stubs) după livrarea lui Onete; scenariile de demo verificate cu Claude real | da |
+| 2026-12-12 | `frontend/src/components/assistant/AssistantWidget.tsx`, `backend/app/assistant/agent.py`, `docs/demo/asistent-pasii-7-8.md` | Widget pe tema de festival (tokenii lui Denis), deschidere din Acasă (`assistant:open`), sugestiile din pitch, prompt care caută și în descrierile locurilor, transcrierea pașilor 7–8 | da (testat cu Claude real) |
+| 2026-12-12 | `backend/app/assistant/{tools,agent}.py`, `docs/demo/asistent-pasii-7-8.md` | Ziua săptămânii calculată în Python (câmpuri `*_zi` și calendarul sezonului în prompt), regula de vârstă pentru tot planul (#14, #39), transcrierea refăcută | da (testat cu Claude real) |
 
 ## Onete
 

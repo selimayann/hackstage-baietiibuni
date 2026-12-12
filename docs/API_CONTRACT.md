@@ -151,9 +151,9 @@ Checkout-ul **nu procesează plăți**. `payment_method` poate fi:
 
 | Slug | Nume |
 |---|---|
-| `arena-valuri` | Arena VALURI |
-| `promenada` | Promenada |
-| `gradina-de-bere` | Grădina de Bere |
+| `scena-dunelor` | Scena Dunelor |
+| `faleza-valurilor` | Faleza Valurilor |
+| `curtea-cu-nuci` | Curtea cu Nuci |
 | `scena-plajei` | Scena Plajei |
 
 **Formatul `bookables.json`** pe care îl citește store-ul lui Ayan: o listă de produse sau `{"products": [...]}`. Câmpurile:

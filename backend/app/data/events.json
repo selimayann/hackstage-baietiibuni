@@ -6,9 +6,9 @@
     "platform_fixed": 3
   },
   "locations": {
-    "arena-valuri": "Arena VALURI",
-    "promenada": "Promenada",
-    "gradina-de-bere": "Grădina de Bere",
+    "scena-dunelor": "Scena Dunelor",
+    "faleza-valurilor": "Faleza Valurilor",
+    "curtea-cu-nuci": "Curtea cu Nuci",
     "scena-plajei": "Scena Plajei"
   },
   "artists": [
@@ -127,7 +127,7 @@
         "balkan",
         "brass"
       ],
-      "bio": "Fanfară balkan care ridică toată grădina în picioare.",
+      "bio": "Fanfară balkan care ridică toată curtea în picioare.",
       "image_url": null
     },
     {
@@ -200,11 +200,11 @@
       "slug": "valuri-festival-2027",
       "title": "VALURI Festival 2027",
       "short_description": "Trei nopți, patru scene, douăzeci de artiști, chiar pe plajă.",
-      "description": "<p>Festivalul care deschide vara pe litoral: trei nopți de pop, techno, hip-hop și house, cu scena principală în Arena VALURI și after-party pe plajă.</p>",
+      "description": "<p>Festivalul care deschide vara pe litoral: trei nopți de pop, techno, hip-hop și house, cu scena principală pe Scena Dunelor și after-party pe plajă.</p>",
       "starts_at": "2027-07-15T18:00:00+03:00",
       "ends_at": "2027-07-18T04:00:00+03:00",
-      "location_slug": "arena-valuri",
-      "location_name": "Arena VALURI",
+      "location_slug": "scena-dunelor",
+      "location_name": "Scena Dunelor",
       "poster_url": null,
       "tags": [
         "festival",
@@ -400,14 +400,14 @@
       "faq_category": "bilete"
     },
     {
-      "slug": "luna-valcu-promenada-10-iul",
-      "title": "Luna Vâlcu: concert pe Promenadă",
+      "slug": "luna-valcu-faleza-10-iul",
+      "title": "Luna Vâlcu: concert pe Faleză",
       "short_description": "Concert acustic la apus, cu marea în spate.",
-      "description": "<p>Un concert intim, cu trupă acustică, pe scena Promenadei. Locurile la masă sunt aproape de scenă.</p>",
+      "description": "<p>Un concert intim, cu trupă acustică, pe scena de pe Faleză. Locurile la masă sunt aproape de scenă.</p>",
       "starts_at": "2027-07-10T21:00:00+03:00",
       "ends_at": "2027-07-10T23:30:00+03:00",
-      "location_slug": "promenada",
-      "location_name": "Promenada",
+      "location_slug": "faleza-valurilor",
+      "location_name": "Faleza Valurilor",
       "poster_url": null,
       "tags": [
         "pop",
@@ -429,7 +429,7 @@
           "title": "Luna Vâlcu (acustic)",
           "starts_at": "2027-07-10T21:00:00+03:00",
           "ends_at": "2027-07-10T23:30:00+03:00",
-          "stage": "Promenada"
+          "stage": "Faleza Valurilor"
         }
       ],
       "products": [
@@ -468,14 +468,14 @@
       "faq_category": "bilete"
     },
     {
-      "slug": "seara-de-jazz-gradina-12-iul",
-      "title": "Seară de jazz în Grădina de Bere",
+      "slug": "seara-de-jazz-curte-12-iul",
+      "title": "Seară de jazz în Curtea cu Nuci",
       "short_description": "Iris Dunăr Quartet și bere la halbă.",
       "description": "<p>Jazz modern în aer liber, cu mese lungi și bere de la producători locali.</p>",
       "starts_at": "2027-07-12T20:00:00+03:00",
       "ends_at": "2027-07-12T23:00:00+03:00",
-      "location_slug": "gradina-de-bere",
-      "location_name": "Grădina de Bere",
+      "location_slug": "curtea-cu-nuci",
+      "location_name": "Curtea cu Nuci",
       "poster_url": null,
       "tags": [
         "jazz"
@@ -496,7 +496,7 @@
           "title": "Iris Dunăr Quartet",
           "starts_at": "2027-07-12T20:00:00+03:00",
           "ends_at": "2027-07-12T23:00:00+03:00",
-          "stage": "Grădina de Bere"
+          "stage": "Curtea cu Nuci"
         }
       ],
       "products": [
@@ -506,7 +506,7 @@
           "kind": "ticket",
           "base_price": 39,
           "perks": [
-            "Acces în grădină"
+            "Acces în curte"
           ],
           "zones": [
             "General"
@@ -520,7 +520,7 @@
           "kind": "ticket",
           "base_price": 55,
           "perks": [
-            "Acces în grădină",
+            "Acces în curte",
             "O bere de 0,5 l"
           ],
           "zones": [
@@ -610,14 +610,14 @@
       "faq_category": "bilete"
     },
     {
-      "slug": "balkan-night-gradina-19-iul",
+      "slug": "balkan-night-curte-19-iul",
       "title": "Balkan Night cu Cei Trei Catarge",
       "short_description": "Fanfară, dans și mese lungi.",
       "description": "<p>O seară balkan cu fanfara Cei Trei Catarge. Se dansează pe mese (metaforic).</p>",
       "starts_at": "2027-07-19T20:30:00+03:00",
       "ends_at": "2027-07-20T00:30:00+03:00",
-      "location_slug": "gradina-de-bere",
-      "location_name": "Grădina de Bere",
+      "location_slug": "curtea-cu-nuci",
+      "location_name": "Curtea cu Nuci",
       "poster_url": null,
       "tags": [
         "balkan",
@@ -639,7 +639,7 @@
           "title": "Cei Trei Catarge",
           "starts_at": "2027-07-19T20:30:00+03:00",
           "ends_at": "2027-07-20T00:30:00+03:00",
-          "stage": "Grădina de Bere"
+          "stage": "Curtea cu Nuci"
         }
       ],
       "products": [
@@ -649,7 +649,7 @@
           "kind": "ticket",
           "base_price": 45,
           "perks": [
-            "Acces în grădină"
+            "Acces în curte"
           ],
           "zones": [
             "General"
@@ -667,8 +667,8 @@
       "description": "<p>Show nou de stand-up despre cozi, cearșafuri pe nisip și prețuri de porumb fiert.</p>",
       "starts_at": "2027-07-20T21:00:00+03:00",
       "ends_at": "2027-07-20T22:30:00+03:00",
-      "location_slug": "promenada",
-      "location_name": "Promenada",
+      "location_slug": "faleza-valurilor",
+      "location_name": "Faleza Valurilor",
       "poster_url": null,
       "tags": [
         "stand-up",
@@ -690,7 +690,7 @@
           "title": "Marin Stelian",
           "starts_at": "2027-07-20T21:00:00+03:00",
           "ends_at": "2027-07-20T22:30:00+03:00",
-          "stage": "Promenada"
+          "stage": "Faleza Valurilor"
         }
       ],
       "products": [
@@ -791,8 +791,8 @@
       "description": "<p>Echo Delta revine cu un set extended, de la 22:00 până la răsărit.</p>",
       "starts_at": "2027-07-24T22:00:00+03:00",
       "ends_at": "2027-07-25T05:00:00+03:00",
-      "location_slug": "arena-valuri",
-      "location_name": "Arena VALURI",
+      "location_slug": "scena-dunelor",
+      "location_name": "Scena Dunelor",
       "poster_url": null,
       "tags": [
         "techno"
@@ -823,7 +823,7 @@
           "kind": "ticket",
           "base_price": 99,
           "perks": [
-            "Acces în arenă"
+            "Acces în fața scenei"
           ],
           "zones": [
             "General"
@@ -876,11 +876,11 @@
       "slug": "faruri-si-orizont-31-iul",
       "title": "Faruri & Orizont: Lumini pe mare",
       "short_description": "Synth-pop și electronica, cu show de lumini.",
-      "description": "<p>Două proiecte, un singur show vizual sincronizat, în Arena VALURI.</p>",
+      "description": "<p>Două proiecte, un singur show vizual sincronizat, pe Scena Dunelor.</p>",
       "starts_at": "2027-07-31T21:00:00+03:00",
       "ends_at": "2027-08-01T02:00:00+03:00",
-      "location_slug": "arena-valuri",
-      "location_name": "Arena VALURI",
+      "location_slug": "scena-dunelor",
+      "location_name": "Scena Dunelor",
       "poster_url": null,
       "tags": [
         "synth-pop",
@@ -926,7 +926,7 @@
           "kind": "ticket",
           "base_price": 89,
           "perks": [
-            "Acces în arenă"
+            "Acces în fața scenei"
           ],
           "zones": [
             "General"
@@ -1021,12 +1021,12 @@
     {
       "slug": "ana-mares-soul-7-aug",
       "title": "Ana Mareș: Soul Summer",
-      "short_description": "Soul cu trupă de opt muzicieni, pe Promenadă.",
+      "short_description": "Soul cu trupă de opt muzicieni, pe Faleză.",
       "description": "<p>Un concert elegant de soul și R&B, cu mese la scenă.</p>",
       "starts_at": "2027-08-07T21:00:00+03:00",
       "ends_at": "2027-08-07T23:30:00+03:00",
-      "location_slug": "promenada",
-      "location_name": "Promenada",
+      "location_slug": "faleza-valurilor",
+      "location_name": "Faleza Valurilor",
       "poster_url": null,
       "tags": [
         "soul",
@@ -1048,7 +1048,7 @@
           "title": "Ana Mareș & band",
           "starts_at": "2027-08-07T21:00:00+03:00",
           "ends_at": "2027-08-07T23:30:00+03:00",
-          "stage": "Promenada"
+          "stage": "Faleza Valurilor"
         }
       ],
       "products": [
@@ -1091,8 +1091,8 @@
       "description": "<p>Petrecerea care închide sezonul: Valul Nopții, DJ Pescăruș și Tudor Ancoră, pe scena mare.</p>",
       "starts_at": "2027-08-28T21:00:00+03:00",
       "ends_at": "2027-08-29T06:00:00+03:00",
-      "location_slug": "arena-valuri",
-      "location_name": "Arena VALURI",
+      "location_slug": "scena-dunelor",
+      "location_name": "Scena Dunelor",
       "poster_url": null,
       "tags": [
         "techno",
@@ -1139,7 +1139,7 @@
           "kind": "ticket",
           "base_price": 99,
           "perks": [
-            "Acces în arenă"
+            "Acces în fața scenei"
           ],
           "zones": [
             "General"
