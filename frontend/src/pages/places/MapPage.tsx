@@ -1,9 +1,12 @@
 // Owner: Onete. Task: docs/team/onete.md
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { getPlaces } from '../../api/client'
-import type { Place, PlaceCategory } from '../../api/types'
-import { CATEGORIES, CATEGORY_IDS } from '../../components/places/categories'
+import { Droplets, HeartPulse, Users } from 'lucide-react'
+import { getLive, getPlaces } from '../../api/client'
+import type { Place } from '../../api/types'
+import { CrowdLegend, CrowdZones } from '../../components/festival/CrowdInfo'
+import { useLive } from '../../components/festival/useLive'
+import { CATEGORIES, CATEGORY_IDS, type MapCategory } from '../../components/places/categories'
 import { useLoad } from '../../components/places/useLoad'
 import { matches, plural } from '../../components/places/utils'
 import { Button, cn, ErrorState, Input, PageSpinner } from '../../components/ui'
@@ -15,7 +18,9 @@ export default function MapPage() {
   const [params, setParams] = useSearchParams()
   // `place` e parametrul din task, `loc` e cel folosit de asistent
   const selectedSlug = params.get('place') ?? params.get('loc') ?? undefined
-  const [category, setCategory] = useState<PlaceCategory | null>(null)
+  const [category, setCategory] = useState<MapCategory | null>(null)
+  const [crowd, setCrowd] = useState(false)
+  const live = useLive(getLive, 5, crowd)
   const [query, setQuery] = useState('')
   const { data, error, loading, reload } = useLoad('places', () => getPlaces())
   const places = data ?? NO_PLACES
@@ -33,7 +38,21 @@ export default function MapPage() {
     [places, category, query, selectedSlug],
   )
 
+  // Cu aglomerația pornită, toți pinii ar acoperi zonele: rămân doar cei ceruți (categorie, căutare, loc ales)
+  const zones = crowd ? live.data?.zones : undefined
+  const pins = useMemo(
+    () => (crowd && !category && !query ? visible.filter((p) => p.slug === selectedSlug) : visible),
+    [crowd, category, query, visible, selectedSlug],
+  )
+
   const select = (slug: string | null) => setParams(slug ? { place: slug } : {}, { replace: true })
+
+  /** Butoanele mari: arată doar categoria asta, pe toată harta. A doua apăsare revine la toate locurile. */
+  const show = (id: MapCategory) => {
+    setCategory(category === id ? null : id)
+    setQuery('')
+    select(null)
+  }
 
   // Derulează doar lista, nu toată pagina, până la locul ales de pe hartă
   useEffect(() => {
@@ -47,6 +66,15 @@ export default function MapPage() {
   return (
     <section className="mx-auto max-w-7xl p-4 sm:p-6">
       <h1 className="text-2xl font-bold">Harta stațiunii</h1>
+
+      <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
+        <QuickButton active={category === 'water'} icon={Droplets} onClick={() => show('water')}>Unde e apă</QuickButton>
+        <QuickButton active={category === 'medical'} icon={HeartPulse} onClick={() => show('medical')}>Prim ajutor</QuickButton>
+        <QuickButton active={crowd} icon={Users} onClick={() => setCrowd(!crowd)}>Aglomerație</QuickButton>
+      </div>
+
+      {crowd && live.data && <CrowdLegend live={live.data} />}
+      {crowd && !live.data && live.error !== undefined && <ErrorState className="mt-4" error={live.error} onRetry={live.reload} />}
 
       <div className="mt-4 flex flex-col gap-3">
         <div className="max-w-md">
@@ -62,7 +90,7 @@ export default function MapPage() {
             placeholder="Caută un loc, de exemplu plăcinte"
           />
         </div>
-        <div role="group" aria-label="Categorii" className="flex flex-wrap gap-2">
+        <div role="group" aria-label="Categorii" className="flex gap-2 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 max-sm:[scrollbar-width:none] sm:flex-wrap">
           <Filter active={!category} onClick={() => { setCategory(null); select(null) }}>Toate</Filter>
           {CATEGORY_IDS.map((id) => {
             const { label, color, icon: Icon } = CATEGORIES[id]
@@ -95,7 +123,7 @@ export default function MapPage() {
           <div className="mt-2 grid gap-4 lg:h-[70vh] lg:grid-cols-[1fr_22rem]">
             <div className="h-[55vh] overflow-hidden rounded-3xl border border-line lg:h-full">
               <Suspense fallback={<PageSpinner label="Se încarcă harta…" />}>
-                <PlacesMap places={visible} selectedSlug={selectedSlug} onSelect={select} />
+                <PlacesMap places={pins} selectedSlug={selectedSlug} onSelect={select} zones={zones} />
               </Suspense>
             </div>
             <div className="flex min-h-0 flex-col gap-3">
@@ -126,9 +154,26 @@ export default function MapPage() {
               </ul>
             </div>
           </div>
+          {crowd && live.data && <CrowdZones live={live.data} />}
         </>
       )}
     </section>
+  )
+}
+
+function QuickButton({ active, icon: Icon, onClick, children }: { active: boolean; icon: typeof Users; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        'flex min-h-14 items-center justify-center gap-x-3 gap-y-1 rounded-3xl px-1 py-3 font-bold ring-1 ring-inset max-sm:flex-col max-sm:text-sm sm:text-lg',
+        active ? 'bg-primary text-on-primary ring-primary' : 'bg-surface ring-line-strong hover:bg-subtle',
+      )}
+    >
+      <Icon aria-hidden className="size-6" /> {children}
+    </button>
   )
 }
 
@@ -139,7 +184,7 @@ function Filter(props: { active: boolean; onClick: () => void; children: React.R
       aria-pressed={props.active}
       onClick={props.onClick}
       className={cn(
-        'flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 ring-inset',
+        'flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 ring-inset',
         props.active ? 'bg-primary text-on-primary ring-primary' : 'bg-surface ring-line-strong hover:bg-subtle',
       )}
     >

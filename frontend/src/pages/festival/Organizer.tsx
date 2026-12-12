@@ -1,5 +1,185 @@
 // Owner: Onete. Task: docs/team/onete.md, secțiunea „WAVEZ”. Contract: docs/API_CONTRACT.md, partea „WAVEZ”.
-// Pagină goală din schelet: ruta e deja înregistrată în App.tsx.
+import { useState } from 'react'
+import { AlertTriangle, DoorOpen, Flame, Minus, RotateCcw, ShieldCheck, Thermometer, TrendingDown, TrendingUp, Users } from 'lucide-react'
+import { ApiError, getGateOverview, getOrganizerLive, simulateScenario } from '../../api/client'
+import type { CrowdZone, SafetyAlert } from '../../api/types'
+import { LEVELS } from '../../components/festival/levels'
+import { useLive } from '../../components/festival/useLive'
+import { errorMessage } from '../../components/places/useLoad'
+import { plural } from '../../components/places/utils'
+import { Badge, Button, Card, cn, EmptyState, ErrorState, PageSpinner } from '../../components/ui'
+
+type Scenario = Parameters<typeof simulateScenario>[0]
+
+const SCENARIOS: { id: Scenario; label: string; icon: typeof Flame }[] = [
+  { id: 'surge', label: 'Se umple fața scenei', icon: Users },
+  { id: 'heat', label: 'Caniculă', icon: Flame },
+  { id: 'normal', label: 'Înapoi la normal', icon: RotateCcw },
+]
+
+const TRENDS = {
+  up: { label: 'crește', icon: TrendingUp },
+  down: { label: 'scade', icon: TrendingDown },
+  steady: { label: 'stabil', icon: Minus },
+}
+
+const number = (n: number) => n.toLocaleString('ro-RO')
+const time = (iso: string) => new Date(iso).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })
+
 export default function Organizer() {
-  return <div className="mx-auto max-w-3xl px-4 py-10 text-muted">Tabloul organizatorului: în lucru (Onete).</div>
+  const { data, error, reload, setData } = useLive(getOrganizerLive, 3)
+  const [busy, setBusy] = useState<Scenario | null>(null)
+  const [failed, setFailed] = useState<string | null>(null)
+
+  if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+    return (
+      <section className="mx-auto max-w-3xl p-4 sm:p-6">
+        <EmptyState
+          icon={<ShieldCheck className="size-7" />}
+          title="Pagina e doar pentru organizatori"
+          description="Intră cu un cont de organizator ca să vezi tabloul live."
+          action={<Button to="/autentificare?next=/organizator">Intră în cont</Button>}
+        />
+      </section>
+    )
+  }
+
+  const start = async (scenario: Scenario) => {
+    setBusy(scenario)
+    setFailed(null)
+    try {
+      setData(await simulateScenario(scenario))
+    } catch (e) {
+      setFailed(errorMessage(e))
+    }
+    setBusy(null)
+  }
+
+  return (
+    <section className="mx-auto max-w-7xl p-4 sm:p-6">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <h1 className="text-2xl font-bold">Tabloul organizatorului</h1>
+        <Badge tone="accent">Date simulate</Badge>
+        {data && (
+          <span className="ml-auto inline-flex items-center gap-1.5 text-lg font-semibold">
+            <Thermometer aria-hidden className={cn('size-5', data.temperature_c >= 35 ? 'text-danger' : 'text-muted')} />
+            {data.temperature_c.toLocaleString('ro-RO', { maximumFractionDigits: 1 })} °C
+          </span>
+        )}
+      </div>
+
+      {error !== undefined && !data && <ErrorState className="mt-4" error={error} onRetry={reload} />}
+      {error !== undefined && data && (
+        <p role="status" className="mt-4 rounded-2xl bg-warning-soft p-3 text-warning">
+          Nu mai primim date. Vezi situația de la {time(data.updated_at)}.
+        </p>
+      )}
+      {!data && error === undefined && <PageSpinner label="Se încarcă datele live…" />}
+
+      {data && (
+        <>
+          <div role="region" aria-label="Avertizări" aria-live="assertive" className="mt-5 grid gap-3">
+            {data.alerts.map((a) => <Alert key={a.id} alert={a} />)}
+            {data.alerts.length === 0 && (
+              <p className="flex items-center gap-3 rounded-3xl bg-success-soft p-5 text-success">
+                <ShieldCheck aria-hidden className="size-6 shrink-0" /> Nicio zonă nu devine periculoasă în următoarele 30 de minute.
+              </p>
+            )}
+          </div>
+
+          <h2 className="mt-8 text-lg font-bold">Zonele</h2>
+          <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {data.zones.map((z) => <Zone key={z.slug} zone={z} />)}
+          </ul>
+
+          <div className="mt-8 grid gap-4 lg:grid-cols-2">
+            <Gates />
+            <Card as="section" aria-labelledby="h-demo">
+              <h2 id="h-demo" className="text-lg font-bold">Scenarii de demo</h2>
+              <p className="mt-1 text-sm text-muted">
+                Schimbă datele simulate pentru toată lumea. Timpul e accelerat: 30 de minute trec în 2.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {SCENARIOS.map(({ id, label, icon: Icon }) => (
+                  <Button
+                    key={id}
+                    variant="secondary"
+                    loading={busy === id}
+                    disabled={busy !== null}
+                    icon={<Icon aria-hidden className="size-4" />}
+                    onClick={() => start(id)}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
+              {failed && <p role="alert" className="mt-3 text-sm text-danger">{failed}</p>}
+            </Card>
+          </div>
+        </>
+      )}
+    </section>
+  )
+}
+
+function Alert({ alert }: { alert: SafetyAlert }) {
+  const critical = alert.severity === 'critical'
+  const Icon = alert.kind === 'heat' ? Flame : AlertTriangle
+  return (
+    <div className={cn('flex gap-4 rounded-3xl p-5 ring-1 ring-inset', critical ? 'bg-danger-soft ring-danger' : 'bg-warning-soft ring-warning/50')}>
+      <Icon aria-hidden className={cn('size-8 shrink-0', critical ? 'text-danger' : 'text-warning')} />
+      <div>
+        <p className="text-lg font-bold">{alert.title}</p>
+        <p className="mt-1 text-muted">{alert.body}</p>
+      </div>
+    </div>
+  )
+}
+
+function Zone({ zone: z }: { zone: CrowdZone }) {
+  const { label, color, tone } = LEVELS[z.level]
+  const { label: trend, icon: Trend } = TRENDS[z.trend]
+  const percent = Math.round(z.density * 100)
+  const worse = z.forecast_level && z.forecast_level !== z.level && (z.forecast_density ?? 0) > z.density
+  return (
+    <Card as="li">
+      <div className="flex items-start justify-between gap-3">
+        <h3 className="font-bold">{z.name}</h3>
+        <Badge tone={tone}>{label}</Badge>
+      </div>
+      <p className="mt-2 tabular-nums">
+        <strong className="text-2xl">{number(z.people)}</strong> <span className="text-muted">din {number(z.capacity)} ({percent}%)</span>
+      </p>
+      <div aria-hidden className="mt-2 h-2 overflow-hidden rounded-full bg-subtle">
+        <div className="h-full rounded-full transition-[width] duration-1000 motion-reduce:transition-none" style={{ width: `${Math.min(100, percent)}%`, background: color }} />
+      </div>
+      <p className="mt-3 flex items-center gap-1.5 text-sm text-muted">
+        <Trend aria-hidden className="size-4" /> {trend}
+        {worse && z.forecast_level && <span className="text-ink">· în 30 de minute: {LEVELS[z.forecast_level].label.toLowerCase()}</span>}
+      </p>
+    </Card>
+  )
+}
+
+function Gates() {
+  const { data, error } = useLive(getGateOverview, 3)
+  return (
+    <Card as="section" aria-labelledby="h-gates">
+      <h2 id="h-gates" className="flex items-center gap-2 text-lg font-bold">
+        <DoorOpen aria-hidden className="size-5 text-primary" /> La porți
+      </h2>
+      {!data && <p className="mt-2 text-muted">{error === undefined ? 'Se încarcă…' : 'Porțile nu trimit date momentan.'}</p>}
+      {data && (
+        <>
+          <p className="mt-2"><strong className="text-2xl tabular-nums">{number(data.inside)}</strong> <span className="text-muted">înăuntru acum</span></p>
+          <p className={cn('mt-2', data.alerts.length ? 'font-semibold text-danger' : 'text-success')}>
+            {data.alerts.length ? `${plural(data.alerts.length, 'trecere', 'treceri')} fără scanare` : 'Nicio trecere fără scanare'}
+          </p>
+          <ul className="mt-2 text-sm text-muted">
+            {data.alerts.slice(0, 5).map((e) => <li key={e.id}>{e.gate}, la {time(e.at)}</li>)}
+          </ul>
+        </>
+      )}
+    </Card>
+  )
 }

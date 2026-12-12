@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet'
-import type { Place } from '../../api/types'
+import type { CrowdZone, Place } from '../../api/types'
+import CrowdLayer from '../festival/CrowdLayer'
 import { CATEGORIES } from './categories'
 import { plural } from './utils'
 
@@ -31,16 +32,19 @@ function groupIcon(count: number) {
 }
 
 /** Cu un pin ales, harta merge la el. Altfel arată toți pinii filtrați. */
-function Viewport({ places, selected }: { places: Place[]; selected?: Place }) {
+function Viewport({ places, selected, zones }: { places: Place[]; selected?: Place; zones?: CrowdZone[] }) {
   const map = useMap()
+  // Zonele se reîncarcă la câteva secunde, dar nu se mută: harta se așază o singură dată pe ele
+  const bounds = JSON.stringify((places.length ? places : (zones ?? [])).map((p) => [p.lat, p.lng]))
   useEffect(() => {
+    const points = JSON.parse(bounds) as [number, number][]
     const animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (selected) {
       map.setView([selected.lat, selected.lng], Math.max(map.getZoom(), FOCUS_ZOOM), { animate })
-    } else if (places.length) {
-      map.fitBounds(L.latLngBounds(places.map((p) => [p.lat, p.lng])), { padding: [32, 32], maxZoom: FOCUS_ZOOM, animate })
+    } else if (points.length) {
+      map.fitBounds(L.latLngBounds(points), { padding: [32, 32], maxZoom: FOCUS_ZOOM, animate })
     }
-  }, [map, places, selected])
+  }, [map, bounds, selected])
   return null
 }
 
@@ -84,7 +88,7 @@ function groupPlaces(map: L.Map, zoom: number, places: Place[]) {
   return groups.map((g) => g.places)
 }
 
-function Pins({ places, selectedSlug, onSelect }: Props) {
+function Pins({ places, selectedSlug, onSelect }: Omit<Props, 'zones'>) {
   const map = useMap()
   const [zoom, setZoom] = useState(() => map.getZoom())
   useMapEvents({ zoomend: () => setZoom(map.getZoom()) })
@@ -119,9 +123,11 @@ interface Props {
   places: Place[]
   selectedSlug?: string
   onSelect?: (slug: string) => void
+  /** aglomerația live, desenată sub pini */
+  zones?: CrowdZone[]
 }
 
-export default function PlacesMap({ places, selectedSlug, onSelect }: Props) {
+export default function PlacesMap({ places, selectedSlug, onSelect, zones }: Props) {
   return (
     // isolate: straturile Leaflet au z-index mare și altfel ar acoperi meniul și asistentul
     <MapContainer center={[44.3775, 28.7075]} zoom={15} className="isolate h-full w-full">
@@ -130,7 +136,8 @@ export default function PlacesMap({ places, selectedSlug, onSelect }: Props) {
         maxZoom={19}
         attribution='&copy; contribuitorii <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
       />
-      <Viewport places={places} selected={places.find((p) => p.slug === selectedSlug)} />
+      <Viewport places={places} selected={places.find((p) => p.slug === selectedSlug)} zones={zones} />
+      {zones && <CrowdLayer zones={zones} labels={places.length === 0} />}
       <Pins places={places} selectedSlug={selectedSlug} onSelect={onSelect} />
     </MapContainer>
   )
