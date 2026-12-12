@@ -1,5 +1,276 @@
-// Owner: Alex. Task: docs/team/alex.md, secțiunea „WAVEZ”. Contract: docs/API_CONTRACT.md, partea „WAVEZ”.
-// Pagină goală din schelet: ruta e deja înregistrată în App.tsx.
+// Owner: Alex. Task: docs/team/alex.md, secțiunea „WAVEZ” (P1: 1–5). Contract: docs/API_CONTRACT.md, „Portofelul de festival”.
+// Portofelul de festival: sold, alimentare simulată, plata la stand, refuzul pentru minori și returnarea la final.
+import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Coffee, Lock, Plus, RotateCcw, Shirt, Ticket, UtensilsCrossed, Wine, type LucideIcon } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import type { WalletMenuItem, WalletTx } from '../../api/types'
+import { formatDateTime, formatRon } from '../../components/checkout/format'
+import { Badge, Button, Card, Dialog, EmptyState, ErrorState, PageSpinner, cn } from '../../components/ui'
+import DemoNotice from '../../components/wallet/DemoNotice'
+import LoginPrompt from '../../components/wallet/LoginPrompt'
+import { messageOf } from '../../components/wallet/backend'
+import { useWallet } from '../../components/wallet/useWallet'
+
+const QUICK_AMOUNTS = [50, 100, 200]
+
+const CATEGORIES: { key: WalletMenuItem['category']; label: string; icon: LucideIcon }[] = [
+  { key: 'drink', label: 'Băuturi', icon: Coffee },
+  { key: 'food', label: 'Mâncare', icon: UtensilsCrossed },
+  { key: 'alcohol', label: 'Băuturi alcoolice', icon: Wine },
+  { key: 'merch', label: 'Merch', icon: Shirt },
+]
+
+/** `sku` = mesajul aparține unui produs și se arată chiar sub el (refuzul pentru minori trebuie să se vadă pe loc). */
+type Feedback = { tone: 'success' | 'danger'; text: string; sku?: string } | null
+
+function TxRow({ tx }: { tx: WalletTx }) {
+  const incoming = tx.amount > 0
+  const Icon = tx.type === 'refund' ? RotateCcw : incoming ? ArrowDownLeft : ArrowUpRight
+  return (
+    <li className="flex items-center gap-3 py-3">
+      <span className={cn('grid size-9 shrink-0 place-items-center rounded-full', incoming ? 'bg-success-soft text-success' : 'bg-subtle text-muted')}>
+        <Icon className="size-4" aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-medium text-ink">{tx.description}</span>
+        <span className="block text-xs text-muted">
+          {[tx.vendor, formatDateTime(tx.at)].filter(Boolean).join(' · ')}
+        </span>
+      </span>
+      <span className={cn('shrink-0 font-semibold tabular-nums', incoming ? 'text-success' : 'text-ink')}>
+        {incoming ? '+' : '−'}
+        {formatRon(Math.abs(tx.amount))}
+      </span>
+    </li>
+  )
+}
+
 export default function WalletPage() {
-  return <div className="mx-auto max-w-3xl px-4 py-10 text-muted">Portofelul de festival: în lucru (Alex).</div>
+  const w = useWallet()
+  const [busy, setBusy] = useState<string | null>(null)
+  const [feedback, setFeedback] = useState<Feedback>(null)
+  const [confirmRefund, setConfirmRefund] = useState(false)
+  const [refunded, setRefunded] = useState<number | null>(null)
+
+  if (w.status === 'loading') return <PageSpinner label="Încărcăm portofelul…" />
+
+  const shell = (children: ReactNode) => (
+    <section className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+      <h1 className="mb-6 text-4xl text-ink sm:text-5xl">Portofelul de festival</h1>
+      {children}
+    </section>
+  )
+
+  if (w.status === 'guest') return shell(<LoginPrompt what="portofelul" next="/portofel" />)
+  if (w.status === 'error' || !w.wallet) return shell(<ErrorState error={w.error} onRetry={() => void w.reload()} />)
+
+  const wallet = w.wallet
+  const act = async (key: string, fn: () => Promise<unknown>, ok: string, sku?: string) => {
+    setBusy(key)
+    setFeedback(null)
+    setRefunded(null)
+    try {
+      await fn()
+      setFeedback({ tone: 'success', text: ok, sku })
+    } catch (e) {
+      setFeedback({ tone: 'danger', text: messageOf(e), sku })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const onRefund = async () => {
+    const amount = wallet.balance
+    setBusy('refund')
+    setFeedback(null)
+    try {
+      await w.refund()
+      setRefunded(amount)
+      setConfirmRefund(false)
+    } catch (e) {
+      setFeedback({ tone: 'danger', text: messageOf(e) })
+      setConfirmRefund(false)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return shell(
+    <>
+      {w.demo && <DemoNotice />}
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+        <div className="space-y-6">
+          {/* Soldul, mare, sus. */}
+          <div className="bg-waves rounded-3xl p-6 ring-1 ring-inset ring-line-strong sm:p-8">
+            <p className="text-sm font-semibold uppercase tracking-widest text-primary">Sold disponibil</p>
+            <p className="mt-1 text-5xl font-extrabold tabular-nums text-ink sm:text-6xl" aria-live="polite">
+              {formatRon(wallet.balance)}
+            </p>
+            <p className="mt-2 text-sm text-muted">Plătești la standuri din telefon. Ce nu cheltui se întoarce singur pe card la final.</p>
+
+            <div className="mt-6">
+              <p className="mb-2 text-sm font-medium text-ink">Alimentează</p>
+              <div className="flex flex-wrap gap-2">
+                {QUICK_AMOUNTS.map((a) => (
+                  <Button
+                    key={a}
+                    variant="secondary"
+                    loading={busy === `top-${a}`}
+                    disabled={busy !== null}
+                    icon={<Plus className="size-4" aria-hidden />}
+                    onClick={() => act(`top-${a}`, () => w.topUp(a), `Ai alimentat ${formatRon(a)}.`)}
+                  >
+                    {a} lei
+                  </Button>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-muted">Plată simulată: nu se percep bani și nu ai nevoie de card.</p>
+            </div>
+          </div>
+
+          {feedback && !feedback.sku && (
+            <p
+              role={feedback.tone === 'danger' ? 'alert' : 'status'}
+              className={cn(
+                'flex items-start gap-2 rounded-3xl p-4 text-sm font-medium ring-1 ring-inset',
+                feedback.tone === 'danger' ? 'bg-danger-soft text-danger ring-danger/40' : 'bg-success-soft text-success ring-success/30',
+              )}
+            >
+              {feedback.tone === 'danger' ? <Lock className="mt-0.5 size-4 shrink-0" aria-hidden /> : <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden />}
+              {feedback.text}
+            </p>
+          )}
+
+          {refunded !== null && (
+            <p role="status" className="flex items-start gap-2 rounded-3xl bg-success-soft p-4 text-sm font-medium text-success ring-1 ring-inset ring-success/30">
+              <RotateCcw className="mt-0.5 size-4 shrink-0" aria-hidden />
+              {refunded > 0 ? `${formatRon(refunded)} s-au întors pe card (simulat). Mulțumim că ai fost la festival!` : 'Nu aveai bani rămași în portofel, deci nu e nimic de întors.'}
+            </p>
+          )}
+
+          {/* Plata la stand. */}
+          <Card as="section" aria-labelledby="menu-h">
+            <h2 id="menu-h" className="text-2xl text-ink">
+              Plătește la stand
+            </h2>
+            <p className="mb-4 mt-1 text-sm text-muted">Arată confirmarea vânzătorului. Soldul scade pe loc.</p>
+            {!wallet.can_buy_alcohol && (
+              <p className="mb-4 flex items-center gap-2 rounded-2xl bg-subtle px-4 py-2 text-sm text-ink">
+                <Lock className="size-4 shrink-0 text-warning" aria-hidden /> Cont de minor: produsele pentru adulți nu se pot cumpăra din portofel.
+              </p>
+            )}
+            {w.menu.length === 0 ? (
+              <EmptyState title="Meniul standurilor nu e disponibil" description="Încearcă din nou peste câteva minute." />
+            ) : (
+              <div className="space-y-6">
+                {CATEGORIES.map(({ key, label, icon: Icon }) => {
+                  const items = w.menu.filter((m) => m.category === key)
+                  if (!items.length) return null
+                  return (
+                    <section key={key} aria-label={label}>
+                      <h3 className="mb-2 flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-muted">
+                        <Icon className="size-4" aria-hidden /> {label}
+                      </h3>
+                      <ul className="divide-y divide-line">
+                        {items.map((m) => {
+                          const locked = m.adults_only && !wallet.can_buy_alcohol
+                          return (
+                            <li key={m.sku} className="flex flex-wrap items-center gap-3 py-3">
+                              <span className="min-w-0 flex-1">
+                                <span className={cn('block font-semibold', locked ? 'text-muted' : 'text-ink')}>{m.name}</span>
+                                <span className="block text-xs text-muted">{m.vendor}</span>
+                              </span>
+                              {locked && (
+                                <Badge tone="warning">
+                                  <Lock className="size-3" aria-hidden /> Doar pentru adulți
+                                </Badge>
+                              )}
+                              <span className="w-20 text-right font-bold tabular-nums text-price">{formatRon(m.price)}</span>
+                              <Button
+                                size="sm"
+                                variant={locked ? 'secondary' : 'primary'}
+                                loading={busy === m.sku}
+                                disabled={busy !== null}
+                                aria-label={`Plătește ${m.name}, ${formatRon(m.price)}`}
+                                icon={locked ? <Lock className="size-3.5" aria-hidden /> : undefined}
+                                onClick={() => act(m.sku, () => w.pay(m.sku), `Ai plătit ${m.name}: ${formatRon(m.price)}.`, m.sku)}
+                              >
+                                Plătește
+                              </Button>
+                              {feedback?.sku === m.sku && (
+                                <p
+                                  role={feedback.tone === 'danger' ? 'alert' : 'status'}
+                                  className={cn(
+                                    'flex w-full items-start gap-2 rounded-2xl px-4 py-3 text-sm font-semibold',
+                                    feedback.tone === 'danger' ? 'bg-danger-soft text-danger ring-1 ring-inset ring-danger/40' : 'bg-success-soft text-success',
+                                  )}
+                                >
+                                  {feedback.tone === 'danger' ? <Lock className="mt-0.5 size-4 shrink-0" aria-hidden /> : <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden />}
+                                  {feedback.text}
+                                </p>
+                              )}
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    </section>
+                  )
+                })}
+              </div>
+            )}
+          </Card>
+        </div>
+
+        <div className="space-y-6">
+          <Card as="section" aria-labelledby="tx-h">
+            <h2 id="tx-h" className="text-2xl text-ink">
+              Tranzacții
+            </h2>
+            {wallet.transactions.length === 0 ? (
+              <p className="mt-3 text-sm text-muted">Încă nimic. Alimentează portofelul ca să plătești la standuri.</p>
+            ) : (
+              <ul className="mt-2 divide-y divide-line">
+                {wallet.transactions.map((tx) => (
+                  <TxRow key={tx.id} tx={tx} />
+                ))}
+              </ul>
+            )}
+          </Card>
+
+          <Card className="space-y-3">
+            <h2 className="text-xl text-ink">La final</h2>
+            <p className="text-sm text-muted">Ce rămâne necheltuit se întoarce pe card. Pentru demo, poți încheia festivalul acum.</p>
+            <Button variant="secondary" fullWidth disabled={busy !== null} icon={<RotateCcw className="size-4" aria-hidden />} onClick={() => setConfirmRefund(true)}>
+              Încheie festivalul (demo)
+            </Button>
+          </Card>
+
+          <Link to="/biletele-mele" className="flex items-center gap-3 rounded-3xl bg-surface p-4 text-ink ring-1 ring-inset ring-line hover:ring-line-strong">
+            <Ticket className="size-5 text-primary" aria-hidden />
+            <span className="flex-1 font-semibold">Biletele mele</span>
+            <span className="text-sm text-muted">Biletul și banii, în același loc</span>
+          </Link>
+        </div>
+      </div>
+
+      <Dialog
+        open={confirmRefund}
+        onClose={() => setConfirmRefund(false)}
+        title="Închei festivalul?"
+        description={`${formatRon(wallet.balance)} se vor întoarce pe card (simulat), iar soldul devine zero.`}
+        size="sm"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirmRefund(false)}>
+              Nu încă
+            </Button>
+            <Button loading={busy === 'refund'} onClick={onRefund}>
+              Da, întoarce banii
+            </Button>
+          </>
+        }
+      />
+    </>,
+  )
 }
