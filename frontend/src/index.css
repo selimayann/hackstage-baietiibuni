@@ -522,24 +522,25 @@ h3 {
 
 /* ---------- Meniul: rândurile mari ---------- */
 .mm-big {
-  /* fiecare rând e o pastilă; doar cea a paginii active e plină (coral) */
+  /* rândurile au un punct coral; pagina activă e o pastilă coral plină, fără punct */
   display: flex;
   width: fit-content;
-  align-items: center;
-  gap: 1rem;
-  margin-left: -0.6rem;
-  padding: 0.1rem 1.1rem 0.15rem 0.6rem;
-  border-radius: 999px;
+  align-items: baseline;
+  gap: 1.1rem;
+  margin-left: max(-1.1rem, calc(6px - var(--m)));
+  padding: 0.05rem 1.1rem 0.1rem;
+  border-radius: 22px;
   color: var(--color-ink);
   transition: background-color 0.3s var(--ease-festival), color 0.3s var(--ease-festival);
 }
 .mm-dot {
-  width: 0.7rem;
-  height: 0.7rem;
+  width: 0.6rem;
+  height: 0.6rem;
   flex-shrink: 0;
+  align-self: center;
   border-radius: 999px;
   background: var(--color-pop-coral);
-  transition: background-color 0.3s var(--ease-festival), transform 0.5s var(--ease-festival);
+  transition: transform 0.5s var(--ease-festival);
 }
 .mm-big-label {
   font-family: var(--font-display);
@@ -581,8 +582,7 @@ h3 {
   color: #140805;
 }
 .mm-big.is-active .mm-dot {
-  background: #140805;
-  transform: none;
+  display: none;
 }
 .mm-big.is-active .mm-big-hint {
   color: #140805;
