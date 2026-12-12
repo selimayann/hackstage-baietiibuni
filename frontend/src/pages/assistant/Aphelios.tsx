@@ -128,7 +128,7 @@ export default function Aphelios() {
         </p>
 
         {/* ce se spune apare și scris */}
-        <div ref={logRef} aria-live="polite" className="mt-8 max-h-72 w-full space-y-3 overflow-y-auto overscroll-contain px-1 text-left">
+        <div ref={logRef} aria-live="polite" className="mt-8 max-h-72 w-full space-y-3 overflow-y-auto overscroll-contain px-1 text-left [scrollbar-color:var(--color-line-strong)_transparent] [scrollbar-width:thin]">
           {messages.length === 0 && !voice.interim && (
             <p className="mx-auto max-w-sm text-center text-[15px] leading-relaxed text-muted">
               Apasă microfonul și întreabă: unde ți-e prietenul, cine cântă, unde e apă.
