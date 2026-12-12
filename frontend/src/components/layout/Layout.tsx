@@ -66,9 +66,9 @@ const PUBLIC_NAV: NavItem[] = [
 const TICKETS: NavItem = { to: '/biletele-mele', label: 'Bilete', icon: Ticket }
 const WALLET: NavItem = { to: '/portofel', label: 'Portofel', icon: Wallet }
 const FAMILY: NavItem = { to: '/familie', label: 'Familie', icon: HeartHandshake }
-// WAVEZ 2: găsește-ți oamenii (harta-radar) și Zirka, asistentul cu voce.
+// WAVEZ 2: găsește-ți oamenii (harta-radar) și Aphelios (fost Zirka), asistentul cu voce; ruta rămâne /zirka.
 const FRIENDS: NavItem = { to: '/prieteni', label: 'Prietenii', icon: Radar }
-const ZIRKA: NavItem = { to: '/zirka', label: 'Zirka', icon: AudioLines }
+const ZIRKA: NavItem = { to: '/zirka', label: 'Aphelios', icon: AudioLines }
 const PERSONAL_NAV: NavItem[] = [
   FRIENDS,
   ZIRKA,
@@ -536,7 +536,7 @@ function Shell() {
                 Ia-ți bilet
               </Button>
               <Button to="/zirka" size="sm" variant="secondary">
-                Întreab-o pe Zirka
+                Întreabă-l pe Aphelios
               </Button>
             </div>
           </div>
