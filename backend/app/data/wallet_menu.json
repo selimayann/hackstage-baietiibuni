@@ -1,0 +1,109 @@
+{
+  "_comment": "Owner: Ayan. Meniul standurilor pentru portofelul de festival. Totul e FICTIV. `adults_only` nu se vinde conturilor de minor.",
+  "items": [
+    {
+      "sku": "limonada",
+      "name": "Limonadă cu mentă",
+      "price": 18,
+      "category": "drink",
+      "adults_only": false,
+      "vendor": "Limonăria"
+    },
+    {
+      "sku": "apa-plata",
+      "name": "Apă plată 0,5 l",
+      "price": 8,
+      "category": "drink",
+      "adults_only": false,
+      "vendor": "Limonăria"
+    },
+    {
+      "sku": "suc-natural",
+      "name": "Suc natural de portocale",
+      "price": 16,
+      "category": "drink",
+      "adults_only": false,
+      "vendor": "Limonăria"
+    },
+    {
+      "sku": "cafea-rece",
+      "name": "Cafea rece",
+      "price": 14,
+      "category": "drink",
+      "adults_only": false,
+      "vendor": "Limonăria"
+    },
+    {
+      "sku": "bere-draft",
+      "name": "Bere la draft 0,4 l",
+      "price": 16,
+      "category": "alcohol",
+      "adults_only": true,
+      "vendor": "Barul Dunelor"
+    },
+    {
+      "sku": "cocktail-apus",
+      "name": "Cocktail Apus",
+      "price": 32,
+      "category": "alcohol",
+      "adults_only": true,
+      "vendor": "Barul Dunelor"
+    },
+    {
+      "sku": "vin-alb",
+      "name": "Vin alb, pahar",
+      "price": 22,
+      "category": "alcohol",
+      "adults_only": true,
+      "vendor": "Barul Dunelor"
+    },
+    {
+      "sku": "burger",
+      "name": "Burger de vită",
+      "price": 38,
+      "category": "food",
+      "adults_only": false,
+      "vendor": "Bucătăria de pe plajă"
+    },
+    {
+      "sku": "wrap-vegetal",
+      "name": "Wrap vegetal",
+      "price": 29,
+      "category": "food",
+      "adults_only": false,
+      "vendor": "Bucătăria de pe plajă"
+    },
+    {
+      "sku": "cartofi",
+      "name": "Cartofi prăjiți",
+      "price": 16,
+      "category": "food",
+      "adults_only": false,
+      "vendor": "Bucătăria de pe plajă"
+    },
+    {
+      "sku": "inghetata",
+      "name": "Înghețată, două cupe",
+      "price": 12,
+      "category": "food",
+      "adults_only": false,
+      "vendor": "Bucătăria de pe plajă"
+    },
+    {
+      "sku": "tricou",
+      "name": "Tricou VALURI Festival 2027",
+      "price": 90,
+      "category": "merch",
+      "adults_only": false,
+      "vendor": "Standul de merch"
+    },
+    {
+      "sku": "sapca",
+      "name": "Șapcă VALURI",
+      "price": 60,
+      "category": "merch",
+      "adults_only": false,
+      "vendor": "Standul de merch"
+    }
+  ]
+}

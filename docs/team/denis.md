@@ -29,6 +29,13 @@
 
 **Reguli:** fă P1 cap-coadă înainte de P2. Banii sunt simulați, numele sunt fictive, iar paginile arată o stare goală cât timp un backend nu e gata (rutele răspund 404).
 
+**Gata de la Ayan (12 dec):** tot nucleul P1 e pe `main`, deci poți renunța la datele de probă.
+- **Notificările** (`getNotifications`, `markNotificationsRead`) răspund real. `kind` e unul dintre: `gate`, `family`, `community`, `wallet`, `presale`, `resale`, `points`, `safety`, `system`.
+- **Familia** (`getFamily`, `createFamilyInvite`, `joinFamily`, `removeFamilyMember`, `getChildGateEvents`) răspunde real. Cardul copilului are `inside`, `last_event` și `wallet_balance`.
+- **`user.role` și `user.is_minor`** vin din `useAuth()`, pentru meniul pe roluri și reclamele filtrate.
+- **Ca să vezi notificarea de la poartă:** intră ca `mama@wavez.demo`, apoi deschide `/poarta` în altă filă, scrie cheia `poarta-local` și apasă „A intrat” pentru Andrei.
+- **Conturi demo pentru testat** (cu `docker compose up --build`, parola `demo12345`): `ioana@wavez.demo` (fan), `mama@wavez.demo` și `andrei@wavez.demo` (părinte și copil de 15 ani, deja legați), `lena@wavez.demo` (limba germană), `artist@wavez.demo` (artistul `luna-valcu`), `organizator@wavez.demo`. Pe site-ul public parola e alta: cere-o lui Ayan.
+
 **Partea ta: brandul, rolurile, părinții și pitch-ul.**
 
 **Fișierele tale noi:** `frontend/src/pages/family/**`, `frontend/src/components/family/**`, `frontend/src/pages/general/Notifications.tsx`. Rămân ale tale layout-ul, `components/ui/**`, `brand.ts`, `public/**`, `README.md` și `docs/PITCH.md`.
