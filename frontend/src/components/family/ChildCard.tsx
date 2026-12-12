@@ -6,6 +6,7 @@ import { getChildGateEvents } from '../../api/client'
 import type { FamilyMember, GateEvent } from '../../api/types'
 import { Button, Card, Spinner, cn, formatRON } from '../ui'
 import AssignTicketDialog from './AssignTicketDialog'
+import GivenTickets from './GivenTickets'
 import { EVENT_LABEL, STATUS_LABEL, formatDay, formatTime, statusOf } from './gate'
 import { REFRESH_ON, usePoll } from './usePoll'
 
@@ -58,6 +59,7 @@ export default function ChildCard({ child, onRemove }: { child: FamilyMember; on
   const status = statusOf(child)
   const [open, setOpen] = useState(false)
   const [giving, setGiving] = useState(0)
+  const [given, setGiven] = useState(0)
   // Când starea se schimbă (a intrat / a ieșit), cardul „pulsează” o dată.
   const prev = useRef(status)
   const [flash, setFlash] = useState(0)
@@ -147,7 +149,10 @@ export default function ChildCard({ child, onRemove }: { child: FamilyMember; on
           </Button>
         )}
       </div>
-      {giving > 0 && <AssignTicketDialog key={giving} child={child} open onClose={() => setGiving(0)} />}
+      <GivenTickets child={child} version={given} />
+      {giving > 0 && (
+        <AssignTicketDialog key={giving} child={child} open onClose={() => setGiving(0)} onGiven={() => setGiven((g) => g + 1)} />
+      )}
       {open && (
         <div id={historyId} className="mt-4 border-t border-line pt-4">
           <History child={child} />
