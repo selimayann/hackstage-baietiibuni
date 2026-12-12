@@ -33,9 +33,11 @@ def enabled() -> bool:
 
 
 def client_ip(request: Request) -> str:
-    # X-Real-IP e pus de nginx-ul nostru; îl credem doar când rulăm în spatele lui (TRUST_PROXY=1).
+    # Antetele de proxy le credem doar când rulăm în spatele unui proxy al nostru (TRUST_PROXY=1):
+    # X-Real-IP de la nginx-ul din docker-compose, CF-Connecting-IP sau X-Forwarded-For de la platforma de deploy.
     if os.environ.get("TRUST_PROXY", "0") == "1":
-        real = request.headers.get("x-real-ip")
+        h = request.headers
+        real = h.get("x-real-ip") or h.get("cf-connecting-ip") or h.get("x-forwarded-for", "").split(",")[0].strip()
         if real:
             return real
     return request.client.host if request.client else "necunoscut"

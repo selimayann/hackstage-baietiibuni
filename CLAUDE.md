@@ -42,7 +42,7 @@ Dacă nu e clar cine e omul, întreabă: „Cine ești: Ayan, Robert, Alex, Petr
 
 | Cine | Partea | Fișierele lui |
 |---|---|---|
-| **Ayan** | Core backend: catalog, coș, prețuri transparente, rezervarea din coș, checkout simulat, comenzi, bilete. Plus contractul, Docker și infrastructura: bază de date, conturi, limite de request-uri, teste, CI. | `backend/app/core/**`, `backend/app/routers/{catalog,cart,checkout,tickets}.py`, `backend/app/data/events.json`, `backend/app/main.py`, `frontend/src/api/**`, `frontend/src/state/**`, `frontend/src/App.tsx`, `docs/API_CONTRACT.md`, `backend/app/routers/auth.py`, `backend/tests/**`, `frontend/src/pages/account/**`, `frontend/src/components/account/**`, `.github/workflows/**`, `docker-compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf`, `**/.dockerignore` |
+| **Ayan** | Core backend: catalog, coș, prețuri transparente, rezervarea din coș, checkout simulat, comenzi, bilete. Plus contractul, Docker și infrastructura: bază de date, conturi, limite de request-uri, teste, CI. | `backend/app/core/**`, `backend/app/routers/{catalog,cart,checkout,tickets}.py`, `backend/app/data/events.json`, `backend/app/main.py`, `frontend/src/api/**`, `frontend/src/state/**`, `frontend/src/App.tsx`, `docs/API_CONTRACT.md`, `backend/app/routers/auth.py`, `backend/tests/**`, `frontend/src/pages/account/**`, `frontend/src/components/account/**`, `.github/workflows/**`, `Dockerfile` (deploy), `render.yaml`, `docker-compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf`, `**/.dockerignore` |
 | **Robert** | Descoperire: acasă, evenimente, calendar, pagina evenimentului cu alegerea biletelor, artist, căutare | `frontend/src/pages/discovery/**`, `frontend/src/components/discovery/**` |
 | **Alex** | Coș, checkout, confirmare, portofelul de bilete (QR, personalizare, check-in, partajare) | `frontend/src/pages/checkout/**`, `frontend/src/components/checkout/**` |
 | **Petru** | Asistentul AI (Claude): backend și widget de chat | `backend/app/assistant/**`, `backend/app/routers/assistant.py`, `frontend/src/components/assistant/**` |
@@ -115,6 +115,13 @@ docker compose down -v                     # oprește și ȘTERGE datele de demo
 - **Fișiere noi de date:** se pun sub `backend/app/data/`, care e deja copiat în imagine. Nu citi fișiere din afara `backend/app/`.
 - **Nu schimba** `docker-compose.yml`, Dockerfile-urile sau `nginx.conf`. Sunt ale lui Ayan. Dacă ai nevoie de un port, un serviciu sau o setare nouă, spune-i omului să-i ceară lui Ayan.
 - **Înainte de PR**, dacă ai schimbat dependențe sau configurare, verifică `docker compose up --build`: aplicația pe `:8080` și `/api/health` trebuie să răspundă.
+
+### Deploy public
+
+- **Cum e făcut:** `Dockerfile` din rădăcină construiește un singur container: backend-ul servește și build-ul de frontend. `render.yaml` descrie aplicația și baza PostgreSQL pentru Render. Cu `autoDeploy`, fiecare merge pe `main` se publică singur.
+- **Deci `main` trebuie să meargă mereu.** Nu da merge cu verificările roșii.
+- **Secretele** de pe platformă (`ANTHROPIC_API_KEY`, `TICKET_SECRET`) se pun doar în pagina Render, niciodată în `render.yaml` sau în cod.
+- **Nu schimba** `Dockerfile` din rădăcină sau `render.yaml`. Sunt ale lui Ayan.
 
 ### Conturi, bază de date și verificări automate
 

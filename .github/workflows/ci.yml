@@ -69,3 +69,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker compose build
+      - name: Imaginea de deploy (un singur container)
+        run: docker build -t valuri-deploy .
