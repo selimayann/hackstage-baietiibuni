@@ -63,7 +63,11 @@ public class BeaconService extends Service {
     private static final long PAGE_TICK_MS = 2_000;             // cât de des află pagina cine e aproape (fără rețea, doar pe telefon)
     private static final long HEARD_FOR_MS = 45_000;           // un cod auzit acum mai mult de atât nu mai e „aproape”
 
-    private final Map<String, long[]> heard = new ConcurrentHashMap<>();  // cod → {când, rssi}
+    private final Map<String, long[]> heard = new ConcurrentHashMap<>();
+    /** cod → {când l-am trimis serverului, cu ce putere}: nu-l retrimitem la fiecare 15 s dacă nu s-a schimbat nimic */
+    private final Map<String, long[]> reported = new ConcurrentHashMap<>();
+    private static final long REPORT_AGAIN_MS = 30_000;
+    private static final long REPORT_RSSI_DELTA = 6;            // dBm: s-a apropiat sau depărtat vizibil  // cod → {când, rssi}
     private HandlerThread thread;
     private Handler handler;
     private String code, base, cookie;
@@ -311,8 +315,23 @@ public class BeaconService extends Service {
                 if (post("/api/me/location", body)) lastSentFixTime = fix.getTime();
             }
             if (!signedOut && !heard.isEmpty()) {
-                JSONObject body = fix != null && now - fix.getTime() < 120_000 ? point(fix) : new JSONObject();
-                post("/api/location/sightings", body.put("codes", new JSONArray(heard.keySet())));
+                // doar codurile noi, cele netrimise de 30 s sau cele auzite acum mult mai tare/încet: mai puține cereri la server
+                JSONArray codes = new JSONArray(), power = new JSONArray();
+                reported.values().removeIf(v -> now - v[0] > HEARD_FOR_MS);
+                for (Map.Entry<String, long[]> e : heard.entrySet()) {
+                    if (codes.length() >= 30) break;                       // serverul primește cel mult 30 de coduri pe cerere
+                    long[] r = reported.get(e.getKey());
+                    long rssi = e.getValue()[1];
+                    if (r != null && now - r[0] < REPORT_AGAIN_MS && Math.abs(rssi - r[1]) < REPORT_RSSI_DELTA) continue;
+                    codes.put(e.getKey());
+                    power.put(rssi);
+                }
+                if (codes.length() > 0) {
+                    JSONObject body = fix != null && now - fix.getTime() < 120_000 ? point(fix) : new JSONObject();
+                    if (post("/api/location/sightings", body.put("codes", codes).put("rssi", power)))
+                        for (int i = 0; i < codes.length(); i++)
+                            reported.put(codes.getString(i), new long[]{now, power.getLong(i)});
+                }
             }
         } catch (Exception ignored) {   // o cerere eșuată nu oprește serviciul
         }
