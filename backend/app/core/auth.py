@@ -1,11 +1,13 @@
 """Owner: Ayan. Conturi: înregistrare cu cod de confirmare, login cu parolă, sesiuni în cookie.
 
 - Parolele se păstrează doar ca hash scrypt cu sare (biblioteca standard, fără dependențe).
-- Codul de confirmare (OTP) e SIMULAT: nu trimitem emailuri. Cât timp OTP_DEMO nu e „0”, codul vine
-  în răspuns (`demo_code`) și frontend-ul îl arată pe ecran. În producție ar pleca doar pe email.
+- Codul de confirmare (OTP) e SIMULAT: nu trimitem emailuri. Doar cu OTP_DEMO=1 (pornit explicit, pentru demo)
+  codul vine în răspuns (`demo_code`) și frontend-ul îl arată pe ecran. Altfel apare doar în logul serverului,
+  în locul emailului care ar pleca în producție.
 - Sesiunea e un token aleator într-un cookie HttpOnly; în bază stă doar hash-ul lui.
-- Comanda ca vizitator rămâne posibilă. La confirmarea contului, comenzile făcute înainte cu același
-  email se leagă de cont.
+- Comanda ca vizitator rămâne posibilă. O comandă de vizitator se leagă de cont cu tokenul ei
+  (POST /api/me/orders/claim). Legarea automată după email se face doar când emailul a fost confirmat
+  cu adevărat, deci NU în modul demo: acolo oricine ar putea „confirma” emailul altcuiva.
 """
 from __future__ import annotations
 
@@ -84,8 +86,18 @@ def _user_out(row) -> dict:
     }
 
 
+def demo_mode() -> bool:
+    return os.environ.get("OTP_DEMO", "0") == "1"
+
+
 def _demo(code: str | None) -> str | None:
-    return code if code and os.environ.get("OTP_DEMO", "1") != "0" else None
+    return code if code and demo_mode() else None
+
+
+def _deliver_code(email: str, code: str) -> None:
+    """Locul unde ar pleca emailul. Nu avem furnizor de email, deci codul ajunge doar în logul serverului."""
+    if not demo_mode():
+        print(f"[auth] cod de confirmare pentru {email}: {code} (email simulat)")
 
 
 def _pending(email: str, code: str | None) -> dict:
@@ -105,6 +117,7 @@ def _issue_code(conn, email: str, cooldown: bool = False) -> str:
         "email": email, "code_hash": _sha(f"{email}:{code}"), "sent_at": now,
         "expires_at": now + timedelta(minutes=OTP_MINUTES), "attempts": 0,
     }])
+    _deliver_code(email, code)
     return code
 
 
@@ -171,9 +184,10 @@ def verify(email: str, code: str) -> tuple[dict, str]:
             token = _create_session(conn, user["id"])
     if error:  # ridicată după commit, ca încercarea greșită să rămână numărată
         raise error
-    from app.core import services
+    if not demo_mode():  # în demo, codul e pe ecran: emailul nu e dovedit, deci nu preluăm comenzi după email
+        from app.core import services
 
-    services.claim_orders(user["id"], email)
+        services.claim_orders(user["id"], email)
     return {"user": _user_out(user), "needs_verification": False, "email": email, "demo_code": None}, token
 
 

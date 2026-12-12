@@ -1,4 +1,4 @@
-from conftest import pay
+from conftest import pay, tok
 
 
 def test_health(client):
@@ -53,10 +53,10 @@ def test_checkout_tickets_and_checkin(client, cart):
         assert after["stock_left"] == before["stock_left"] - 2
 
     code = order["tickets"][0]["code"]
-    t = client.post(f"/api/tickets/{code}/personalize", json={"holder_name": "Maria  Ionescu"}).json()
+    t = client.post(f"/api/tickets/{code}/personalize", json={"holder_name": "Maria  Ionescu"}, headers=tok(order)).json()
     assert t["holder_name"] == "Maria Ionescu"
-    assert client.post(f"/api/tickets/{code}/checkin").json()["status"] == "checked_in"
-    assert client.post(f"/api/tickets/{code}/checkin").status_code == 409  # nu intră de două ori
+    assert client.post(f"/api/tickets/{code}/checkin", headers=tok(order)).json()["status"] == "checked_in"
+    assert client.post(f"/api/tickets/{code}/checkin", headers=tok(order)).status_code == 409  # nu intră de două ori
     assert client.get("/api/tickets/NUEXISTA00").status_code == 404
 
 

@@ -29,3 +29,7 @@ class Unauthorized(CoreError):
 
 class TooManyRequests(CoreError):
     status = 429
+
+
+class Forbidden(CoreError):
+    status = 403

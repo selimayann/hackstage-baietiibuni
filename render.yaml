@@ -28,7 +28,7 @@ services:
         sync: false             # o scrii tu în pagina Render; nu ajunge pe git
       - key: COOKIE_SECURE
         value: "1"              # sesiunea merge doar pe HTTPS
-      - key: TRUST_PROXY
-        value: "1"              # IP-ul real vine de la proxy-ul platformei (pentru limita de request-uri)
+      - key: TRUSTED_IP_HEADER
+        value: cf-connecting-ip # IP-ul real, pus de Cloudflare; clientul nu îl poate falsifica
       - key: OTP_DEMO
         value: "1"              # codul de confirmare apare pe ecran (nu trimitem emailuri)
