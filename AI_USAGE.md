@@ -88,6 +88,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `assistant/agent.py`, `assistant/tools.py`, `routers/assistant.py` | Asistentul răspunde în limba omului (și pornește de la `User.language` pentru omul logat), regulile pentru minori și tool-ul `whats_on`; scris cu Claude Code | da (pytest + Claude real în engleză și germană) |
 | 2026-12-12 | `backend/app/studio/*`, `backend/app/ai/*`, `routers/studio.py`, `data/studio_seed.json`, `pages/studio/*`, `components/studio/*` | Studioul artistului: cifre fictive de pornire, recomandări AI cu reguli de rezervă, mesajul tradus în limba fiecărui fan; scris cu Claude Code | da (pytest, build, rutele prin TestClient, Claude real pentru recomandări și traduceri) |
 | 2026-12-12 | `hardware/supabase/FanWave_Supabase.sql` | Fix #59: fără citire publică a numelor, insert limitat la formatul plăcii, agregate publice; scris cu Claude Code | da (formatul ESP32 neschimbat) |
+| 2026-12-12 | `FanWave_ATmega_Semnale.ino` | Suport pentru buzzer pasiv (`tone()`), după testele pe placă; scris cu Claude Code | da (26 de verificări pe PC, urcat și pornit pe placă) |
 
 ## Onete
 

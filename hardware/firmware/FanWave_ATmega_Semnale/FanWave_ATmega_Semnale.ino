@@ -16,13 +16,17 @@
     Laser: S->5V  - ->GND
     LED verde: D5 -> 220 ohm -> piciorul lung; piciorul scurt -> GND
     LED rosu:  D4 -> 220 ohm -> piciorul lung; piciorul scurt -> GND
-    Buzzer activ: + (sau I/O) -> D8, - -> GND (modul cu 3 pini: VCC->5V)
+    Buzzer: + (sau I/O) -> D8, - -> GND (modul cu 3 pini: VCC->5V)
+    Buzzer PASIV (suna doar cu ton): BUZZER_PASSIVE = true (implicit). Buzzer ACTIV: false.
 */
 
 #include <SoftwareSerial.h>
 
 const byte LED_GREEN = 5, LED_RED = 4, BUZZER = 8;
-// Unele module buzzer suna cand pinul e LOW. Daca suna continuu, schimba in false.
+// Buzzer PASIV (fara oscilator, suna doar cu tone()): true. Buzzer ACTIV (suna singur pe HIGH): false.
+const bool BUZZER_PASSIVE = true;
+const unsigned int BUZZER_HZ = 2000;   // tonul buzzer-ului pasiv
+// Doar pentru buzzer ACTIV: unele module suna cand pinul e LOW. Daca suna continuu, schimba in false.
 const bool BUZZER_ACTIVE_HIGH = true;
 
 SoftwareSerial link(2, 3);   // RX = D2 (de la UNO), TX = D3 (nefolosit)
@@ -32,7 +36,18 @@ Mode mode = OFF;
 unsigned long modeSince = 0;
 String rx = "";
 
-void buzzer(bool on) { digitalWrite(BUZZER, (on == BUZZER_ACTIVE_HIGH) ? HIGH : LOW); }
+bool buzzerOn = true;   // pornim "aprins", ca primul buzzer(false) sa opreasca sigur pinul
+
+void buzzer(bool on) {
+  if (on == buzzerOn) return;   // loop() o cheama continuu: tone() se porneste o singura data
+  buzzerOn = on;
+  if (BUZZER_PASSIVE) {
+    if (on) tone(BUZZER, BUZZER_HZ);
+    else { noTone(BUZZER); digitalWrite(BUZZER, LOW); }
+  } else {
+    digitalWrite(BUZZER, (on == BUZZER_ACTIVE_HIGH) ? HIGH : LOW);
+  }
+}
 
 void setMode(Mode m) {
   mode = m;

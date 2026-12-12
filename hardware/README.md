@@ -157,7 +157,7 @@ Prototipul simulează **o poartă de festival** cu două funcții:
 | | catod (picior scurt) | GND |
 | LED roșu | anod | D4 prin 220 Ω |
 | | catod | GND |
-| Buzzer activ | + / I/O | D8 |
+| Buzzer (pasiv în montaj; vezi `BUZZER_PASSIVE`) | + / I/O | D8 |
 | | − | GND |
 | | VCC (dacă e modul cu 3 pini) | 5V |
 | (nefolosit) | – | D3 = TX SoftwareSerial |
@@ -204,6 +204,7 @@ Pentru testare fără UNO, aceleași mesaje se pot tasta în Serial Monitor-ul E
 
 **ATmega – `FanWave_ATmega_Semnale.ino`**
 - Doar reacționează la mesaje. La pornire face un test: verde, roșu, bip.
+- Buzzer-ul din montaj e **pasiv** (sună doar cu ton), deci `BUZZER_PASSIVE = true` și sketch-ul folosește `tone(D8, 2000 Hz)`. Pentru un buzzer activ: `BUZZER_PASSIVE = false` (și, dacă sună continuu, `BUZZER_ACTIVE_HIGH = false`).
 
 **ESP32 – `FanWave_ESP32_Manager.ino`**
 - Se conectează la un hotspot de 2.4 GHz și sincronizează ora prin NTP, pe fusul orar al României.
