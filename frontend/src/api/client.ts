@@ -204,7 +204,7 @@ export interface ChatContext {
 
 /**
  * Helios cu streaming (POST /assistant/chat/stream, Server-Sent Events): `onStatus` spune ce caută acum,
- * `onText` primește tot textul de până acum (gol după un „reset”). Întoarce ChatResponse la final.
+ * `onText` primește tot textul de până acum (după un „reset”, textul pe care îl trimite serverul). Întoarce ChatResponse la final.
  * O eroare de la server vine ca ApiError, cu status și mesaj, la fel ca la `chat`; fără rețea, TypeError.
  */
 export async function chatStream(
@@ -237,7 +237,7 @@ export async function chatStream(
       const data = raw ? JSON.parse(raw) : null
       if (kind === 'status') opts.onStatus?.(data)
       else if (kind === 'delta') opts.onText?.((text += data))
-      else if (kind === 'reset') opts.onText?.((text = ''))
+      else if (kind === 'reset') opts.onText?.((text = data ?? ''))
       else if (kind === 'error') throw new ApiError(data?.status ?? 502, data?.detail ?? 'Ceva n-a mers. Încearcă din nou.')
       else if (kind === 'done') return data as ChatResponse
     }

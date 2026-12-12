@@ -92,6 +92,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `assistant/agent.py`, `assistant/tools.py`, `components/assistant/AssistantWidget.tsx`, `pages/gate/GateSimulator.tsx` | Helios: prompt-ul la zi (NIBIRU în Costinești, date de demo, numele reale ale locurilor, apa de la baruri, nu „gratuită”) | da |
 | 2026-12-12 | `assistant/agent.py`, `routers/assistant.py`, `api/client.ts`, `components/assistant/{AssistantWidget.tsx,offline.ts}`, `pages/assistant/Helios.tsx`, `docs/API_CONTRACT.md` | Helios: răspunsul cu streaming (ce caută acum se vede imediat), contextul paginii și al zonei, și Helios fără semnal (apă, toalete, medical, prieteni, FAQ și regulament, din ce a salvat pe telefon) | da |
 | 2026-12-12 | `components/assistant/{useZirkaVoice.ts,pressToTalk.ts,VoicePicker.tsx,AssistantWidget.tsx}`, `pages/assistant/Helios.tsx` | Helios cu vocea (#206): ține apăsat ca să vorbești (bula și butonul mare, și cu Space), cea mai bună voce românească disponibilă, ritm 0,95, voce masculină sau feminină aleasă de om | da |
+| 2026-12-12 | `components/assistant/{EventActionCard.tsx,proactive.ts,AssistantWidget.tsx}`, `pages/assistant/Helios.tsx`, `assistant/{agent.py,tools.py}`, `api/client.ts` | Helios: cartele de eveniment în răspuns (poză, dată, preț), panoul pe toată înălțimea pe PC și Alt+H, Helios vorbește primul (avertizarea de aglomerație, întrebarea potrivită paginii), textul scris între căutări rămâne în răspuns, prețurile scrise lângă butoanele de coș | da |
 
 ## Alex
 

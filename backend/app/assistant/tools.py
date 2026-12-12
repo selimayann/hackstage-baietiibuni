@@ -461,7 +461,9 @@ def _add_to_cart(ctx: ToolContext, sku: str, qty: int, label: str, selection: di
         action["selection"] = selection
     ctx.add_action(action)
     return {"status": "proposed", "unit_price_total": product["price_total"],
-            "note": "Omul vede butonul și confirmă el. Nu spune că produsul e deja în coș."}
+            "note": "Omul vede doar butonul, cu numele produsului, nu și prețul. În răspuns scrie produsul cu prețul "
+                    "total (unit_price_total × qty, cu comisioane) și spune-i că îl confirmă el din buton. "
+                    "Nu spune că produsul e deja în coș."}
 
 
 def _open_event(ctx: ToolContext, slug: str, label: str):

@@ -4,7 +4,7 @@
 // Acțiunile din răspuns: navigate (o pagină), locate (omul pe /prieteni), discount (cardul de reducere).
 import { ArrowRight, ArrowUp, Keyboard, Mic, Square } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useZirkaVoice } from '../../components/assistant/useZirkaVoice'
 import { useCart } from '../../state/CartContext'
 import { chatStream, getLive } from '../../api/client'
@@ -15,6 +15,8 @@ import type { AssistantAction, ChatMessage, LiveStatus } from '../../api/types'
 import RichText from '../../components/assistant/RichText'
 import ZirkaOrb, { type ZirkaOrbState } from '../../components/assistant/ZirkaOrb'
 import DiscountCard from '../../components/hud/DiscountCard'
+import EventActionCard from '../../components/assistant/EventActionCard'
+import { crowdNudge } from '../../components/assistant/proactive'
 
 const SUGGESTIONS = ['Unde e Lena?', 'Cine cântă acum?', 'Unde găsesc apă?', 'Am vreo reducere la mâncare?']
 const CHIP_DOTS = ['bg-pop-lime', 'bg-pop-cyan', 'bg-pop-coral', 'bg-pop-pink']
@@ -42,19 +44,10 @@ export default function Helios() {
     const t = window.setInterval(load, 20000)
     return () => { alive = false; window.clearInterval(t) }
   }, [])
-  const crowdTip = (() => {
-    const alerts = live?.alerts ?? []
-    const a = alerts.find((x) => x.severity === 'critical') ?? alerts.find((x) => x.kind === 'crowd') ?? alerts[0]
-    if (!a || !live) return null
-    if (a.kind === 'heat') return { text: `${a.title}. ${a.body}`, to: '/harta?spre=water' }
-    const zone = live.zones.find((z) => z.slug === a.zone_slug)
-    const free = live.zones.filter((z) => z.slug !== a.zone_slug && z.level === 'ok').sort((x, y) => x.density - y.density)[0]
-    const where = zone?.name ?? a.title.replace(/^Aglomerat:\s*/, '')
-    return free
-      ? { text: `E plin la ${where}. Eu aș merge la ${free.name}, e liber acum.`, to: `/harta?place=${free.slug}` }
-      : { text: `E plin la ${where}. ${a.body}`, to: `/harta?place=${a.zone_slug}` }
-  })()
+  const tip = crowdNudge(live)
+  const crowdTip = tip && { text: tip.text, to: tip.to }
   const [liveStatus, setLiveStatus] = useState<string | null>(null)
+  const navigate = useNavigate()
   useEffect(() => {
     if (navigator.onLine) void warmOffline(true)
   }, [])
@@ -231,10 +224,19 @@ export default function Helios() {
           <DiscountCard key={a.code} offer={{ code: a.code, percent: a.percent, expires_at: a.expires_at, label: a.label }}
             onApply={cart && cart.items.length > 0 ? () => applyCoupon(a.code) : undefined} />
         ))}
-        {actions.some((a) => a.type !== 'discount' && a.type !== 'add_to_cart') && (
+        {/* evenimentele din răspuns, ca o cartelă cu poza, data și prețul */}
+        {actions.some((a) => a.type === 'open_event') && (
+          <div className="mt-4 grid w-full max-w-md gap-2 text-left">
+            {actions.map((a, i) => a.type === 'open_event' && (
+              <EventActionCard key={i} slug={a.slug} label={a.label} onOpen={() => navigate(`/eveniment/${a.slug}`)} />
+            ))}
+          </div>
+        )}
+        {actions.some((a) => a.type !== 'discount' && a.type !== 'add_to_cart' && a.type !== 'open_event') && (
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             {actions.map((a, i) => {
-              const to = a.type === 'navigate' ? a.path : a.type === 'locate' ? `/prieteni?om=${a.user_id}` : a.type === 'open_event' ? `/eveniment/${a.slug}` : a.type === 'show_place' ? `/harta?loc=${a.slug}` : null
+              if (a.type === 'open_event') return null
+              const to = a.type === 'navigate' ? a.path : a.type === 'locate' ? `/prieteni?om=${a.user_id}` : a.type === 'show_place' ? `/harta?loc=${a.slug}` : null
               return to && (
                 <Link key={i} to={to} className="zirka-chip flex min-h-11 items-center gap-2 rounded-full bg-wave/15 px-4 text-sm font-bold text-wave hover:bg-wave/25 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none">
                   {a.label}

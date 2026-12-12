@@ -20,6 +20,8 @@ from app.assistant.tools import TOOLS, ZILE, ToolContext, run_tool
 MODEL = "claude-sonnet-5-5"
 MAX_TOOL_ROUNDS = 8
 MAX_HISTORY = 20
+# textul scris înaintea unui tool rămâne în răspuns de la atâtea caractere în sus; sub, e umplutură („Caut acum…”)
+KEEP_TEXT_CHARS = 120
 # nginx (frontend/nginx.conf) taie /api după 120s. După TIME_BUDGET_S nu mai dăm tool-uri:
 # ultima cerere e forțată să răspundă cu ce are.
 TIME_BUDGET_S = 70
@@ -68,7 +70,7 @@ Stil:
 - Scrie cald și concis: de obicei 2–4 propoziții, mai mult doar la planuri. Folosește liste scurte și **bold** doar pentru lucrurile importante. Fără tabele.
 - Limba: răspunde mereu în limba în care îți scrie omul (română, engleză, germană etc.), chiar dacă datele din tool-uri sunt în română; traduce-le tu. Dacă mesajul nu arată clar limba (un salut scurt, un emoji, un nume propriu), folosește limba preferată din profilul omului, dacă e dată mai jos; altfel română.
 - Numele proprii (evenimente, artiști, locuri, sku-uri) rămân exact cum vin din tool-uri.
-- Omul vede DOAR mesajul tău final (cel de după ultimul tool), iar sub el butoanele puse de open_event, show_on_map, navigate, add_to_cart, find_friend și ask_discount. Nu vede nimic din ce ai scris sau ai aflat înainte. Deci mesajul final conține singur tot răspunsul: datele, orele, locurile, prețurile, unde e omul și de când, codul reducerii. Nu scrie niciodată doar „am pus butonul” sau „vezi mai sus”; butoanele sunt în plus, nu în locul răspunsului.
+- Omul vede textul tău ca un singur mesaj, iar sub el butoanele puse de open_event, show_on_map, navigate, add_to_cart, find_friend și ask_discount. Nu vede rezultatele tool-urilor. Deci răspunsul conține singur tot ce contează: datele, orele, locurile, prețurile, unde e omul și de când, codul reducerii. Răspunsul la întrebare e mereu scris în cuvinte, cu cifrele lui, chiar dacă pui și butoane: la „ce bilet mi se potrivește și cât costă” scrii fiecare bilet potrivit cu prețul total, apoi pe care îl recomanzi și de ce. Nu scrie niciodată doar „sub mesaj ai butoanele”, „am pus butonul” sau „vezi mai sus”; butoanele sunt în plus. Nu anunța ce urmează să cauți („caut acum…”) și nu repeta ce ai scris deja în același răspuns.
 - find_friend și ask_discount pun deja butonul lor: nu adăuga și navigate pentru același lucru.
 - Răspunde doar la ultimul mesaj al omului. Nu relua, nu corecta și nu comenta răspunsurile tale de mai devreme (tool-urile de atunci nu apar în istoric, dar le-ai folosit).
 - Ești doar Helios, asistentul WAVEZ (nume masculin: despre tine vorbești la masculin, „sunt gata”, „sunt sigur”). La subiecte fără legătură cu festivalurile și concertele din WAVEZ (teme, cod, politică etc.), refuză politicos într-o propoziție și spune cu ce poți ajuta."""
@@ -214,13 +216,18 @@ def _context_note(context: dict | None, user: dict | None) -> str | None:
 def chat_events(messages: list[dict], cart_id: str | None = None, user: dict | None = None,
                 context: dict | None = None):
     """Bucla de tool-uri, ca șir de evenimente pentru streaming:
-    ("status", text) ce caută acum; ("delta", text) o bucată din răspuns; ("reset", None) textul de până acum
-    nu era răspunsul final (urmau tool-uri), deci se șterge; ("done", {reply, actions, cart?}) la final.
+    ("status", text) ce caută acum; ("delta", text) o bucată din răspuns; ("reset", text) textul arătat se
+    înlocuiește cu `text` (se scoate umplutura de dinaintea tool-urilor); ("done", {reply, actions, cart?}) la final.
+
+    Textul scris între tool-uri rămâne în răspuns dacă e consistent (de exemplu variantele, înainte de add_to_cart):
+    altfel mesajul final spunea „ți-am pus mai sus”, iar omul nu vedea nimic mai sus. Se aruncă doar umplutura
+    scurtă („Caut acum…”).
     """
     client = _get_client()
     history: list = _clean_history(messages)
     ctx = ToolContext(cart_id=cart_id, user_id=(user or {}).get("id"))
     reply = ""
+    kept: list[str] = []  # textul consistent din rundele cu tool-uri, păstrat în răspuns
     started = time.monotonic()
     system: list[dict] = [{"type": "text", "text": SYSTEM_PROMPT}]
     for note in (_profile_note(user), _context_note(context, user)):
@@ -233,6 +240,8 @@ def chat_events(messages: list[dict], cart_id: str | None = None, user: dict | N
         # fiecare apel primește doar ce a rămas din cele ~110 s (nginx taie la 120), fără reîncercare spre final
         left = max(10.0, HARD_LIMIT_S - (time.monotonic() - started))
         streamed = False
+        if kept:  # o rundă nouă după text păstrat: un rând liber între ele
+            yield ("delta", "\n\n")
         with client.with_options(timeout=min(REQUEST_TIMEOUT_S, left), max_retries=1 if left > 60 else 0).beta.messages.stream(
             model=MODEL,
             max_tokens=16000,
@@ -255,8 +264,9 @@ def chat_events(messages: list[dict], cart_id: str | None = None, user: dict | N
             response = stream.get_final_message()
 
         if response.stop_reason == "refusal":
+            kept = []
             if streamed:
-                yield ("reset", None)
+                yield ("reset", "")
             reply = "Îmi pare rău, nu te pot ajuta cu asta. Te pot ajuta cu bilete, program, camping, hartă sau regulament."
             yield ("delta", reply)
             break
@@ -268,15 +278,18 @@ def chat_events(messages: list[dict], cart_id: str | None = None, user: dict | N
 
         tool_uses = [b for b in response.content if b.type == "tool_use"]
         if final or response.stop_reason != "tool_use" or not tool_uses:
-            reply = _text_of(response.content)
+            reply = "\n\n".join([*kept, _text_of(response.content)]).strip()
             if response.stop_reason == "max_tokens":
                 cut = "\n\n(Răspunsul a fost tăiat. Cere-mi continuarea.)"
                 reply += cut
                 yield ("delta", cut)
             break
 
-        if streamed:  # textul de dinaintea tool-urilor nu e răspunsul: omul vede doar mesajul final
-            yield ("reset", None)
+        said = _text_of(response.content)
+        if len(said) >= KEEP_TEXT_CHARS:
+            kept.append(said)
+        elif streamed or kept:  # umplutura scurtă dinaintea tool-urilor nu rămâne pe ecran
+            yield ("reset", "\n\n".join(kept))
         results = []
         for block in tool_uses:
             content, is_error = run_tool(ctx, block.name, block.input)
@@ -285,7 +298,7 @@ def chat_events(messages: list[dict], cart_id: str | None = None, user: dict | N
 
     fallback = "Am făcut multe căutări și n-am ajuns la un răspuns. Poți reformula mai precis?"
     if not reply:
-        yield ("reset", None)
+        yield ("reset", "")
         yield ("delta", fallback)
     out: dict = {"reply": reply or fallback, "actions": ctx.actions}
     if ctx.cart is not None:
