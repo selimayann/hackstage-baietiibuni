@@ -4,6 +4,8 @@ Orice schimbare de pini, de protocol (mesajele UNO → ATmega + ESP32) sau de fo
 
 ## 2026-12-12 (după-amiază)
 
+- ATmega: buzzer-ul din montaj e pasiv (sună doar cu ton, testat pe placă), deci `FanWave_ATmega_Semnale.ino` are `BUZZER_PASSIVE = true` și folosește `tone(D8, 2000 Hz)`. Pinii și protocolul nu se schimbă.
+
 - `FanWave_Supabase.sql` (issue #59): `anon` nu mai poate citi `gate_events`; insert-ul acceptă doar evenimentele și porțile din firmware; numele le citește doar personalul; publicul vede doar agregate (`gate_totals`). Formatul trimis de ESP32 nu se schimbă (folosește deja `Prefer: return=minimal`, deci nu are nevoie de citire).
 
 - Numele aplicației devine **WAVEZ** în documente și în textele afișate de plăci (LCD-ul UNO, mesajele de pornire, titlul notificărilor ntfy). Pinii, protocolul și formatul `gate_events` nu se schimbă; numele fișierelor `.ino` rămân.

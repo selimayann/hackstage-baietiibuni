@@ -1,0 +1,98 @@
+{
+  "_comment": "Owner: Robert. Date de pornire pentru comunitate (WAVEZ). Totul e fictiv: artiștii sunt cei din events.json, sălile sunt inventate, orașele sunt reale doar ca nume. Datele postărilor sunt relative la pornirea serverului: offset_h (ore față de acum, negativ = în trecut), early_access_h (câte ore e în premieră pentru abonați), starts_in_h (listening party).",
+  "artists": {
+    "luna-valcu": {
+      "base_followers": 18420,
+      "tiers": [
+        { "id": "luna-val", "name": "Val", "price_month": 15, "perks": ["Sneak peek-uri înainte de lansare", "Insigna „Val” lângă nume"] },
+        { "id": "luna-maree", "name": "Maree", "price_month": 39, "perks": ["Tot ce are Val", "Merch în ediție limitată, înaintea tuturor", "Tragere la sorți pentru meet & greet"] }
+      ],
+      "posts": [
+        { "id": "luna-1", "kind": "sneak_peek", "title": "30 de secunde din „Far în ceață”", "body": "Am terminat-o aseară, în studio, cu geamurile deschise spre mare. Voi o auziți primii: refrenul, pe care sper să-l cântăm împreună pe Faleză.", "media_url": null, "offset_h": -5, "early_access_h": 72 },
+        { "id": "luna-2", "kind": "listening_party", "title": "Listening party: albumul „Sare pe buze”", "body": "Ascultăm împreună tot albumul, de la prima la ultima piesă, cu povestea fiecăreia. Vă aștept cu întrebări.", "media_url": null, "offset_h": -20, "starts_in_h": 30 },
+        { "id": "luna-3", "kind": "news", "title": "Concert pe Faleza Valurilor, 10 iulie", "body": "Revin pe litoral cu un set acustic la apus. Biletele sunt deja pe WAVEZ, cu prețul final afișat de la început.", "media_url": null, "offset_h": -50 },
+        { "id": "luna-4", "kind": "behind_scenes", "title": "Cum s-a filmat clipul de la „Ultimul tren spre mare”", "body": "Trei zile, o singură cameră și un tren care nu a vrut să plece la timp. Câteva cadre care n-au intrat în montaj.", "media_url": null, "offset_h": -120 }
+      ],
+      "tour": [
+        { "city": "Cluj-Napoca", "country": "România", "venue": "Sala Fabricii de Sunet", "date": "2027-03-14T20:00:00+02:00", "lat": 46.7712, "lng": 23.6236 },
+        { "city": "Iași", "country": "România", "venue": "Teatrul de Vară Copou", "date": "2027-04-02T20:00:00+03:00", "lat": 47.1585, "lng": 27.6014 },
+        { "city": "Chișinău", "country": "Republica Moldova", "venue": "Clubul Podului", "date": "2027-05-21T20:00:00+03:00", "lat": 47.0105, "lng": 28.8638 },
+        { "city": "Timișoara", "country": "România", "venue": "Hala Bega", "date": "2027-06-12T20:30:00+03:00", "lat": 45.7489, "lng": 21.2087 },
+        { "city": "Viena", "country": "Austria", "venue": "Donauhalle", "date": "2027-09-18T20:00:00+02:00", "lat": 48.2082, "lng": 16.3738 }
+      ],
+      "demand": [
+        { "city": "Brașov", "country": "România", "lat": 45.6427, "lng": 25.5887, "votes": 412 },
+        { "city": "Sibiu", "country": "România", "lat": 45.7983, "lng": 24.1256, "votes": 287 },
+        { "city": "Craiova", "country": "România", "lat": 44.3302, "lng": 23.7949, "votes": 164 },
+        { "city": "Londra", "country": "Marea Britanie", "lat": 51.5072, "lng": -0.1276, "votes": 351 },
+        { "city": "Madrid", "country": "Spania", "lat": 40.4168, "lng": -3.7038, "votes": 198 }
+      ]
+    },
+    "echo-delta": {
+      "base_followers": 9310,
+      "tiers": [
+        { "id": "echo-val", "name": "Val", "price_month": 12, "perks": ["ID-uri de piese nelansate", "Acces la camera de listening party"] },
+        { "id": "echo-furtuna", "name": "Furtună", "price_month": 45, "perks": ["Tot ce are Val", "Setul complet de 6 ore, în fiecare lună", "Invitație la filmarea următorului clip"] }
+      ],
+      "posts": [
+        { "id": "echo-1", "kind": "sneak_peek", "title": "ID nelansat din setul de închidere", "body": "Piesa cu care am închis la 5 dimineața și pe care m-ați întrebat-o de 200 de ori. Iese în august, voi o aveți acum.", "media_url": null, "offset_h": -2, "early_access_h": 48 },
+        { "id": "echo-2", "kind": "news", "title": "Setul de 6 ore revine pe Scena Dunelor", "body": "Noaptea lungă din 24 iulie: de la miezul nopții până la răsărit, fără pauză.", "media_url": null, "offset_h": -30 },
+        { "id": "echo-3", "kind": "listening_party", "title": "Live din studio: construim o piesă de la zero", "body": "Pornim de la un kick și terminăm cu o piesă. Votați voi sunetele.", "media_url": null, "offset_h": -10, "starts_in_h": 6 }
+      ],
+      "tour": [
+        { "city": "București", "country": "România", "venue": "Depoul 7", "date": "2027-02-27T23:00:00+02:00", "lat": 44.4268, "lng": 26.1025 },
+        { "city": "Budapesta", "country": "Ungaria", "venue": "Turbina Hall", "date": "2027-04-17T23:00:00+02:00", "lat": 47.4979, "lng": 19.0402 },
+        { "city": "Berlin", "country": "Germania", "venue": "Kraftwerk Ost (sala fictivă)", "date": "2027-06-05T23:59:00+02:00", "lat": 52.52, "lng": 13.405 },
+        { "city": "Sofia", "country": "Bulgaria", "venue": "Hangar 9", "date": "2027-10-09T23:00:00+03:00", "lat": 42.6977, "lng": 23.3219 }
+      ],
+      "demand": [
+        { "city": "Cluj-Napoca", "country": "România", "lat": 46.7712, "lng": 23.6236, "votes": 530 },
+        { "city": "Iași", "country": "România", "lat": 47.1585, "lng": 27.6014, "votes": 221 },
+        { "city": "Belgrad", "country": "Serbia", "lat": 44.7866, "lng": 20.4489, "votes": 176 },
+        { "city": "Amsterdam", "country": "Țările de Jos", "lat": 52.3676, "lng": 4.9041, "votes": 309 }
+      ]
+    },
+    "corali": {
+      "base_followers": 6150,
+      "tiers": [
+        { "id": "corali-val", "name": "Val", "price_month": 10, "perks": ["Demo-uri din sala de repetiții", "Votezi setlist-ul următorului concert"] }
+      ],
+      "posts": [
+        { "id": "corali-1", "kind": "merch_drop", "title": "Tricoul „Vara asta” — 150 de bucăți", "body": "Imprimat manual, numerotat. Abonații îl pot rezerva cu o zi înaintea tuturor.", "media_url": null, "offset_h": -8, "early_access_h": 24 },
+        { "id": "corali-2", "kind": "behind_scenes", "title": "O zi din turneu, în 12 fotografii", "body": "Duba, benzinăria de la 3 noaptea, soundcheck-ul care a durat mai mult decât concertul.", "media_url": null, "offset_h": -70 },
+        { "id": "corali-3", "kind": "news", "title": "Cântăm pe Scena Dunelor, la VALURI Festival", "body": "Deschidem prima seară, joi, 15 iulie, la 19:00. Veniți devreme!", "media_url": null, "offset_h": -100 }
+      ],
+      "tour": [
+        { "city": "Brașov", "country": "România", "venue": "Clubul Tâmpa", "date": "2027-03-06T21:00:00+02:00", "lat": 45.6427, "lng": 25.5887 },
+        { "city": "Sibiu", "country": "România", "venue": "Pivnița cu Ecou", "date": "2027-05-08T21:00:00+03:00", "lat": 45.7983, "lng": 24.1256 }
+      ],
+      "demand": [
+        { "city": "Oradea", "country": "România", "lat": 47.0465, "lng": 21.9189, "votes": 96 },
+        { "city": "Constanța", "country": "România", "lat": 44.1598, "lng": 28.6348, "votes": 143 },
+        { "city": "Torino", "country": "Italia", "lat": 45.0703, "lng": 7.6869, "votes": 88 }
+      ]
+    },
+    "tudor-ancora": {
+      "base_followers": 12780,
+      "tiers": [
+        { "id": "tudor-val", "name": "Val", "price_month": 12, "perks": ["Versuri și demo-uri înainte de lansare", "Listening party-uri private"] },
+        { "id": "tudor-maree", "name": "Maree", "price_month": 35, "perks": ["Tot ce are Val", "Merch limitat", "Locuri rezervate la filmări"] }
+      ],
+      "posts": [
+        { "id": "tudor-1", "kind": "sneak_peek", "title": "Prima strofă din „Port la răsărit”", "body": "Am scris-o pe dig, la Mangalia, la 6 dimineața. Spuneți-mi dacă o păstrez așa.", "media_url": null, "offset_h": -12, "early_access_h": 96 },
+        { "id": "tudor-2", "kind": "news", "title": "Vineri, pe Scena Principală la VALURI Festival", "body": "Setul de vineri, 16 iulie, 21:00, cu invitați surpriză.", "media_url": null, "offset_h": -40 },
+        { "id": "tudor-3", "kind": "listening_party", "title": "Listening party: EP-ul „Litoral”", "body": "Patru piese, povestea fiecăreia și întrebările voastre.", "media_url": null, "offset_h": -26, "starts_in_h": 54 }
+      ],
+      "tour": [
+        { "city": "Constanța", "country": "România", "venue": "Hala Portului", "date": "2027-03-20T21:00:00+02:00", "lat": 44.1598, "lng": 28.6348 },
+        { "city": "Galați", "country": "România", "venue": "Clubul de pe Faleză", "date": "2027-04-24T21:00:00+03:00", "lat": 45.4353, "lng": 28.008 },
+        { "city": "Londra", "country": "Marea Britanie", "venue": "Riverside Hall", "date": "2027-11-13T20:00:00+00:00", "lat": 51.5072, "lng": -0.1276 }
+      ],
+      "demand": [
+        { "city": "Iași", "country": "România", "lat": 47.1585, "lng": 27.6014, "votes": 264 },
+        { "city": "Torino", "country": "Italia", "lat": 45.0703, "lng": 7.6869, "votes": 301 },
+        { "city": "Dublin", "country": "Irlanda", "lat": 53.3498, "lng": -6.2603, "votes": 122 }
+      ]
+    }
+  }
+}
