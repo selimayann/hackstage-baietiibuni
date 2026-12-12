@@ -1,55 +1,77 @@
 // Desenul hărții festivalului. Original, făcut de noi: un litoral fictiv, stilizat, nu la scară.
 // Sudul e în stânga, marea e jos. Coordonatele sunt în viewBox 1000 × 640; map_xy din places.json e în procente din el.
 import { ALLEYS, curvePath, PROMENADE, ROAD } from './route'
+import Trees from './Trees'
 
 const TREES = [
   [40, 90], [85, 60], [130, 110], [60, 170], [120, 230], [40, 270], [95, 310], [160, 290], [170, 40], [480, 30], [590, 45], [660, 60],
   [530, 130], [545, 220], [700, 230], [700, 130], [830, 60], [890, 90], [950, 60], [980, 130], [980, 260], [395, 290], [160, 360], [690, 25],
 ]
 const DUNES = [[770, 480, 60], [870, 505, 80], [955, 480, 60], [30, 470, 55]]
+/** Pete mai deschise de iarbă, ca terenul să nu fie o singură culoare. */
+const MEADOWS = [[150, 170, 190, 110], [480, 330, 210, 80], [760, 220, 180, 90], [930, 330, 150, 90]]
+const LAMPS = [[490, 130], [478, 280], [868, 180], [748, 300], [345, 250], [200, 390], [420, 408], [620, 396], [900, 402]]
 
 export default function FestivalArt() {
   return (
     <svg viewBox="0 0 1000 640" aria-hidden className="absolute inset-0 size-full">
       <defs>
-        <linearGradient id="fm-land" x2="0" y2="1"><stop stopColor="#13293d" /><stop offset="1" stopColor="#1d4a45" /></linearGradient>
-        <linearGradient id="fm-sand" x2="0" y2="1"><stop stopColor="#a9803f" /><stop offset="1" stopColor="#d8ae63" /></linearGradient>
-        <linearGradient id="fm-sea" x2="0" y2="1"><stop stopColor="#0e7490" /><stop offset="1" stopColor="#0b2b4a" /></linearGradient>
+        <linearGradient id="fm-land" x2="0" y2="1"><stop stopColor="#1b2f4b" /><stop offset=".5" stopColor="#20514a" /><stop offset="1" stopColor="#3b6a45" /></linearGradient>
+        <linearGradient id="fm-sand" x2="0" y2="1"><stop stopColor="#c08d50" /><stop offset=".6" stopColor="#e2b273" /><stop offset="1" stopColor="#f0c98f" /></linearGradient>
+        <linearGradient id="fm-sea" x2="1" y2=".25"><stop stopColor="#0b4a6e" /><stop offset=".5" stopColor="#1f6f8b" /><stop offset=".8" stopColor="#c2648a" /><stop offset="1" stopColor="#f98f5a" /></linearGradient>
+        <radialGradient id="fm-dusk" cx="1" cy="1" r="1.05"><stop stopColor="#ff8a4c" stopOpacity=".5" /><stop offset=".45" stopColor="#e5588a" stopOpacity=".2" /><stop offset="1" stopColor="#3b2a7a" stopOpacity=".12" /></radialGradient>
+        <radialGradient id="fm-meadow"><stop stopColor="#4c9a62" stopOpacity=".38" /><stop offset="1" stopColor="#4c9a62" stopOpacity="0" /></radialGradient>
+        <radialGradient id="fm-lamp"><stop stopColor="#ffd98a" stopOpacity=".75" /><stop offset=".25" stopColor="#ffc861" stopOpacity=".3" /><stop offset="1" stopColor="#ffc861" stopOpacity="0" /></radialGradient>
+        <radialGradient id="fm-shadow"><stop stopColor="#020617" stopOpacity=".6" /><stop offset=".6" stopColor="#020617" stopOpacity=".35" /><stop offset="1" stopColor="#020617" stopOpacity="0" /></radialGradient>
+        <pattern id="fm-grain" width="26" height="22" patternUnits="userSpaceOnUse"><g fill="#8a5f2c" fillOpacity=".4"><circle cx="3" cy="4" r=".9" /><circle cx="14" cy="9" r=".7" /><circle cx="22" cy="3" r=".8" /><circle cx="8" cy="17" r=".8" /><circle cx="19" cy="18" r=".9" /></g><g fill="#fff3d6" fillOpacity=".5"><circle cx="9" cy="8" r=".8" /><circle cx="24" cy="12" r=".7" /><circle cx="2" cy="13" r=".7" /></g></pattern>
         <linearGradient id="fm-beam" x2="0" y2="1"><stop stopColor="#fcd34d" stopOpacity="0" /><stop offset="1" stopColor="#fcd34d" stopOpacity=".55" /></linearGradient>
       </defs>
 
       <rect width="1000" height="640" fill="url(#fm-land)" />
+      {MEADOWS.map(([x, y, rx, ry]) => <ellipse key={x} cx={x} cy={y} rx={rx} ry={ry} fill="url(#fm-meadow)" />)}
       {/* drumul și aleile */}
       <g fill="none" strokeLinecap="round">
-        <path d={curvePath(ROAD)} stroke="#334155" strokeWidth="20" />
+        <path d={curvePath(ROAD)} stroke="#020617" strokeOpacity=".3" strokeWidth="27" />
+        <path d={curvePath(ROAD)} stroke="#475569" strokeWidth="20" />
         <path d={curvePath(ROAD)} stroke="#fcd34d" strokeOpacity=".5" strokeWidth="1.5" strokeDasharray="12 12" />
-        <g stroke="#e8d5a9" strokeOpacity=".3" strokeWidth="9">
+        <g stroke="#020617" strokeOpacity=".2" strokeWidth="14">
+          {ALLEYS.map((a) => <path key={a[0].join()} d={curvePath(a)} />)}
+        </g>
+        <g stroke="#c9b58c" strokeWidth="9">
           {ALLEYS.map((a) => <path key={a[0].join()} d={curvePath(a)} />)}
         </g>
       </g>
 
       {/* plaja, faleza, marea */}
       <path d="M0 425 C150 385 300 420 480 410 S800 395 1000 430 V640 H0Z" fill="url(#fm-sand)" />
+      <path d="M0 425 C150 385 300 420 480 410 S800 395 1000 430 V640 H0Z" fill="url(#fm-grain)" />
       <path d={curvePath(PROMENADE)} fill="none" stroke="#f5e6c4" strokeWidth="9" />
       <path d={curvePath(PROMENADE)} fill="none" stroke="#8a6a35" strokeWidth="1.5" strokeDasharray="3 7" />
       {DUNES.map(([x, y, r]) => (
-        <path key={x} d={`M${x - r} ${y} Q${x - r / 4} ${y - r * 0.7} ${x + r} ${y}Z`} fill="#e9c98a" fillOpacity=".55" />
+        <g key={x}>
+          <path d={`M${x - r} ${y} Q${x - r / 4} ${y - r * 0.7} ${x + r} ${y}Z`} fill="#f7dca6" fillOpacity=".7" />
+          <path d={`M${x - r} ${y} Q${x - r / 4} ${y - r * 0.7} ${x - r / 8} ${y - r * 0.36} Q${x - r / 3} ${y - r * 0.1} ${x - r / 8} ${y}Z`} fill="#8a5f2c" fillOpacity=".22" />
+        </g>
       ))}
+      <path d="M0 552 C140 525 260 565 420 550 S720 535 860 552 S960 545 1000 538 V640 H0Z" fill="#8a5f2c" fillOpacity=".35" />
       <path d="M0 562 C140 535 260 575 420 560 S720 545 860 562 S960 555 1000 548 V640 H0Z" fill="#fff" fillOpacity=".75" />
       <path d="M0 569 C140 542 260 582 420 567 S720 552 860 569 S960 562 1000 555 V640 H0Z" fill="url(#fm-sea)" />
-      <g fill="none" stroke="#7dd3fc" strokeOpacity=".45" strokeWidth="2.5" strokeLinecap="round">
-        {[[60, 598], [210, 612], [350, 600], [520, 618], [640, 596], [790, 612], [910, 598]].map(([x, y]) => (
-          <path key={x} d={`M${x} ${y} q12 -10 24 0 t24 0 t24 0`} />
-        ))}
-      </g>
+      {[[[60, 590], [350, 586], [640, 588], [910, 586]], [[-20, 616], [210, 610], [500, 618], [790, 608], [970, 620]]].map((row, i) => (
+        <g key={i} fill="none" stroke="#fff" strokeOpacity={i ? 0.28 : 0.45} strokeWidth="2.5" strokeLinecap="round" className={i ? 'map-waves map-waves--slow' : 'map-waves'}>
+          {row.map(([x, y]) => <path key={x} d={`M${x} ${y} q12 -8 24 0 t24 0 t24 0`} />)}
+        </g>
+      ))}
       <g transform="translate(560 588)">
+        <ellipse cy="24" rx="34" ry="6" fill="#020617" fillOpacity=".3" />
         <path d="M-22 10 H24 L16 22 H-14Z" fill="#f8fafc" /><path d="M0 8 V-30 L20 4Z" fill="#fbbf24" /><path d="M-3 8 V-22 L-16 4Z" fill="#f8fafc" />
       </g>
 
-      {TREES.map(([x, y]) => (
-        <g key={`${x}-${y}`}>
-          <circle cx={x} cy={y} r="13" fill="#166534" /><circle cx={x - 3} cy={y - 4} r="8" fill="#22864a" />
-        </g>
+      <Trees at={TREES} />
+      {LAMPS.map(([x, y]) => <g key={`${x}-${y}`}><circle cx={x} cy={y} r="30" fill="url(#fm-lamp)" /><circle cx={x} cy={y} r="2.2" fill="#fff3d0" /></g>)}
+
+      {/* umbrele moi de sub repere: soarele apune în dreapta, deci cad spre stânga */}
+      {[[846, 362, 112, 24], [172, 492, 84, 17], [325, 352, 92, 34], [532, 470, 88, 17], [325, 176, 100, 36], [616, 206, 82, 20]].map(([x, y, rx, ry]) => (
+        <ellipse key={`${x}-${y}`} cx={x} cy={y} rx={rx} ry={ry} fill="url(#fm-shadow)" />
       ))}
 
       {/* Scena Dunelor */}
@@ -97,6 +119,8 @@ export default function FestivalArt() {
           <g key={x} transform={`translate(${x} 0)`}><rect x="-28" y="-32" width="56" height="64" rx="3" fill="#2563eb" stroke="#e2e8f0" strokeWidth="2.5" /><path d="M-28 0 H28 M0 -17 V17 M-28 -17 H28 M-28 17 H28" stroke="#e2e8f0" strokeWidth="1.5" /></g>
         ))}
       </g>
+      {/* lumina de apus, peste tot desenul */}
+      <rect width="1000" height="640" fill="url(#fm-dusk)" />
     </svg>
   )
 }
