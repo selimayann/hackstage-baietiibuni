@@ -14,7 +14,7 @@ import unicodedata
 import uuid
 from datetime import date, datetime, time, timedelta, timezone
 
-from app.core import presale, pricing
+from app.core import discounts, presale, pricing
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
 from app.core.store import store
 
@@ -83,6 +83,7 @@ def _summary(e: dict) -> dict:
         "tags": e.get("tags", []),
         "min_price": min(available),
         "is_featured": bool(e.get("is_featured")),
+        "planet": e.get("planet") or "valuri",
     }
 
 
@@ -95,7 +96,7 @@ def _parse_day(value: str | None, field: str) -> date | None:
         raise Invalid(f"Data „{value}” ({field}) nu e validă. Folosește formatul AAAA-LL-ZZ, de exemplu 2027-07-14.") from None
 
 
-def list_events(q=None, date_from=None, date_to=None, location=None, tag=None) -> list[dict]:
+def list_events(q=None, date_from=None, date_to=None, location=None, tag=None, planet=None) -> list[dict]:
     out = []
     nq = _norm(q.strip()) if q and q.strip() else None
     d_from, d_to = _parse_day(date_from, "from"), _parse_day(date_to, "to")
@@ -106,6 +107,8 @@ def list_events(q=None, date_from=None, date_to=None, location=None, tag=None) -
         if d_to and days[0] > d_to:
             continue
         if location and e["location_slug"] != location:
+            continue
+        if planet and (e.get("planet") or "valuri") != planet:
             continue
         if tag and _norm(tag) not in [_norm(t) for t in e.get("tags", [])]:
             continue
@@ -318,7 +321,10 @@ def _cart_view(c: dict) -> dict:
     qty = sum(it["qty"] for it in c["items"])
     if c["coupon"]:
         try:
-            pricing.check_coupon(c["coupon"], qty)
+            if discounts.is_personal(c["coupon"]):  # coșul e anonim: al cui e codul se verifică la aplicare și la plată
+                discounts.check(c["coupon"], None, owner_required=False)
+            else:
+                pricing.check_coupon(c["coupon"], qty)
         except Invalid as exc:
             warnings.append(f"Codul {c['coupon']} a fost scos: {exc.message}")
             c["coupon"] = None
@@ -481,12 +487,15 @@ def remove_item(cart_id: str, uid: str) -> dict:
 
 
 @_persist
-def apply_coupon(cart_id: str, code: str) -> dict:
+def apply_coupon(cart_id: str, code: str, user_id: int | None = None) -> dict:
     with store.lock:
         c = _cart_or_404(cart_id)
         if not c["items"]:
             raise Invalid("Adaugă întâi ceva în coș.")
-        c["coupon"] = pricing.check_coupon(code, sum(i["qty"] for i in c["items"]))
+        if discounts.is_personal(code):  # reducerea de la Zirka: doar contul care a primit-o
+            c["coupon"] = discounts.check(code, user_id)
+        else:
+            c["coupon"] = pricing.check_coupon(code, sum(i["qty"] for i in c["items"]))
         return _cart_view(c)
 
 
@@ -602,13 +611,15 @@ def checkout(
                 _check_slots(c, it["sku"], 0, it.get("selection"))
             else:
                 _check_stock({"items": [i for i in c["items"] if i["sku"] == it["sku"]]}, it["sku"], 0)
+        number = f"VAL-2027-{store.order_seq + 1:06d}"
+        if discounts.is_personal(c["coupon"]):  # înainte de orice schimbare: o reducere se folosește o singură dată
+            discounts.claim(c["coupon"], user_id, number)
         for it in c["items"]:
             # Camping, mese, padel: locul ocupat se vede din comandă (pe noapte sau slot), stocul global rămâne.
             if not _by_slot(store.products[it["sku"]]):
                 store.stock[it["sku"]] -= it["qty"]
 
         store.order_seq += 1
-        number = f"VAL-2027-{store.order_seq:06d}"
         tickets = []
         for it in c["items"]:
             p = store.products[it["sku"]]
