@@ -12,7 +12,7 @@ export default function RouteLine({ route, end }: { route: Route; end?: string }
       <svg viewBox="0 0 1000 640" aria-hidden className="pointer-events-none absolute inset-0 z-10 size-full">
         <g fill="none" strokeLinecap="round" strokeLinejoin="round">
           <polyline points={points} stroke="#020617" strokeWidth="13" />
-          <polyline points={points} stroke="#fff" strokeWidth="6" strokeDasharray="1 13" />
+          <polyline points={points} stroke="#fff" strokeWidth="6" strokeDasharray="1 13" className="map-route" />
         </g>
         <circle cx={x} cy={y} r="11" fill="#fff" stroke="#020617" strokeWidth="5" />
         {end && <circle cx={endX} cy={endY} r="13" fill="#fbbf24" stroke="#020617" strokeWidth="5" />}
