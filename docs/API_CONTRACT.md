@@ -314,6 +314,8 @@ Content-Type: application/json
 | GET | `/artists/{slug}/demand` | public. `CityDemand[]`. |
 | POST | `/artists/{slug}/demand` `{city}` | „Vreau concert aici”. Un vot pe oraș și pe cont. |
 
+**Listening party:** postările `listening_party` au `starts_at` și `tracks` (`{title, duration_s}[]`, în ordine), pe care camera le cântă sincron de la `starts_at`. La celelalte tipuri `tracks` e `null`.
+
 **Postările în premieră:** cât timp `early_access_until` e în viitor și omul nu e abonat, `locked` e `true`, iar `body` și `media_url` vin goale. Lacătul se aplică în backend, nu doar în pagină.
 
 ### Ziua festivalului (Onete)

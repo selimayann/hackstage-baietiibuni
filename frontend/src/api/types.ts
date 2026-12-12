@@ -495,6 +495,8 @@ export interface Post {
   locked: boolean
   /** pentru listening party: când începe */
   starts_at?: ISODate | null
+  /** doar la listening_party: piesele, în ordine; camera le cântă sincron din `starts_at` */
+  tracks?: { title: string; duration_s: number }[] | null
   likes: number
   liked: boolean
   comments_count: number
