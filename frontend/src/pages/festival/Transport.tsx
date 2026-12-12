@@ -5,7 +5,7 @@ import { getTrips } from '../../api/client'
 import TripCard from '../../components/festival/TripCard'
 import { addDays, SEASON } from '../../components/places/season'
 import { useLoad } from '../../components/places/useLoad'
-import { ErrorState, Input, PageSpinner, QuantityStepper, Tabs } from '../../components/ui'
+import { ErrorState, Input, PageHeader, PageSpinner, QuantityStepper, Tabs } from '../../components/ui'
 
 const CITIES = [
   { id: 'constanta', label: 'Constanța' },
@@ -35,11 +35,16 @@ export default function Transport() {
 
   return (
     <section className="mx-auto max-w-5xl p-4 sm:p-6">
-      <h1 className="text-2xl font-bold">Autobuz spre festival</h1>
-      <p className="mt-2 text-muted">
-        Locul intră în același coș cu biletele. Autobuzul oprește la{' '}
-        <Link to="/harta?place=statia-de-autocar" className="link">Stația de autocar</Link>, lângă Scena Dunelor.
-      </p>
+      <PageHeader
+        eyebrow="Festival"
+        title="Autobuz spre festival"
+        description={
+          <>
+            Locul intră în același coș cu biletele. Autobuzul oprește la{' '}
+            <Link to="/harta?place=statia-de-autocar" className="link">Stația de autocar</Link>, lângă Scena Dunelor.
+          </>
+        }
+      />
       <Tabs
         label="De unde pleci"
         tabs={[...CITIES]}

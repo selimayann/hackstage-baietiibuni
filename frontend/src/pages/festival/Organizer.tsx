@@ -7,7 +7,7 @@ import { LEVELS } from '../../components/festival/levels'
 import { useLive } from '../../components/festival/useLive'
 import { errorMessage } from '../../components/places/useLoad'
 import { plural } from '../../components/places/utils'
-import { Badge, Button, Card, cn, EmptyState, ErrorState, PageSpinner } from '../../components/ui'
+import { Badge, Button, Card, cn, EmptyState, ErrorState, PageHeader, PageSpinner } from '../../components/ui'
 
 type Scenario = Parameters<typeof simulateScenario>[0]
 
@@ -58,16 +58,21 @@ export default function Organizer() {
 
   return (
     <section className="mx-auto max-w-7xl p-4 sm:p-6">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h1 className="text-2xl font-bold">Tabloul organizatorului</h1>
-        <Badge tone="accent">Date simulate</Badge>
-        {data && (
-          <span className="ml-auto inline-flex items-center gap-1.5 text-lg font-semibold">
-            <Thermometer aria-hidden className={cn('size-5', data.temperature_c >= 35 ? 'text-danger' : 'text-muted')} />
-            {data.temperature_c.toLocaleString('ro-RO', { maximumFractionDigits: 1 })} °C
-          </span>
-        )}
-      </div>
+      <PageHeader
+        eyebrow="Organizator"
+        title="Tabloul organizatorului"
+        actions={
+          <>
+            <Badge tone="accent">Date simulate</Badge>
+            {data && (
+              <span className="inline-flex items-center gap-1.5 text-lg font-semibold">
+                <Thermometer aria-hidden className={cn('size-5', data.temperature_c >= 35 ? 'text-danger' : 'text-muted')} />
+                {data.temperature_c.toLocaleString('ro-RO', { maximumFractionDigits: 1 })} °C
+              </span>
+            )}
+          </>
+        }
+      />
 
       {error !== undefined && !data && <ErrorState className="mt-4" error={error} onRetry={reload} />}
       {error !== undefined && data && (

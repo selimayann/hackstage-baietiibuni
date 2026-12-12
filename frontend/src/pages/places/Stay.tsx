@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import LodgingList from '../../components/festival/LodgingList'
 import CampingBooking from '../../components/places/CampingBooking'
 import SlotBooking from '../../components/places/SlotBooking'
-import { Tabs } from '../../components/ui'
+import { PageHeader, Tabs } from '../../components/ui'
 
 const TABS = [
   { id: 'camping', label: 'Camping' },
@@ -18,11 +18,16 @@ export default function Stay() {
 
   return (
     <section className="mx-auto max-w-5xl p-4 sm:p-6">
-      <h1 className="text-2xl font-bold">Cazare și camping</h1>
-      <p className="mt-2 text-muted">
-        Rezervările intră în același coș cu biletele. Prețurile includ toate comisioanele. Vii din Constanța sau Mangalia? Ia{' '}
-        <Link to="/transport" className="link">autobuzul spre festival</Link>.
-      </p>
+      <PageHeader
+        eyebrow="Festival"
+        title="Cazare și camping"
+        description={
+          <>
+            Rezervările intră în același coș cu biletele. Prețurile includ toate comisioanele. Vii din Constanța sau Mangalia? Ia{' '}
+            <Link to="/transport" className="link">autobuzul spre festival</Link>.
+          </>
+        }
+      />
       <Tabs
         label="Ce rezervi"
         tabs={[...TABS]}

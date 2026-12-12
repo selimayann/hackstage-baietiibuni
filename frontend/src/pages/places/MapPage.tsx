@@ -11,7 +11,7 @@ import { nearestRoute, routeBetween, type Spot } from '../../components/places/r
 import RoutePanel from '../../components/places/RoutePanel'
 import { useLoad } from '../../components/places/useLoad'
 import { matches, plural } from '../../components/places/utils'
-import { Button, cn, ErrorState, Input, PageSpinner } from '../../components/ui'
+import { Button, cn, ErrorState, Input, PageHeader, PageSpinner } from '../../components/ui'
 
 const FestivalMap = lazy(() => import('../../components/places/FestivalMap'))
 const PlacesMap = lazy(() => import('../../components/places/PlacesMap'))
@@ -105,7 +105,7 @@ export default function MapPage() {
 
   return (
     <section className="mx-auto max-w-7xl p-4 sm:p-6">
-      <h1 className="text-2xl font-bold">Harta stațiunii</h1>
+      <PageHeader eyebrow="Festival" title="Harta stațiunii" description="Apă, prim ajutor, scene și mâncare, plus drumul până la ele." />
 
       <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
         <QuickButton active={category === 'water'} icon={Droplets} onClick={() => show('water')}>Unde e apă</QuickButton>

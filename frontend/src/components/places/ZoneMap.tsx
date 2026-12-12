@@ -1,10 +1,10 @@
 // Owner: Onete. Harta pe zone a unei planete, pentru /harta și /prieteni. Nu cere date: le primește pe toate.
-import { useEffect, useRef } from 'react'
 import { Flag } from 'lucide-react'
 import type { CrowdLevel } from '../../api/types'
 import { LEVELS } from '../festival/levels'
 import { cn } from '../ui'
 import FestivalArt from './FestivalArt'
+import MapScroller from './MapScroller'
 import PlanetArt from './PlanetArt'
 import { routeBetween } from './route'
 import { routeFocus } from './routeLabels'
@@ -47,7 +47,6 @@ interface Props {
 const MAX_NAMES = 3
 
 export default function ZoneMap({ zones, people = [], meetingPoint, selected, onPickZone, route, label = 'Harta pe zone' }: Props) {
-  const box = useRef<HTMLDivElement>(null)
   const festival = zones.some((z) => z.planet === 'valuri')
   const spot = (slug?: string) => {
     const z = zones.find((x) => x.slug === slug)
@@ -59,15 +58,9 @@ export default function ZoneMap({ zones, people = [], meetingPoint, selected, on
 
   // Pe telefon desenul e mai lat decât ecranul: pornește de la rută, de la zona aleasă sau de la primul om
   const first = people.find((p) => p.zone)?.zone
-  const x = path ? routeFocus(path) : (spot(selected ?? first ?? meetingPoint ?? undefined)?.map_xy[0] ?? 50)
-  useEffect(() => {
-    const el = box.current
-    if (el) el.scrollLeft = (el.scrollWidth * x) / 100 - el.clientWidth / 2
-  }, [x])
-
+  const x = path ? routeFocus(path) : (spot(selected ?? first ?? meetingPoint ?? undefined)?.map_xy[0] ?? 0)
   return (
-    <div ref={box} role="group" aria-label={label} className="overflow-x-auto rounded-3xl border border-line [scrollbar-color:var(--color-line-strong)_transparent]">
-      <div className="relative isolate aspect-[1000/640] min-w-[680px] overflow-hidden">
+    <MapScroller label={label} focus={x} minWidth="min-w-[680px]">
         {festival ? <FestivalArt /> : <PlanetArt zones={zones} />}
         <svg viewBox="0 0 1000 640" aria-hidden className="absolute inset-0 size-full">
           {zones.map((z) => {
@@ -129,7 +122,6 @@ export default function ZoneMap({ zones, people = [], meetingPoint, selected, on
             </Tag>
           )
         })}
-      </div>
-    </div>
+    </MapScroller>
   )
 }
