@@ -452,8 +452,8 @@ export interface Presale {
   /** de ce ai sau nu ai acces, pe înțelesul omului */
   reason: string
   max_per_account: number
-  /** câte bilete are deja contul la eveniment (0 fără cont) */
-  bought: number
+  /** câte bilete are deja contul la eveniment (0 fără cont); serverul îl trimite mereu */
+  bought?: number
 }
 
 export interface ResaleListing {
