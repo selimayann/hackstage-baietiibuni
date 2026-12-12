@@ -6,7 +6,18 @@ import type { FamilyMember, Ticket } from '../../api/types'
 import { Button, Dialog, EmptyState, Spinner, cn } from '../ui'
 import { toast } from '../ui/Toast'
 
-export default function AssignTicketDialog({ child, open, onClose }: { child: FamilyMember; open: boolean; onClose: () => void }) {
+export default function AssignTicketDialog({
+  child,
+  open,
+  onClose,
+  onGiven,
+}: {
+  child: FamilyMember
+  open: boolean
+  onClose: () => void
+  /** după ce biletul a trecut la copil: cardul își reîncarcă lista „Bilete date” */
+  onGiven?: () => void
+}) {
   const [tickets, setTickets] = useState<Ticket[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [chosen, setChosen] = useState<string | null>(null)
@@ -19,14 +30,18 @@ export default function AssignTicketDialog({ child, open, onClose }: { child: Fa
     getMyOrders()
       .then((orders) => {
         if (!alive) return
-        // Doar biletele încă valabile, pe care le poate administra (e cumpărătorul).
-        setTickets(orders.flatMap((o) => o.tickets).filter((t) => t.status === 'valid' && t.can_manage !== false))
+        // Doar biletele încă valabile, pe care le poate administra (e cumpărătorul) și care nu sunt deja ale copilului.
+        setTickets(
+          orders
+            .flatMap((o) => o.tickets)
+            .filter((t) => t.status === 'valid' && t.can_manage !== false && t.assigned_to !== child.user_id),
+        )
       })
       .catch((e) => alive && setError(e instanceof Error ? e.message : 'Nu am putut încărca biletele.'))
     return () => {
       alive = false
     }
-  }, [open])
+  }, [open, child.user_id])
 
   const give = async () => {
     if (!chosen) return
@@ -34,6 +49,7 @@ export default function AssignTicketDialog({ child, open, onClose }: { child: Fa
     try {
       await assignTicket(chosen, child.user_id)
       toast({ tone: 'success', title: `Biletul e acum al lui ${child.first_name}`, body: 'Îl vede în contul lui, la „Bilete”.' })
+      onGiven?.()
       onClose()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'N-a mers.')
@@ -87,7 +103,7 @@ export default function AssignTicketDialog({ child, open, onClose }: { child: Fa
                     <span className="block font-semibold text-ink">{t.event_title ?? t.product_name}</span>
                     <span className="block text-sm text-muted">
                       {t.product_name} · {t.code}
-                      {t.holder_name ? ` · pe numele ${t.holder_name}` : ''}
+                      {t.assigned_to ? ` · acum e la ${t.holder_name ?? 'alt copil'}` : t.holder_name ? ` · pe numele ${t.holder_name}` : ''}
                     </span>
                   </span>
                 </label>

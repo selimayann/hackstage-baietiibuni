@@ -75,7 +75,7 @@ dar cifrele de request-uri, KB și JS nu depind de rețea.
 | **Impact 30%** | părintele liniștit (pasul 4), organizatorul avertizat înainte de pericol (pasul 6), minorii protejați de reclame și alcool |
 | **Funcționalitate 25%** | 6 pași cap-coadă pe aceeași aplicație: abonare, calendar, portofel, poartă reală, studio, tablou live |
 | **Originalitate 20%** | poarta cu Arduino, RFID și laser care schimbă telefonul mamei sub o secundă; mesajele artistului traduse pentru fiecare fan |
-| **Aplicabilitate 15%** | hardware ieftin, un singur request de la poartă; analiza RECON pe o aplicație reală în spatele fiecărei funcții |
+| **Aplicabilitate 15%** | biletul cu QR, programul și harta se deschid și fără semnal (rețeaua pică exact la poartă: se arată în modul avion); hardware ieftin, un singur request de la poartă; analiza RECON pe o aplicație reală în spatele fiecărei funcții |
 | **Prezentare 10%** | o poveste cu personaje (Ioana, mama lui Andrei), brand coerent, cifre măsurate, nu promise |
 
 ---

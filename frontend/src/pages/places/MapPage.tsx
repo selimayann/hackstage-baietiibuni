@@ -7,6 +7,8 @@ import type { Place, PlaceCategory } from '../../api/types'
 import { CrowdLegend, CrowdZones } from '../../components/festival/CrowdInfo'
 import { useLive } from '../../components/festival/useLive'
 import { CATEGORIES, CATEGORY_IDS } from '../../components/places/categories'
+import { nearestRoute } from '../../components/places/route'
+import RoutePanel from '../../components/places/RoutePanel'
 import { useLoad } from '../../components/places/useLoad'
 import { matches, plural } from '../../components/places/utils'
 import { Button, cn, ErrorState, Input, PageSpinner } from '../../components/ui'
@@ -14,18 +16,28 @@ import { Button, cn, ErrorState, Input, PageSpinner } from '../../components/ui'
 const FestivalMap = lazy(() => import('../../components/places/FestivalMap'))
 const PlacesMap = lazy(() => import('../../components/places/PlacesMap'))
 const NO_PLACES: Place[] = []
+/** Categoriile până la care arătăm drumul cel mai scurt. */
+const GOALS: PlaceCategory[] = ['water', 'medical']
 
 export default function MapPage() {
   const [params, setParams] = useSearchParams()
   // `place` e parametrul din task, `loc` e cel folosit de asistent
-  const selectedSlug = params.get('place') ?? params.get('loc') ?? undefined
-  const [category, setCategory] = useState<PlaceCategory | null>(null)
+  const placeSlug = params.get('place') ?? params.get('loc') ?? undefined
+  // /harta?spre=water&de=scena-plajei: ruta de la un loc până la cel mai apropiat punct de apă
+  const fromSlug = params.get('de')
+  const [category, setCategory] = useState<PlaceCategory | null>(() => GOALS.find((g) => g === params.get('spre')) ?? null)
   const [crowd, setCrowd] = useState(false)
   const [real, setReal] = useState(false) // harta desenată sau cea reală, pentru drumul până acolo
   const live = useLive(getLive, 5, crowd)
   const [query, setQuery] = useState('')
   const { data, error, loading, reload } = useLoad('places', () => getPlaces())
   const places = data ?? NO_PLACES
+  const goal = GOALS.find((g) => g === category)
+  const route = useMemo(() => {
+    const from = places.find((p) => p.slug === fromSlug)
+    return from && goal && from.category !== goal ? nearestRoute(from, places.filter((p) => p.category === goal)) : undefined
+  }, [places, fromSlug, goal])
+  const selectedSlug = route?.to.slug ?? placeSlug
   const selected = places.find((p) => p.slug === selectedSlug)
   const list = useRef<HTMLUListElement>(null)
 
@@ -49,8 +61,18 @@ export default function MapPage() {
 
   const select = (slug: string | null) => setParams(slug ? { place: slug } : {}, { replace: true })
 
+  /** Ruta se vede doar pe harta festivalului: cea reală nu știe aleile noastre. */
+  const routeFrom = (slug: string, to: PlaceCategory) => {
+    setCategory(to)
+    setQuery('')
+    setReal(false)
+    setParams(slug ? { spre: to, de: slug } : {}, { replace: true })
+  }
+
   /** Butoanele mari: arată doar categoria asta, pe toată harta. A doua apăsare revine la toate locurile. */
   const show = (id: PlaceCategory) => {
+    // Cu ruta pornită, trecerea de la apă la prim ajutor păstrează locul de plecare
+    if (route && category !== id) return routeFrom(route.from.slug, id)
     setCategory(category === id ? null : id)
     setQuery('')
     select(null)
@@ -74,6 +96,8 @@ export default function MapPage() {
         <QuickButton active={category === 'medical'} icon={HeartPulse} onClick={() => show('medical')}>Prim ajutor</QuickButton>
         <QuickButton active={crowd} icon={Users} onClick={() => setCrowd(!crowd)}>Aglomerație</QuickButton>
       </div>
+
+      {goal && data && <RoutePanel goal={goal} places={places} from={route?.from.slug ?? ''} route={route} onFrom={(slug) => routeFrom(slug, goal)} />}
 
       {crowd && live.data && <CrowdLegend live={live.data} />}
       {crowd && !live.data && live.error !== undefined && <ErrorState className="mt-4" error={live.error} onRetry={live.reload} />}
@@ -125,7 +149,7 @@ export default function MapPage() {
             <p aria-live="polite" className="text-sm text-muted">{plural(visible.length, 'loc', 'locuri')}</p>
             <div role="group" aria-label="Felul hărții" className="flex gap-2">
               <Filter active={!real} onClick={() => setReal(false)}>Harta festivalului</Filter>
-              <Filter active={real} onClick={() => setReal(true)}>Harta reală</Filter>
+              <Filter active={real} onClick={() => { setReal(true); if (route) select(null) }}>Harta reală</Filter>
             </div>
           </div>
           <div className="mt-2 grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -135,12 +159,12 @@ export default function MapPage() {
                   <PlacesMap places={pins} selectedSlug={selectedSlug} onSelect={select} zones={zones} />
                 </div>
               ) : (
-                <FestivalMap all={places} places={pins} selectedSlug={selectedSlug} onSelect={select} zones={zones} />
+                <FestivalMap all={places} places={pins} selectedSlug={selectedSlug} onSelect={select} zones={zones} route={route} />
               )}
             </Suspense>
             {/* Pe ecran lat, lista ia înălțimea hărții și se derulează în ea */}
             <div className="flex min-h-0 flex-col gap-3 lg:h-0 lg:min-h-full">
-              {selected && <SelectedPlace place={selected} onClose={() => select(null)} />}
+              {selected && !route && <SelectedPlace place={selected} onClose={() => select(null)} onRoute={(to) => routeFrom(selected.slug, to)} />}
               <ul ref={list} className="max-h-96 min-h-0 flex-1 overflow-y-auto [scrollbar-color:var(--color-line-strong)_transparent] rounded-3xl border border-line bg-surface lg:max-h-none">
                 {visible.map((p) => {
                   const { label, color, icon: Icon } = CATEGORIES[p.category]
@@ -206,12 +230,17 @@ function Filter(props: { active: boolean; onClick: () => void; children: React.R
   )
 }
 
-function SelectedPlace({ place, onClose }: { place: Place; onClose: () => void }) {
+function SelectedPlace({ place, onClose, onRoute }: { place: Place; onClose: () => void; onRoute: (to: PlaceCategory) => void }) {
   return (
     <div className="rounded-3xl bg-surface p-5 ring-1 ring-line ring-inset">
       <h2 className="text-lg font-bold">{place.name}</h2>
       {place.description && <p className="mt-1">{place.description}</p>}
       {place.open_hours && <p className="mt-1 text-sm text-muted">Program: {place.open_hours}</p>}
+      <p className="mt-4 text-sm font-semibold">Ești aici? Vezi drumul până la</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {place.category !== 'water' && <Button variant="secondary" size="sm" onClick={() => onRoute('water')}>Cea mai apropiată apă</Button>}
+        {place.category !== 'medical' && <Button variant="secondary" size="sm" onClick={() => onRoute('medical')}>Prim ajutor</Button>}
+      </div>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         {place.location_slug && (
           <Link to={`/locatie/${place.location_slug}`} className="link">
