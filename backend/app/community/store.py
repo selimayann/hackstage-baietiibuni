@@ -40,6 +40,7 @@ _RESORT = {"city": "Stațiunea VALURI", "country": "România"}
 # ------------------------------------------------------------------ date de pornire
 
 _START = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+_BOOT = datetime.now(timezone.utc)
 _seed: dict[str, dict] = json.loads(_DATA_FILE.read_text(encoding="utf-8"))["artists"]
 for _slug in _seed:
     if _slug not in core.artists:
@@ -64,6 +65,10 @@ for _slug, _a in _seed.items():
             "published_at": published,
             "early_access_until": published + timedelta(hours=_p["early_access_h"]) if _p.get("early_access_h") else None,
             "starts_at": _hours(_p.get("starts_in_h")),
+            # listening party: piesele albumului (titlu, durata); camera le cântă sincron, din ora de start
+            "tracks": _p.get("tracks"),
+            # demo: albumul se reia în buclă, ca o cameră să fie „live” oricând (vezi _starts_at)
+            "loop": bool(_p.get("loop")),
             # like-uri „de dinainte” ca hub-ul să nu pară gol; deterministe după id
             "base_likes": 40 + sum(map(ord, _p["id"])) % 400,
         }
@@ -173,7 +178,8 @@ def _post_out(p: dict, user: dict | None, *, unlocked: bool = False) -> dict:
         "published_at": _iso(p["published_at"]),
         "early_access_until": _iso(p["early_access_until"]),
         "locked": locked,
-        "starts_at": _iso(p["starts_at"]),
+        "starts_at": _iso(_starts_at(p)),
+        "tracks": p.get("tracks") if p["kind"] == "listening_party" else None,
         "likes": p["base_likes"] + len(likes),
         "liked": bool(user) and any(lk["user_id"] == user["id"] for lk in likes),
         "comments_count": len(_find("comments", post_id=p["id"])),
@@ -196,6 +202,15 @@ def _find_post(post_id: str) -> dict:
     if not p:
         raise NotFound("Postarea nu există.")
     return p
+
+
+def _starts_at(p: dict) -> datetime | None:
+    """Ora de start. La un listening party în buclă (demo), ultima reluare a albumului."""
+    if not (p.get("loop") and p.get("tracks")):
+        return p["starts_at"]
+    total = sum(t["duration_s"] for t in p["tracks"])
+    since = (datetime.now(timezone.utc) - _BOOT).total_seconds()
+    return _BOOT + timedelta(seconds=since - since % total) - timedelta(minutes=2)
 
 
 def _artist_posts(slug: str) -> list[dict]:

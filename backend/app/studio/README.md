@@ -14,3 +14,5 @@ Studioul artistului: cifrele, recomandările AI și mesajele traduse. Contract: 
 - mesajul ajunge la fanii fictivi din seed (traducerile se văd în pagină), iar mesajele stau în memorie.
 
 Codul folosește automat funcțiile lui Ayan când apar, fără alte schimbări.
+
+**Voturile „Vreau concert aici”** vin din `app.community.store.demand` (Robert), deci un vot nou apare imediat în studio. `demand` din `studio_seed.json` e doar rezervă și dă `votes_last_week` (creșterea pe săptămână). Recomandările AI sunt ținute 10 minute, dar se refac când se schimbă voturile.
