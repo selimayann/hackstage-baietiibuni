@@ -1,4 +1,6 @@
 // Owner: Ayan. Cont nou în doi pași: datele, apoi codul de confirmare (simulat, vezi CodeStep).
+// După data nașterii, pagina îi spune omului ce cont primește (adult sau copil, sub 18 ani), iar un adult poate bifa
+// că e părinte: după confirmare ajunge direct în Familie, unde își leagă copilul.
 import { Loader2 } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -9,6 +11,16 @@ import { useAuth } from '../../state/AuthContext'
 type Errors = Partial<Record<'first_name' | 'last_name' | 'email' | 'phone' | 'password' | 'birth_date', string>>
 
 const today = () => new Date().toISOString().slice(0, 10)
+
+/** Vârsta în ani împliniți, din AAAA-LL-ZZ; null dacă data lipsește sau e greșită. */
+function ageOf(birth: string): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(birth)) return null
+  const [y, m, d] = birth.split('-').map(Number)
+  const now = new Date()
+  let age = now.getFullYear() - y
+  if (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d)) age--
+  return age >= 0 && age < 130 ? age : null
+}
 
 function validate(f: { first_name: string; last_name: string; email: string; phone: string; password: string; birth_date: string }): Errors {
   const e: Errors = {}
@@ -33,6 +45,11 @@ export default function Register() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState<{ email: string; demo?: string | null } | null>(null)
+  const [parent, setParent] = useState(false)
+  const age = ageOf(form.birth_date)
+  const minor = age !== null && age < 18
+  // părintele ajunge în Familie, ca să-și lege copilul; ceilalți merg unde voiau
+  const after = parent && !minor ? '/familie' : next
   const errors = validate(form)
   const show = (k: keyof Errors) => (submitted ? (errors[k] ?? null) : null)
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }))
@@ -69,7 +86,7 @@ export default function Register() {
   if (pending)
     return (
       <AuthCard title="Confirmă adresa de email" intro="Pasul 2 din 2">
-        <CodeStep email={pending.email} demoCode={pending.demo} onDone={() => navigate(next, { replace: true })} onBack={() => setPending(null)} />
+        <CodeStep email={pending.email} demoCode={pending.demo} onDone={() => navigate(after, { replace: true })} onBack={() => setPending(null)} />
       </AuthCard>
     )
 
@@ -91,9 +108,35 @@ export default function Register() {
           value={form.birth_date}
           onChange={set('birth_date')}
           error={show('birth_date')}
-          hint="Sub 18 ani primești un cont protejat: fără alcool în portofel și fără reclame pentru adulți."
           required
         />
+        {/* cine ești: adult sau copil după vârstă, iar un adult poate fi și părinte */}
+        <fieldset className="rounded-2xl border border-line p-4">
+          <legend className="px-1 text-sm font-semibold">Cine ești?</legend>
+          <div className="flex flex-wrap gap-2" aria-live="polite">
+            {(['Adult', 'Copil'] as const).map((k) => {
+              const on = age !== null && (k === 'Copil') === minor
+              return (
+                <span key={k} className={`rounded-full px-4 py-2 text-sm font-semibold ${on ? 'bg-primary text-on-primary' : 'bg-subtle text-faint'}`}>
+                  {k}{k === 'Copil' ? ' (sub 18 ani)' : ''}
+                </span>
+              )
+            })}
+          </div>
+          <p className="mt-2 text-sm text-muted">
+            {age === null
+              ? 'Se alege singur după data nașterii.'
+              : minor
+                ? 'Primești un cont protejat: fără alcool în portofel și fără reclame pentru adulți. Un părinte îți poate lega contul din Familie.'
+                : 'Cont de adult.'}
+          </p>
+          {!minor && (
+            <label className="mt-3 flex cursor-pointer items-start gap-3 text-sm">
+              <input type="checkbox" checked={parent} onChange={(e) => setParent(e.target.checked)} className="mt-0.5 size-5 accent-[var(--color-primary)]" />
+              <span><span className="font-semibold">Sunt părinte.</span> Vreau să pun bani pe brățara copilului și să știu când intră sau iese pe poartă.</span>
+            </label>
+          )}
+        </fieldset>
         <Field
           label="Parolă"
           type="password"

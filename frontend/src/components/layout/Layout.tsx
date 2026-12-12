@@ -38,7 +38,6 @@ import { OfflineBanner, registerServiceWorker } from './offline'
 import { NotificationsProvider } from './notifications'
 import PageErrorBoundary from './PageErrorBoundary'
 import SearchDialog from './SearchDialog'
-import Sponsors from './Sponsors'
 import Welcome, { welcomePending } from './Welcome'
 import { PermissionHost, isTouchDevice, primeAll } from '../ui/permissions'
 
@@ -316,7 +315,6 @@ function Shell() {
   const firstRender = useRef(true)
 
   // Pe Acasă, header-ul stă transparent peste banner până derulezi (sau deschizi meniul).
-  const isHome = location.pathname === '/'
 
   // La schimbarea paginii: urcăm sus și mutăm focusul pe conținut
   // (cititoarele de ecran află că s-a schimbat pagina).
@@ -535,13 +533,6 @@ function Shell() {
           </Suspense>
         </PageErrorBoundary>
       </main>
-
-      {/* Reclamele fictive, filtrate pe vârstă. Nu le punem în coș, la plată sau la poartă. */}
-      {!/^\/(cos|checkout|poarta)/.test(location.pathname) && !isHome && (
-        <div inert={menuOpen}>
-          <Sponsors />
-        </div>
-      )}
 
       {/* Subsolul: scurt și util. Cine suntem, unde găsești ajutor, ce e simulat. */}
       <footer inert={menuOpen} className="mt-24 bg-surface pb-[var(--bottom-nav-h)] lg:pb-0">

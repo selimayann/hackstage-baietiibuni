@@ -12,6 +12,8 @@ interface AuthState {
   loading: boolean
   /** Dacă rezultatul are needs_verification, urmează pasul cu codul (verify). */
   login: (email: string, password: string) => Promise<AuthResult>
+  /** intră dintr-un click într-un cont de demo (doar cu demo-ul pornit pe server) */
+  demoLogin: (email: string) => Promise<AuthResult>
   register: (body: RegisterRequest) => Promise<AuthResult>
   verify: (email: string, code: string) => Promise<AuthResult>
   resend: (email: string) => Promise<AuthResult>
@@ -53,6 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       loading,
       login: (email, password) => apiClient.login(email, password).then(keep),
+      demoLogin: (email) => apiClient.demoLogin(email).then(keep),
       register: (body) => apiClient.register(body),
       verify: (email, code) => apiClient.verifyCode(email, code).then(keep),
       resend: (email) => apiClient.resendCode(email),

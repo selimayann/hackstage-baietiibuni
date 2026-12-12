@@ -77,7 +77,7 @@ Pașii 7 și mai departe (presale, revânzare, autobuz, recompense, clipuri) sun
 
 ## Reguli care rămân valabile
 
-- **Totul e fictiv** (Art. 9.1): fără nume, logo-uri, texte, artiști sau locații NIBIRU ori Beach, Please! în aplicație. Orașele reale (Constanța, Mangalia, Cluj) sunt în regulă.
+- **NIBIRU și artiștii reali (decizia echipei, #191, #197):** planeta principală se numește NIBIRU, iar pe ea sunt artiștii reali din line-up-ul NIBIRU 2027. Pe celelalte planete evenimentele sunt inventate, cu artiști reali, și scriu că sunt demo. Datele, scenele și prețurile din aplicație sunt pentru demo. Tot nu copiem poze, texte sau cod de pe nibiru.net, nu punem citate sau postări în gura artiștilor reali (postările din comunitate se văd ca exemplu), iar pozele artiștilor apar doar cu drepturi clare și sursa notată. Singurul logo din aplicație e cel al Beach, Please!, pe planeta lui. Slug-urile vechi (`valuri`, `luna-valcu` etc.) rămân identificatori interni.
 - **Banii sunt simulați peste tot:** portofel, abonamente, revânzare. Fără procesatori reali și fără date de card.
 - **Notificările sunt în aplicație.** Nu trimitem SMS-uri, emailuri sau push reale.
 - **Datele live sunt simulate:** nu avem senzori de mulțime. Scriem asta clar în pagină („date simulate”).

@@ -10,7 +10,7 @@ from sqlalchemy import update
 from app.core import db, demo, discounts, location, planets, points, services
 from app.core.store import store
 from app.main import app
-from tests.conftest import pay
+from tests.conftest import make_user, pay
 from tests.test_wavez import account, link, with_role, years_ago
 
 ZONE = "scena-plajei"
@@ -286,6 +286,25 @@ def test_conturile_de_demo_au_grup_si_locuri_simulate(client, monkeypatch):
     assert mama.get("/api/people").json()[0]["place"] is None
 
 
+def test_conturile_de_demo_pe_pagina_de_intrare(client, monkeypatch):
+    monkeypatch.delenv("DEMO_SEED", raising=False)
+    assert client.get("/api/demo/accounts").json() == {"enabled": False, "accounts": []}
+    assert client.post("/api/demo/login", json={"email": "mama@wavez.demo"}).status_code == 404   # demo oprit
+    monkeypatch.setenv("DEMO_SEED", "1")
+    monkeypatch.setenv("DEMO_PASSWORD", "parola-de-test-1")
+    demo.seed()
+    got = client.get("/api/demo/accounts").json()
+    assert got["enabled"] is True and "parola" not in str(got)
+    assert [a["kind"] for a in got["accounts"]] == ["parent", "child", "adult", "adult", "artist", "organizer"]
+    c = TestClient(app)
+    me = c.post("/api/demo/login", json={"email": " Andrei@wavez.demo "}).json()["user"]
+    assert me["first_name"] == "Andrei" and me["is_minor"] is True and c.get("/api/auth/me").status_code == 200
+    assert TestClient(app).post("/api/demo/login", json={"email": "nimeni@wavez.demo"}).status_code == 404
+    # un cont obișnuit nu se deschide fără parolă
+    u = make_user(TestClient(app), "obisnuit@exemplu.ro")
+    assert TestClient(app).post("/api/demo/login", json={"email": u["email"]}).status_code == 404
+
+
 def test_simulatorul_de_demo_nu_calca_locul_ales_de_om_sau_dat_de_bratara(client, monkeypatch):
     monkeypatch.setenv("DEMO_SEED", "1")
     monkeypatch.setenv("DEMO_PASSWORD", "parola-de-test-1")
@@ -528,7 +547,7 @@ def test_editorul_de_planete_un_organizator_isi_face_planeta(client):
     p = r.json()
     assert p["slug"] == f"aurora-{uo['id']}" and p["name"] == f"AURORA {uo['id']}" and p["custom"] is True
     assert (p["lat"], p["lng"]) == planets.CITIES["brasov"] and p["color"] == "#a855f7" and p["tagline"] == "Trei nopți albe."
-    assert p["look"] == "ice" and p["ring"] is True and p["moons"] == 2 and p["artists"] == [{"slug": "corali", "name": "Corali"}]
+    assert p["look"] == "ice" and p["ring"] is True and p["moons"] == 2 and p["artists"] == [{"slug": "corali", "name": "Theo Rose"}]
     assert p["status"] == "soon" and p["can_delete"] is True and p["owner_name"] == "Ana P."
     # apare pentru toată lumea în galaxie, după planetele de bază, și are pagina ei
     names = [x["slug"] for x in client.get("/api/planets").json()["planets"]]
