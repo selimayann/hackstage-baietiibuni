@@ -27,7 +27,7 @@ class ChatRequest(BaseModel):
 @router.post("/assistant/chat")
 def chat(req: ChatRequest, user: dict | None = Depends(optional_user)) -> dict:
     if req.cart_id:
-        # coșul altui cont: 404, ca pe rutele de coș (#170). Zirka nu-l citește și nu adaugă în el.
+        # coșul altui cont: 404, ca pe rutele de coș (#170). Aphelios nu-l citește și nu adaugă în el.
         services.cart_access(req.cart_id, user["id"] if user else None)
     try:
         return run_chat([m.model_dump() for m in req.messages], req.cart_id, user)

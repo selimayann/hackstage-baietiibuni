@@ -49,7 +49,7 @@ def remove_item(cart_id: str, uid: str, user_id: int | None = Depends(owner)):
 
 @router.post("/cart/{cart_id}/coupon", response_model=Cart)
 def apply_coupon(cart_id: str, body: CouponBody, uid: int | None = Depends(owner)):
-    # contul contează și la reducerile personale de la Zirka (app/core/discounts.py)
+    # contul contează și la reducerile personale de la Aphelios (app/core/discounts.py)
     return services.apply_coupon(cart_id, body.code, user_id=uid)
 
 

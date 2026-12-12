@@ -1,11 +1,11 @@
-"""Owner: Ayan. WAVEZ 2: reducerile pe care le poate da Zirka. Regulile le ține serverul, nu asistentul.
+"""Owner: Ayan. WAVEZ 2: reducerile pe care le poate da Aphelios. Regulile le ține serverul, nu asistentul.
 
 - Organizatorul pune limitele: pornit sau oprit, procentul maxim, câte se dau în total și cât sunt valabile.
 - Cel mult una pe cont într-o rundă. Organizatorul poate porni o rundă nouă.
 - Procentul îl alege serverul (din 5 în 5, până la maxim). Fanii de la nivelul Maree în sus primesc maximul.
 - Codul e personal: merge doar în coșul contului care l-a primit, o singură dată, până expiră.
 
-Pentru Zirka (Petru): `grant(user, reason)` întoarce mereu un dict, și la refuz. Vezi docs/API_CONTRACT.md.
+Pentru Aphelios (Petru): `grant(user, reason)` întoarce mereu un dict, și la refuz. Vezi docs/API_CONTRACT.md.
 """
 from __future__ import annotations
 
@@ -19,7 +19,9 @@ from app.core import db, docstore, notifications
 from app.core.errors import Invalid
 from app.core.store import store
 
-PREFIX = "ZIRKA-"
+PREFIX = "APHELIOS-"
+# codurile date înainte de redenumirea asistentului rămân valabile
+OLD_PREFIXES = ("ZIRKA-",)
 STEP = 5
 DEFAULTS = {"enabled": True, "max_percent": 15, "total": 200, "valid_hours": 24, "round": 1}
 LIMITS = {"max_percent": (5, 50), "total": (0, 100000), "valid_hours": (1, 168)}
@@ -36,7 +38,7 @@ def _iso(d: datetime | None) -> str | None:
 
 
 def is_personal(code: str | None) -> bool:
-    return bool(code) and code.strip().upper().startswith(PREFIX)
+    return bool(code) and code.strip().upper().startswith((PREFIX, *OLD_PREFIXES))
 
 
 # ------------------------------------------------ setările organizatorului
@@ -109,7 +111,7 @@ def _pick_percent(user_id: int, max_percent: int) -> int:
 
 
 def grant(user: dict, reason: str = "") -> dict:
-    """Zirka cere o reducere pentru om. Întoarce {granted, message, discount}; un refuz nu e o eroare."""
+    """Aphelios cere o reducere pentru om. Întoarce {granted, message, discount}; un refuz nu e o eroare."""
     uid = user["id"]
     s = _settings()
     d = db.discounts
@@ -167,7 +169,7 @@ def check(code: str, user_id: int | None, owner_required: bool = True) -> str:
         raise Invalid("Codul de reducere nu există.")
     if owner_required:
         if user_id is None:
-            raise Invalid("Intră în cont ca să folosești reducerea primită de la Zirka.")
+            raise Invalid("Intră în cont ca să folosești reducerea primită de la Aphelios.")
         if r["user_id"] != user_id:
             raise Invalid("Reducerea asta e a altui cont.")
     if r["used_at"] is not None:

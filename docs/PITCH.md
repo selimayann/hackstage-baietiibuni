@@ -2,7 +2,7 @@
 
 **Deck-ul de prezentare** (cu notele vorbitorului): https://claude.ai/artifact/X2w1t9PBzgCjEp2Bk9nZJR (privat până îl partajează Denis; se rescrie pe povestea WAVEZ).
 
-Owner: Denis. Pitch de **4 minute** + demo live, pe povestea din `docs/WAVEZ.md` și `docs/WAVEZ2.md` (planetele, „găsește-ți oamenii”, Zirka), construit pe criteriile juriului:
+Owner: Denis. Pitch de **4 minute** + demo live, pe povestea din `docs/WAVEZ.md` și `docs/WAVEZ2.md` (planetele, „găsește-ți oamenii”, Aphelios), construit pe criteriile juriului:
 impact 30% · funcționalitate 25% · originalitate 20% · aplicabilitate 15% · prezentare 10%.
 
 ---
@@ -30,7 +30,7 @@ impact 30% · funcționalitate 25% · originalitate 20% · aplicabilitate 15% ·
 
 ## 2. Pitch-ul (4 minute)
 
-**Povestea într-o frază:** WAVEZ e galaxia **Talaz**, în care fiecare festival e o planetă. Pe fiecare planetă îți găsești oamenii, chiar și fără semnal, și vorbești cu Zirka, asistentul care te duce oriunde.
+**Povestea într-o frază:** WAVEZ e galaxia **Talaz**, în care fiecare festival e o planetă. Pe fiecare planetă îți găsești oamenii, chiar și fără semnal, și vorbești cu Aphelios, asistentul care te duce oriunde.
 
 **[0:00 – 0:30] Problema** *(Denis)*
 > „La un festival cu zeci de mii de oameni, rețeaua pică exact când ai nevoie de ea. Îți pierzi prietenii, mama lui Andrei nu știe dacă a ajuns cu bine,
@@ -38,7 +38,7 @@ impact 30% · funcționalitate 25% · originalitate 20% · aplicabilitate 15% ·
 
 **[0:30 – 0:50] Soluția** *(Denis)*
 > „WAVEZ e o galaxie: Talaz. Fiecare festival sau concert mare e o planetă, cu programul, harta și zonele ei. Alegi planeta, iar aplicația se mută pe ea.
-> Pe orice planetă îți găsești oamenii, chiar și fără semnal, și vorbești cu Zirka. Iar la poartă avem un montaj real, cu brățară și barieră laser.”
+> Pe orice planetă îți găsești oamenii, chiar și fără semnal, și vorbești cu Aphelios. Iar la poartă avem un montaj real, cu brățară și barieră laser.”
 
 **[0:50 – 3:20] Demo live** *(scriptul de mai jos, 7 pași)*
 
@@ -58,8 +58,8 @@ impact 30% · funcționalitate 25% · originalitate 20% · aplicabilitate 15% ·
 | Criteriu | Unde îl arătăm |
 |---|---|
 | **Impact 30%** | prietenii găsiți fără semnal (pasul 3), părintele liniștit (pasul 4), organizatorul avertizat înainte de pericol (pasul 7), minorii protejați de reclame și alcool |
-| **Funcționalitate 25%** | 7 pași cap-coadă pe aceeași aplicație: planete, abonare, grupuri și radar, poartă reală, Zirka cu voce și reducere, studio, tablou live |
-| **Originalitate 20%** | locul transmis din telefon în telefon prin Bluetooth, fără semnal; poarta care schimbă telefonul mamei sub o secundă și placa de zonă care îi arată locul copilului în câteva secunde; Zirka, cu voce, care cere reducerea de la server |
+| **Funcționalitate 25%** | 7 pași cap-coadă pe aceeași aplicație: planete, abonare, grupuri și radar, poartă reală, Aphelios cu voce și reducere, studio, tablou live |
+| **Originalitate 20%** | locul transmis din telefon în telefon prin Bluetooth, fără semnal; poarta care schimbă telefonul mamei sub o secundă și placa de zonă care îi arată locul copilului în câteva secunde; Aphelios, cu voce, care cere reducerea de la server |
 | **Aplicabilitate 15%** | o planetă nouă = date noi, nu cod nou; hardware ieftin, un singur request; biletul și harta merg fără semnal; analiza RECON pe o aplicație reală în spatele fiecărei funcții |
 | **Prezentare 10%** | o poveste cu personaje (Ioana și Lena, mama lui Andrei), interfața „HUD” cu harta-radar, cifre măsurate, nu promise |
 
@@ -69,7 +69,7 @@ impact 30% · funcționalitate 25% · originalitate 20% · aplicabilitate 15% ·
 
 **Înainte:**
 - `docker compose up --build` cu `DEMO_SEED=1` (conturile demo: fan, părinte cu copil minor, artist, organizator; parola în `DEMO_PASSWORD`, nu în repo);
-- **ecranul mare:** laptopul, browser pe `http://localhost:8080`, zoom 125%, cu sunetul pornit (Zirka vorbește);
+- **ecranul mare:** laptopul, browser pe `http://localhost:8080`, zoom 125%, cu sunetul pornit (Aphelios vorbește);
 - **telefonul mamei:** logat cu contul de părinte pe `/familie`, oglindit pe ecran sau ținut în cadrul camerei. Dacă nu avem telefon în aceeași rețea: o a doua fereastră a browserului, alături;
 - **telefoanele Ioanei și Lenei:** în același grup, cu locația pornită (ecranul cu permisiunile trecut dinainte);
 - **montajul lui Petru** (poarta și placa de zonă de la Scena Plajei) alimentat, pe aceeași rețea cu laptopul, cu brățara lui Andrei la îndemână;
@@ -82,7 +82,7 @@ impact 30% · funcționalitate 25% · originalitate 20% · aplicabilitate 15% ·
 | 2 | 0:15 | **Robert** | Contul Ioanei, pe pagina lui Luna Vâlcu: sneak peek blocat → se abonează (simulat) → îl deschide, apar punctele → „Vreau concert aici” pentru Cluj | „Ioana află prima de piesa nouă, iar Clujul tocmai a cerut un concert.” |
 | 3 | 0:40 | **Robert** și **Ayan** | `/prieteni`, harta-radar: Lena apasă „Sunt aici” la Scena Plajei → Ioana o vede în câteva secunde → **tăiem rețeaua** (modul avion): punctul de întâlnire și ultimul loc rămân pe ecran, marcate „ultimul loc cunoscut” | „Fără semnal, telefonul trimite un cod anonim prin Bluetooth. Un alt telefon cu WAVEZ, care are internet, îl duce la server.” |
 | 4 | 1:10 | **Petru** și **Denis** | Andrei trece pe la poartă (laser + brățară) → pe telefonul mamei apare „Andrei a intrat în festival” → placa de la Scena Plajei îi vede brățara → pe cardul lui Andrei: „lângă Scena Plajei, acum câteva secunde” → Andrei încearcă o bere și e refuzat (**Alex**) | „Mama află pe loc. Vede unde e Andrei doar pentru că și el a pornit împărțirea, iar el vede că ea îl vede. Și un minor nu poate cumpăra alcool.” |
-| 5 | 1:45 | **Petru**, apoi **Alex** | Ecranul lui Zirka, cu voce: mama întreabă „Zirka, unde e Andrei?” → Zirka răspunde cu voce și text → Ioana: „Zirka, îmi dai o reducere?” → *doar dacă Zirka cere un motiv* (nu o face mereu), Ioana: „Vin cu Lena, e primul nostru festival!” → cardul cu codul (~3 s) → „Pune-o în coș” | „Zirka te duce oriunde în aplicație. Reducerea o hotărăște serverul, în limitele puse de organizator: Zirka doar o cere.” |
+| 5 | 1:45 | **Petru**, apoi **Alex** | Ecranul lui Aphelios, cu voce: mama întreabă „Aphelios, unde e Andrei?” → Aphelios răspunde cu voce și text → Ioana: „Aphelios, îmi dai o reducere?” → *doar dacă Aphelios cere un motiv* (nu o face mereu), Ioana: „Vin cu Lena, e primul nostru festival!” → cardul cu codul (~3 s) → „Pune-o în coș” | „Aphelios te duce oriunde în aplicație. Reducerea o hotărăște serverul, în limitele puse de organizator: Aphelios doar o cere.” |
 | 6 | 2:10 | **Petru**, apoi **Robert** | Studioul artistului: harta orașelor (Clujul a urcat), recomandările AI → scrie un mesaj → Ioana îl primește în română, Lena în germană | „Artistul își vede comunitatea și le scrie tuturor, fiecăruia în limba lui.” |
 | 7 | 2:25 | **Onete** | Tabloul organizatorului (pornit de la 1:30): avertizarea „În 30 de minute, zona din fața scenei devine periculoasă” | „Organizatorul află cu jumătate de oră înainte. Vede doar cifre, nu oameni. Datele de mulțime sunt simulate, scrie pe ecran.” |
 
@@ -96,9 +96,9 @@ impact 30% · funcționalitate 25% · originalitate 20% · aplicabilitate 15% ·
 
 **La pasul 4:** notificarea și cardul se schimbă sub o secundă după ce poarta trimite evenimentul (măsurat local: notificarea în ~30 ms, cardul în ~40 ms), pentru că aplicația le primește pe un flux deschis (SSE). Dacă fluxul cade, aplicația revine singură la o cerere la 5 secunde: atunci Denis spune fraza pregătită cât timp se actualizează. **Placa de zonă** e altfel: ea nu trimite notificare, așa că *locul* lui Andrei de pe card apare în până la ~4 secunde (cardul cere locul la 4 s). Sub o secundă spunem doar despre poartă.
 
-**La pasul 5:** vocea merge în Chrome (recunoașterea vorbirii). Microfonul trebuie aprobat dinainte, pe laptopul de demo, ca fereastra browserului să nu apară pe scenă. Dacă sala e prea gălăgioasă, Petru scrie întrebarea: Zirka răspunde la fel, cu voce.
+**La pasul 5:** vocea merge în Chrome (recunoașterea vorbirii). Microfonul trebuie aprobat dinainte, pe laptopul de demo, ca fereastra browserului să nu apară pe scenă. Dacă sala e prea gălăgioasă, Petru scrie întrebarea: Aphelios răspunde la fel, cu voce.
 
-**Ce depinde de lucruri încă în lucru (12 dec., seara):** planetele (Ayan, Robert), harta-radar și grupurile (Robert, pe serverul de locație al lui Ayan), placa de zonă (Petru), Zirka cu voce și reducerile (Petru, Alex), ultimul loc pe cardul copilului (Denis, după #127). Un pas care nu e gata la jurizare se scoate din script, iar cei rămași își păstrează ordinea; scriptul vechi de 6 pași (WAVEZ) merge oricând.
+**Ce depinde de lucruri încă în lucru (12 dec., seara):** planetele (Ayan, Robert), harta-radar și grupurile (Robert, pe serverul de locație al lui Ayan), placa de zonă (Petru), Aphelios cu voce și reducerile (Petru, Alex), ultimul loc pe cardul copilului (Denis, după #127). Un pas care nu e gata la jurizare se scoate din script, iar cei rămași își păstrează ordinea; scriptul vechi de 6 pași (WAVEZ) merge oricând.
 
 ---
 
@@ -110,8 +110,8 @@ impact 30% · funcționalitate 25% · originalitate 20% · aplicabilitate 15% ·
 | **GPS-ul în sală** (pe interior nu prinde) | Pe harta-radar, omul apasă zona și alege „Sunt aici”. Spunem asta deschis: „în sală nu avem GPS, la festival da”. |
 | **Aplicația de Android** | Același demo din browser, pe telefon. Bluetooth-ul între telefoane îl arătăm cu placa. |
 | **Montajul de la poartă** (WiFi, placă, cititor) | Petru deschide simulatorul `/poarta` și trimite același „Andrei / intrat / Poarta 1”. Pe telefonul mamei se întâmplă exact același lucru. |
-| **Vocea lui Zirka** (browser, microfon, gălăgie) | Petru scrie întrebarea. Zirka răspunde la fel, în scris și cu voce. |
-| **API-ul Claude** (rețea, limită, cheie) | Zirka răspunde doar la lucruri fixe, iar restul aplicației merge. Traducerea, moderarea și recomandările au plasă de siguranță fără cheie. Sărim partea cu reducerea de la pasul 5. |
+| **Vocea lui Aphelios** (browser, microfon, gălăgie) | Petru scrie întrebarea. Aphelios răspunde la fel, în scris și cu voce. |
+| **API-ul Claude** (rețea, limită, cheie) | Aphelios răspunde doar la lucruri fixe, iar restul aplicației merge. Traducerea, moderarea și recomandările au plasă de siguranță fără cheie. Sărim partea cu reducerea de la pasul 5. |
 | **Wi-Fi-ul sălii** | Aplicația rulează local cu Docker. Montajul și telefoanele trec pe hotspot-ul unui telefon, împreună cu laptopul. |
 | **Docker** | `uvicorn` + `npm run dev` pe același laptop (comenzile din `README.md`), aplicația pe `:5173`. |
 | **Laptopul de demo** | Al doilea laptop cu proiectul deja pornit, pe aceeași versiune din `main`. |
@@ -120,8 +120,8 @@ impact 30% · funcționalitate 25% · originalitate 20% · aplicabilitate 15% ·
 
 **De pregătit înainte de jurizare (checklist):**
 - [ ] `docker compose up --build` cu `DEMO_SEED=1` merge pe laptopul de demo, `/api/health` răspunde
-- [ ] `ANTHROPIC_API_KEY`, `GATE_API_KEY` și `DEMO_PASSWORD` în `backend/.env` pe laptopul de demo. Fără cheia Claude pică vocea și reducerea lui Zirka și mesajul în germană (verificat la repetiția din 12 dec.)
-- [ ] `ASSISTANT_DEMO_NOW=2027-07-17T22:30` în `backend/.env`: fără ea, Zirka folosește data reală, din decembrie, când nu cântă nimeni
+- [ ] `ANTHROPIC_API_KEY`, `GATE_API_KEY` și `DEMO_PASSWORD` în `backend/.env` pe laptopul de demo. Fără cheia Claude pică vocea și reducerea lui Aphelios și mesajul în germană (verificat la repetiția din 12 dec.)
+- [ ] `ASSISTANT_DEMO_NOW=2027-07-17T22:30` în `backend/.env`: fără ea, Aphelios folosește data reală, din decembrie, când nu cântă nimeni
 - [ ] firmware-ul ESP32 (poarta și placa de zonă) are adresa laptopului și `GATE_API_KEY` (doar local, niciodată în repo), iar numele de pe brățară e identic cu cel al lui Andrei din aplicație
 - [ ] Ioana și Lena în același grup, cu punctul de întâlnire pus; Andrei cu locația pornită (altfel mama nu îi vede locul, și așa e corect)
 - [ ] pe fiecare telefon de demo, ecranul cu permisiunile trecut și locația aprobată; pe laptop, microfonul aprobat în Chrome

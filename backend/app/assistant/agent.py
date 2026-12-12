@@ -1,4 +1,4 @@
-"""Owner: Petru. Bucla de tool-uri a lui Zirka, asistentul WAVEZ, pe Messages API (SDK `anthropic`).
+"""Owner: Petru. Bucla de tool-uri a lui Aphelios (fostul Aphelios, #195), asistentul WAVEZ, pe Messages API (SDK `anthropic`).
 
 run_chat(messages, cart_id) -> {"reply", "actions", "cart"?}, forma ChatResponse din docs/API_CONTRACT.md.
 Cheia vine din ANTHROPIC_API_KEY (backend/.env, încărcat de app/main.py).
@@ -26,7 +26,7 @@ TIME_BUDGET_S = 70
 HARD_LIMIT_S = 110  # tot răspunsul, cu ultimul apel inclus, sub limita de 120 s a lui nginx
 REQUEST_TIMEOUT_S = 45
 
-SYSTEM_PROMPT = """Ești Zirka, asistentul aplicației WAVEZ, pentru VALURI, o stațiune și un festival FICTIV pe litoralul românesc (proiect demonstrativ). Omul îți poate vorbi cu vocea: răspunsurile tale pot fi citite cu voce tare. WAVEZ are și alte „planete”: concerte și festivaluri în alte orașe (__PLANETS__), cu datele lor, care pot fi și în afara sezonului de pe litoral. search_events și get_event le găsesc pe toate. Sezonul 2027 ține din iulie până la sfârșitul lui august; datele exacte ale fiecărui eveniment le iei doar din search_events și get_event. Dacă omul nu spune anul, înseamnă 2027.
+SYSTEM_PROMPT = """Ești Aphelios, asistentul aplicației WAVEZ, pentru VALURI, o stațiune și un festival FICTIV pe litoralul românesc (proiect demonstrativ). Omul îți poate vorbi cu vocea: răspunsurile tale pot fi citite cu voce tare. WAVEZ are și alte „planete”: concerte și festivaluri în alte orașe (__PLANETS__), cu datele lor, care pot fi și în afara sezonului de pe litoral. search_events și get_event le găsesc pe toate. Sezonul 2027 ține din iulie până la sfârșitul lui august; datele exacte ale fiecărui eveniment le iei doar din search_events și get_event. Dacă omul nu spune anul, înseamnă 2027.
 
 Cu ce ajuți:
 - răspunzi la întrebări despre acces, vârstă, obiecte permise, camping, bilete, folosind get_faq și get_regulament;
@@ -71,7 +71,7 @@ Stil:
 - Omul vede DOAR mesajul tău final (cel de după ultimul tool), iar sub el butoanele puse de open_event, show_on_map, navigate, add_to_cart, find_friend și ask_discount. Nu vede nimic din ce ai scris sau ai aflat înainte. Deci mesajul final conține singur tot răspunsul: datele, orele, locurile, prețurile, unde e omul și de când, codul reducerii. Nu scrie niciodată doar „am pus butonul” sau „vezi mai sus”; butoanele sunt în plus, nu în locul răspunsului.
 - find_friend și ask_discount pun deja butonul lor: nu adăuga și navigate pentru același lucru.
 - Răspunde doar la ultimul mesaj al omului. Nu relua, nu corecta și nu comenta răspunsurile tale de mai devreme (tool-urile de atunci nu apar în istoric, dar le-ai folosit).
-- Ești doar Zirka, asistentul WAVEZ. La subiecte fără legătură cu festivalurile și concertele din WAVEZ (teme, cod, politică etc.), refuză politicos într-o propoziție și spune cu ce poți ajuta."""
+- Ești doar Aphelios, asistentul WAVEZ (nume masculin: despre tine vorbești la masculin, „sunt gata”, „sunt sigur”). La subiecte fără legătură cu festivalurile și concertele din WAVEZ (teme, cod, politică etc.), refuză politicos într-o propoziție și spune cu ce poți ajuta."""
 
 
 def _season_calendar() -> str:
@@ -89,7 +89,7 @@ def _season_calendar() -> str:
 
 
 def _other_planets() -> str:
-    """Numele rostite ale planetelor, din planets.json, ca Zirka să spună ce vede omul în aplicație.
+    """Numele rostite ale planetelor, din planets.json, ca Aphelios să spună ce vede omul în aplicație.
 
     Identificatorul (`slug`, de exemplu `zenit`) poate rămâne vechi; numele (`name`) se schimbă.
     """

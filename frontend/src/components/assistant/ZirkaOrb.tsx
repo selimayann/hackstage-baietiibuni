@@ -1,4 +1,4 @@
-// Owner: Petru. Sfera lui Zirka: o picătură de mare cu ochi. Înăuntru sunt valuri care se mișcă după stare:
+// Owner: Petru. Sfera lui Aphelios: o picătură de mare cu ochi. Înăuntru sunt valuri care se mișcă după stare:
 // stă (valuri liniștite), ascultă (valurile cresc cu vocea omului), gândește (apa se învârte, roz),
 // vorbește (valurile bat în ritmul vocii). Desen propriu, SVG; cu „mișcare redusă” rămâne nemișcată.
 import { useEffect, useId, useRef } from 'react'

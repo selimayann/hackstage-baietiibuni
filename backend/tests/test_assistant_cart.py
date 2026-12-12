@@ -1,4 +1,4 @@
-"""Zirka și coșul altui cont (#170, Petru): ruta asistentului verifică al cui e coșul înainte să cheme modelul."""
+"""Aphelios și coșul altui cont (#170, Petru): ruta asistentului verifică al cui e coșul înainte să cheme modelul."""
 from conftest import make_user
 
 from app.assistant import agent

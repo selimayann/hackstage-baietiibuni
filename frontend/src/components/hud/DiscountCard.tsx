@@ -1,4 +1,4 @@
-// Owner: Robert. Cardul de reducere primit de la Zirka (WAVEZ 2, task 4). Reducerea o hotărăște serverul, nu Zirka;
+// Owner: Robert. Cardul de reducere primit de la Aphelios (WAVEZ 2, task 4). Reducerea o hotărăște serverul, nu Aphelios;
 // cardul doar o arată: codul, procentul, până când e valabilă și „Pune-o în coș”.
 import { Check, Copy, TicketPercent } from 'lucide-react'
 import { useState } from 'react'
@@ -37,7 +37,7 @@ export default function DiscountCard({ offer, onApply }: { offer: DiscountOffer;
     <div className="hud-panel mx-auto mt-4 flex max-w-md items-center gap-4 p-4 text-left">
       <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-[#fbbf24] text-[#000000]" aria-hidden="true"><TicketPercent size={28} /></span>
       <div className="min-w-0 flex-1">
-        <p className="hud-label">Reducere de la Zirka</p>
+        <p className="hud-label">Reducere de la Aphelios</p>
         <p className="font-display text-3xl leading-none text-[#fbbf24]">−{offer.percent}%</p>
         {offer.label && <p className="mt-1 truncate text-sm">{offer.label}</p>}
         <p className="mt-1 text-xs text-muted">

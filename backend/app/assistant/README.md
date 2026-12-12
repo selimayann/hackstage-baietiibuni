@@ -40,9 +40,11 @@ Transcrierea reală a pașilor 7–8, pentru planul B din pitch: `docs/demo/asis
 
 Același mesaj poate da planuri puțin diferite (de exemplu bilete de o zi sau abonament): nu vă bazați pe un text identic la demo.
 
-## Zirka (WAVEZ 2)
+## Aphelios, fostul Aphelios (WAVEZ 2)
 
-- **Numele și modelul:** asistentul se numește Zirka și merge pe `claude-sonnet-5-5` (mai rapid, contează la voce). Personalitate: prietenos, scurt, cu puțin umor; la reduceri se lasă rugat, dar nu promite ce n-a primit de la server.
-- **Unelte noi** (`tools.py`): `navigate(page)` (rutele în `ROUTES`, un singur loc; acțiunea `navigate`), `find_friend(name)` (peste `app.core.location.people_for`, acțiunea `locate`), `ask_discount(reason)` (peste `app.core.discounts.grant`, acțiunea `discount`). Cât timp modulele lui Ayan lipsesc, Zirka spune că funcția nu e pornită încă.
-- **Vocea** (`frontend/src/components/assistant/useZirkaVoice.ts`): `SpeechRecognition` + `speechSynthesis` din browser, fără servicii plătite. Stări `idle`, `listening`, `thinking`, `speaking`; `listen()`, `stop()`, `speak(text)`, `setThinking(on)`, `startWake()` pentru „Hei, Zirka” (ascultare continuă cât timp ecranul e deschis). În widget: butonul de microfon; o întrebare spusă primește răspuns și cu vocea. Unde browserul nu are recunoaștere (Firefox), butonul nu apare și rămâne scrisul.
+**Numele (#195):** asistentul se numește **Aphelios** (masculin) în tot ce vede sau aude omul: promptul, textele din widget (`ASSISTANT_NAME` în `zirka.ts`) și cuvântul de trezire „Hei, Aphelios”. Ruta `/zirka`, numele de fișiere, componentele (`ZirkaOrb`, `useZirkaVoice`) și tipurile rămân cu numele vechi.
+
+- **Numele și modelul:** asistentul (acum Aphelios) merge pe `claude-sonnet-5-5` (mai rapid, contează la voce). Personalitate: prietenos, scurt, cu puțin umor; la reduceri se lasă rugat, dar nu promite ce n-a primit de la server.
+- **Unelte noi** (`tools.py`): `navigate(page)` (rutele în `ROUTES`, un singur loc; acțiunea `navigate`), `find_friend(name)` (peste `app.core.location.people_for`, acțiunea `locate`), `ask_discount(reason)` (peste `app.core.discounts.grant`, acțiunea `discount`). Cât timp modulele lui Ayan lipsesc, Aphelios spune că funcția nu e pornită încă.
+- **Vocea** (`frontend/src/components/assistant/useZirkaVoice.ts`): `SpeechRecognition` + `speechSynthesis` din browser, fără servicii plătite. Stări `idle`, `listening`, `thinking`, `speaking`; `listen()`, `stop()`, `speak(text)`, `setThinking(on)`, `startWake()` pentru „Hei, Aphelios” (ascultare continuă cât timp ecranul e deschis). În widget: butonul de microfon; o întrebare spusă primește răspuns și cu vocea. Unde browserul nu are recunoaștere (Firefox), butonul nu apare și rămâne scrisul.
 
