@@ -78,7 +78,7 @@ export default function Explorer({ className, rounded, onBroken, debug = false }
 
   if (error !== undefined) return <ErrorState error={error} onRetry={reload} />
   return (
-    <div ref={box} className={cn('relative overflow-hidden bg-canvas', className)}>
+    <div ref={box} className={cn('relative overflow-hidden bg-canvas select-none', className)}> {/* select-none: în Safari, trasul de hartă selecta textul și o colora toată */}
       {!data && <PageSpinner label="Se încarcă harta…" />}
       {data && <Map3D planet={planet} spots={spots} shown={(s) => !categories || categories.includes(s.category)} selected={selected} onSelect={setSelected} crowd={crowd} rings={rings} from={from} routeZones={routeZones} mode={short ? 'short' : spot?.category === 'medical' ? 'fast' : 'calm'} onRoute={setTrip} onStats={debug ? setStats : undefined} onBroken={onBroken} className="size-full" />}
       <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-2 p-3 [&>*]:pointer-events-auto">
@@ -89,7 +89,7 @@ export default function Explorer({ className, rounded, onBroken, debug = false }
           {GROUPS.map((g) => <button key={g.id} type="button" aria-pressed={group === g.id} onClick={() => setGroup(group === g.id ? null : g.id)} className={chip}>{g.label}</button>)}
         </div>
         <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
-          <label className={chip}><span className="sr-only">Caută un loc</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={planet === 'valuri' ? 'Caută: KFC, parcare…' : 'Caută un loc'} className="w-40 bg-transparent outline-none placeholder:text-muted" /></label>
+          <label className={chip}><span className="sr-only">Caută un loc</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={planet === 'valuri' ? 'Caută: KFC, parcare…' : 'Caută un loc'} className="w-40 select-text bg-transparent outline-none placeholder:text-muted" /></label>
           {document.fullscreenEnabled && <button type="button" aria-label={full ? 'Ieși din ecran complet' : 'Ecran complet'} title={full ? 'Ieși din ecran complet' : 'Ecran complet'} onClick={() => void (full ? document.exitFullscreen() : box.current?.requestFullscreen())} className={chip}>{full ? <Minimize aria-hidden className="size-4" /> : <Maximize aria-hidden className="size-4" />}</button>}
           <button type="button" aria-pressed={rings} onClick={() => setRings(!rings)} className={chip}>Aglomerație</button>
           {rings && planet === 'valuri' && !debug && <span className="shrink-0 self-center text-xs text-white/80">date simulate</span>}

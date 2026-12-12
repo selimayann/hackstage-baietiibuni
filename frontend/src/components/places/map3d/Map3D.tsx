@@ -129,7 +129,7 @@ export default function Map3D({ planet, spots, shown = () => true, selected, onS
 
   if (broken) return <p role="alert" className="rounded-2xl bg-warning-soft p-4 text-warning">Telefonul sau browserul tău nu poate desena harta 3D.</p>
   return (
-    <div role="group" aria-label="Harta 3D" onPointerDownCapture={(e) => { if (!(e.target as Element).closest('[data-tour]')) setTour(false) }} className={cn('map3d relative isolate overflow-hidden bg-canvas', className)}>
+    <div role="group" aria-label="Harta 3D" onPointerDownCapture={(e) => { if (!(e.target as Element).closest('[data-tour]')) setTour(false) }} className={cn('map3d relative isolate overflow-hidden bg-canvas select-none', className)}>
       {/* un canvas nou pentru fiecare planetă: contextul WebGL vechi se eliberează */}
       <canvas key={planet} ref={canvas} aria-hidden className="block size-full touch-none" />
       {!scene && <p role="status" className="absolute inset-0 grid place-items-center bg-canvas font-semibold text-muted"><span className="animate-pulse motion-reduce:animate-none">Se pregătește harta…</span></p>}

@@ -101,7 +101,7 @@ export default function MapScroller({ label, focus, minWidth, reveal, zoom = 1, 
         }}
         onClickCapture={(e) => { if (drag.current?.moved) e.stopPropagation(); drag.current = null }}
         onDragStart={(e) => e.preventDefault()}
-        className={cn('scroll-mt-20 scroll-mb-20 overflow-auto [scrollbar-width:none]', zoom > 1 && 'cursor-grab active:cursor-grabbing')}
+        className={cn('scroll-mt-20 scroll-mb-20 overflow-auto select-none [scrollbar-width:none]', zoom > 1 && 'cursor-grab active:cursor-grabbing')}
       >
         <div className={zoom === 1 ? minWidth : undefined} style={zoom > 1 ? { width: `max(${zoom * 100}%, ${zoom * 760}px)` } : undefined}>
           <div className="relative isolate aspect-[1000/640] overflow-hidden">{children}</div>
