@@ -4,14 +4,20 @@
 // Acțiunile din răspuns: navigate (o pagină), locate (omul pe /prieteni), discount (cardul de reducere).
 import { ArrowRight, ArrowUp, Keyboard, Mic, Square } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useZirkaVoice } from '../../components/assistant/useZirkaVoice'
 import { useCart } from '../../state/CartContext'
-import { chat, getLive } from '../../api/client'
+import { chatStream, getLive } from '../../api/client'
+import { isOffline, offlineAnswer, warmOffline } from '../../components/assistant/offline'
+import { usePressToTalk } from '../../components/assistant/pressToTalk'
+import { spokenStream } from '../../components/assistant/spokenStream'
+import VoicePicker from '../../components/assistant/VoicePicker'
 import type { AssistantAction, ChatMessage, LiveStatus } from '../../api/types'
 import RichText from '../../components/assistant/RichText'
 import ZirkaOrb, { type ZirkaOrbState } from '../../components/assistant/ZirkaOrb'
 import DiscountCard from '../../components/hud/DiscountCard'
+import EventActionCard from '../../components/assistant/EventActionCard'
+import { crowdNudge } from '../../components/assistant/proactive'
 
 const SUGGESTIONS = ['Unde e Lena?', 'Cine cântă acum?', 'Unde găsesc apă?', 'Am vreo reducere la mâncare?']
 const CHIP_DOTS = ['bg-pop-lime', 'bg-pop-cyan', 'bg-pop-coral', 'bg-pop-pink']
@@ -39,19 +45,14 @@ export default function Helios() {
     const t = window.setInterval(load, 20000)
     return () => { alive = false; window.clearInterval(t) }
   }, [])
-  const crowdTip = (() => {
-    const alerts = live?.alerts ?? []
-    const a = alerts.find((x) => x.severity === 'critical') ?? alerts.find((x) => x.kind === 'crowd') ?? alerts[0]
-    if (!a || !live) return null
-    if (a.kind === 'heat') return { text: `${a.title}. ${a.body}`, to: '/harta?spre=water' }
-    const zone = live.zones.find((z) => z.slug === a.zone_slug)
-    const free = live.zones.filter((z) => z.slug !== a.zone_slug && z.level === 'ok').sort((x, y) => x.density - y.density)[0]
-    const where = zone?.name ?? a.title.replace(/^Aglomerat:\s*/, '')
-    return free
-      ? { text: `E plin la ${where}. Eu aș merge la ${free.name}, e liber acum.`, to: `/harta?place=${free.slug}` }
-      : { text: `E plin la ${where}. ${a.body}`, to: `/harta?place=${a.zone_slug}` }
-  })()
-  const voiceRef = useRef<{ speak: (t: string) => void; setThinking: (on: boolean) => void } | null>(null)
+  const tip = crowdNudge(live)
+  const crowdTip = tip && { text: tip.text, to: tip.to }
+  const [liveStatus, setLiveStatus] = useState<string | null>(null)
+  const navigate = useNavigate()
+  useEffect(() => {
+    if (navigator.onLine) void warmOffline(true)
+  }, [])
+  const voiceRef = useRef<{ speak: (t: string, append?: boolean) => void; setThinking: (on: boolean) => void } | null>(null)
   const { cart, applyCoupon } = useCart()
 
   const ask = useCallback(async (q: string) => {
@@ -62,15 +63,29 @@ export default function Helios() {
     voiceRef.current?.setThinking(true)
     setError(null)
     try {
-      const r = await chat(next)
+      // ce caută acum („Caut pe hartă”), arătat sub soare; fără semnal răspunde din ce a salvat pe telefon
+      const talk = voiceRef.current ? spokenStream(voiceRef.current) : null // citește răspunsul cât vine
+      const r = await chatStream(next, {
+        context: { path: '/zirka' },
+        onStatus: (st) => {
+          setLiveStatus(st)
+          talk?.onStatus()
+        },
+        onText: (t) => talk?.onText(t),
+      }).catch((e) => {
+        if (!isOffline(e)) throw e
+        return offlineAnswer(q)
+      })
+      setLiveStatus(null)
       setMessages([...next, { role: 'assistant', content: r.reply }])
       setActions(r.actions)
       setThinking(false)
       // întâi „nu mai gândește”, apoi vorbește: altfel starea „vorbește” e suprascrisă cu „idle” (#157)
       voiceRef.current?.setThinking(false)
-      voiceRef.current?.speak(r.reply)
+      talk?.finish(r.reply)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Helios nu răspunde acum. Încearcă din nou.')
+      setLiveStatus(null)
       setThinking(false)
       voiceRef.current?.setThinking(false)
     }
@@ -99,11 +114,20 @@ export default function Helios() {
     if (!voice.listen()) setTyping(true)
   }
 
-  // dacă browserul nu anunță finalul vocii (Chrome, la texte lungi), nu lăsăm sfera blocată pe „vorbește”
+  // #206: atingere = ca până acum; ținut apăsat = ascultă cât ții, la ridicare trimite
+  const press = usePressToTalk({
+    onTap: mic,
+    onHold: () => {
+      if (!voice.listen()) setTyping(true)
+    },
+    onRelease: voice.release,
+  })
+
+  // dacă vocea nu anunță finalul (Chrome, la texte lungi), nu lăsăm sfera blocată pe „vorbește”; vocea de pe server pornește după 1–4 s
   const lastReply = [...messages].reverse().find((m) => m.role === 'assistant')?.content ?? ''
   useEffect(() => {
     if (!voice.speaking) return
-    const t = window.setTimeout(() => voice.stop(), 6000 + lastReply.length * 90)
+    const t = window.setTimeout(() => voice.stop(), 12000 + lastReply.length * 90)
     return () => window.clearTimeout(t)
   }, [voice, voice.speaking, lastReply])
   const send = (e: FormEvent) => {
@@ -146,7 +170,7 @@ export default function Helios() {
             aria-hidden
             className={`size-2 rounded-full ${state === 'idle' ? 'bg-primary' : state === 'thinking' ? 'bg-pop-pink' : 'bg-wave'}`}
           />
-          {LABEL[state]}
+          {state === 'thinking' && liveStatus ? `${liveStatus}…` : LABEL[state]}
         </p>
 
         {/* #210: dacă e o avertizare de aglomerație sau de căldură, Helios o spune primul */}
@@ -209,10 +233,19 @@ export default function Helios() {
           <DiscountCard key={a.code} offer={{ code: a.code, percent: a.percent, expires_at: a.expires_at, label: a.label }}
             onApply={cart && cart.items.length > 0 ? () => applyCoupon(a.code) : undefined} />
         ))}
-        {actions.some((a) => a.type !== 'discount' && a.type !== 'add_to_cart') && (
+        {/* evenimentele din răspuns, ca o cartelă cu poza, data și prețul */}
+        {actions.some((a) => a.type === 'open_event') && (
+          <div className="mt-4 grid w-full max-w-md gap-2 text-left">
+            {actions.map((a, i) => a.type === 'open_event' && (
+              <EventActionCard key={i} slug={a.slug} label={a.label} onOpen={() => navigate(`/eveniment/${a.slug}`)} />
+            ))}
+          </div>
+        )}
+        {actions.some((a) => a.type !== 'discount' && a.type !== 'add_to_cart' && a.type !== 'open_event') && (
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             {actions.map((a, i) => {
-              const to = a.type === 'navigate' ? a.path : a.type === 'locate' ? `/prieteni?om=${a.user_id}` : a.type === 'open_event' ? `/eveniment/${a.slug}` : a.type === 'show_place' ? `/harta?loc=${a.slug}` : null
+              if (a.type === 'open_event') return null
+              const to = a.type === 'navigate' ? a.path : a.type === 'locate' ? `/prieteni?om=${a.user_id}` : a.type === 'show_place' ? `/harta?loc=${a.slug}` : null
               return to && (
                 <Link key={i} to={to} className="zirka-chip flex min-h-11 items-center gap-2 rounded-full bg-wave/15 px-4 text-sm font-bold text-wave hover:bg-wave/25 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none">
                   {a.label}
@@ -228,7 +261,7 @@ export default function Helios() {
             className={`grid size-14 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none ${typing ? 'bg-ink text-canvas' : 'bg-surface text-muted hover:text-ink'}`}>
             <Keyboard size={22} aria-hidden="true" /><span className="sr-only">Scrie în loc să vorbești</span>
           </button>
-          <button type="button" onClick={mic} disabled={thinking}
+          <button type="button" {...press} disabled={thinking} title="Atinge sau ține apăsat ca să vorbești"
             style={active ? { boxShadow: `0 0 0 ${6 + lvl * 22}px rgba(90,216,242,${0.12 + lvl * 0.18})` } : undefined}
             className={`zirka-launcher grid size-24 place-items-center rounded-full transition-[background-color,box-shadow] duration-100 focus-visible:ring-4 focus-visible:ring-focus focus-visible:outline-none disabled:opacity-60 ${active ? 'bg-wave text-canvas' : 'bg-primary text-on-primary hover:bg-primary-hover'}`}>
             {active ? <Square size={30} fill="currentColor" aria-hidden="true" /> : <Mic size={36} aria-hidden="true" />}
@@ -236,7 +269,9 @@ export default function Helios() {
           </button>
           <span className="size-14" aria-hidden="true" />
         </div>
+        {voice.canListen && !active && !thinking && <p className="mt-3 text-sm text-faint">Atinge sau ține apăsat ca să vorbești</p>}
         {!voice.canListen && <p className="mt-4 text-sm text-faint">Browserul tău nu ascultă vocea: scrie întrebarea mai jos.</p>}
+        {voice.canSpeak && <div className="mt-4"><VoicePicker wide onSample={voice.speak} /></div>}
 
         {(typing || !voice.canListen) && (
           <form onSubmit={send} className="zirka-msg mt-5 flex w-full max-w-md items-center gap-1.5 rounded-[24px] bg-surface p-1.5 ring-2 ring-transparent focus-within:ring-wave/60">
