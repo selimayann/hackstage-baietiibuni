@@ -1,6 +1,6 @@
 // Owner: Robert. Task: docs/team/robert.md (4). Calendar pe săptămâni, cu zilele una sub alta.
 import { ChevronLeft, ChevronRight, Clock, MapPin, Utensils } from 'lucide-react'
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { EventSummary } from '../../api/types'
 import { eventDays, formatDate, formatRon, formatTime, toDayKey } from '../../components/discovery/format'
@@ -39,9 +39,15 @@ export default function Calendar() {
     return m
   }, [data])
 
-  const goWeek = (d: Date) => setParams(toDayKey(mondayOf(d)) === toDayKey(mondayOf(new Date())) ? {} : { saptamana: toDayKey(mondayOf(d)) })
+  // mereu cu ?saptamana explicit, ca „Azi” să rămână pe săptămâna curentă chiar dacă e goală
+  const goWeek = (d: Date) => setParams({ saptamana: toDayKey(mondayOf(d)) })
   const nextEvent = upcoming.data?.[0]
   const empty = !loading && !error && (data?.length ?? 0) === 0
+
+  // la prima deschidere (fără ?saptamana), dacă săptămâna curentă e goală, sari direct la prima cu evenimente
+  useEffect(() => {
+    if (!weekParam && empty && nextEvent) setParams({ saptamana: toDayKey(mondayOf(new Date(nextEvent.starts_at))) }, { replace: true })
+  }, [weekParam, empty, nextEvent, setParams])
   const navBtn = 'grid h-12 w-12 place-items-center rounded-full border border-line-strong hover:bg-white hover:text-canvas'
 
   return (
