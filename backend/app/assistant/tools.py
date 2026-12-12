@@ -15,7 +15,7 @@ import json
 import os
 import re
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from typing import Any, Callable
 from zoneinfo import ZoneInfo
 
@@ -526,55 +526,77 @@ def _navigate(ctx: ToolContext, page: str, label: str | None = None):
 
 def _current_user(ctx: ToolContext) -> dict:
     if ctx.user_id is None:
-        raise ToolError("Omul nu e logat: roagă-l să intre în cont.")
+        raise ToolError("Omul nu e logat: roagă-l să intre în cont ca să poți face asta.")
     from app.core import auth  # Ayan
 
     user = auth.get_user(ctx.user_id)
     if not user:
-        raise ToolError("Omul nu e logat: roagă-l să intre în cont.")
+        raise ToolError("Omul nu e logat: roagă-l să intre în cont ca să poți face asta.")
     return user
+
+
+def _ago(iso: str | None) -> str | None:
+    """„acum 2 minute”, calculat în Python ca modelul să nu facă socoteli cu ore."""
+    if not iso:
+        return None
+    seconds = max(0, int((datetime.now(timezone.utc) - datetime.fromisoformat(iso)).total_seconds()))
+    if seconds < 60:
+        return "chiar acum"
+    minutes = seconds // 60
+    if minutes < 60:
+        return "acum 1 minut" if minutes == 1 else f"acum {minutes} minute"
+    hours = minutes // 60
+    return "acum o oră" if hours == 1 else f"acum {hours} ore"
 
 
 def _find_friend(ctx: ToolContext, name: str):
     user = _current_user(ctx)
-    try:
-        from app.core import location  # Ayan (WAVEZ 2)
-    except ImportError:
-        raise ToolError("Găsirea prietenilor nu e încă pornită în aplicație. Spune-i omului asta, fără să ghicești.") from None
-    people = location.people_for(user)
-    wanted = name.strip().casefold()
-    matches = [p for p in people if wanted and wanted in str(p.get("name") or p.get("display_name") or "").casefold()]
+    from app.core import location  # Ayan (WAVEZ 2)
+
+    matches = location.find_person(user["id"], name)
     if not matches:
         return {
             "found": False,
-            "note": "Omul ăsta nu e printre cei care își împart locația cu tine (prieteni din grupuri sau familie). "
-            "Nu ghici unde e.",
-            "visible_people": [p.get("name") or p.get("display_name") for p in people],
+            "note": "Nu e nimeni cu numele ăsta în familia sau în grupurile omului. Nu ghici unde e; "
+            "spune-i că îl poate adăuga într-un grup din Prieteni.",
+            "people_in_circle": [p["first_name"] for p in location.people_for(user["id"])],
         }
-    person = matches[0]
-    if person.get("zone"):
-        ctx.add_action(
-            {
-                "type": "locate",
-                "user_id": person.get("user_id"),
-                "name": person.get("name") or person.get("display_name"),
-                "zone": person.get("zone"),
-                "label": f"{person.get('name') or person.get('display_name')} pe hartă",
+    out = []
+    for person in matches[:3]:
+        place = person.get("place")
+        row = {"name": person["first_name"], "relation": person.get("relation"), "sharing": person.get("sharing", False)}
+        if not row["sharing"]:
+            row["note"] = "Nu își împarte locația. Nu ghici unde e."
+        elif not place:
+            row["note"] = "Își împarte locația, dar n-a mai fost văzut în ultima zi."
+        else:
+            row |= {
+                "zone": place.get("zone_name") or place.get("label"),
+                "where": place.get("where"),
+                "seen": _ago(place.get("seen_at")),
+                "live": place.get("live", False),
+                "source": place.get("source"),
             }
-        )
-    return {"found": True, "person": person}
+            ctx.add_action(
+                {"type": "locate", "user_id": person["user_id"], "zone": place.get("zone"), "label": f"{person['first_name']} pe hartă"}
+            )
+        out.append(row)
+    return {"found": True, "people": out}
 
 
 def _ask_discount(ctx: ToolContext, reason: str):
     user = _current_user(ctx)
-    try:
-        from app.core import discounts  # Ayan (WAVEZ 2)
-    except ImportError:
-        raise ToolError("Reducerile nu sunt încă pornite în aplicație. Spune-i omului asta.") from None
+    from app.core import discounts  # Ayan (WAVEZ 2): serverul hotărăște
+
     result = discounts.grant(user, reason)
-    if result.get("granted") or result.get("code") or result.get("percent"):
-        ctx.add_action({"type": "discount", **{k: v for k, v in result.items() if k != "type"}, "label": "Reducerea ta"})
-    return result  # un refuz e un răspuns normal (ex. „ai deja o reducere”), nu o eroare
+    d = result.get("discount")
+    if d and d.get("usable"):
+        ctx.add_action(
+            {"type": "discount", "code": d["code"], "percent": d["percent"], "expires_at": d["expires_at"], "label": f"Reducerea de {d['percent']}%"}
+        )
+    # un refuz e un răspuns normal: modelul transmite `message`
+    return {"granted": result.get("granted", False), "message": result.get("message"), "code": d and d.get("code"),
+            "percent": d and d.get("percent"), "expires_at": d and d.get("expires_at")}
 
 
 def _list_lodging(ctx: ToolContext):

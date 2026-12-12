@@ -5,7 +5,7 @@ import type { AppNotification } from '../../api/types'
 import { NOTIFICATION_EVENT } from '../layout/notifications'
 
 /** pentru /familie: o trecere pe la poartă sau o schimbare în familie */
-export const REFRESH_ON = ['gate', 'family'] as const
+export const REFRESH_ON = ['gate', 'family', 'location'] as const
 
 export interface PollState<T> {
   data?: T
@@ -23,7 +23,7 @@ export interface PollState<T> {
 export function usePoll<T>(
   fetcher: (() => Promise<T>) | null,
   ms = 5000,
-  refreshOn?: readonly AppNotification['kind'][],
+  refreshOn?: readonly string[],
 ): PollState<T> {
   const [state, setState] = useState<{ data?: T; error: string | null; unavailable: boolean; loading: boolean }>({
     error: null,
