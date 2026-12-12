@@ -4,6 +4,7 @@ import GateSimulator from './GateSimulator'
 import MyGateHistory from './MyGateHistory'
 import MyWristband from './MyWristband'
 import StandPanel from './StandPanel'
+import TicketScanner from './TicketScanner'
 
 export default function Gate() {
   return (
@@ -16,6 +17,8 @@ export default function Gate() {
         </p>
       </header>
       <GateSimulator />
+      {/* #225 (Alex): scanerul de bilete, cu QR-ul viu de pe telefon */}
+      <TicketScanner />
       <StandPanel />
       <MyWristband />
       <MyGateHistory />

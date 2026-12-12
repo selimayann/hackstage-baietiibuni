@@ -6,10 +6,13 @@ Ziua festivalului: aglomerația simulată, avertizările, autobuzul și cazarea 
 - **`GET /zones?planet=`** (`list_zones`): zonele unei planete, cu `level` de acum. Fără `planet`: `valuri`.
 - **Simulatorul** (`store.py`) înlocuiește senzorii. Timpul merge de 15 ori mai repede (`SPEED`), deci 30 de minute trec în 2.
 - **Estimarea** prelungește tendința ultimelor 5 minute. Nu știe ce scenariu rulează, deci ar merge la fel cu senzori reali.
+- **Porțile** (`gates.py`, `data/gates.json`, #210): cât se așteaptă acum și peste 15 minute. Estimarea ține cont de tendința cozii, de autobuzele care ajung curând și de câți mai au de intrat. Coada e simulată; biletele pentru azi, scanările din `gate_events` și locurile rezervate la autobuz sunt reale și se adună la ea. `aliases` leagă numele trimis de placă („Poarta 1”) de poarta de pe hartă.
+- **Avertizarea pentru o poartă** e un `SafetyAlert` cu `kind: "crowd"` și `zone_slug` = slug-ul porții (și locul de pe hartă). Apare și în `/live`, scrisă pentru vizitatori, cu poarta liberă.
+- **Oferta anti-aglomerație:** când o zonă devine aglomerată în cel mult 15 minute, pornește o ofertă de 15 minute spre cea mai liberă zonă cu mâncare din apropiere. Procentul e cel mult 20% și nu trece de limita pusă de organizator la reduceri; cu reducerile oprite nu pornește nimic. Cel mult 3 pe scenariu. Cât merge, zona crește mai încet în simulare. Se vede doar la organizator până există reducerea care se poate folosi.
 - **Autobuzul:** cursele sunt produse cu `kind: "transport"` în `data/bookables.json` (`route`, `times`, 50 de locuri pe cursă). Se vând prin coș, ca mesele.
 - **Cazarea verificată:** `data/lodging.json`. Gazdele sunt fictive și nu se rezervă prin aplicație.
 - **Pentru asistent:** `live_status()` (ce vede un vizitator) și `list_trips(day=None, from_=None)`.
 
-**În demo:** la `/organizator`, apasă „Se umple fața scenei”. Avertizarea apare după 40–55 de secunde, iar zona devine periculoasă după vreo 2 minute și jumătate. „Înapoi la normal” șterge tot.
+**În demo:** la `/organizator`, apasă „Se umple fața scenei”. După vreo 10 secunde apare coada de la Poarta Nord, după 20–40 avertizarea pentru fața scenei, iar după 50 pornește oferta și curba se îndoaie. „Înapoi la normal” șterge tot.
 
 Rutele `/organizer/*` cer rolul `organizer`. Avertizările critice ajung și ca notificare la toți organizatorii, o dată pe scenariu.

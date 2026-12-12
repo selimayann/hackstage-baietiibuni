@@ -5,7 +5,8 @@ Pentru celelalte module:
     from app.core import points
     points.award(user_id, "vote", points.VOTE, "Ai votat pentru Cluj")
 
-Cum se câștigă: intrare la festival, prieten adus, clip aprobat, abonare, vot „Vreau concert aici”, comandă plătită.
+Cum se câștigă: intrare la festival, prieten adus, clip aprobat, abonare, vot „Vreau concert aici”, comandă plătită,
+plată la un stand (core/perks.py: 1 punct la 10 lei, ×1,5 în zonele libere; 3000 de lei ≈ 50 de lei în recompense). Recompensele cu `vendor` sunt vouchere care se aplică singure la stand.
 Nivelul ține de punctele strânse în total (`lifetime`), nu de sold: nu cobori când iei o recompensă.
 """
 from __future__ import annotations
@@ -140,11 +141,18 @@ def summary(user_id: int) -> dict:
     return {
         "balance": bal, "lifetime": life, "level": level, "next_level_at": nxt,
         "referral_code": referral_code(user_id),
+        "rules": _perks_rules(),
         "history": [{
             "id": str(r["id"]), "reason": r["reason"], "amount": r["amount"], "description": r["description"],
             "at": db.utc(r["created_at"]).isoformat(timespec="seconds"),
         } for r in rows],
     }
+
+
+def _perks_rules() -> dict:
+    from app.core import perks
+
+    return perks.rules()
 
 
 def claim_referral(user: dict, code: str) -> dict:
@@ -197,6 +205,7 @@ def rewards(user: dict | None = None) -> list[dict]:
             "id": r["id"], "title": r["title"], "description": r["description"], "cost": r["cost"], "kind": r["kind"],
             "artist_slug": r.get("artist_slug"), "stock_left": left, "subscribers_only": bool(r.get("subscribers_only")),
             "available": bool(user) and bal >= r["cost"] and left != 0 and _eligible(r, user),
+            "vendor": r.get("vendor"),
         })
     return out
 
@@ -217,6 +226,14 @@ def redeem(user: dict, reward_id: str) -> dict:
         if reward.get("stock") is not None:
             taken = docstore.get("core.reward_stock", reward["id"]) or {"taken": 0}
             docstore.put("core.reward_stock", reward["id"], {"taken": int(taken["taken"]) + 1})
-    notifications.notify(user["id"], "points", f"Recompensa ta: {reward['title']}",
-                         "Arată notificarea la Standul de merch ca să o ridici.", link="/puncte")
+    if reward.get("vendor"):  # voucher: se aplică singur la plata la standul lui (core/perks.py)
+        from app.core import perks
+
+        v = perks.issue(user["id"], reward)
+        notifications.notify(user["id"], "points", f"Voucherul tău: {reward['title']}",
+                             f"Se aplică singur când plătești cu portofelul sau brățara la {reward['vendor']}, "
+                             f"până pe {v['expires_at'][:10]}.", link="/puncte")
+    else:
+        notifications.notify(user["id"], "points", f"Recompensa ta: {reward['title']}",
+                             "Arată notificarea la Standul de merch ca să o ridici.", link="/puncte")
     return summary(user["id"])

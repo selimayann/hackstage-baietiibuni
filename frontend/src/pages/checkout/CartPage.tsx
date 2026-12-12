@@ -1,5 +1,6 @@
 // Owner: Alex. Task: docs/team/alex.md
 // Coșul: produse grupate pe eveniment, cantitate, avertismente, cupon și totalul defalcat.
+import FanOnly from '../../components/wallet/FanOnly'
 import { AlertTriangle, ArrowRight, ShoppingBag, Sparkles, Tag, Trash2, X } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -166,7 +167,7 @@ function CouponBox() {
   )
 }
 
-export default function CartPage() {
+function CartPageContent() {
   const { cart, error } = useCart()
   const ready = useCartReady()
 
@@ -254,5 +255,14 @@ export default function CartPage() {
         </div>
       )}
     </section>
+  )
+}
+
+/** Organizatorul și artistul nu cumpără și nu au portofel: văd în loc drumul spre uneltele lor. */
+export default function CartPage() {
+  return (
+    <FanOnly>
+      <CartPageContent />
+    </FanOnly>
   )
 }

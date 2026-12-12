@@ -641,3 +641,19 @@ class EventSeed(BaseModel):
     location_name: str
     artists: list[str]
     products: list[ProductSeed]
+
+
+class ViralClipBody(BaseModel):
+    """Linkul unui clip de pe TikTok și captura de ecran a postării, în base64 (core/viral.py)."""
+
+    url: str = Field(min_length=10, max_length=300)
+    screenshot: str = Field(min_length=100, max_length=7_000_000)
+
+
+class ViralRefreshBody(BaseModel):
+    screenshot: str = Field(min_length=100, max_length=7_000_000)
+
+
+class ViralDecisionBody(BaseModel):
+    approve: bool
+    views: int | None = Field(default=None, ge=0, le=10**11)

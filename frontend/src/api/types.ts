@@ -389,6 +389,13 @@ export interface Wallet {
   discount_percent?: number
   /** doar la răspunsul plății: cât s-a plătit după reducere */
   charged?: number
+  /** doar la răspunsul plății: voucherul folosit (titlul) și cât ai economisit */
+  voucher?: string | null
+  saved?: number
+  /** doar la răspunsul plății: punctele primite (1 la 10 lei, ×1,5 în zonele libere) */
+  points_earned?: number
+  /** true dacă punctele au fost înmulțite (×quiet_multiplier) pentru că standul e într-o zonă liberă */
+  points_quiet?: boolean
 }
 
 /** Răspunsul scurt pentru ecranul standului, la plata cu brățara. Un refuz vine tot cu 200. */
@@ -434,6 +441,8 @@ export interface PointsSummary {
   /** codul pe care îl dai prietenilor */
   referral_code: string
   history: PointsEntry[]
+  /** regulile publice ale punctelor (aceleași ca în PointsEconomy.rules) */
+  rules?: { lei_per_point: number; quiet_multiplier: number; voucher_days: number; points_per_leu_of_reward: number }
 }
 
 export interface Reward {
@@ -443,11 +452,50 @@ export interface Reward {
   /** costul în puncte */
   cost: number
   kind: 'merch' | 'meet_greet' | 'backstage' | 'discount'
+  /** cu stand: e un voucher care se aplică singur la plata cu portofelul sau brățara acolo (vezi Voucher) */
+  vendor?: string | null
   artist_slug?: string | null
   stock_left?: number | null
   subscribers_only: boolean
   /** false dacă nu ai destule puncte, nu ești abonat sau s-a epuizat */
   available: boolean
+}
+
+/** Voucher luat pe puncte. Se aplică singur la următoarea plată la `vendor`, până la `expires_at`. */
+export interface Voucher {
+  code: string
+  reward_id: string
+  title: string
+  vendor: string
+  /** produs gratuit (o bucată) */
+  free_sku: string | null
+  /** sau reducere în procente, cu plafon în lei */
+  percent: number | null
+  max_lei: number | null
+  created_at: ISODate
+  expires_at: ISODate
+  used_at: ISODate | null
+  /** cât a economisit omul când l-a folosit */
+  saved: number
+  usable: boolean
+  expired: boolean
+}
+
+/** Pentru organizator: cât costă programul de puncte (GET /organizer/points). */
+export interface PointsEconomy {
+  points_issued: number
+  points_spent: number
+  points_outstanding: number
+  points_from_stands: number
+  vouchers_issued: number
+  vouchers_used: number
+  vouchers_expired: number
+  /** încasările standurilor, lei (simulat) */
+  stand_revenue: number
+  /** cât s-a dat înapoi prin vouchere, lei */
+  given_back: number
+  given_back_percent: number
+  rules: { lei_per_point: number; quiet_multiplier: number; voucher_days: number; points_per_leu_of_reward: number }
 }
 
 // ---------- Abonamente la artiști (Ayan). Plata e SIMULATĂ.
@@ -995,4 +1043,45 @@ export interface DemoAccount {
 export interface DemoAccounts {
   enabled: boolean
   accounts: DemoAccount[]
+}
+
+/** Un clip de pe TikTok trimis pentru puncte (core/viral.py). Views-urile le citește Claude din captura postării. */
+export interface ViralClip {
+  id: string
+  url: string
+  caption: string | null
+  /** approved: dă puncte; review: decide organizatorul; rejected: nu e de la festival */
+  status: 'approved' | 'review' | 'rejected'
+  ai_reason: string | null
+  ai_confidence: number | null
+  views: number | null
+  points_paid: number
+  /** pragul de views de la care vin următoarele puncte; null când clipul a atins plafonul */
+  next_points_at: number | null
+  created_at: ISODate
+  views_checked_at: ISODate | null
+  /** doar la trimitere, recitire și decizie: punctele date acum */
+  points_awarded?: number
+  /** doar pentru organizator */
+  first_name?: string
+}
+
+export interface ViralMe {
+  /** codul personal, de scris în descriere lângă `hashtag` */
+  tag: string
+  hashtag: string
+  points_per_step: number
+  views_per_step: number
+  max_points_per_clip: number
+  clips: ViralClip[]
+}
+
+export interface ViralQueue {
+  review: ViralClip[]
+  recent: ViralClip[]
+  approved: number
+  rejected: number
+  views: number
+  points_paid: number
+  cost_lei: number
 }

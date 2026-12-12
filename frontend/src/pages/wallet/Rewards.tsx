@@ -1,6 +1,7 @@
 // Owner: Alex. Task: docs/team/alex.md, secțiunea „WAVEZ” (P1: 6, P2: 7, P3: 11). Contract: docs/API_CONTRACT.md, „Puncte, recompense și abonamente”.
 // Puncte și recompense: soldul de puncte, cum câștigi puncte, codul de recomandare. Fără niveluri afișate (cerut de Alex, 12 dec.).
-import { Check, Copy, DoorOpen, Film, Gift, Heart, MapPin, ShoppingBag, Sparkles, Users, type LucideIcon } from 'lucide-react'
+import FanOnly from '../../components/wallet/FanOnly'
+import { Check, Copy, DoorOpen, Film, Gift, Heart, MapPin, ShoppingBag, Sparkles, Store, Users, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { claimReferral, getPoints, getRewards } from '../../api/client'
 import type { PointsSummary, Reward } from '../../api/types'
@@ -9,6 +10,8 @@ import DemoNotice from '../../components/wallet/DemoNotice'
 import LoginPrompt from '../../components/wallet/LoginPrompt'
 import PointsHistory from '../../components/wallet/PointsHistory'
 import RewardsList from '../../components/wallet/RewardsList'
+import VouchersList from '../../components/wallet/VouchersList'
+import { FALLBACK_RULES, rulesLine } from '../../components/wallet/pointsRules'
 import { isNotReady, isUnauthorized, messageOf } from '../../components/wallet/backend'
 import { demoClaimReferral, demoPoints } from '../../components/wallet/demo'
 import { useAuth } from '../../state/AuthContext'
@@ -24,7 +27,7 @@ const EARN: { icon: LucideIcon; label: string; points: string }[] = [
 
 const fmt = (n: number) => n.toLocaleString('ro-RO')
 
-export default function Rewards() {
+function RewardsContent() {
   const { user, loading: authLoading } = useAuth()
   const [status, setStatus] = useState<'loading' | 'ready' | 'guest' | 'error'>('loading')
   const [points, setPoints] = useState<PointsSummary | null>(null)
@@ -37,6 +40,8 @@ export default function Rewards() {
   const [codeError, setCodeError] = useState<string | undefined>()
   const [codeOk, setCodeOk] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  /** crește după o recompensă luată, ca „Voucherele mele” să se reîncarce */
+  const [redeemed, setRedeemed] = useState(0)
   const userId = user?.id ?? null
 
   const load = useCallback(async () => {
@@ -75,6 +80,9 @@ export default function Rewards() {
   )
   if (view === 'guest') return shell(<LoginPrompt what="punctele" next="/puncte" />)
   if (view === 'error' || !points) return shell(<ErrorState error={error} onRetry={() => void load()} />)
+
+  // regulile publice vin cu punctele (#247); fallback doar dacă serverul e mai vechi
+  const rules = points.rules ?? FALLBACK_RULES
 
   const copy = async () => {
     try {
@@ -124,7 +132,11 @@ export default function Rewards() {
             <Sparkles className="size-5 text-primary" aria-hidden /> Cum câștigi puncte
           </h2>
           <ul className="space-y-3">
-            {EARN.map(({ icon: Icon, label, points: pts }) => (
+            {[
+              ...EARN,
+              // #243: punctele de la standuri, ca la un card de fidelitate; regula vine de la server (#247)
+              { icon: Store, label: 'Plătești la un stand (portofel sau brățară)', points: `1 la ${rules.lei_per_point} lei` },
+            ].map(({ icon: Icon, label, points: pts }) => (
               <li key={label} className="flex items-center gap-3 text-sm">
                 <span className="grid size-9 shrink-0 place-items-center rounded-full bg-subtle text-primary">
                   <Icon className="size-4" aria-hidden />
@@ -134,6 +146,7 @@ export default function Rewards() {
               </li>
             ))}
           </ul>
+          <p className="mt-4 text-sm text-muted">{rulesLine(rules)}</p>
         </Card>
 
         <div className="space-y-6">
@@ -175,8 +188,26 @@ export default function Rewards() {
         </div>
       </div>
 
-      <RewardsList points={points} live={!demo} onRedeemed={setPoints} initial={demo ? undefined : rewards} />
+      <RewardsList
+        points={points}
+        live={!demo}
+        onRedeemed={(p) => {
+          setPoints(p)
+          setRedeemed((n) => n + 1)
+        }}
+        initial={demo ? undefined : rewards}
+      />
+      {!demo && <VouchersList reloadKey={redeemed} />}
       <PointsHistory history={points.history} />
     </>,
+  )
+}
+
+/** Organizatorul și artistul nu cumpără și nu au portofel: văd în loc drumul spre uneltele lor. */
+export default function Rewards() {
+  return (
+    <FanOnly>
+      <RewardsContent />
+    </FanOnly>
   )
 }

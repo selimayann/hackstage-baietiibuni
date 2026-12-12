@@ -137,3 +137,14 @@ def test_campania_programata_se_poate_anula_si_datele_gresite_sunt_refuzate():
            {"audience": "zone", "from_zone": "faleza", "to_zone": "faleza", "percent": 10}]    # aceeași zonă
     for b in bad:
         assert organizer.post("/api/organizer/crowd/campaigns", json=b).status_code == 400, b
+
+
+def test_fanul_primeste_o_noua_oferta_in_fereastra_urmatoare():
+    from datetime import datetime, timedelta, timezone
+
+    s = discounts._settings()
+    now = datetime(2026, 12, 12, 21, 0, tzinfo=timezone.utc)
+    a = discounts._crowd_round(s, now)
+    assert discounts._crowd_round(s, now + timedelta(minutes=10)) == a
+    b = discounts._crowd_round(s, now + timedelta(minutes=31))
+    assert b != a and b < 0 and not (-200_000 < b <= -100_000)  # nu se atinge cu rundele campaniilor

@@ -20,7 +20,9 @@ import { drawStand } from './nibiru/models'
 export interface CrowdSpot { slug: string; x: number; y: number; size: number; level: CrowdLevel; /** câți oameni desenăm, dacă nu după `level` */ fill?: CrowdLevel; /** publicul stă exact în forma asta (pixeli din desen), nu într-un cerc */ area?: [number, number][] }
 
 const FILL: Record<CrowdLevel, number> = { ok: 0.22, busy: 0.5, crowded: 0.8, danger: 1 }
-const RING: Record<CrowdLevel, string> = { ok: '#3ddc84', busy: '#ffc53d', crowded: '#ff7a1a', danger: '#ff3b4e' }
+/** cât se vede umplerea zonei: liberele aproape deloc, ca să nu acopere harta (#235) */
+const FILL_OPACITY: Record<CrowdLevel, number> = { ok: 0.05, busy: 0.12, crowded: 0.38, danger: 0.5 }
+const RING: Record<CrowdLevel, string> = { ok: '#3ddc84', busy: '#ffc53d', crowded: '#ff4d4d', danger: '#d10f2f' }
 /** Unde nu încap oameni într-un loc: [dx, dz, rază]. Restul clădirilor ocupă cam jumătate din raza lor. */
 const SOLID: Partial<Record<ModelName, [number, number, number]>> = {
   mainStage: [0, -4, 20], bowl: [0, -15, 17], garden: [0, 0, 0], camping: [0, 0, 0], umbrellas: [0, 0, 0], lanterns: [0, 0, 0], lightsCourt: [0, 0, 3], yoga: [0, 0, 0], terrace: [0, 0, 14], sledding: [0, -3, 17],
@@ -313,9 +315,9 @@ export class FestivalScene {
       if (rings) {
         const ring = new THREE.Mesh(
           shape ? outline(shape) : new THREE.RingGeometry(r * 0.94, r, 48).rotateX(-Math.PI / 2),
-          new THREE.MeshBasicMaterial({ color: RING[zone.level], transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false }),
+          new THREE.MeshBasicMaterial({ color: RING[zone.level], transparent: true, opacity: zone.level === 'ok' ? 0.55 : 1, depthWrite: false, toneMapped: false }),
         )
-        const fill = new THREE.Mesh(shape ? new THREE.ShapeGeometry(new THREE.Shape(shape.map((p) => new THREE.Vector2(p.x, -p.y)))).rotateX(-Math.PI / 2) : new THREE.CircleGeometry(r * 0.94, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: RING[zone.level], transparent: true, opacity: 0.24, depthWrite: false }))
+        const fill = new THREE.Mesh(shape ? new THREE.ShapeGeometry(new THREE.Shape(shape.map((p) => new THREE.Vector2(p.x, -p.y)))).rotateX(-Math.PI / 2) : new THREE.CircleGeometry(r * 0.94, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: RING[zone.level], transparent: true, opacity: FILL_OPACITY[zone.level], depthWrite: false }))
         ring.position.set(shape ? 0 : cx, 0.95, shape ? 0 : cz)
         fill.position.set(shape ? 0 : cx, 0.9, shape ? 0 : cz)
         this.crowd.add(ring, fill)

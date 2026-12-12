@@ -345,6 +345,21 @@ Content-Type: application/json
   - campaniile programate pleacă singure, la ora lor (verificarea rulează la 15 secunde).
 - **Unde se vede:** încasările de la standuri se adună în `revenue`, la fel ca la ofertele automate.
 
+### Puncte la standuri și vouchere din puncte (server: Denis în locul lui Ayan; pagini: Alex)
+
+- **Puncte la standuri:** fiecare plată la stand, cu portofelul sau brățara, dă 1 punct la 10 lei plătiți, ca la comenzile online. La standurile din zonele libere (nivel `ok` acum) punctele se înmulțesc cu 1,5, ca să împrăștie mulțimea.
+- **Cât valorează punctele:** 3000 de lei cheltuiți înseamnă 300 de puncte, adică cam 50 de lei în recompense. O recompensă costă 6 puncte la 1 leu din prețul ei: apa de 8 lei costă 48 de puncte. Răspunsul plății are `points_earned` și `points_quiet` (`true` dacă punctele au fost înmulțite pentru zona liberă). Regulile (`lei_per_point`, `quiet_multiplier`, `voucher_days`, `points_per_leu_of_reward`) sunt publice în `GET /me/points` → `rules`.
+- **Vouchere:** o recompensă cu `vendor` (în `GET /rewards`) e un voucher. După `POST /rewards/{id}/redeem` devine un voucher personal, care se aplică singur la următoarea plată la standul acela. Răspunsul plății are `voucher` (titlul) și `saved` (lei).
+  - **Feluri:** `free_sku` dă o bucată gratuită; `percent` + `max_lei` dă o reducere cu plafon.
+  - **Valabilitate:** expiră în 7 zile.
+- **Un avantaj pe plată:** voucherul sau oferta anti-aglomerație, cel care dă mai mult, niciodată amândouă.
+- **Ca festivalul să nu piardă:** recompensele sunt pe produse ieftine sau cu adaos mare (apă, limonadă, cartofi, merch), fără alcool, cu plafon în lei. Voucherele nefolosite expiră.
+
+| Metodă | Rută | Ce face |
+|---|---|---|
+| GET | `/me/vouchers` | `Voucher[]`: `usable`, `expired`, `saved` |
+| GET | `/organizer/points` | `PointsEconomy`: puncte date, cheltuite și rămase; vouchere date, folosite și expirate; `stand_revenue`, `given_back` și `given_back_percent` (cât s-a dat înapoi din încasările standurilor) |
+
 ### Comunitate (Robert)
 
 | Metodă | Rută | Ce face |
@@ -394,6 +409,28 @@ Content-Type: application/json
 
 - **Asistentul** (`POST /assistant/chat`, neschimbat) răspunde în limba în care i se scrie; pentru un om logat, pornește de la `User.language`.
 - **Fără cheie API totul merge în continuare:** moderarea cade pe o listă de cuvinte, traducerea pe textul original cu o notă, iar recomandările pe reguli simple peste aceleași cifre.
+
+### Clipuri virale pe TikTok (server și pagină: Denis; `core/viral.py`, `pages/general/ViralClips.tsx`)
+
+Fanul postează pe TikTok un clip de la festival cu `#wavez` și codul lui personal (`#wvz…`), apoi pune în aplicație linkul și o captură de ecran a postării. Primește **30 de puncte la fiecare 100.000 de views, cel mult 300 pe clip** (cu 6 puncte pe leu, adică 5 lei în recompense la 100.000 de views).
+
+**De ce și captura:** TikTok nu dă descrierea, imaginea sau views-urile prin link (oEmbed întoarce doar playerul). Claude citește din captură descrierea, `#wavez`, codul și views-urile și spune dacă clipul e de la festival. Captura nu se păstrează.
+
+**Cum oprim punctele date aiurea:**
+- **codul personal:** doar hashtagul nu ajunge;
+- **un singur cont pe clip:** un clip TikTok, după id, se revendică o singură dată, de oricine (409);
+- **AI-ul decide doar când e sigur:** sigur de la festival → `approved`, sigur nu → `rejected`, altfel → `review`. În `review` ajung și capturile care par editate și cele fără views citite; organizatorul primește o notificare;
+- **puncte doar pentru creștere:** la o captură nouă se plătește doar diferența, iar views-urile nu scad niciodată.
+
+| Metodă | Rută | Cine | Ce face |
+|---|---|---|---|
+| GET | `/viral/me` | om logat | `ViralMe`: codul, regulile, clipurile mele |
+| POST | `/viral/clips` | om logat | `{url, screenshot}` (base64, cu sau fără `data:`; PNG, JPEG, WebP; cel mult 5 MB) → `ViralClip` cu `points_awarded`. 400 dacă lipsește `#wavez` sau codul, 409 dacă clipul a fost trimis |
+| POST | `/viral/clips/{id}/refresh` | autorul | `{screenshot}` → punctele noi, dacă views-urile au trecut de încă un prag |
+| GET | `/organizer/viral` | organizator | `ViralQueue`: de verificat, ultimele, aprobate, views, puncte date, cost în lei |
+| POST | `/organizer/viral/{id}` | organizator | `{approve, views?}`: aprobă sau refuză; `views` când AI-ul nu le-a citit |
+
+Punctele intră în istoric cu motivul `clip` („Clip pe TikTok: … de views”). Limita: 6 trimiteri la 10 minute (`/api/viral/clips`), pentru că fiecare apelează Claude.
 
 ## WAVEZ 2: găsește-ți oamenii, reducerile de la Zirka, planetele (Ayan)
 

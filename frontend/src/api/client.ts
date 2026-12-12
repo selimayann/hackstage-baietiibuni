@@ -31,6 +31,11 @@ import type {
   DiscountGrant,
   DiscountSettings,
   CrowdOverview,
+  Voucher,
+  PointsEconomy,
+  ViralClip,
+  ViralMe,
+  ViralQueue,
   CrowdCampaign,
   CrowdCampaignInput,
   FriendGroup,
@@ -401,6 +406,18 @@ export async function bandPay(
 export const getPoints = () => api<PointsSummary>('/me/points')
 export const getRewards = () => api<Reward[]>('/rewards') // public; `available` ține cont de contul logat
 export const redeemReward = (id: string) => api<PointsSummary>(`/rewards/${id}/redeem`, post())
+/** voucherele luate pe puncte; se aplică singure la plata la stand */
+export const getMyVouchers = () => api<Voucher[]>('/me/vouchers')
+/** organizator: cât costă programul de puncte */
+export const getPointsEconomy = () => api<PointsEconomy>('/organizer/points')
+
+// Clipuri virale pe TikTok: linkul + captura postării (base64, cu sau fără prefixul data:). Vezi core/viral.py.
+export const getMyViral = () => api<ViralMe>('/viral/me')
+export const submitViralClip = (url: string, screenshot: string) => api<ViralClip>('/viral/clips', post({ url, screenshot }))
+export const refreshViralClip = (id: string, screenshot: string) => api<ViralClip>(`/viral/clips/${id}/refresh`, post({ screenshot }))
+export const getViralQueue = () => api<ViralQueue>('/organizer/viral')
+export const decideViralClip = (id: string, approve: boolean, views?: number) =>
+  api<ViralClip>(`/organizer/viral/${id}`, post({ approve, views }))
 /** codul unui prieten: amândoi primiți puncte */
 export const claimReferral = (code: string) => api<PointsSummary>('/referral/claim', post({ code }))
 
