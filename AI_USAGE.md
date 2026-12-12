@@ -102,6 +102,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `frontend/src/pages/wallet/{Discounts,OrganizerDiscounts}.tsx`, `frontend/src/pages/checkout/CartPage.tsx` | Reducerile legate de contractul real al lui Ayan (`getMyDiscounts`, `getDiscountSettings`, `setDiscountSettings`), fără datele de probă; limitele din contract (procent din 5 în 5, valabilitate până la 168 de ore), runda și câte au rămas (Claude Code) | da (cap-coadă local: organizatorul pune limitele, `ioana` primește reducerea, o folosește în coș și plătește, a doua oară codul e refuzat; 360 px) |
 | 2026-12-12 | `frontend/src/pages/wallet/Discounts.tsx` | Câmpurile noi din contract la reduceri: ce a cerut omul (`reason`) și când a fost folosită (`used_at`) (Claude Code) | da (build) |
 | 2026-12-12 | `frontend/src/pages/wallet/{Discounts,OrganizerDiscounts}.tsx`, `frontend/src/pages/checkout/CartPage.tsx` | Issue #195: asistentul apare ca „Aphelios” în textele afișate (numele din cod rămân) (Claude Code) | da (build) |
+| 2026-12-12 | `frontend/src/pages/wallet/WalletPage.tsx` | Meniul „Plătește la stand” compact: categoriile ca taburi, produsele ca plăci (2 pe rând pe telefon, 3 pe desktop), placa e butonul de plată, cu 18+ pentru minori și mesajul sub plăci (Claude Code) | da (build; plată ca `ioana`, refuzul la alcool ca `andrei`, 360, 390 și 1280 px) |
 
 ## Petru
 
