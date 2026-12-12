@@ -1,4 +1,5 @@
-"""Owner: Robert. Logica comunității WAVEZ: hub-ul artistului, urmăriri, feed, like-uri, calendarul unic, „Vreau concert aici”.
+"""Owner: Robert. Logica comunității WAVEZ: hub-ul artistului, urmăriri, feed, like-uri, calendarul unic, „Vreau concert aici”,
+plus (P2) comentarii și clipuri moderate și postările scrise de artist.
 
 Contract: docs/API_CONTRACT.md, partea „WAVEZ”: „Comunitate”. Datele de pornire: app/data/community.json.
 
@@ -10,16 +11,29 @@ Funcțiile publice folosite de studioul lui Petru: followers(), demand(), posts(
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import threading
+import uuid
+from urllib.parse import urlparse
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from app.core.errors import Conflict, Invalid, NotFound
+from app.community import moderation
+from app.core.errors import Conflict, CoreError, Forbidden, Invalid, NotFound
 from app.core.store import store as core
 
 log = logging.getLogger(__name__)
+
+
+class Blocked(CoreError):
+    """Mesaj oprit de moderare: 422, cu explicația în `detail` (contract)."""
+
+    status = 422
+
+
+POST_KINDS = ("news", "sneak_peek", "listening_party", "behind_scenes", "merch_drop")
 _DATA_FILE = Path(__file__).resolve().parent.parent / "data" / "community.json"
 _RESORT = {"city": "Stațiunea VALURI", "country": "România"}
 
@@ -166,8 +180,26 @@ def _post_out(p: dict, user: dict | None, *, unlocked: bool = False) -> dict:
     }
 
 
+def _from_doc(d: dict) -> dict:
+    """Postare scrisă de artist (salvată în docstore cu date ISO) în forma internă."""
+    dt = lambda v: datetime.fromisoformat(v) if v else None  # noqa: E731
+    return {**d, "published_at": dt(d["published_at"]), "early_access_until": dt(d.get("early_access_until")),
+            "starts_at": dt(d.get("starts_at")), "base_likes": 0}
+
+
+def _all_posts() -> list[dict]:
+    return list(_posts.values()) + [_from_doc(d) for d in _find("posts")]
+
+
+def _find_post(post_id: str) -> dict:
+    p = _posts.get(post_id) or (lambda d: d and _from_doc(d))(_get("posts", post_id))
+    if not p:
+        raise NotFound("Postarea nu există.")
+    return p
+
+
 def _artist_posts(slug: str) -> list[dict]:
-    return sorted((p for p in _posts.values() if p["artist_slug"] == slug), key=lambda p: p["published_at"], reverse=True)
+    return sorted((p for p in _all_posts() if p["artist_slug"] == slug), key=lambda p: p["published_at"], reverse=True)
 
 
 # ------------------------------------------------------------------ interfața publică
@@ -206,15 +238,11 @@ def posts(artist_slug: str) -> list[dict]:
 
 
 def get_post(post_id: str, user: dict | None) -> dict:
-    p = _posts.get(post_id)
-    if not p:
-        raise NotFound("Postarea nu există.")
-    return _post_out(p, user)
+    return _post_out(_find_post(post_id), user)
 
 
 def like(post_id: str, user: dict) -> dict:
-    if post_id not in _posts:
-        raise NotFound("Postarea nu există.")
+    _find_post(post_id)
     key = f"{user['id']}:{post_id}"
     if _get("likes", key):
         _delete("likes", key)
@@ -226,7 +254,7 @@ def like(post_id: str, user: dict) -> dict:
 def feed(user: dict) -> list[dict]:
     """Postările artiștilor urmăriți, cele mai noi primele. Listă goală dacă omul nu urmărește pe nimeni."""
     slugs = {f["artist_slug"] for f in _find("follows", user_id=user["id"])}
-    mine = [p for p in _posts.values() if p["artist_slug"] in slugs]
+    mine = [p for p in _all_posts() if p["artist_slug"] in slugs]
     return [_post_out(p, user) for p in sorted(mine, key=lambda p: p["published_at"], reverse=True)]
 
 
@@ -319,3 +347,118 @@ def hub(artist_slug: str, user: dict | None) -> dict:
         "tour": tour(artist=artist_slug),
         "demand": demand(artist_slug, user),
     }
+
+
+# ------------------------------------------------------------------ P2: comentarii, clipuri, postarea artistului
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _moderate(text: str) -> None:
+    r = moderation.check(text)
+    if not r["allowed"]:
+        raise Blocked(r.get("reason") or "Mesajul nu respectă regulile comunității.")
+
+
+def comments(post_id: str, user: dict | None) -> list[dict]:
+    """Comentariile, cele mai vechi primele. Pe o postare încă sub lacăt, cine nu e abonat nu le vede."""
+    if _post_out(_find_post(post_id), user)["locked"]:
+        return []
+    rows = sorted(_find("comments", post_id=post_id), key=lambda c: c["created_at"])
+    return [{k: c[k] for k in ("id", "post_id", "author_first_name", "body", "created_at")} for c in rows]
+
+
+def add_comment(post_id: str, body: str, user: dict) -> dict:
+    if _post_out(_find_post(post_id), user)["locked"]:
+        raise Forbidden("Postarea e încă doar pentru abonați. Abonează-te ca să comentezi.")
+    text = body.strip()
+    if not text:
+        raise Invalid("Scrie un comentariu.")
+    _moderate(text)
+    c = {"id": uuid.uuid4().hex[:12], "post_id": post_id, "user_id": user["id"],
+         "author_first_name": user.get("first_name") or "Fan", "body": text, "created_at": _iso(_now())}
+    _put("comments", c["id"], c)
+    return {k: c[k] for k in ("id", "post_id", "author_first_name", "body", "created_at")}
+
+
+def _clip_out(c: dict) -> dict:
+    return {k: c.get(k) for k in ("id", "artist_slug", "event_slug", "author_first_name", "title", "url", "status", "created_at")}
+
+
+def clips(artist_slug: str | None = None) -> list[dict]:
+    """Doar clipurile aprobate, cele mai noi primele."""
+    eq = {"status": "approved"} | ({"artist_slug": artist_slug} if artist_slug else {})
+    return [_clip_out(c) for c in sorted(_find("clips", **eq), key=lambda c: c["created_at"], reverse=True)]
+
+
+def _clean_url(url: str) -> str:
+    u = url.strip()
+    p = urlparse(u)
+    if p.scheme not in ("http", "https") or not p.netloc or len(u) > 300 or any(ch in u for ch in " <>\"\'"):
+        raise Invalid("Lipește un link complet, care începe cu https://.")
+    return u
+
+
+def add_clip(artist_slug: str, title: str, url: str, user: dict, event_slug: str | None = None) -> dict:
+    """Doar un link (nu urcăm fișiere). Trece prin moderare; aprobat dă puncte, o singură dată pe link."""
+    _artist(artist_slug)
+    if event_slug and (event_slug not in core.events or artist_slug not in core.events[event_slug].get("artists", [])):
+        raise Invalid("Evenimentul ales nu e al acestui artist.")
+    link = _clean_url(url)
+    t = title.strip()
+    if not t:
+        raise Invalid("Dă-i clipului un titlu.")
+    key = f"{user['id']}:{hashlib.sha1(link.casefold().encode()).hexdigest()[:20]}"
+    if _get("clips", key):
+        raise Conflict("Ai trimis deja clipul ăsta.")
+    r = moderation.check(f"{t}\n{link}")
+    c = {"id": uuid.uuid4().hex[:12], "artist_slug": artist_slug, "event_slug": event_slug, "user_id": user["id"],
+         "author_first_name": user.get("first_name") or "Fan", "title": t, "url": link,
+         "status": "approved" if r["allowed"] else "rejected", "created_at": _iso(_now())}
+    _put("clips", key, c)
+    if not r["allowed"]:
+        raise Blocked(r.get("reason") or "Clipul nu respectă regulile comunității.")
+    try:
+        from app.core import points  # type: ignore[attr-defined]
+        amount = points.CLIP
+    except (ImportError, AttributeError):
+        amount = 50
+    _award(user["id"], "clip", amount, f"Clip aprobat: {t[:60]}")
+    return _clip_out(c)
+
+
+def create_post(artist_slug: str, user: dict, *, kind: str, title: str, body: str, media_url: str | None = None,
+                early_access_hours: float | None = None, starts_at: str | None = None) -> dict:
+    """Postare nouă, doar din contul artistului. Urmăritorii primesc o notificare."""
+    if user.get("role") != "artist" or user.get("artist_slug") != artist_slug:
+        raise Forbidden("Doar contul artistului poate posta aici.")
+    _artist(artist_slug)
+    if kind not in POST_KINDS:
+        raise Invalid("Tip de postare necunoscut.")
+    if not title.strip() or not body.strip():
+        raise Invalid("Postarea are nevoie de titlu și text.")
+    start = None
+    if kind == "listening_party":
+        try:
+            start = datetime.fromisoformat(starts_at) if starts_at else None
+        except ValueError:
+            start = None
+        if not start:
+            raise Invalid("Listening party-ul are nevoie de ora de început.")
+        if start.tzinfo is None:
+            start = start.replace(tzinfo=timezone.utc)
+    now = _now()
+    d = {"id": f"p-{uuid.uuid4().hex[:10]}", "artist_slug": artist_slug, "kind": kind, "title": title.strip(),
+         "body": body.strip(), "media_url": _clean_url(media_url) if media_url else None, "published_at": _iso(now),
+         "early_access_until": _iso(now + timedelta(hours=early_access_hours)) if early_access_hours else None,
+         "starts_at": _iso(start)}
+    _put("posts", d["id"], d)
+    name = core.artists[artist_slug]["name"]
+    try:
+        from app.core import notifications  # type: ignore[attr-defined]
+        what = "un sneak peek în premieră pentru abonați" if early_access_hours else d["title"]
+        notifications.notify_many(followers(artist_slug), "community", f"{name} a postat", what[:140], link=f"/artist/{artist_slug}")
+    except Exception:  # o notificare pierdută nu strică postarea
+        log.exception("notificarea pentru postarea nouă n-a mers")
+    return _post_out(_from_doc(d), user)

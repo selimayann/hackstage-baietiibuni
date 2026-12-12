@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { likePost } from '../../api/client'
 import type { Post } from '../../api/types'
 import { useAuth } from '../../state/AuthContext'
+import Comments from './Comments'
 import { POST_KIND, fromNow, loginLink } from './useCommunity'
 
 const LIVE_MS = 2 * 3600_000 // un listening party ține cam două ore
@@ -20,6 +21,7 @@ export default function PostCard({ post, onChange, onSubscribe, showArtist = fal
   const nav = useNavigate()
   const [busy, setBusy] = useState(false)
   const [now] = useState(() => Date.now())
+  const [open, setOpen] = useState(false)
 
   const like = async () => {
     if (!user) return nav(loginLink())
@@ -76,8 +78,16 @@ export default function PostCard({ post, onChange, onSubscribe, showArtist = fal
           <Heart size={18} aria-hidden="true" fill={post.liked ? 'currentColor' : 'none'} /> {post.likes}
           <span className="sr-only">{post.liked ? 'Îți place. Apasă ca să anulezi.' : 'Apreciază'}</span>
         </button>
-        <span className="flex items-center gap-1.5"><MessageCircle size={18} aria-hidden="true" /> {post.comments_count}<span className="sr-only">comentarii</span></span>
+        {!post.locked && (
+          <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
+            className="flex min-h-11 items-center gap-1.5 rounded-full px-2 hover:text-ink">
+            <MessageCircle size={18} aria-hidden="true" /> {post.comments_count}<span className="sr-only">comentarii{open ? ', ascunde' : ', arată'}</span>
+          </button>
+        )}
       </div>
+      {open && !post.locked && (
+        <Comments postId={post.id} onAdded={() => onChange?.({ ...post, comments_count: post.comments_count + 1 })} />
+      )}
     </article>
   )
 }
