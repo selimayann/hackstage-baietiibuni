@@ -1,6 +1,7 @@
 // Owner: Petru. Task: docs/team/petru.md, „WAVEZ” P1.2 și P1.3. Contract: docs/API_CONTRACT.md,
 // „Familie, brățară, poartă și notificări”. Formatul cererii: hardware/README.md, 7.1.
 import GateSimulator from './GateSimulator'
+import MyGateHistory from './MyGateHistory'
 import MyWristband from './MyWristband'
 
 export default function Gate() {
@@ -15,6 +16,7 @@ export default function Gate() {
       </header>
       <GateSimulator />
       <MyWristband />
+      <MyGateHistory />
     </div>
   )
 }

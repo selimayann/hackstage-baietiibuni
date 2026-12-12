@@ -71,6 +71,14 @@ def summary(user: dict = Depends(auth.require_user), artist_slug: str = Depends(
     return store.daily_summary(artist_slug, name, user["id"] if is_artist else None)
 
 
+@router.get("/me/gate_events")
+def my_gate_events(user: dict = Depends(auth.require_user)) -> list[dict]:
+    """Istoricul propriu al fanului la poartă (GDPR: fiecare își vede trecerile). Fallback până îl mută Ayan în family.py."""
+    from app.core import family  # Ayan
+
+    return family.events_of(user["id"])
+
+
 class ModerationRequest(BaseModel):
     text: str = Field(..., max_length=moderation.MAX_CHARS)
 
