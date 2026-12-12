@@ -207,6 +207,7 @@ class Ticket(_Out):
     can_manage: bool = False
     checked_in_at: str | None = None
     assigned_to: int | None = None  # WAVEZ: contul copilului căruia i l-a dat cumpărătorul
+    device_bound: bool = False  # activat pe un telefon: la poartă intră doar cu QR-ul viu, semnat de telefon
 
 
 class ScheduleRow(_Out):
@@ -373,10 +374,14 @@ class ClaimOrderBody(BaseModel):
     token: str = Field(max_length=128)
 
 
+class DeviceKeyBody(BaseModel):
+    public_key: str = Field(min_length=80, max_length=120)  # P-256 raw (65 octeți), base64url
+
+
 class CheckinBody(BaseModel):
     """Doar pentru check-in-ul la poartă (personal): conținutul QR-ului scanat."""
 
-    qr_payload: str | None = Field(default=None, max_length=128)
+    qr_payload: str | None = Field(default=None, max_length=200)
 
 
 class EmailBody(BaseModel):
@@ -540,6 +545,8 @@ class ResaleListing(_Out):
     status: Literal["active", "sold", "cancelled"]
     created_at: str
     mine: bool = False
+    transfer_fee: float = 0  # taxa de transfer și schimbare de nume, reținută din preț
+    seller_gets: float = 0   # cât ajunge la vânzător
     ticket_code: str | None = None  # doar la anunțurile tale
 
 

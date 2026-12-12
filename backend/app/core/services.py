@@ -597,7 +597,17 @@ def _ticket_view(t: dict, manage: bool = True) -> dict:
         "can_manage": manage,
         "checked_in_at": t["checked_in_at"],
         "assigned_to": t.get("assigned_to"),
+        "device_bound": _device_bound(t["code"]),
     }
+
+
+def _device_bound(code: str) -> bool:
+    from app.core import ticketkeys
+
+    try:
+        return ticketkeys.is_bound(code)
+    except Exception:  # noqa: BLE001 — biletul se arată și dacă docstore nu răspunde
+        return False
 
 
 @_persist
@@ -706,14 +716,28 @@ def get_ticket(code: str, manage: bool = True) -> dict:
     return _ticket_view(t, manage)
 
 
-def staff_checkin(qr_payload: str, staff_key: str | None) -> dict:
-    """Check-in la poartă: QR-ul scanat (cu semnătura verificată) plus cheia personalului (STAFF_KEY din .env)."""
-    expected = os.environ.get("STAFF_KEY", "").strip()
-    if not expected or not staff_key or not hmac.compare_digest(staff_key.encode(), expected.encode()):
+def _staff_ok(staff_key: str | None) -> bool:
+    """Personalul porții: STAFF_KEY sau cheia porții (GATE_API_KEY), oricare e setată în .env."""
+    if not staff_key:
+        return False
+    keys = [os.environ.get(k, "").strip() for k in ("STAFF_KEY", "GATE_API_KEY")]
+    return any(k and hmac.compare_digest(staff_key.encode(), k.encode()) for k in keys)
+
+
+def staff_checkin(qr_payload: str, staff_key: str | None, gate: str | None = None) -> dict:
+    """Check-in la poartă: QR-ul scanat plus cheia personalului.
+
+    QR-ul e fie cel fix, semnat de server (VALURI1, doar pentru biletele neactivate pe telefon), fie cel viu, semnat
+    de telefonul proprietarului (VALURI2, vezi ticketkeys). Tentativele cu copii ajung la organizator pe loc."""
+    from app.core import ticketkeys
+
+    if not _staff_ok(staff_key):
         raise Forbidden("Check-in-ul la poartă e doar pentru personal.")
-    if not verify_qr(qr_payload):
+    payload = (qr_payload or "").strip()
+    if payload.startswith("VALURI1.") and not verify_qr(payload):
         raise Invalid("Codul QR nu e valid.")
-    return {**checkin_ticket(qr_payload.split(".")[1]), "can_manage": False, "can_personalize": False}
+    code = ticketkeys.check(payload, gate)
+    return {**checkin_ticket(code), "can_manage": False, "can_personalize": False}
 
 
 @_persist
