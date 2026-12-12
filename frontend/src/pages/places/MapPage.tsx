@@ -3,10 +3,10 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Droplets, HeartPulse, Users } from 'lucide-react'
 import { getLive, getPlaces } from '../../api/client'
-import type { Place } from '../../api/types'
+import type { Place, PlaceCategory } from '../../api/types'
 import { CrowdLegend, CrowdZones } from '../../components/festival/CrowdInfo'
 import { useLive } from '../../components/festival/useLive'
-import { CATEGORIES, CATEGORY_IDS, type MapCategory } from '../../components/places/categories'
+import { CATEGORIES, CATEGORY_IDS } from '../../components/places/categories'
 import { useLoad } from '../../components/places/useLoad'
 import { matches, plural } from '../../components/places/utils'
 import { Button, cn, ErrorState, Input, PageSpinner } from '../../components/ui'
@@ -19,7 +19,7 @@ export default function MapPage() {
   const [params, setParams] = useSearchParams()
   // `place` e parametrul din task, `loc` e cel folosit de asistent
   const selectedSlug = params.get('place') ?? params.get('loc') ?? undefined
-  const [category, setCategory] = useState<MapCategory | null>(null)
+  const [category, setCategory] = useState<PlaceCategory | null>(null)
   const [crowd, setCrowd] = useState(false)
   const [real, setReal] = useState(false) // harta desenată sau cea reală, pentru drumul până acolo
   const live = useLive(getLive, 5, crowd)
@@ -50,7 +50,7 @@ export default function MapPage() {
   const select = (slug: string | null) => setParams(slug ? { place: slug } : {}, { replace: true })
 
   /** Butoanele mari: arată doar categoria asta, pe toată harta. A doua apăsare revine la toate locurile. */
-  const show = (id: MapCategory) => {
+  const show = (id: PlaceCategory) => {
     setCategory(category === id ? null : id)
     setQuery('')
     select(null)

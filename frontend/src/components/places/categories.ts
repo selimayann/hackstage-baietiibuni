@@ -4,14 +4,11 @@ import {
 } from 'lucide-react'
 import type { Place, PlaceCategory } from '../../api/types'
 
-/** `water` e în contract, dar nu încă în PlaceCategory (types.ts, al lui Ayan). */
-export type MapCategory = PlaceCategory | 'water'
-
-/** Locul pe harta desenată, în procente [x, y] (places.json). Nici câmpul ăsta nu e încă în types.ts. */
+/** Locul pe harta desenată, în procente [x, y] (places.json). Câmpul nu e încă în types.ts. */
 export type MapPlace = Place & { map_xy?: [number, number] }
 
 /** Culori deschise: se văd ca iconițe pe fundalul închis și, cu contur închis, ca pini pe hartă. */
-export const CATEGORIES: Record<MapCategory, { label: string; color: string; icon: LucideIcon }> = {
+export const CATEGORIES: Record<PlaceCategory, { label: string; color: string; icon: LucideIcon }> = {
   evenimente: { label: 'Evenimente', color: '#fb7185', icon: CalendarDays },
   mancare: { label: 'Mâncare', color: '#fb923c', icon: Utensils },
   cafea: { label: 'Cafea', color: '#d6a76c', icon: Coffee },
@@ -26,4 +23,4 @@ export const CATEGORIES: Record<MapCategory, { label: string; color: string; ico
   info: { label: 'Info și servicii', color: '#2dd4bf', icon: Info },
 }
 
-export const CATEGORY_IDS = Object.keys(CATEGORIES) as MapCategory[]
+export const CATEGORY_IDS = Object.keys(CATEGORIES) as PlaceCategory[]
