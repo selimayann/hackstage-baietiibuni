@@ -91,13 +91,17 @@ dar cifrele de request-uri, KB și JS nu depind de rețea.
 | # | Timp | Cine | Ce face | Ce spune |
 |---|---|---|---|---|
 | 1 | 0:00 | **Robert** | Contul Ioanei: urmărește un artist → sneak peek blocat „în premieră pentru abonați” → se abonează (simulat) → îl deschide; apar punctele | „Ioana află prima de piesa nouă. Abonamentul e simulat, iar punctele vin singure.” |
-| 2 | 0:25 | **Robert** | Calendarul artistului, cu concertele din alte orașe → „Vreau concert aici” pentru Cluj | „Toate concertele artistului într-un singur calendar. Iar Clujul tocmai a cerut un concert.” |
+| 2 | 0:25 | **Robert** | Pe pagina artistului, la „Turneu”: concertele din alte orașe, marcate „extern” (Oradea, Suceava, Bratislava, Constanța, Viena) → „Vreau concert aici” pentru Cluj, pe aceeași pagină | „Toate concertele artistului într-un singur calendar. Iar Clujul tocmai a cerut un concert.” |
 | 3 | 0:45 | **Alex**, apoi **Onete** și **Petru** | Alimentează portofelul și plătește o limonadă → harta cu aglomerația și apa → asistentul, în engleză: „Who's playing now?” | „Biletul și banii sunt în același loc, iar ce rămâne se întoarce în cont. Asistentul răspunde în limba ta.” |
 | 4 | 1:15 | **Petru** și **Denis** | Andrei taie raza laser și apropie brățara → pe telefonul mamei apare „Andrei a intrat în festival”, iar cardul trece pe „În festival” → Andrei încearcă o bere din portofel și e refuzat (**Alex**) | „Poarta e reală. Mama află pe loc, sub o secundă, fără să-i urmărească locația. Iar un minor nu poate cumpăra alcool.” |
 | 5 | 1:50 | **Petru**, apoi **Robert** | Studioul artistului: fanii pe țări, harta orașelor (Clujul a urcat), recomandările AI → scrie un mesaj → Ioana îl primește în română, un fan din Germania în germană | „Artistul își vede comunitatea și le scrie tuturor, fiecăruia în limba lui.” |
 | 6 | 2:15 | **Onete** | Tabloul organizatorului (pornit de la 1:30, vezi mai jos): o zonă se umple → avertizarea „În 30 de minute, zona din fața scenei devine periculoasă” | „Organizatorul află cu jumătate de oră înainte. Datele de mulțime sunt simulate, scrie pe ecran.” |
 
 **La pasul 4:** notificarea și cardul se schimbă sub o secundă după ce poarta trimite evenimentul (măsurat local: notificarea în ~30 ms, cardul în ~40 ms), pentru că aplicația le primește pe un flux deschis (SSE), nu le cere din când în când. Dacă fluxul cade (rețeaua sălii), aplicația revine singură la o cerere la 5 secunde: atunci Denis spune fraza pregătită cât timp se actualizează, nu așteaptă în tăcere.
+
+**La pasul 2:** concertele externe nu se văd în `/calendar` în săptămâna festivalului (5–11 iulie), pentru că Luna Vâlcu le are în martie–iunie și septembrie. De aceea le arătăm pe pagina artistului, la „Turneu” (verificat la repetiția din 12 dec.).
+
+**Între 0:45 și 1:15, în timpul pasului 3, după votul pentru Cluj:** Petru deschide sau reîncarcă `/studio` cu contul artistului, în fereastra lui. Votul reface recomandările AI (circa 8 secunde), deci studioul deschis înainte de vot nu ajută: pe scenă Petru ar aștepta în fața juriului. După votul Ioanei, nimeni nu mai votează la Luna Vâlcu până la pasul 5.
 
 **Pe la 1:30, în timpul pasului 4:** Onete apasă „Se umple fața scenei” pe `/organizator`, în fereastra lui. Avertizarea apare după 20–55 de secunde, iar pasul 6 are doar 15, deci trebuie pornită din timp. După ce apare, rămâne pe ecran până la pasul 6.
 
@@ -121,7 +125,6 @@ dar cifrele de request-uri, KB și JS nu depind de rețea.
 - [ ] firmware-ul ESP32 are adresa laptopului și `GATE_API_KEY` (doar local, niciodată în repo), iar numele de pe brățară e identic cu cel al lui Andrei din aplicație
 - [ ] telefonul mamei logat pe `/familie`, cu ecranul care nu se stinge
 - [ ] `ASSISTANT_DEMO_NOW=2027-07-17T22:30` în `backend/.env` pe laptopul de demo. Fără ea, „Who's playing now?” (pasul 3) folosește data reală, din decembrie, când nu cântă nimeni
-- [ ] Petru deschide `/studio` cu contul artistului cu cel mult 10 minute înainte de pasul 5: prima încărcare a recomandărilor AI durează circa 8 secunde, apoi apar imediat
 - [ ] pasul 2 merge („Vreau concert aici” pentru Cluj la Luna Vâlcu): depinde de #98 (Robert) și #99 (Petru)
 - [ ] pornește Docker cu **cel puțin 10 minute** înainte și intră o dată în fiecare cont demo: ecranul „Bun venit” apare doar la conturile create în ultimele 10 minute, o singură dată pe browser
 - [ ] înregistrare video a pasului 4 cu montajul real, pentru cazul în care pică tot
