@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import type { EventDetail, EventSummary } from '../../api/types'
 import { BRAND } from '../../brand'
 import RoleBand from '../../components/layout/RoleBand'
+import FromYourArtists from '../../components/community/FromYourArtists'
 import EventCard from '../../components/discovery/EventCard'
 import { eventDays, formatDate, formatRon, toDayKey } from '../../components/discovery/format'
 import HScroller from '../../components/discovery/HScroller'
@@ -96,6 +97,7 @@ export default function Home() {
 
       {/* „Pentru tine”, după rol (componenta lui Denis); fără cont nu apare nimic */}
       <RoleBand className="mt-10" />
+      <FromYourArtists className="mt-10" />
 
       <div className="mx-auto max-w-7xl px-4">
         <DemoNotice show={demo} />
