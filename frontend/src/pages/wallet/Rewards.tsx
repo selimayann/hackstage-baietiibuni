@@ -1,7 +1,7 @@
 // Owner: Alex. Task: docs/team/alex.md, secțiunea „WAVEZ” (P1: 6, P2: 7, P3: 11). Contract: docs/API_CONTRACT.md, „Puncte, recompense și abonamente”.
 // Puncte și recompense: soldul de puncte, cum câștigi puncte, codul de recomandare. Fără niveluri afișate (cerut de Alex, 12 dec.).
 import FanOnly from '../../components/wallet/FanOnly'
-import { Check, Copy, DoorOpen, Film, Gift, Heart, MapPin, ShoppingBag, Sparkles, Users, type LucideIcon } from 'lucide-react'
+import { Check, Copy, DoorOpen, Film, Gift, Heart, MapPin, ShoppingBag, Sparkles, Store, Users, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { claimReferral, getPoints, getRewards } from '../../api/client'
 import type { PointsSummary, Reward } from '../../api/types'
@@ -10,6 +10,8 @@ import DemoNotice from '../../components/wallet/DemoNotice'
 import LoginPrompt from '../../components/wallet/LoginPrompt'
 import PointsHistory from '../../components/wallet/PointsHistory'
 import RewardsList from '../../components/wallet/RewardsList'
+import VouchersList from '../../components/wallet/VouchersList'
+import { FALLBACK_RULES, rulesLine } from '../../components/wallet/pointsRules'
 import { isNotReady, isUnauthorized, messageOf } from '../../components/wallet/backend'
 import { demoClaimReferral, demoPoints } from '../../components/wallet/demo'
 import { useAuth } from '../../state/AuthContext'
@@ -21,6 +23,8 @@ const EARN: { icon: LucideIcon; label: string; points: string }[] = [
   { icon: Film, label: 'Îți e aprobat un clip de la concert', points: '+50' },
   { icon: MapPin, label: 'Votezi „Vreau concert aici”', points: '+10' },
   { icon: ShoppingBag, label: 'Plătești o comandă', points: '1 la 10 lei' },
+  // #243: punctele de la standuri, ca la un card de fidelitate
+  { icon: Store, label: 'Plătești la un stand (portofel sau brățară)', points: `1 la ${FALLBACK_RULES.lei_per_point} lei` },
 ]
 
 const fmt = (n: number) => n.toLocaleString('ro-RO')
@@ -38,6 +42,8 @@ function RewardsContent() {
   const [codeError, setCodeError] = useState<string | undefined>()
   const [codeOk, setCodeOk] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  /** crește după o recompensă luată, ca „Voucherele mele” să se reîncarce */
+  const [redeemed, setRedeemed] = useState(0)
   const userId = user?.id ?? null
 
   const load = useCallback(async () => {
@@ -135,6 +141,7 @@ function RewardsContent() {
               </li>
             ))}
           </ul>
+          <p className="mt-4 text-sm text-muted">{rulesLine(FALLBACK_RULES)}</p>
         </Card>
 
         <div className="space-y-6">
@@ -176,7 +183,16 @@ function RewardsContent() {
         </div>
       </div>
 
-      <RewardsList points={points} live={!demo} onRedeemed={setPoints} initial={demo ? undefined : rewards} />
+      <RewardsList
+        points={points}
+        live={!demo}
+        onRedeemed={(p) => {
+          setPoints(p)
+          setRedeemed((n) => n + 1)
+        }}
+        initial={demo ? undefined : rewards}
+      />
+      {!demo && <VouchersList reloadKey={redeemed} />}
       <PointsHistory history={points.history} />
     </>,
   )

@@ -1,5 +1,5 @@
 // Owner: Alex. Task: docs/team/alex.md, „WAVEZ” P2: 7. Lista de recompense, cu „Ia recompensa” și motivul când nu se poate.
-import { Crown, Gift, Percent, Shirt, Sparkles, type LucideIcon } from 'lucide-react'
+import { Crown, Gift, Percent, Shirt, Sparkles, Store, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { getRewards, redeemReward } from '../../api/client'
 import type { PointsSummary, Reward } from '../../api/types'
@@ -57,7 +57,11 @@ export default function RewardsList({ points, live, onRedeemed, initial }: Props
     try {
       const next = await redeemReward(pick.id)
       onRedeemed(next)
-      setDone(`Ai luat „${pick.title}”. O găsești la standul indicat, cu contul tău.`)
+      setDone(
+        pick.vendor
+          ? `Ai luat „${pick.title}”. Se aplică singur la ${pick.vendor}, la următoarea plată cu portofelul sau brățara.`
+          : `Ai luat „${pick.title}”. O găsești la standul indicat, cu contul tău.`,
+      )
       setPick(null)
       void load()
     } catch (e) {
@@ -100,6 +104,11 @@ export default function RewardsList({ points, live, onRedeemed, initial }: Props
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold text-ink">{r.title}</span>
                     <span className="block text-sm text-muted">{r.description}</span>
+                    {r.vendor && (
+                      <span className="mt-1 flex items-center gap-1 text-xs font-medium text-primary">
+                        <Store className="size-3.5" aria-hidden /> Se aplică singur la {r.vendor}
+                      </span>
+                    )}
                   </span>
                 </div>
                 <div className="mt-auto flex flex-wrap items-center gap-2">

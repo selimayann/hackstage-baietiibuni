@@ -8,6 +8,7 @@ import { getDiscountSettings, setDiscountSettings } from '../../api/client'
 import type { DiscountSettings } from '../../api/types'
 import { formatRon } from '../../components/checkout/format'
 import CrowdCampaigns from '../../components/wallet/CrowdCampaigns'
+import PointsEconomyCard from '../../components/wallet/PointsEconomyCard'
 import LoginPrompt from '../../components/wallet/LoginPrompt'
 import { messageOf } from '../../components/wallet/backend'
 import { useAuth } from '../../state/AuthContext'
@@ -217,6 +218,8 @@ export default function OrganizerDiscounts() {
       </div>
 
       <CrowdOffers settings={settings} onSaved={apply} />
+
+      <PointsEconomyCard />
 
       <details className="group rounded-[28px] bg-surface">
         <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 rounded-[28px] p-[22px] text-ink [&::-webkit-details-marker]:hidden">
