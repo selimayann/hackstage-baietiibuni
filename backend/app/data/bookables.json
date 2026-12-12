@@ -3,7 +3,7 @@
     "sku": "camping-cort-propriu",
     "name": "Parcelă pentru cortul tău",
     "kind": "camping",
-    "description": "Parcelă de 4 × 4 m. Vii cu cortul tău.",
+    "description": "Parcelă de 4 × 4 m. Vii cu cortul tău. Minorii pot sta aici doar împreună cu un adult.",
     "perks": [
       "Priză la parcelă",
       "Dușuri calde",
@@ -32,7 +32,7 @@
     "sku": "camping-cort-montat",
     "name": "Cort gata montat, 2 persoane",
     "kind": "camping",
-    "description": "Cort montat, cu saltele, lenjerie și lampă.",
+    "description": "Cort montat, cu saltele, lenjerie și lampă. Minorii pot sta aici doar împreună cu un adult.",
     "perks": [
       "Saltele și lenjerie",
       "Lampă și priză",
@@ -61,7 +61,7 @@
     "sku": "glamping-dom",
     "name": "Dom glamping, 4 persoane",
     "kind": "camping",
-    "description": "Dom cu paturi adevărate, ventilator și terasă proprie.",
+    "description": "Dom cu paturi adevărate, ventilator și terasă proprie. Minorii pot sta aici doar împreună cu un adult.",
     "perks": [
       "4 paturi",
       "Baie proprie",
