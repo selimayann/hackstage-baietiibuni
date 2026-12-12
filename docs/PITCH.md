@@ -1,5 +1,7 @@
 # VALURI: pitch, demo și plan B
 
+**Deck-ul de prezentare** (7 slide-uri, cu notele vorbitorului): https://claude.ai/artifact/X2w1t9PBzgCjEp2Bk9nZJR (privat până îl partajează Denis).
+
 Owner: Denis. Pitch de **4 minute** + demo live, construit pe criteriile juriului:
 impact 30% · funcționalitate 25% · originalitate 20% · aplicabilitate 15% · prezentare 10%.
 
@@ -7,18 +9,18 @@ impact 30% · funcționalitate 25% · originalitate 20% · aplicabilitate 15% ·
 
 ## 1. Cifrele (Lighthouse, mobil, pagina de start, 12 decembrie 2026)
 
-| | Originalul (nibiru.net) | VALURI | Diferența |
-|---|---|---|---|
-| Performanță | 69 | **100** | +31 |
-| Accesibilitate | 83 | **91** (100 pe 8 din 10 pagini) | +8 |
-| Best practices | 81 | **100** | +19 |
-| SEO | 100 | **100** | = |
-| Request-uri | 85 | **6** | de **14×** mai puține |
-| Date transferate | 13,2 MB | **121 KB** | de **~100×** mai puțin |
-| JavaScript | 31 fișiere, 711 KB | **1 fișier, 105 KB** | de **~7×** mai puțin |
-| Primul conținut (FCP) | 2,6 s | **0,8 s** | de 3× mai repede |
-| Conținutul principal (LCP) | 5,4 s | **0,8 s** | de ~7× mai repede |
-| Domenii terțe | 4 înainte de consimțământ (Cookiebot, Google Tag Manager, Google Ads), 8+ servicii de tracking după [RECON §1] | **0** | fără trackere |
+| | Originalul (nibiru.net) | VALURI (prima măsurătoare) | VALURI (după tema nouă) | Diferența (față de ultima) |
+|---|---|---|---|---|
+| Performanță | 69 | 100 | **[de remăsurat]** (70 pe Acasă, vezi #28) | |
+| Accesibilitate | 83 | 91 | **[de remăsurat]** (vezi #28, #29, #31, #32) | |
+| Request-uri | 85 | 6 | **9** | de **9×** mai puține |
+| Date transferate | 13,2 MB | 121 KB | **201 KB** | de **~65×** mai puțin |
+| JavaScript | 31 fișiere, 711 KB | 105 KB | **134 KB** | de **~5×** mai puțin |
+| Primul conținut (FCP) | 2,6 s | 0,8 s | **0,8 s** | de 3× mai repede |
+| Conținutul principal (LCP) | 5,4 s | 0,8 s | **0,8 s** | de ~7× mai repede |
+| Domenii terțe | 4 înainte de consimțământ (Cookiebot, Google Tag Manager, Google Ads), 8+ servicii de tracking după [RECON §1] | 0 | **0** | fără trackere |
+
+Creșterea de la prima măsurătoare vine din fontul Anton (găzduit de noi) și din paginile noi (conturi, hartă). Deck-ul folosește coloana „după tema nouă”.
 
 **Cum am măsurat:** Lighthouse (mobil, throttling simulat), o singură rulare pe pagina publică a originalului, ca vizitator, fără a accepta cookie-urile.
 VALURI rulat cu `vite preview` + backend-ul local. Diferența de rețea (CDN vs local) e neutralizată în mare parte de throttling-ul simulat,

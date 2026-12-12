@@ -56,6 +56,7 @@
   --shadow-card: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 10px 30px rgb(0 0 0 / 0.35);
 
   --animate-spin-slow: spin 1.2s linear infinite;
+  --ease-festival: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 :root {
@@ -144,6 +145,69 @@
       color: var(--color-link-hover);
       text-decoration: none;
     }
+  }
+}
+
+/* Meniul de pe telefon (Layout.tsx). Curba e aceeași cu animațiile lui Robert de pe Acasă. */
+@layer components {
+  .burger span {
+    position: absolute;
+    left: 11px;
+    width: 22px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    transition:
+      transform 0.3s var(--ease-festival),
+      opacity 0.2s ease;
+  }
+  .burger span:nth-child(1) { top: 14px; }
+  .burger span:nth-child(2) { top: 21px; }
+  .burger span:nth-child(3) { top: 28px; }
+  .burger[data-open="true"] span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+  .burger[data-open="true"] span:nth-child(2) { opacity: 0; transform: scaleX(0.2); }
+  .burger[data-open="true"] span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+  /* Panoul: se dezvăluie în cerc pornind din butonul de meniu (dreapta sus).
+     Închis: invizibil și scos din ordinea de tab (visibility), după ce se termină animația. */
+  .mobile-menu {
+    --origin: calc(100% - 2.375rem) 1.875rem;
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-top: 4.5rem;
+    background:
+      radial-gradient(70% 45% at 100% 0%, rgb(251 191 36 / 0.18), transparent 70%),
+      var(--color-canvas);
+    clip-path: circle(0 at var(--origin));
+    visibility: hidden;
+    transition:
+      clip-path 0.5s var(--ease-festival),
+      visibility 0s linear 0.5s;
+  }
+  .mobile-menu[data-open="true"] {
+    clip-path: circle(150% at var(--origin));
+    visibility: visible;
+    transition:
+      clip-path 0.6s var(--ease-festival),
+      visibility 0s;
+  }
+  .mobile-menu .mm-item {
+    opacity: 0;
+    transform: translateY(18px);
+    transition:
+      opacity 0.25s ease,
+      transform 0.25s ease;
+  }
+  .mobile-menu[data-open="true"] .mm-item {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.45s ease,
+      transform 0.55s var(--ease-festival);
+    transition-delay: calc(120ms + var(--i, 0) * 60ms);
   }
 }
 

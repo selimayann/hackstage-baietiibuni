@@ -1,13 +1,14 @@
 // Owner: Denis. Task: docs/team/denis.md
 // Header, footer și locul unde e montat asistentul (componenta e a lui Petru).
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { Menu, ShoppingBag, UserRound, X } from 'lucide-react'
+import { ShoppingBag, UserRound } from 'lucide-react'
 import { BRAND } from '../../brand'
 import { useAuth } from '../../state/AuthContext'
 import { useCart } from '../../state/CartContext'
 import { Button, cn } from '../ui'
 import AssistantWidget from '../assistant/AssistantWidget'
+import PageErrorBoundary from './PageErrorBoundary'
 
 const NAV = [
   { to: '/evenimente', label: 'Evenimente' },
@@ -108,12 +109,29 @@ export default function Layout() {
     mainRef.current?.focus({ preventScroll: true })
   }, [location.pathname])
 
-  // Esc închide meniul de mobil.
+  // Meniul de pe telefon: Esc închide, pagina din spate nu se mai derulează,
+  // focusul merge pe primul link la deschidere și înapoi pe buton la închidere.
+  const burgerRef = useRef<HTMLButtonElement>(null)
+  const firstMenuLinkRef = useRef<HTMLAnchorElement>(null)
+  const wasOpen = useRef(false)
   useEffect(() => {
-    if (!menuOpen) return
+    if (!menuOpen) {
+      if (wasOpen.current && document.activeElement?.closest('#meniu-mobil')) burgerRef.current?.focus()
+      wasOpen.current = false
+      return
+    }
+    wasOpen.current = true
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpenFor(null)
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    // După ce panoul a devenit vizibil (visibility se schimbă imediat la deschidere).
+    const t = window.setTimeout(() => firstMenuLinkRef.current?.focus(), 50)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = prevOverflow
+      window.clearTimeout(t)
+    }
   }, [menuOpen])
 
   return (
@@ -124,6 +142,8 @@ export default function Layout() {
         content={`${BRAND.name}: ${BRAND.tagline.toLowerCase()}. Bilete cu prețul final de la început, calendar, hartă, cazare și asistent AI.`}
       />
       <meta name="theme-color" content="#020617" />
+      <link rel="manifest" href="/manifest.webmanifest" />
+      <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
       <a
         href="#continut"
@@ -165,47 +185,62 @@ export default function Layout() {
               <Button to="/evenimente">Cumpără bilet</Button>
             </span>
             <button
+              ref={burgerRef}
               type="button"
               onClick={() => setMenuOpen(!menuOpen)}
               aria-expanded={menuOpen}
               aria-controls="meniu-mobil"
               aria-label={menuOpen ? 'Închide meniul' : 'Deschide meniul'}
-              className="flex size-11 items-center justify-center rounded-full text-ink hover:bg-subtle lg:hidden"
+              data-open={menuOpen}
+              className="burger relative flex size-11 items-center justify-center rounded-full text-ink hover:bg-subtle lg:hidden"
             >
-              {menuOpen ? <X aria-hidden="true" className="size-6" /> : <Menu aria-hidden="true" className="size-6" />}
+              {/* Trei linii care devin X (animat în index.css). */}
+              <span aria-hidden="true" />
+              <span aria-hidden="true" />
+              <span aria-hidden="true" />
             </button>
           </div>
         </div>
 
-        <nav id="meniu-mobil" aria-label="Navigare principală" hidden={!menuOpen} className="border-t border-line bg-raised lg:hidden">
-          <ul className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-3">
-            {NAV.map((n) => (
-              <li key={n.to}>
-                <NavLink to={n.to} className={navLinkClass}>
-                  {n.label}
-                </NavLink>
-              </li>
-            ))}
-            <li>
-              <NavLink to="/biletele-mele" className={navLinkClass}>
-                Biletele mele
-              </NavLink>
-            </li>
-            <li className="pt-2 sm:hidden">
-              <Button to="/evenimente" fullWidth>
-                Cumpără bilet
-              </Button>
-            </li>
-          </ul>
-        </nav>
       </header>
 
+      {/* Meniul de pe telefon: panou pe tot ecranul, dezvăluit în cerc din colțul butonului.
+          E în afara header-ului, pentru că backdrop-blur de pe header ar închide `fixed` în header. */}
+      <nav id="meniu-mobil" aria-label="Navigare principală" data-open={menuOpen} className="mobile-menu lg:hidden">
+        <ul className="mx-auto flex max-w-7xl flex-col gap-2 px-6 pt-6 pb-10">
+          {[...NAV, { to: '/biletele-mele', label: 'Biletele mele' }].map((n, i) => (
+            <li key={n.to} className="mm-item" style={{ '--i': i } as CSSProperties}>
+              <NavLink
+                ref={i === 0 ? firstMenuLinkRef : undefined}
+                to={n.to}
+                className={({ isActive }) =>
+                  cn(
+                    'block py-1 font-[family-name:var(--font-display)] text-5xl uppercase leading-[1.15] transition-colors',
+                    isActive ? 'text-primary' : 'text-ink hover:text-primary',
+                  )
+                }
+              >
+                {n.label}
+              </NavLink>
+            </li>
+          ))}
+          <li className="mm-item mt-8" style={{ '--i': NAV.length + 1 } as CSSProperties}>
+            <Button to="/evenimente" size="lg" fullWidth>
+              Cumpără bilet
+            </Button>
+          </li>
+        </ul>
+      </nav>
+
       {/* min-h-dvh: footer-ul stă sub ecran cât se încarcă datele, deci nu sare (CLS). */}
-      <main id="continut" ref={mainRef} tabIndex={-1} className="min-h-dvh flex-1 outline-none">
-        <Outlet />
+      <main id="continut" ref={mainRef} tabIndex={-1} inert={menuOpen} className="min-h-dvh flex-1 outline-none">
+        {/* key: la schimbarea paginii, eroarea se resetează. */}
+        <PageErrorBoundary key={location.pathname}>
+          <Outlet />
+        </PageErrorBoundary>
       </main>
 
-      <footer className="mt-16 border-t border-line bg-canvas">
+      <footer inert={menuOpen} className="mt-16 border-t border-line bg-canvas">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:grid-cols-3">
           <div className="flex flex-col gap-3">
             <Logo />
@@ -243,7 +278,10 @@ export default function Layout() {
         </div>
       </footer>
 
-      <AssistantWidget />
+      {/* Și asistentul e protejat: dacă el crapă, dispare doar butonul lui, restul merge. */}
+      <PageErrorBoundary fallback={null}>
+        <AssistantWidget />
+      </PageErrorBoundary>
     </div>
   )
 }
