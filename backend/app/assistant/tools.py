@@ -362,5 +362,7 @@ def run_tool(ctx: ToolContext, name: str, tool_input: dict) -> tuple[str, bool]:
         return (result if isinstance(result, str) else json.dumps(result, ensure_ascii=False)), False
     except ToolError as e:
         return str(e), True
+    except (CoreError, ValueError) as e:  # erorile din services/store ajung la model, nu opresc conversația
+        return str(e), True
     except TypeError as e:
         return f"Parametri invalizi pentru {name}: {e}", True
