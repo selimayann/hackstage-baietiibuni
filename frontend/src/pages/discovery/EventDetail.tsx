@@ -1,9 +1,305 @@
-// Owner: Robert. Task: docs/team/robert.md
+// Owner: Robert. Task: docs/team/robert.md (3). Pagina evenimentului și selectorul de bilete.
+import { ArrowLeft, CalendarDays, Clock, MapPin, Share2, ShieldAlert, ShoppingCart, Tent, Ticket } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import type { EventDetail as EventDetailT, Product } from '../../api/types'
+import FeeBreakdown from '../../components/discovery/FeeBreakdown'
+import { eventDays, formatDate, formatDayLong, formatRon, formatTime, posterGradient } from '../../components/discovery/format'
+import { DemoNotice, ErrorView, Loading } from '../../components/discovery/StateViews'
+import TicketTierCard from '../../components/discovery/TicketTierCard'
+import { useEvent } from '../../components/discovery/useCatalog'
+import { useCart } from '../../state/CartContext'
+
 export default function EventDetail() {
+  const { slug } = useParams()
+  const { data: event, loading, error, demo } = useEvent(slug)
+
+  if (loading) return <Loading />
+  if (error || !event)
+    return (
+      <section className="mx-auto max-w-3xl px-4 py-10">
+        <ErrorView message={error ?? 'Evenimentul nu există.'} />
+        <Link to="/evenimente" className="mt-4 inline-block text-sky-700 underline">Înapoi la evenimente</Link>
+      </section>
+    )
+  return <EventView event={event} demo={demo} />
+}
+
+function EventView({ event, demo }: { event: EventDetailT; demo: boolean }) {
+  const [params] = useSearchParams()
+  const ticketsRef = useRef<HTMLElement>(null)
+  const [shared, setShared] = useState(false)
+  const minPrice = event.products.length ? Math.min(...event.products.map((p) => p.price_total)) : event.min_price
+  const allSoldOut = event.products.length > 0 && event.products.every((p) => p.sold_out)
+
+  // ca la original, ?bilete=1 deschide direct selectorul
+  useEffect(() => {
+    if (params.get('bilete')) ticketsRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [params])
+
+  const share = async () => {
+    const url = window.location.href.split('?')[0]
+    try {
+      if (navigator.share) await navigator.share({ title: event.title, text: event.short_description, url })
+      else {
+        await navigator.clipboard.writeText(url)
+        setShared(true)
+        setTimeout(() => setShared(false), 2000)
+      }
+    } catch {
+      /* utilizatorul a închis dialogul */
+    }
+  }
+
   return (
-    <section className="mx-auto max-w-5xl p-6">
-      <h1 className="text-2xl font-bold">Eveniment</h1>
-      <p className="opacity-70">În lucru (Robert).</p>
-    </section>
+    <div>
+      <div
+        className="relative bg-cover bg-center"
+        style={{ backgroundImage: event.poster_url ? `url(${event.poster_url})` : posterGradient(event.slug) }}
+      >
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/40 to-transparent" />
+        <div className="relative mx-auto flex max-w-6xl flex-col gap-4 px-4 pb-8 pt-6 text-white sm:pt-10">
+          <Link to="/evenimente" className="flex w-fit items-center gap-1 text-sm text-white/80 hover:text-white">
+            <ArrowLeft size={16} aria-hidden="true" /> Toate evenimentele
+          </Link>
+          <div className="mt-16 flex flex-wrap gap-2 sm:mt-24">
+            {event.tags.map((t) => <span key={t} className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs backdrop-blur">{t}</span>)}
+          </div>
+          <h1 className="text-4xl font-black tracking-tight sm:text-5xl">{event.title}</h1>
+          <p className="max-w-2xl text-lg text-white/85">{event.short_description}</p>
+          <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            <span className="flex items-center gap-1.5"><CalendarDays size={16} aria-hidden="true" />{formatDate(event.starts_at, { weekday: 'long', day: 'numeric', month: 'long' })}{event.starts_at.slice(0, 10) !== event.ends_at.slice(0, 10) && new Date(event.ends_at).getHours() > 8 && ` – ${formatDate(event.ends_at, { weekday: 'long', day: 'numeric', month: 'long' })}`}</span>
+            <span className="flex items-center gap-1.5"><Clock size={16} aria-hidden="true" />{formatTime(event.starts_at)} – {formatTime(event.ends_at)}</span>
+            <Link to={`/locatie/${event.location_slug}`} className="flex items-center gap-1.5 underline-offset-2 hover:underline"><MapPin size={16} aria-hidden="true" />{event.location_name}</Link>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <button type="button" disabled={allSoldOut} onClick={() => ticketsRef.current?.scrollIntoView({ behavior: 'smooth' })}
+              className="flex items-center gap-2 rounded-full bg-white px-5 py-3 font-semibold text-slate-900 shadow hover:bg-sky-50 disabled:opacity-60">
+              <Ticket size={18} aria-hidden="true" /> {allSoldOut ? 'Sold out' : `Bilete de la ${formatRon(minPrice)}`}
+            </button>
+            <button type="button" onClick={share} className="flex items-center gap-2 rounded-full border border-white/40 px-4 py-3 text-sm hover:bg-white/10">
+              <Share2 size={16} aria-hidden="true" /> {shared ? 'Link copiat!' : 'Distribuie'}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-8 lg:grid-cols-[1fr_380px]">
+        <div className="min-w-0 space-y-10">
+          <DemoNotice show={demo} />
+          <section aria-labelledby="despre">
+            <h2 id="despre" className="mb-3 text-xl font-bold text-slate-900">Despre eveniment</h2>
+            <p className="whitespace-pre-line leading-relaxed text-slate-700">{event.description}</p>
+          </section>
+
+          {event.artists.length > 0 && (
+            <section aria-labelledby="artisti">
+              <h2 id="artisti" className="mb-3 text-xl font-bold text-slate-900">Artiști</h2>
+              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {event.artists.map((a) => (
+                  <li key={a.slug}>
+                    <Link to={`/artist/${a.slug}`} className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 hover:border-sky-400">
+                      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-cover bg-center text-lg font-bold text-white"
+                        style={{ backgroundImage: a.image_url ? `url(${a.image_url})` : posterGradient(a.slug) }} aria-hidden="true">
+                        {!a.image_url && a.name[0]}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium text-slate-900 group-hover:text-sky-700">{a.name}</span>
+                        {a.genres && <span className="block truncate text-xs text-slate-500">{a.genres.join(', ')}</span>}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {event.happenings.length > 0 && (
+            <section aria-labelledby="program">
+              <h2 id="program" className="mb-3 text-xl font-bold text-slate-900">Program</h2>
+              <Program event={event} />
+            </section>
+          )}
+
+          <section ref={ticketsRef} id="bilete" aria-labelledby="bilete-h" className="scroll-mt-4">
+            <h2 id="bilete-h" className="mb-1 text-xl font-bold text-slate-900">Bilete</h2>
+            <p className="mb-4 text-sm text-slate-600">Prețurile includ toate comisioanele. Apasă „Ce include prețul” ca să vezi defalcarea.</p>
+            <TicketSelector event={event} />
+          </section>
+        </div>
+
+        <aside className="space-y-6 lg:sticky lg:top-4 lg:self-start">
+          {(event.rules.length > 0 || event.age_policy) && (
+            <section aria-labelledby="reguli" className="rounded-2xl border border-slate-200 bg-white p-5">
+              <h2 id="reguli" className="mb-3 flex items-center gap-2 font-bold text-slate-900"><ShieldAlert size={18} aria-hidden="true" /> Reguli de acces</h2>
+              {event.age_policy && <p className="mb-3 rounded-lg bg-sky-50 p-3 text-sm text-sky-900">{event.age_policy}</p>}
+              <ul className="list-disc space-y-1 pl-5 text-sm text-slate-700">
+                {event.rules.map((r) => <li key={r}>{r}</li>)}
+              </ul>
+              <Link to="/intrebari-frecvente" className="mt-3 inline-block text-sm text-sky-700 underline">Întrebări frecvente</Link>
+            </section>
+          )}
+          <section className="rounded-2xl border border-slate-200 bg-white p-5">
+            <h2 className="mb-2 font-bold text-slate-900">Locație</h2>
+            <p className="text-sm text-slate-700">{event.location_name}</p>
+            <div className="mt-3 flex gap-3 text-sm">
+              <Link to={`/locatie/${event.location_slug}`} className="text-sky-700 underline">Despre locație</Link>
+              <Link to="/harta" className="text-sky-700 underline">Vezi pe hartă</Link>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </div>
+  )
+}
+
+function Program({ event }: { event: EventDetailT }) {
+  const byDay = useMemo(() => {
+    const m = new Map<string, EventDetailT['happenings']>()
+    for (const h of [...event.happenings].sort((a, b) => a.starts_at.localeCompare(b.starts_at))) {
+      // după miezul nopții, setul aparține încă de seara precedentă
+      const d = new Date(h.starts_at)
+      if (d.getHours() < 8) d.setDate(d.getDate() - 1)
+      const k = formatDate(d.toISOString(), { weekday: 'long', day: 'numeric', month: 'long' })
+      m.set(k, [...(m.get(k) ?? []), h])
+    }
+    return [...m]
+  }, [event.happenings])
+  return (
+    <div className="space-y-4">
+      {byDay.map(([day, list]) => (
+        <div key={day}>
+          {byDay.length > 1 && <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">{day}</h3>}
+          <ol className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+            {list.map((h) => (
+              <li key={h.title + h.starts_at} className="flex items-center gap-4 px-4 py-3">
+                <span className="w-28 shrink-0 font-mono text-sm tabular-nums text-slate-500">{formatTime(h.starts_at)}–{formatTime(h.ends_at)}</span>
+                <span className="font-medium text-slate-900">{h.title}</span>
+                {h.stage && <span className="ml-auto hidden text-xs text-slate-500 sm:inline">{h.stage}</span>}
+              </li>
+            ))}
+          </ol>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+type Tab = 'day' | 'pass' | 'camping'
+
+function TicketSelector({ event }: { event: EventDetailT }) {
+  const { addItem } = useCart()
+  const nav = useNavigate()
+  const [qty, setQty] = useState<Record<string, number>>({})
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+
+  const days = useMemo(() => eventDays(event.starts_at, event.ends_at), [event.starts_at, event.ends_at])
+  const [day, setDay] = useState(days[0])
+
+  const dayProducts = event.products.filter((p) => p.needs_selection === 'day')
+  const otherProducts = event.products.filter((p) => p.needs_selection !== 'day' && p.kind !== 'camping')
+  const tabs: { id: Tab; label: string; products: Product[] }[] = [
+    ...(dayProducts.length ? [{ id: 'day' as const, label: 'Bilete de o zi', products: dayProducts }] : []),
+    ...(otherProducts.length ? [{ id: 'pass' as const, label: dayProducts.length ? 'Abonamente' : 'Bilete', products: otherProducts }] : []),
+    { id: 'camping', label: 'Camping', products: [] },
+  ]
+  const [tab, setTab] = useState<Tab>(tabs[0].id)
+  const current = tabs.find((t) => t.id === tab) ?? tabs[0]
+
+  const chosen = event.products.filter((p) => (qty[p.sku] ?? 0) > 0)
+  const count = chosen.reduce((n, p) => n + qty[p.sku], 0)
+  const total = chosen.reduce((s, p) => s + p.price_total * qty[p.sku], 0)
+  const needsDay = chosen.some((p) => p.needs_selection === 'day')
+
+  const add = async () => {
+    setBusy(true)
+    setErr(null)
+    try {
+      for (const p of chosen) {
+        await addItem(p.sku, qty[p.sku], p.needs_selection === 'day' ? { day } : undefined)
+      }
+      nav('/cos')
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Nu am putut adăuga în coș.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (event.products.length === 0) return <p className="text-slate-600">Biletele nu sunt încă puse în vânzare.</p>
+
+  return (
+    <div>
+      <div role="tablist" aria-label="Tip de bilet" className="mb-4 flex gap-1 rounded-full bg-slate-100 p-1">
+        {tabs.map((t) => (
+          <button key={t.id} role="tab" type="button" aria-selected={tab === t.id} aria-controls={`panel-${t.id}`} id={`tab-${t.id}`}
+            onClick={() => setTab(t.id)}
+            className={`flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium transition ${tab === t.id ? 'bg-white text-slate-900 shadow' : 'text-slate-600 hover:text-slate-900'}`}>
+            {t.id === 'camping' && <Tent size={15} aria-hidden="true" />} {t.label}
+          </button>
+        ))}
+      </div>
+
+      <div role="tabpanel" id={`panel-${current.id}`} aria-labelledby={`tab-${current.id}`}>
+        {current.id === 'camping' ? (
+          <div className="rounded-2xl border border-dashed border-slate-300 p-6 text-center">
+            <Tent className="mx-auto mb-2 text-slate-400" size={28} aria-hidden="true" />
+            <p className="text-slate-700">Corturi și căsuțe, cu disponibilitate pe nopți, în același coș cu biletele.</p>
+            <Link to="/cazare" className="mt-3 inline-block rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">Vezi opțiunile de camping</Link>
+          </div>
+        ) : (
+          <>
+            {current.id === 'day' && days.length > 1 && (
+              <fieldset className="mb-4">
+                <legend className="mb-2 text-sm font-medium text-slate-700">Alege ziua</legend>
+                <div className="flex flex-wrap gap-2">
+                  {days.map((d) => (
+                    <label key={d} className={`cursor-pointer rounded-xl border px-4 py-2 text-sm transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-sky-600 ${day === d ? 'border-sky-600 bg-sky-50 font-semibold text-sky-900' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}>
+                      <input type="radio" name="zi" value={d} checked={day === d} onChange={() => setDay(d)} className="sr-only" />
+                      {formatDate(`${d}T12:00:00`, { weekday: 'short', day: 'numeric', month: 'short' })}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+            <div className="space-y-3">
+              {current.products.map((p) => (
+                <TicketTierCard key={p.sku} product={p} qty={qty[p.sku] ?? 0} onQty={(n) => setQty((q) => ({ ...q, [p.sku]: n }))} />
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+
+      {count > 0 && (
+        <div className="sticky bottom-0 z-20 -mx-4 mt-6 border-t border-slate-200 bg-white/95 px-4 py-4 shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.15)] backdrop-blur sm:mx-0 sm:rounded-2xl sm:border">
+          <details className="mb-3 text-sm">
+            <summary className="cursor-pointer text-slate-600">
+              {count} {count === 1 ? 'bilet' : 'bilete'}{needsDay && ` · ${formatDayLong(`${day}T12:00:00`)}`} · vezi defalcarea
+            </summary>
+            <div className="mt-3 space-y-3">
+              {chosen.map((p) => (
+                <div key={p.sku}>
+                  <p className="mb-1 font-medium text-slate-900">{p.name}</p>
+                  <FeeBreakdown base={p.base_price} fees={p.fees} qty={qty[p.sku]} />
+                </div>
+              ))}
+            </div>
+          </details>
+          <div className="flex items-center justify-between gap-4">
+            <div aria-live="polite">
+              <p className="text-2xl font-bold text-slate-900">{formatRon(total)}</p>
+              <p className="text-xs text-emerald-700">total final, fără taxe surpriză în coș</p>
+            </div>
+            <button type="button" onClick={add} disabled={busy}
+              className="flex items-center gap-2 rounded-full bg-sky-600 px-6 py-3 font-semibold text-white shadow hover:bg-sky-700 disabled:opacity-60">
+              <ShoppingCart size={18} aria-hidden="true" /> {busy ? 'Se adaugă…' : 'Adaugă în coș'}
+            </button>
+          </div>
+          {err && <p className="mt-2 text-sm text-red-700" role="alert">{err}</p>}
+        </div>
+      )}
+    </div>
   )
 }
