@@ -26,6 +26,7 @@ export default function Notifications() {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16">
         <EmptyState
+          level={1}
           icon={<Bell className="size-6" />}
           title="Intră în cont ca să-ți vezi notificările"
           description="Aici afli când copilul tău trece pe la poarta festivalului, când un artist pe care îl urmărești are presale sau îți scrie."

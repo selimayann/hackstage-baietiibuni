@@ -285,3 +285,13 @@
 .status-flash {
   animation: status-flash 1.2s var(--ease-festival) 2;
 }
+
+/* Trecerea între pagini: pagina nouă apare ușor (reduced-motion o oprește, regula globală). */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+  }
+}
+.page-enter {
+  animation: page-enter 220ms var(--ease-festival);
+}
