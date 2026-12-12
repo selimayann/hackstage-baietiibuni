@@ -241,6 +241,21 @@ Body:
 
 `created_at` este pus de baza de date. Coloanele `fan_id` și `zone` există în tabel, dar ESP32 nu le completează.
 
+### 7.1b Punct de zonă (WAVEZ 2)
+Un ESP32 pus într-o zonă a festivalului (nu la ieșire) anunță că a văzut brățara cuiva acolo, ca prietenii și familia care îi pot vedea locul să afle unde e.
+- **Cum se pornește:** în `FanWave_ESP32_Manager.ino`, `ZONA` = id-ul zonei din `backend/app/data/zones.json` (de exemplu `"scena-plajei"`). Cu `ZONA` gol, placa rămâne ieșirea, ca până acum.
+- **Ce trimite**, când brățara e aproape (același prag `EXIT_RSSI` și aceeași confirmare de 1,5 s), cel mult o dată pe minut pentru același fan (`ZONE_REPEAT_MS`):
+```
+POST {SUPABASE_URL}/rest/v1/zone_sightings
+apikey: {SUPABASE_KEY}                     (aceeași cheie ca la poartă)
+Content-Type: application/json
+
+{"fan_name": "Andrei", "zone": "scena-plajei"}
+```
+- **Răspunsul:** 201 fără corp.
+- În modul zonă placa nu mai trimite `iesit`. Poarta existentă marchează deja singură locul omului la `intrat` și `iesit`.
+- **Fără placă:** simulatorul `/poarta` are „Punct de zonă”, care trimite aceeași cerere din browser.
+
 ### 7.2 ntfy.sh (rezervă pentru demo, rămâne activ)
 - Topicul pentru părinți primește „Andrei a intrat în festival (Poarta 1) la ora 18:42.” și „… a ieșit …”.
 - Topicul pentru organizatori primește „Atenție: cineva a trecut prin Poarta 1 fără să scaneze brățara”.

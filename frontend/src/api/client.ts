@@ -25,6 +25,16 @@ import type {
   Reward,
   StudioInsight,
   StudioOverview,
+  StudioSummary,
+  Discount,
+  DiscountGrant,
+  DiscountSettings,
+  FriendGroup,
+  Galaxy,
+  LocationStatus,
+  Person,
+  PlanetDetail,
+  Zone,
   Subscription,
   SubscriptionTier,
   TourDate,
@@ -68,6 +78,7 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
     const body = await res.json().catch(() => ({}))
     throw new ApiError(res.status, body.detail ?? 'Ceva n-a mers. Încearcă din nou.')
   }
+  if (res.status === 204) return undefined as T // răspuns fără corp
   return res.json() as Promise<T>
 }
 
@@ -81,7 +92,7 @@ const qs = (params: Record<string, string | number | undefined>) => {
 const post = (body?: unknown): RequestInit => ({ method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) })
 
 // Catalog (Ayan)
-export const getEvents = (f: { q?: string; from?: string; to?: string; location?: string; tag?: string } = {}) =>
+export const getEvents = (f: { q?: string; from?: string; to?: string; location?: string; tag?: string; planet?: string } = {}) =>
   api<EventSummary[]>(`/events${qs(f)}`)
 export const getEvent = (slug: string) => api<EventDetail>(`/events/${slug}`)
 export const getArtist = (slug: string) => api<Artist & { events: EventSummary[] }>(`/artists/${slug}`)
@@ -244,6 +255,8 @@ export function watchNotifications(onNew: (n: AppNotification, unread: number) =
 
 // Familie și poartă (Ayan)
 export const getFamily = () => api<FamilyMember[]>('/family')
+/** trecerile mele prin poartă, cele mai noi primele */
+export const getMyGateEvents = () => api<GateEvent[]>('/me/gate_events')
 /** părintele cere un cod și i-l dă copilului */
 export const createFamilyInvite = () => api<FamilyInvite>('/family/invite', post())
 /** copilul introduce codul primit de la părinte */
@@ -346,7 +359,53 @@ export const simulateScenario = (scenario: 'normal' | 'surge' | 'heat') => api<L
 export const checkModeration = (text: string) => api<ModerationResult>('/moderation/check', post({ text }))
 /** studioul artistului (rol `artist`) */
 export const getStudioOverview = () => api<StudioOverview>('/studio/overview')
+/** rezumatul zilei; se generează o dată pe zi pe artist */
+export const getStudioSummary = () => api<StudioSummary>('/studio/summary')
 export const getStudioInsights = () => api<StudioInsight[]>('/studio/insights')
 /** mesajul ajunge la fiecare fan tradus în limba lui */
 export const sendBroadcast = (text: string) => api<Broadcast>('/studio/broadcast', post({ text }))
 export const getBroadcasts = () => api<Broadcast[]>('/studio/broadcasts')
+
+// =====================================================================================================
+// WAVEZ 2 (Ayan). Contract: docs/API_CONTRACT.md, partea „WAVEZ 2”. Toate cer cont, în afară de planete.
+// Pentru pornirea locației din pagină folosește `startLocationSharing()` din `./location`.
+// =====================================================================================================
+const put = (body?: unknown): RequestInit => ({ method: 'PUT', body: JSON.stringify(body ?? {}) })
+
+// Locul meu
+export const getMyLocation = () => api<LocationStatus>('/me/location')
+/** pornește sau oprește „Împarte locația mea”; la oprire, ultimul loc e șters */
+export const setLocationSharing = (on: boolean) => api<LocationStatus>('/me/location/sharing', put({ on }))
+/** din GPS (`lat`, `lng`) sau „Sunt aici” (`zone`). `at` = când a fost măsurat, pentru locurile ținute minte fără semnal. 409 dacă împărțirea e oprită */
+export const sendLocation = (p: { lat?: number; lng?: number; accuracy?: number; zone?: string; at?: string }) =>
+  api<LocationStatus>('/me/location', post(p))
+/** familia și prietenii din grupuri, fiecare cu ultimul loc */
+export const getPeople = () => api<Person[]>('/people')
+/** coduri Bluetooth auzite de acest telefon; răspunsul e mereu gol */
+export const sendSightings = (codes: string[], p: { lat?: number; lng?: number; accuracy?: number; zone?: string } = {}) =>
+  api<void>('/location/sightings', post({ codes, ...p }))
+
+// Grupuri de prieteni. Toate întorc lista mea de grupuri.
+export const getGroups = () => api<FriendGroup[]>('/groups')
+export const createGroup = (name: string) => api<FriendGroup[]>('/groups', post({ name }))
+export const joinGroup = (code: string) => api<FriendGroup[]>('/groups/join', post({ code }))
+export const leaveGroup = (id: string) => api<FriendGroup[]>(`/groups/${id}/members/me`, del())
+export const setMeetingPoint = (id: string, p: { zone?: string; lat?: number; lng?: number; note?: string }) =>
+  api<FriendGroup[]>(`/groups/${id}/meeting-point`, put(p))
+export const clearMeetingPoint = (id: string) => api<FriendGroup[]>(`/groups/${id}/meeting-point`, del())
+
+// Reducerile de la Zirka. Codul se pune în coș cu `applyCoupon(cartId, code)`.
+export const getMyDiscounts = () => api<Discount[]>('/me/discounts')
+/** același lucru pe care îl face Zirka; un refuz vine cu `granted: false`, nu ca eroare */
+export const askDiscount = (reason = '') => api<DiscountGrant>('/me/discounts/ask', post({ reason }))
+/** rol `organizer` */
+export const getDiscountSettings = () => api<DiscountSettings>('/organizer/discounts')
+export const setDiscountSettings = (
+  p: Partial<Pick<DiscountSettings, 'enabled' | 'max_percent' | 'total' | 'valid_hours'>> & { new_round?: boolean },
+) => api<DiscountSettings>('/organizer/discounts', put(p))
+
+// Planete și zone (public)
+/** zonele unei planete, cu aglomerația de acum; fără planetă: VALURI (Onete) */
+export const getZones = (planet?: string) => api<Zone[]>(`/zones${qs({ planet })}`)
+export const getPlanets = () => api<Galaxy>('/planets')
+export const getPlanet = (slug: string) => api<PlanetDetail>(`/planets/${slug}`)

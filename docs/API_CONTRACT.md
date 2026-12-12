@@ -223,6 +223,7 @@ Rolurile `artist` și `organizer` nu se pot alege la înregistrare. Le au doar c
 | POST | `/family/join` `{code}` | Copilul introduce codul. Legătura se face doar așa, cu acordul amândurora. |
 | DELETE | `/family/{user_id}` | Rupe legătura. O poate face oricare dintre cei doi. |
 | GET | `/family/{child_id}/events` | `GateEvent[]`, cele mai noi primele. Doar pentru părintele legat (403 altfel). |
+| GET | `/me/gate_events` | `GateEvent[]`: trecerile prin poartă ale contului logat, cele mai noi primele. |
 | GET | `/me/wristband` | `Wristband` sau `null`. |
 | POST | `/me/wristband` `{display_name}` | Leagă numele de pe brățară de cont. 409 dacă numele e luat. `ble_id` îl alege serverul (de la 10 în sus; 1–9 sunt ale numelor din firmware). |
 | GET | `/me/notifications` | `AppNotification[]`, cele mai noi primele (cel mult 50). |
@@ -336,7 +337,8 @@ Content-Type: application/json
 
 | Metodă | Rută | Ce face |
 |---|---|---|
-| POST | `/moderation/check` `{text}` | `ModerationResult`. Pentru previzualizare în formulare. |
+| POST | `/moderation/check` `{text}` | Cere cont. `ModerationResult`. Pentru previzualizare în formulare. |
+| GET | `/studio/summary` | Rol `artist` (cu `STUDIO_DEMO=1`, oricine logat, fără notificare). `StudioSummary`: rezumatul zilei. Se generează o dată pe zi pe artist; la prima generare, artistul îl primește și ca notificare (`kind: community`, `link: /studio`). |
 | GET | `/studio/overview` | Rol `artist`. `StudioOverview`: fani pe țări și pe limbi, cât revin, ce îi aduce înapoi, cererea pe orașe. |
 | GET | `/studio/insights` | Rol `artist`. `StudioInsight[]`: fani care se îndepărtează, unde ar merita un concert, ce lansare a mers bine. Fiecare are cifrele pe care se bazează. |
 | POST | `/studio/broadcast` `{text}` | Rol `artist`. Trimite mesajul urmăritorilor, fiecăruia tradus în limba lui, ca notificare. Întoarce `Broadcast`. |
@@ -344,6 +346,94 @@ Content-Type: application/json
 
 - **Asistentul** (`POST /assistant/chat`, neschimbat) răspunde în limba în care i se scrie; pentru un om logat, pornește de la `User.language`.
 - **Fără cheie API totul merge în continuare:** moderarea cade pe o listă de cuvinte, traducerea pe textul original cu o notă, iar recomandările pe reguli simple peste aceleași cifre.
+
+## WAVEZ 2: găsește-ți oamenii, reducerile de la Zirka, planetele (Ayan)
+
+Povestea și regulile sunt în `docs/WAVEZ2.md`. Toate rutele sunt sub `/api` și cer cont (401 fără), în afară de planete și de ruta plăcilor. Serverul e pe `main`; tipurile sunt în `types.ts`, funcțiile în `client.ts` și `src/api/location.ts`.
+
+### Locul meu și oamenii mei
+
+| Metodă | Rută | Ce face |
+|---|---|---|
+| GET | `/me/location` | `LocationStatus`: dacă îmi împart locația, ultimul meu loc, codurile mele Bluetooth și cine mă vede. |
+| PUT | `/me/location/sharing` `{on}` | Pornește sau oprește „Împarte locația mea”. La oprire, ultimul loc e șters. Întoarce `LocationStatus`. |
+| POST | `/me/location` `{lat?, lng?, accuracy?, zone?, at?}` | Locul meu: din GPS (`lat` și `lng`) sau „Sunt aici” (`zone`). Întoarce `LocationStatus`. 409 dacă împărțirea e oprită, 400 fără loc sau cu o zonă care nu există. |
+| GET | `/people` | `Person[]`: familia legată și colegii din grupurile mele, fiecare cu `place` (`LastPlace` sau `null`). |
+| POST | `/location/sightings` `{codes[], lat?, lng?, accuracy?, zone?}` | Un telefon cu internet a auzit prin Bluetooth codurile altora și le dă locul lui. Răspuns 204, mereu gol. |
+
+- **Acordul:** împărțirea e oprită la început. Fără ea, `place` e `null` pentru toți, oricine ar întreba și orice ar raporta poarta, plăcile sau alte telefoane.
+- **Cine pe cine vede:** familia legată (în ambele sensuri) și colegii de grup. Nimeni altcineva; organizatorul nu are nicio rută pentru asta.
+- **Doar ultimul loc:** nu există istoric. Un loc mai vechi de 24 de ore nu mai e trimis. `live` e `true` dacă a fost văzut în ultimele 2 minute.
+- **Zona:** din `lat` și `lng`, serverul alege zona din `zones.json` (cea mai apropiată care cuprinde punctul; raza e `radius_m`, sau 150 m). În afara zonelor, `zone` e `null`.
+- **Fără semnal:** telefonul ține minte ultimul loc și îl trimite cu `at` (ora măsurării) când revine rețeaua. Un loc mai vechi decât cel știut e ignorat.
+- **`source`:** `gps` (telefonul omului), `manual` („Sunt aici”), `relay` (auzit de alt telefon), `beacon` (văzut de o placă dintr-o zonă), `gate` (scanat la poartă).
+- **Codul Bluetooth** (`beacons`): 16 caractere hexa, altul în fiecare zi. Primul e cel de azi, al doilea cel de mâine. `Person.beacons` are codurile prietenilor, ca telefonul să-i recunoască și fără internet. Cine aude un cod străin nu află al cui e.
+- **Un loc proaspăt din GPS** (sub un minut) nu e călcat de ce a auzit alt telefon sau o placă.
+- **Minorii:** părintele e anunțat când copilul pornește sau oprește împărțirea și când intră într-un grup. Notificările au tipul `family`.
+
+### Grupuri de prieteni
+
+Toate întorc lista mea de grupuri (`FriendGroup[]`).
+
+| Metodă | Rută | Ce face |
+|---|---|---|
+| GET | `/groups` | Grupurile mele, cu membrii și punctul de întâlnire. |
+| POST | `/groups` `{name}` | Creează un grup. Codul lui are 6 caractere. |
+| POST | `/groups/join` `{code}` | Intri cu codul primit. 400 pentru un cod greșit, 409 dacă grupul e plin. |
+| DELETE | `/groups/{id}/members/me` | Ieși din grup. Grupul rămas gol e șters. |
+| PUT | `/groups/{id}/meeting-point` `{zone?, lat?, lng?, note?}` | Pune punctul de întâlnire și anunță grupul. |
+| DELETE | `/groups/{id}/meeting-point` | Îl șterge. |
+
+- Cel mult 5 grupuri de om și 12 oameni în grup. Un grup străin răspunde 404.
+
+### Plăcile din zone și poarta (în afara `/api`)
+
+| Metodă | Rută | Ce face |
+|---|---|---|
+| POST | `/rest/v1/zone_sightings` | Antet `apikey` (aceeași cheie ca la poartă, `GATE_API_KEY`). Corp: `{"fan_name": "Andrei", "zone": "scena-plajei"}`. Răspuns 201 fără corp. 401 fără cheie, 400 pentru o zonă care nu există. |
+
+- Numele e cel de pe brățară (`POST /me/wristband`). Un nume necunoscut primește tot 201.
+- **Poarta de acum** (`/rest/v1/gate_events`) marchează singură locul omului la `intrat` și `iesit` (`source: gate`, zona `intrarea-nord`), fără schimbări pe placă.
+
+### Reducerile de la Zirka
+
+| Metodă | Rută | Ce face |
+|---|---|---|
+| GET | `/me/discounts` | `Discount[]`: reducerile mele, cea mai nouă prima. |
+| POST | `/me/discounts/ask` `{reason?}` | `DiscountGrant`. Același lucru pe care îl face Zirka. Un refuz vine cu 200 și `granted: false`. |
+| GET | `/organizer/discounts` | Rol `organizer`. `DiscountSettings`, cu câte s-au dat și câte au rămas. |
+| PUT | `/organizer/discounts` `{enabled?, max_percent?, total?, valid_hours?, new_round?}` | Rol `organizer`. Schimbă limitele; `new_round: true` pornește o rundă nouă. |
+
+- **Serverul hotărăște, nu asistentul.** Procentul e din 5 în 5, până la `max_percent`. Cine e la nivelul Maree sau mai sus primește maximul.
+- **Cel mult una pe cont într-o rundă.** A doua cerere întoarce reducerea pe care o ai deja.
+- **Codul** (`ZIRKA-…`) se pune în coș cu ruta de cupon de până acum (`POST /cart/{id}/coupon`). Merge doar pentru contul care l-a primit, o singură dată, până expiră. Refuzul e 400, cu mesajul gata de afișat.
+- La plată e marcat ca folosit (`used_order`). O reducere expirată iese singură din coș, cu un avertisment în `warnings`.
+
+### Planete (public)
+
+| Metodă | Rută | Ce face |
+|---|---|---|
+| GET | `/planets` | `Galaxy`: galaxia **Talaz** și planetele ei. Cele `live` sunt primele. |
+| GET | `/planets/{slug}` | `PlanetDetail`: planeta cu evenimentele ei. 404 dacă nu există. |
+| GET | `/zones?planet=` | (Onete) `Zone[]`: zonele unei planete, cu aglomerația de acum. Fără `planet`: `valuri`. O planetă fără zone întoarce `[]`. `slug` e unic pe toate planetele. |
+| GET | `/events?planet=` | Filtrul nou pe lista de evenimente. `EventSummary.planet` spune de ce planetă ține evenimentul. |
+
+- O planetă e un festival sau un concert mare: `valuri` (Constanța, `live`), `zenit` (București), `brumar` (Cluj-Napoca), `amurg` (Timișoara), `crivat` (Iași). Datele sunt în `backend/app/data/planets.json`.
+- Un eveniment ține de o planetă prin câmpul `planet` din `events.json`. Fără câmp, e pe `valuri`.
+
+### Acțiunile noi ale asistentului
+
+`AssistantAction` are trei tipuri noi, pe care le pune Zirka în răspuns (Petru) și le arată pagina (Robert):
+
+- `{type: "navigate", path, label}`: du-mă la o pagină din aplicație;
+- `{type: "locate", user_id, zone?, label}`: arată-mi omul pe hartă (`/prieteni`);
+- `{type: "discount", code, percent, expires_at, label}`: reducerea primită.
+
+### În pagină: `src/api/location.ts`
+
+- `startLocationSharing({onStatus, onProblem})`: pornește acordul și trimite locul din GPS cât e pagina deschisă; fără semnal îl ține minte și îl trimite la revenire. Întoarce funcția de oprire a urmăririi.
+- `stopLocationSharing()`: oprește acordul.
+- `getPeopleOffline()`: ca `getPeople()`, dar fără semnal întoarce lista ținută minte, cu `stale: true`.
 
 ## Interfața Python internă (pentru tool-urile asistentului)
 
@@ -387,8 +477,8 @@ notify(user_id, kind, title, body, link=None) -> bool        # False dacă nu ex
 notify_many(user_ids, kind, title, body, link=None) -> int
 notify_role(role, kind, title, body, link=None) -> int       # de ex. toți organizatorii
 
-# points.py  (constante: ATTENDANCE, REFERRAL, CLIP, SUBSCRIPTION, VOTE)
-award(user_id, reason, amount, description) -> None           # reason: attendance, referral, clip, purchase, subscription, vote, reward
+# points.py  (constante: ATTENDANCE, REFERRAL, CLIP, SUBSCRIPTION, VOTE, FOLLOW = 5, COMMENT = 2)
+award(user_id, reason, amount, description) -> None           # reason: attendance, referral, clip, purchase, subscription, vote, reward, follow, comment
 award_once_per_day(user_id, reason, amount, description) -> bool
 
 # family.py
@@ -431,6 +521,24 @@ translate.translate(text, target_language) -> str  # întoarce textul original d
 live_status() -> dict                              # LiveStatus pentru vizitatori
 list_trips(date=None, origin=None) -> list[dict]   # TransportTrip
 ```
+
+**WAVEZ 2 (Ayan), pentru uneltele lui Zirka.**
+```python
+# location.py
+find_person(user_id, name) -> list[dict]     # oamenii din cercul contului cu acel prenume (fără diacritice); fiecare e un `Person`
+people_for(user_id) -> list[dict]            # toți: familia și colegii de grup, cu `place` sau None
+is_sharing(user_id) -> bool
+zone(slug) -> dict | None                    # zona din zones.json (name, where, lat, lng)
+
+# discounts.py
+grant(user, reason="") -> dict               # {granted, message, discount}; `user` e dict-ul contului. Refuzul nu ridică eroare
+mine(user_id) -> list[dict]
+
+# planets.py
+galaxy() -> dict                             # {name, tagline, planets}
+```
+- `place` e `None` dacă omul nu își împarte locația sau nu a fost văzut în ultimele 24 de ore. Spune asta, nu ghici.
+- La reduceri, transmite `message` așa cum vine. Nu spune limitele organizatorului.
 
 ## Tipurile
 
