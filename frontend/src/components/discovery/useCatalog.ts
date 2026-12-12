@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react'
 import { ApiError, getArtist, getEvent, getEvents, search } from '../../api/client'
 import type { Artist, EventDetail, EventSummary, Place } from '../../api/types'
+import { toDayKey } from './format'
 import { MOCK_ARTISTS, MOCK_EVENTS, MOCK_SUMMARIES, toSummary } from './mockData'
 
 export interface Async<T> {
@@ -59,8 +60,8 @@ export function filterLocal(list: EventSummary[], f: EventFilters): EventSummary
     }
     if (f.location && e.location_slug !== f.location) return false
     if (f.tag && !e.tags.includes(f.tag)) return false
-    if (f.from && e.ends_at.slice(0, 10) < f.from) return false
-    if (f.to && e.starts_at.slice(0, 10) > f.to) return false
+    if (f.from && toDayKey(new Date(e.ends_at)) < f.from) return false
+    if (f.to && toDayKey(new Date(e.starts_at)) > f.to) return false
     return true
   })
 }

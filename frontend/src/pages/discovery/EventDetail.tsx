@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { EventDetail as EventDetailT, Product } from '../../api/types'
 import FeeBreakdown from '../../components/discovery/FeeBreakdown'
-import { eventDays, formatDate, formatDayLong, formatRon, formatTime, posterGradient } from '../../components/discovery/format'
+import { eventDays, formatDate, formatDayLong, formatRon, formatTime, isMultiDay, posterGradient } from '../../components/discovery/format'
 import { DemoNotice, ErrorView, Loading } from '../../components/discovery/StateViews'
 import TicketTierCard from '../../components/discovery/TicketTierCard'
 import { useEvent } from '../../components/discovery/useCatalog'
@@ -68,7 +68,7 @@ function EventView({ event, demo }: { event: EventDetailT; demo: boolean }) {
           <h1 className="text-4xl font-black tracking-tight sm:text-5xl">{event.title}</h1>
           <p className="max-w-2xl text-lg text-white/85">{event.short_description}</p>
           <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            <span className="flex items-center gap-1.5"><CalendarDays size={16} aria-hidden="true" />{formatDate(event.starts_at, { weekday: 'long', day: 'numeric', month: 'long' })}{event.starts_at.slice(0, 10) !== event.ends_at.slice(0, 10) && new Date(event.ends_at).getHours() > 8 && ` – ${formatDate(event.ends_at, { weekday: 'long', day: 'numeric', month: 'long' })}`}</span>
+            <span className="flex items-center gap-1.5"><CalendarDays size={16} aria-hidden="true" />{formatDate(event.starts_at, { weekday: 'long', day: 'numeric', month: 'long' })}{isMultiDay(event.starts_at, event.ends_at) && ` – ${formatDate(event.ends_at, { weekday: 'long', day: 'numeric', month: 'long' })}`}</span>
             <span className="flex items-center gap-1.5"><Clock size={16} aria-hidden="true" />{formatTime(event.starts_at)} – {formatTime(event.ends_at)}</span>
             <Link to={`/locatie/${event.location_slug}`} className="flex items-center gap-1.5 underline-offset-2 hover:underline"><MapPin size={16} aria-hidden="true" />{event.location_name}</Link>
           </div>

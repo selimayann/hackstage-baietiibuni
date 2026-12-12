@@ -24,14 +24,17 @@ export function eventDays(startsAt: string, endsAt: string): string[] {
   const d = new Date(startsAt)
   d.setHours(0, 0, 0, 0)
   const end = new Date(endsAt)
-  // un eveniment care se termină la 04:00 nu „ocupă” și ziua următoare
-  end.setHours(end.getHours() - 6)
+  // un eveniment care se termină până la 08:00 nu „ocupă” și ziua următoare
+  end.setHours(end.getHours() - 8)
   while (d <= end || days.length === 0) {
     days.push(toDayKey(d))
     d.setDate(d.getDate() + 1)
   }
   return days
 }
+
+/** true dacă evenimentul ține mai multe zile (nu doar o noapte care trece de miezul nopții) */
+export const isMultiDay = (startsAt: string, endsAt: string) => eventDays(startsAt, endsAt).length > 1
 
 /** „în 3 zile”, „mâine”, „azi” */
 export function relativeDays(iso: string, now = new Date()): string {

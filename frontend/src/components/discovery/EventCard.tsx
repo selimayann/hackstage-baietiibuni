@@ -2,11 +2,11 @@
 import { CalendarDays, MapPin } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { EventSummary } from '../../api/types'
-import { formatDate, formatTime, posterGradient } from './format'
+import { formatDate, formatTime, isMultiDay, posterGradient } from './format'
 import PriceTag from './PriceTag'
 
 export default function EventCard({ event, compact = false }: { event: EventSummary; compact?: boolean }) {
-  const multiDay = event.starts_at.slice(0, 10) !== event.ends_at.slice(0, 10) && new Date(event.ends_at).getHours() > 8
+  const multiDay = isMultiDay(event.starts_at, event.ends_at)
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-within:ring-2 focus-within:ring-sky-600">
       <div
