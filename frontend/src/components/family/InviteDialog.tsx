@@ -98,7 +98,7 @@ export default function InviteDialog({ open, onClose }: { open: boolean; onClose
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <output
               aria-label={`Codul: ${invite.code.split('').join(' ')}`}
-              className="rounded-2xl bg-subtle px-5 py-3 font-mono text-4xl font-bold tracking-[0.3em] text-price tabular-nums"
+              className="rounded-card bg-subtle px-5 py-3 font-mono text-4xl font-bold tracking-[0.3em] text-price tabular-nums"
             >
               {invite.code}
             </output>

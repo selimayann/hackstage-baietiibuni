@@ -23,7 +23,7 @@ export function describedBy(ids: ReturnType<typeof useFieldIds>, hint?: string, 
 }
 
 export const controlClasses =
-  'w-full min-h-11 rounded-2xl bg-surface px-4 text-ink ring-1 ring-line-strong ring-inset placeholder:text-muted ' +
+  'w-full min-h-11 rounded-field bg-surface px-4 text-ink ring-1 ring-line-strong ring-inset placeholder:text-muted ' +
   'focus:ring-2 focus:ring-focus focus:outline-none aria-invalid:ring-danger disabled:opacity-60 [&>option]:bg-raised'
 
 export function FieldShell({

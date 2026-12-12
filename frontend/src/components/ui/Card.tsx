@@ -16,8 +16,9 @@ export default function Card({ interactive, padding = 'md', as: Tag = 'div', cla
   return (
     <El
       className={cn(
-        'rounded-2xl bg-surface text-ink ring-1 ring-line ring-inset',
-        interactive && 'transition-colors hover:bg-subtle hover:ring-line-strong',
+        // Fundal ușor transparent cu blur (ca antetul), colț rounded-card, apare discret la derulare.
+        'reveal rounded-card bg-surface text-ink ring-1 ring-line ring-inset backdrop-blur-md',
+        interactive && 'transition-colors duration-200 ease-soft hover:bg-subtle hover:ring-line-strong',
         pad[padding],
         className,
       )}

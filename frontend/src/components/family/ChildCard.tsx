@@ -120,7 +120,7 @@ export default function ChildCard({
       </div>
 
       <div className="mt-6 grid gap-3 sm:grid-cols-[1fr_auto]">
-      <div className="rounded-2xl bg-subtle p-4">
+      <div className="rounded-card bg-subtle p-4">
         <p className="text-xs font-bold tracking-[0.15em] text-muted uppercase">Ultima trecere pe la poartă</p>
         {last ? (
           <p className="mt-1 text-lg font-bold text-ink">
@@ -134,7 +134,7 @@ export default function ChildCard({
         )}
       </div>
       {child.wallet_balance !== undefined && (
-        <div className="flex flex-col items-start rounded-2xl bg-subtle p-4 sm:min-w-44">
+        <div className="flex flex-col items-start rounded-card bg-subtle p-4 sm:min-w-44">
           <p className="text-xs font-bold tracking-[0.15em] text-muted uppercase">Pe brățară</p>
           <p className="mt-1 text-lg font-bold text-price tabular-nums" aria-live="polite">
             {formatRON(added && added.base === child.wallet_balance ? child.wallet_balance + added.amount : child.wallet_balance)}
