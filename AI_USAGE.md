@@ -86,7 +86,8 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `backend/app/data/{places,locations,faq,bookables}.json`, `regulament.md` | Date fictive: 43 de pini, 6 locații, 22 de întrebări, 6 produse, regulamentul | da |
 | 2026-12-12 | `backend/app/content/store.py`, `backend/app/routers/{places,content,bookings}.py` | Citirea datelor, disponibilitatea pe nopți și pe ore, rutele API | da |
 | 2026-12-12 | `frontend/src/pages/places/*`, `frontend/src/components/places/*` | Harta (Leaflet, OpenStreetMap), pagina locației, rezervările de camping, mese și padel, FAQ și regulament | da |
-| 2026-12-12 | `frontend/src/pages/places/*`, `frontend/src/components/places/*` | Trecerea la tema închisă și la componentele lui Denis, pini mai mari pe hartă | nu |
+| 2026-12-12 | `frontend/src/pages/places/*`, `frontend/src/components/places/*` | Trecerea la tema închisă și la componentele lui Denis, pini mai mari pe hartă | da |
+| 2026-12-12 | `SlotBooking.tsx`, `PriceLines.tsx`, `content/store.py`, `routers/bookings.py` | Comisioanele defalcate la mese și padel (#44) | da |
 
 ## Denis
 
