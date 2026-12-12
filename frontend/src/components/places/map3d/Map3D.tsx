@@ -25,6 +25,7 @@ interface Props {
   /** minutele drumului desenat */
   onRoute?: (minutes: number | null) => void
   onStats?: (stats: FestivalScene['stats']) => void
+  onBroken?: () => void
   className?: string
 }
 
@@ -34,7 +35,7 @@ const HEIGHT: Partial<Record<Spot3D['model'], number>> = { mainStage: 29, bowl: 
 const UNITS_PER_MINUTE = 36
 const rank = (s: Spot3D) => (s.major ? 0 : MINOR.includes(s.category) ? 2 : 1)
 
-export default function Map3D({ planet, spots, shown = () => true, selected, onSelect, crowd, rings = false, from, onRoute, onStats, className }: Props) {
+export default function Map3D({ planet, spots, shown = () => true, selected, onSelect, crowd, rings = false, from, onRoute, onStats, onBroken, className }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const pins = useRef(new Map<string, HTMLButtonElement>())
   const [scene, setScene] = useState<FestivalScene | null>(null)
@@ -122,6 +123,8 @@ export default function Map3D({ planet, spots, shown = () => true, selected, onS
     const timer = setInterval(next, 6000)
     return () => clearInterval(timer)
   }, [tour, spots, onSelect])
+
+  useEffect(() => { if (broken) onBroken?.() }, [broken, onBroken])
 
   if (broken) return <p role="alert" className="rounded-2xl bg-warning-soft p-4 text-warning">Telefonul sau browserul tău nu poate desena harta 3D.</p>
   return (
