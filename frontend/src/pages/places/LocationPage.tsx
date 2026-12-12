@@ -11,7 +11,7 @@ const PlacesMap = lazy(() => import('../../components/places/PlacesMap'))
 /** Ce se poate rezerva în fiecare locație, pe pagina de cazare. */
 const BOOKING: Record<string, { to: string; label: string }> = {
   'camping-pescarusul': { to: '/cazare', label: 'Rezervă camping' },
-  'gradina-de-bere': { to: '/cazare?tip=mese', label: 'Rezervă o masă' },
+  'curtea-cu-nuci': { to: '/cazare?tip=mese', label: 'Rezervă o masă' },
   'terenuri-padel': { to: '/cazare?tip=padel', label: 'Rezervă un teren' },
 }
 
