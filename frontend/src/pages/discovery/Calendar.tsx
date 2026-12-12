@@ -1,12 +1,16 @@
-// Owner: Robert. Task: docs/team/robert.md (4). Calendar pe săptămâni, cu zilele una sub alta.
-import { ChevronLeft, ChevronRight, Clock, MapPin, Utensils } from 'lucide-react'
+// Owner: Robert. Task: docs/team/robert.md (4) și „WAVEZ” P1 (5). Calendarul unic, pe săptămâni, cu zilele una sub alta:
+// evenimentele de pe WAVEZ și concertele artiștilor în alte orașe, cu filtrul „Doar artiștii mei”.
+import { ChevronLeft, ChevronRight, Clock, ExternalLink, Globe2, MapPin, Utensils } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import type { EventSummary } from '../../api/types'
+import { getFeed, getTour } from '../../api/client'
+import type { EventSummary, Post, TourDate } from '../../api/types'
+import { loginLink, useLoad } from '../../components/community/useCommunity'
 import { eventDays, formatDate, formatRon, formatTime, toDayKey } from '../../components/discovery/format'
 import PosterArt from '../../components/discovery/PosterArt'
 import { DemoNotice, ErrorView, Loading } from '../../components/discovery/StateViews'
 import { useEvents } from '../../components/discovery/useCatalog'
+import { useAuth } from '../../state/AuthContext'
 
 const mondayOf = (d: Date) => {
   const m = new Date(d)
@@ -29,25 +33,42 @@ export default function Calendar() {
   const to = toDayKey(days[6])
   const today = toDayKey(new Date())
 
+  const { user } = useAuth()
+  const onlyMine = params.get('artisti') === 'mei'
   const { data, loading, error, demo } = useEvents({ from, to })
+  // calendarul unic: aceeași săptămână, cu concertele din alte orașe și cine cântă la fiecare eveniment
+  const tour = useLoad<TourDate[]>(() => getTour({ from, to }), [from, to])
+  const feed = useLoad<Post[]>(user && onlyMine ? () => getFeed() : null, [user?.id, onlyMine])
+  const followed = useMemo(() => new Set((feed.data ?? []).map((p) => p.artist_slug)), [feed.data])
   // pentru „următorul eveniment” când săptămâna e goală
   const upcoming = useEvents({ from: toDayKey(addDays(days[6], 1)) })
 
   const byDay = useMemo(() => {
-    const m = new Map<string, EventSummary[]>()
-    for (const e of data ?? []) for (const d of eventDays(e.starts_at, e.ends_at)) m.set(d, [...(m.get(d) ?? []), e])
+    const lineup = new Map<string, string[]>()
+    for (const t of tour.data ?? []) if (t.event_slug) lineup.set(t.event_slug, [...(lineup.get(t.event_slug) ?? []), t.artist_slug])
+    const keep = (slugs: string[]) => !onlyMine || slugs.some((a) => followed.has(a))
+    const m = new Map<string, Row[]>()
+    const add = (d: string, r: Row) => m.set(d, [...(m.get(d) ?? []), r])
+    for (const e of data ?? []) if (keep(lineup.get(e.slug) ?? [])) for (const d of eventDays(e.starts_at, e.ends_at)) add(d, { kind: 'event', event: e })
+    for (const t of tour.data ?? []) if (!t.event_slug && keep([t.artist_slug])) add(toDayKey(new Date(t.date)), { kind: 'tour', tour: t })
     return m
-  }, [data])
+  }, [data, tour.data, onlyMine, followed])
+  const setMine = (on: boolean) => {
+    const next = new URLSearchParams(params)
+    if (on) next.set('artisti', 'mei')
+    else next.delete('artisti')
+    setParams(next)
+  }
 
   // mereu cu ?saptamana explicit, ca „Azi” să rămână pe săptămâna curentă chiar dacă e goală
-  const goWeek = (d: Date) => setParams({ saptamana: toDayKey(mondayOf(d)) })
+  const goWeek = (d: Date) => setParams({ saptamana: toDayKey(mondayOf(d)), ...(onlyMine ? { artisti: 'mei' } : {}) })
   const nextEvent = upcoming.data?.[0]
-  const empty = !loading && !error && (data?.length ?? 0) === 0
+  const empty = !loading && !error && !tour.loading && byDay.size === 0
 
   // la prima deschidere (fără ?saptamana), dacă săptămâna curentă e goală, sari direct la prima cu evenimente
   useEffect(() => {
-    if (!weekParam && empty && nextEvent) setParams({ saptamana: toDayKey(mondayOf(new Date(nextEvent.starts_at))) }, { replace: true })
-  }, [weekParam, empty, nextEvent, setParams])
+    if (!weekParam && !onlyMine && empty && nextEvent) setParams({ saptamana: toDayKey(mondayOf(new Date(nextEvent.starts_at))) }, { replace: true })
+  }, [weekParam, onlyMine, empty, nextEvent, setParams])
   const navBtn = 'grid h-12 w-12 place-items-center rounded-full border border-line-strong hover:bg-white hover:text-canvas'
 
   return (
@@ -68,13 +89,29 @@ export default function Calendar() {
           </nav>
         </header>
 
+        <div role="group" aria-label="Ce concerte arăt" className="mb-8 flex flex-wrap items-center gap-2">
+          {[[false, 'Toate concertele'], [true, 'Doar artiștii mei']].map(([on, label]) => (
+            <button key={String(on)} type="button" aria-pressed={onlyMine === on} onClick={() => setMine(on as boolean)}
+              className={`rounded-full px-5 py-2.5 text-sm font-bold uppercase tracking-wide ${onlyMine === on ? 'bg-ink text-canvas' : 'border border-line-strong hover:border-ink'}`}>
+              {label}
+            </button>
+          ))}
+          <span className="ml-1 flex items-center gap-1.5 text-sm text-muted"><Globe2 size={15} aria-hidden="true" /> plus concertele lor din alte orașe</span>
+        </div>
+        {onlyMine && !user && (
+          <p className="mb-8 rounded-2xl border border-line bg-surface p-5 text-muted"><Link to={loginLink()} className="font-bold text-link underline">Intră în cont</Link> ca să vezi doar concertele artiștilor pe care îi urmărești.</p>
+        )}
+        {onlyMine && user && feed.data && followed.size === 0 && (
+          <p className="mb-8 rounded-2xl border border-line bg-surface p-5 text-muted">Încă nu urmărești pe nimeni. Găsești artiști în <Link to="/comunitate" className="font-bold text-link underline">Comunitate</Link>.</p>
+        )}
+
         <DemoNotice show={demo} />
         {error && <ErrorView message={error} />}
         {loading && !data && <Loading />}
 
         {empty && (
           <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-line bg-surface p-6">
-            <span className="text-lg text-muted">Nu sunt evenimente în săptămâna asta.</span>
+            <span className="text-lg text-muted">{onlyMine ? 'Artiștii tăi nu au concerte în săptămâna asta.' : 'Nu sunt evenimente în săptămâna asta.'}</span>
             {nextEvent && (
               <button type="button" onClick={() => goWeek(new Date(nextEvent.starts_at))} className="rounded-full bg-primary px-5 py-3 text-sm font-black uppercase tracking-wide text-on-primary hover:bg-primary-hover">
                 Următorul: {nextEvent.title}, {formatDate(nextEvent.starts_at)}
@@ -83,7 +120,7 @@ export default function Calendar() {
           </div>
         )}
 
-        {data && !empty && (
+        {byDay.size > 0 && (
           <ol className={`space-y-10 ${loading ? 'opacity-60' : ''}`}>
             {days.map((d) => {
               const key = toDayKey(d)
@@ -99,7 +136,7 @@ export default function Calendar() {
                     {isToday && <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-black uppercase text-on-primary">azi</span>}
                   </h2>
                   <ul className="space-y-3">
-                    {list.map((e) => <CalendarRow key={e.slug} event={e} day={key} />)}
+                    {list.map((r) => r.kind === 'event' ? <CalendarRow key={r.event.slug} event={r.event} day={key} /> : <TourRow key={r.tour.id} t={r.tour} />)}
                   </ul>
                 </li>
               )
@@ -111,11 +148,40 @@ export default function Calendar() {
   )
 }
 
+type Row = { kind: 'event'; event: EventSummary } | { kind: 'tour'; tour: TourDate }
+
+/** Un concert al artistului în alt oraș (calendarul unic). Biletele sunt la alt organizator: link fictiv. */
+function TourRow({ t }: { t: TourDate }) {
+  return (
+    <li className="flex flex-col gap-4 rounded-3xl border border-dashed border-line-strong p-3 sm:flex-row sm:items-center">
+      <Link to={`/artist/${t.artist_slug}`} className="group flex min-w-0 flex-1 items-center gap-4">
+        <span className="relative grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-2xl bg-raised" aria-hidden="true">
+          <Globe2 size={30} className="text-link" />
+        </span>
+        <span className="min-w-0">
+          <span className="block text-xs font-bold uppercase tracking-wider text-link">În turneu · {t.city}, {t.country}</span>
+          <span className="block text-xl font-black uppercase leading-tight tracking-tight group-hover:text-primary">{t.artist_name}</span>
+          <span className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
+            <span className="flex items-center gap-1"><Clock size={14} aria-hidden="true" />{formatTime(t.date)}</span>
+            <span className="flex items-center gap-1"><MapPin size={14} aria-hidden="true" />{t.venue}</span>
+          </span>
+        </span>
+      </Link>
+      {t.ticket_url && (
+        <a href={t.ticket_url} target="_blank" rel="noopener noreferrer"
+          className="flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-line-strong px-5 py-2.5 text-sm font-bold uppercase tracking-wide hover:bg-white hover:text-canvas">
+          Bilete la organizator <ExternalLink size={14} aria-hidden="true" /><span className="sr-only">(se deschide într-o filă nouă)</span>
+        </a>
+      )}
+    </li>
+  )
+}
+
 function CalendarRow({ event: e, day }: { event: EventSummary; day: string }) {
   const continues = toDayKey(new Date(e.starts_at)) !== day
   return (
     <li className="group flex flex-col gap-4 rounded-3xl border border-line bg-surface p-3 transition hover:border-line-strong hover:bg-surface sm:flex-row sm:items-center">
-      <Link to={`/eveniment/${e.slug}`} className="flex min-w-0 flex-1 items-center gap-4" aria-label={`${e.title}, detalii`}>
+      <Link to={`/eveniment/${e.slug}`} className="flex min-w-0 flex-1 items-center gap-4">
         <span className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl">
           {e.poster_url ? <img src={e.poster_url} alt="" className="h-full w-full object-cover" /> : <PosterArt seed={e.slug} className="h-full w-full" />}
         </span>

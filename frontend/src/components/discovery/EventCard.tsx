@@ -11,7 +11,7 @@ export default function EventCard({ event, className = '' }: { event: EventSumma
   return (
     <article className={`group relative flex flex-col overflow-hidden rounded-3xl bg-canvas text-ink shadow-lg ring-1 ring-line transition duration-300 hover:-translate-y-1 hover:shadow-2xl focus-within:ring-2 focus-within:ring-primary ${className}`}>
       <div className="relative aspect-[4/5] overflow-hidden">
-        <img src={event.poster_url || eventPhoto(event.slug, event.tags)} alt="" loading="lazy" decoding="async"
+        <img src={event.poster_url || eventPhoto(event.slug, event.tags).sm} alt="" loading="lazy" decoding="async"
           className="h-full w-full object-cover saturate-[1.1] transition duration-700 group-hover:scale-105" />
         <div className="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/40 to-canvas/10" />
 

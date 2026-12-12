@@ -1,4 +1,4 @@
-# Roadmap: FanWave în producție
+# Roadmap: WAVEZ în producție
 
 Task-uri viitoare, din secțiunea 11 a `hardware/README.md` („Viziune de producție”). **Niciunul nu se implementează fără o cerere explicită.**
 

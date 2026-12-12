@@ -41,14 +41,14 @@ export default function SeasonBar({ events, now }: { events: EventSummary[]; now
             {mo.label}
           </span>
         ))}
-        <ol>
+        {/* punctele sunt doar vizuale; evenimentele se deschid din carduri și din calendar */}
+        <div aria-hidden="true">
           {events.map((e) => (
-            <li key={e.slug} className="absolute top-[18px] -translate-x-1/2" style={{ left: `${pos(new Date(e.starts_at).getTime())}%` }}>
-              <Link to={`/eveniment/${e.slug}`} title={e.title} aria-label={`${e.title}, ${formatDate(e.starts_at, { day: 'numeric', month: 'long' })}`}
-                className={`block rounded-full border-2 border-canvas transition hover:scale-150 hover:bg-primary ${e.is_featured ? 'size-5 -translate-y-0.5 bg-primary' : 'size-4 bg-ink'}`} />
-            </li>
+            <span key={e.slug} title={e.title} className={`absolute top-[18px] -translate-x-1/2 rounded-full border-2 border-canvas ${e.is_featured ? 'size-5 -translate-y-0.5 bg-primary' : 'size-4 bg-ink'}`}
+              style={{ left: `${pos(new Date(e.starts_at).getTime())}%` }} />
           ))}
-        </ol>
+        </div>
+        <Link to="/calendar" className="absolute -bottom-6 right-0 text-xs font-bold uppercase tracking-wider text-muted hover:text-price">Vezi calendarul →</Link>
         <span className="absolute -top-5 -translate-x-1/2 whitespace-nowrap text-xs font-bold uppercase tracking-wider text-price" style={{ left: `max(3.5rem, ${here}%)` }}>
           <span className="v-ping mr-1.5 align-middle text-price" aria-hidden="true" />Tu ești aici
         </span>

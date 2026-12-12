@@ -1,4 +1,4 @@
-# FanWave – context complet pentru integrarea aplicației cu hardware-ul porții
+# WAVEZ – context complet pentru integrarea aplicației cu hardware-ul porții
 
 > **Pentru Claude Code:** citește tot documentul și toate fișierele din `hardware/` înainte să scrii cod.
 > Apoi: (1) explorează repo-ul și spune-mi ce stack folosim (framework, backend, autentificare, notificări),
@@ -6,11 +6,24 @@
 > Firmware-ul plăcilor e gata și testat separat – **nu îl modifica**, cu o singură excepție: la final
 > îmi spui ce valori să completez în `SUPABASE_URL` și `SUPABASE_KEY` din `FanWave_ESP32_Manager.ino`.
 
+> **Backend-ul e al nostru, nu Supabase (12 dec).** Aplicația WAVEZ nu folosește Supabase. Backend-ul nostru
+> (FastAPI) răspunde pe aceeași rută, `POST /rest/v1/gate_events`, cu antetul `apikey` verificat față de
+> `GATE_API_KEY`, ca firmware-ul să rămână neschimbat. În `FanWave_ESP32_Manager.ino` se completează local,
+> doar înainte de upload și niciodată în commit:
+> - `SUPABASE_URL` = `https://valuri.onrender.com` (adresa site-ului);
+> - `SUPABASE_KEY` = cheia porții (`GATE_API_KEY`, o dă Ayan; nu începe cu `eyJ`, deci placa nu trimite `Authorization`).
+>
+> Brățările, legătura părinte–copil, notificările și istoricul sunt în baza noastră de date, iar accesul e
+> verificat în backend. Contractul: `docs/API_CONTRACT.md`, „Familie, brățară, poartă și notificări”.
+> Supabase (Realtime, RLS, `hardware/supabase/FanWave_Supabase.sql`) a rămas doar ca **variantă veche**:
+> secțiunile de mai jos care îl pomenesc descriu prototipul inițial. Fără montaj, poarta se testează din
+> aplicație, pe pagina `/poarta` (simulatorul trimite exact cererea plăcii).
+
 ---
 
-## 1. Conceptul FanWave
+## 1. Conceptul WAVEZ
 
-FanWave este locul în care artiștii se întâlnesc cu fanii lor. Azi relația fanului cu artistul se rezumă la un like și un bilet – fanul e doar un număr într-un raport, chiar dacă merge la fiecare concert. FanWave schimbă asta.
+WAVEZ este locul în care artiștii se întâlnesc cu fanii lor. Azi relația fanului cu artistul se rezumă la un like și un bilet – fanul e doar un număr într-un raport, chiar dacă merge la fiecare concert. WAVEZ schimbă asta.
 
 **Pentru fani**
 - Află primii de o piesă nouă: sneak peek înainte de release, listening parties online.
@@ -27,8 +40,8 @@ FanWave este locul în care artiștii se întâlnesc cu fanii lor. Azi relația 
 - Asistent AI care răspunde în limba fanului.
 
 **Pentru părinți (focusul prototipului hardware)**
-- Aproximativ unul din cinci participanți la Beach, Please! e minor. Azi părintele are doar un acord pe hârtie.
-- În FanWave, **contul copilului e legat de contul părintelui**. Părintele primește **notificare când copilul intră în festival și când iese**.
+- La un festival mare de pe litoral, aproximativ unul din cinci participanți e minor. Azi părintele are doar un acord pe hârtie.
+- În WAVEZ, **contul copilului e legat de contul părintelui**. Părintele primește **notificare când copilul intră în festival și când iese**.
 - Părintele poate rezerva pentru copil loc în transportul organizat.
 - Comunitatea e moderată de AI; niciun cont sub 18 ani nu vede reclame la pariuri, alcool sau tutun.
 
@@ -64,7 +77,7 @@ Prototipul simulează **o poartă de festival** cu două funcții:
  └───────────┬───────────────┘       fotorezistorul de pe stâlpul 1
              │ HTTPS
              ▼
-   Supabase (gate_events)  ──►  Aplicația FanWave (Realtime / push)
+   Supabase (gate_events)  ──►  Aplicația WAVEZ (Realtime / push)
    ntfy.sh (rezervă demo)  ──►  telefonul părintelui / organizatorului
 ```
 
@@ -144,7 +157,7 @@ Prototipul simulează **o poartă de festival** cu două funcții:
 | | catod (picior scurt) | GND |
 | LED roșu | anod | D4 prin 220 Ω |
 | | catod | GND |
-| Buzzer activ | + / I/O | D8 |
+| Buzzer (pasiv în montaj; vezi `BUZZER_PASSIVE`) | + / I/O | D8 |
 | | − | GND |
 | | VCC (dacă e modul cu 3 pini) | 5V |
 | (nefolosit) | – | D3 = TX SoftwareSerial |
@@ -183,7 +196,7 @@ Pentru testare fără UNO, aceleași mesaje se pot tasta în Serial Monitor-ul E
 ## 6. Logica fiecărei plăci (rezumat din firmware)
 
 **UNO – `FanWave_UNO_Poarta.ino`**
-- Stări: `IDLE` („FanWave Poarta 1 / Apropie-te...”), apoi `WAITING` („Scanează brățara / Ai N secunde”), apoi `RESULT` (3 s), apoi înapoi la `IDLE`.
+- Stări: `IDLE` („WAVEZ Poarta 1 / Apropie-te...”), apoi `WAITING` („Scanează brățara / Ai N secunde”), apoi `RESULT` (3 s), apoi înapoi la `IDLE`.
 - `BEAM_BROKEN_LEVEL = HIGH`: lumina pe senzor = LOW, raza întreruptă = HIGH.
 - `SCAN_TIMEOUT_MS = 8000`, `RESULT_SHOW_MS = 3000`.
 - Lista locală `FANS[] = { {UID, nume}, ... }`. UID-ul e în hexa, cu majuscule, fără spații (ex. `A1B2C3D4`), și se vede în Serial Monitor la scanare.
@@ -191,6 +204,7 @@ Pentru testare fără UNO, aceleași mesaje se pot tasta în Serial Monitor-ul E
 
 **ATmega – `FanWave_ATmega_Semnale.ino`**
 - Doar reacționează la mesaje. La pornire face un test: verde, roșu, bip.
+- Buzzer-ul din montaj e **pasiv** (sună doar cu ton), deci `BUZZER_PASSIVE = true` și sketch-ul folosește `tone(D8, 2000 Hz)`. Pentru un buzzer activ: `BUZZER_PASSIVE = false` (și, dacă sună continuu, `BUZZER_ACTIVE_HIGH = false`).
 
 **ESP32 – `FanWave_ESP32_Manager.ino`**
 - Se conectează la un hotspot de 2.4 GHz și sincronizează ora prin NTP, pe fusul orar al României.
@@ -234,7 +248,7 @@ Body:
 ### 7.3 Schema existentă (`hardware/FanWave_Supabase.sql`)
 - `gate_events(id, created_at, fan_id, fan_name, event, gate, zone)`
 - `crowd_counts(id, created_at, zone, passes)`: **nu e folosit** în configurația actuală. A fost pentru un numărător laser separat, care nu mai e în montaj.
-- RLS: insert pentru `anon` și read pentru `anon` (**doar pentru demo**). Realtime e activat pe ambele tabele.
+- RLS (după issue #59): `anon` poate **doar insera** în `gate_events`, și doar evenimentele și porțile din firmware (fără `fan_id` și `zone`); **nu poate citi** numele fanilor. Numele le citește doar personalul (JWT cu `role = 'staff'`), iar publicul vede doar agregatele din view-ul `gate_totals`. `crowd_counts` are doar cifre, deci citirea publică rămâne. Realtime e activat pe ambele tabele.
 
 ---
 
@@ -259,7 +273,7 @@ Body:
   - un părinte vede **doar** evenimentele copiilor legați de el;
   - un organizator vede **date agregate și alerte**, nu istoricul individual al minorilor;
   - un fan își vede propriul istoric.
-- Scrie RLS pentru toate tabelele noi și **înlocuiește policy-ul de read „demo” de pe `gate_events`** cu unul corect. Insert-ul pentru anon rămâne, ca ESP32 să poată scrie.
+- Scrie RLS pentru toate tabelele noi și păstrează `gate_events` fără citire pentru `anon` (policy-ul de read „demo” a fost scos în issue #59). Insert-ul pentru anon rămâne, ca ESP32 să poată scrie.
 - **Nu schimba formatul trimis de ESP32.** Orice câmp în plus se rezolvă în baza de date (trigger sau lookup).
 - Numele din trei locuri trebuie să coincidă exact: `FANS` din UNO, `FANS` din ESP32 și `fan_devices.display_name`. Comparația să fie case-insensitive.
 - Textele pentru utilizator sunt în română.

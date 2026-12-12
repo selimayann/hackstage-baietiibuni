@@ -8,7 +8,7 @@ import { useLoad } from '../../components/places/useLoad'
 import { matches } from '../../components/places/utils'
 import { cn, ErrorState, Input, PageSpinner } from '../../components/ui'
 
-/** Evenimentele trimit aici cu ?categorie=<faq_category>. */
+/** Categoriile din faq.json, în ordine. Evenimentele trimit aici cu ?categorie=<faq_category>. */
 const LABELS: Record<string, string> = {
   bilete: 'Bilete și plată',
   acces: 'Acces',
@@ -32,7 +32,8 @@ export default function Faq() {
   }, [ready, hash])
 
   const items = faq.data ?? []
-  const categories = [...new Set(items.map((i) => i.category))]
+  // Butoanele sunt pe pagină de la început, ca să nu împingă conținutul când vin datele
+  const categories = [...new Set([...Object.keys(LABELS), ...items.map((i) => i.category)])]
   const found = items.filter((i) => (!category || i.category === category) && matches(`${i.question} ${i.answer}`, query))
 
   return (
@@ -70,7 +71,8 @@ export default function Faq() {
       </div>
 
       {faq.error !== undefined && <ErrorState className="mt-4" error={faq.error} onRetry={faq.reload} />}
-      {faq.loading && <PageSpinner label="Se încarcă întrebările…" />}
+      {/* Cât se încarcă, textele ocupă un ecran întreg: ce e sub ele nu sare când apar */}
+      {faq.loading && <div className="min-h-dvh"><PageSpinner label="Se încarcă întrebările…" /></div>}
       {faq.data && found.length === 0 && (
         <p role="status" className="mt-6 text-muted">Nicio întrebare găsită. Încearcă alt cuvânt sau altă categorie.</p>
       )}
@@ -94,7 +96,7 @@ export default function Faq() {
       <section id="regulament" className="mt-12 scroll-mt-6 border-t border-line pt-6">
         <h2 className="text-2xl font-bold">Regulament</h2>
         {rules.error !== undefined && <ErrorState className="mt-4" error={rules.error} onRetry={rules.reload} />}
-        {rules.loading && <PageSpinner label="Se încarcă regulamentul…" />}
+        {rules.loading && <div className="min-h-dvh"><PageSpinner label="Se încarcă regulamentul…" /></div>}
         {rules.data && <div className="mt-3"><Regulament markdown={rules.data.markdown} /></div>}
       </section>
     </section>
