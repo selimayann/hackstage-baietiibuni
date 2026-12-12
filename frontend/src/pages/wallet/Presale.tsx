@@ -24,9 +24,12 @@ function When({ p }: { p: PresaleT }) {
   return <>Vânzarea e deschisă tuturor din {formatDateTime(p.public_sale_at)}.</>
 }
 
+/** `bought` vine din PR-ul #87 (Ayan); până ajunge în types.ts îl citim opțional (issue #89). */
+type PresaleItem = PresaleT & { bought?: number }
+
 export default function Presale() {
   const { user, loading: authLoading } = useAuth()
-  const [list, setList] = useState<PresaleT[] | null>(null)
+  const [list, setList] = useState<PresaleItem[] | null>(null)
   const [demo, setDemo] = useState(false)
   const [error, setError] = useState<unknown>(null)
 
@@ -65,6 +68,8 @@ export default function Presale() {
           {list.map((p) => {
             const st = STATE[p.state]
             const open = p.state === 'public' || (p.state === 'presale' && p.eligible)
+            // a luat deja tot ce se poate în presale: are acces, deci nu-i arătăm drumul spre Maree
+            const full = p.state !== 'public' && (p.bought ?? 0) >= p.max_per_account
             return (
               <li key={p.event_slug}>
                 <Card className="space-y-4">
@@ -93,7 +98,11 @@ export default function Presale() {
                   </p>
 
                   <div className="flex flex-wrap items-center gap-3">
-                    {open ? (
+                    {full ? (
+                      <p className="flex items-center gap-1.5 text-sm font-medium text-success">
+                        <CheckCircle2 className="size-4" aria-hidden /> Ai luat deja {p.bought} {p.bought === 1 ? 'bilet' : 'bilete'}, maximul din presale.
+                      </p>
+                    ) : open ? (
                       <Button to={`/eveniment/${p.event_slug}`}>Alege biletele</Button>
                     ) : !user ? (
                       <Button to="/autentificare?next=/presale">Intră în cont</Button>
