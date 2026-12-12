@@ -16,13 +16,13 @@ import hmac
 import os
 import re
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi import Request
 from sqlalchemy import delete, insert, select, update
 
 from app.core import db
-from app.core.errors import Conflict, Invalid, TooManyRequests, Unauthorized
+from app.core.errors import Conflict, Forbidden, Invalid, TooManyRequests, Unauthorized
 from app.core.store import store
 
 SESSION_COOKIE = "valuri_session"
@@ -75,6 +75,28 @@ def check_password(password: str, stored: str) -> bool:
 _DUMMY_HASH = hash_password("parola-care-nu-exista-0")
 
 
+ROLES = ("fan", "artist", "organizer")
+ADULT_AGE = 18
+
+
+def age_on(birth_date: str | None, today: date | None = None) -> int | None:
+    """Vârsta în ani împliniți. None dacă nu știm data nașterii."""
+    if not birth_date:
+        return None
+    try:
+        born = date.fromisoformat(birth_date)
+    except ValueError:
+        return None
+    today = today or date.today()
+    return today.year - born.year - ((today.month, today.day) < (born.month, born.day))
+
+
+def is_minor(birth_date: str | None) -> bool:
+    """Sub 18 ani. Fără dată a nașterii, contul e tratat ca adult (vezi contractul, „Roluri și profil”)."""
+    age = age_on(birth_date)
+    return age is not None and age < ADULT_AGE
+
+
 def _user_out(row) -> dict:
     return {
         "id": row["id"],
@@ -83,6 +105,12 @@ def _user_out(row) -> dict:
         "last_name": row["last_name"],
         "phone": row["phone"],
         "created_at": db.utc(row["created_at"]).isoformat(timespec="seconds"),
+        "role": row["role"] if row["role"] in ROLES else "fan",
+        "artist_slug": row["artist_slug"],
+        "is_minor": is_minor(row["birth_date"]),
+        "language": row["language"] or "ro",
+        "country": row["country"],
+        "birth_date": row["birth_date"],
     }
 
 
@@ -131,7 +159,11 @@ def _create_session(conn, user_id: int) -> str:
     return token
 
 
-def register(email: str, password: str, first_name: str, last_name: str, phone: str | None = None) -> dict:
+def register(
+    email: str, password: str, first_name: str, last_name: str, phone: str | None = None,
+    birth_date: str | None = None, language: str | None = None, country: str | None = None,
+) -> dict:
+    """Rolul nu se alege la înregistrare: orice cont nou e `fan`. Artist și organizator sunt doar conturile demo."""
     email = norm_email(email)
     check_password_rules(password)
     fields = {
@@ -139,6 +171,9 @@ def register(email: str, password: str, first_name: str, last_name: str, phone: 
         "first_name": " ".join(first_name.split()),
         "last_name": " ".join(last_name.split()),
         "phone": (phone or "").strip() or None,
+        "birth_date": birth_date or None,
+        "language": language or "ro",
+        "country": country or None,
     }
     with store.engine.begin() as conn:
         row = conn.execute(select(db.users).where(db.users.c.email == email)).mappings().first()
@@ -228,12 +263,40 @@ def user_for_token(token: str | None) -> dict | None:
     return _user_out(row)
 
 
-def update_profile(user_id: int, first_name: str, last_name: str, phone: str | None) -> dict:
+def update_profile(
+    user_id: int, first_name: str, last_name: str, phone: str | None,
+    birth_date: str | None = None, language: str | None = None, country: str | None = None,
+) -> dict:
+    """`birth_date`, `language` și `country` se schimbă doar dacă sunt date (None = lasă cum e)."""
+    values: dict = {
+        "first_name": " ".join(first_name.split()), "last_name": " ".join(last_name.split()),
+        "phone": (phone or "").strip() or None,
+    }
+    if language:
+        values["language"] = language
+    if country:
+        values["country"] = country
     with store.engine.begin() as conn:
-        conn.execute(update(db.users).where(db.users.c.id == user_id).values(
-            first_name=" ".join(first_name.split()), last_name=" ".join(last_name.split()), phone=(phone or "").strip() or None,
-        ))
+        if birth_date:
+            current = conn.execute(select(db.users.c.birth_date).where(db.users.c.id == user_id)).scalar()
+            # Data nașterii se pune o singură dată: altfel un minor ar putea deveni „adult” din două clickuri.
+            if current and current != birth_date:
+                raise Invalid("Data nașterii nu se mai poate schimba.")
+            values["birth_date"] = birth_date
+        conn.execute(update(db.users).where(db.users.c.id == user_id).values(**values))
         return _user_out(conn.execute(select(db.users).where(db.users.c.id == user_id)).mappings().one())
+
+
+def get_user(user_id: int) -> dict | None:
+    """Contul, ca `User` (cu role, is_minor, language, country). Pentru celelalte module."""
+    with store.engine.connect() as conn:
+        row = conn.execute(select(db.users).where(db.users.c.id == user_id)).mappings().first()
+    return _user_out(row) if row else None
+
+
+def users_with_role(role: str) -> list[int]:
+    with store.engine.connect() as conn:
+        return [r[0] for r in conn.execute(select(db.users.c.id).where(db.users.c.role == role, db.users.c.verified))]
 
 
 def change_password(user_id: int, current: str, new: str) -> None:
@@ -257,3 +320,22 @@ def require_user(request: Request) -> dict:
     if not user:
         raise Unauthorized("Intră în cont ca să continui.")
     return user
+
+
+_ROLE_NAMES = {"fan": "fan", "artist": "artist", "organizer": "organizator"}
+
+
+def require_role(*roles: str):
+    """Dependență FastAPI: `user: dict = Depends(auth.require_role("artist"))`. 401 fără cont, 403 cu alt rol."""
+    unknown = [r for r in roles if r not in ROLES]
+    if unknown or not roles:
+        raise ValueError(f"Rol necunoscut: {unknown or roles}")
+
+    def dependency(request: Request) -> dict:
+        user = require_user(request)
+        if user["role"] not in roles:
+            wanted = " sau ".join(_ROLE_NAMES[r] for r in roles)
+            raise Forbidden(f"Pagina e doar pentru conturile de {wanted}.")
+        return user
+
+    return dependency

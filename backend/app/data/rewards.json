@@ -1,0 +1,49 @@
+{
+  "_comment": "Owner: Ayan. Recompensele pe puncte. Totul e FICTIV. `stock` lipsă înseamnă nelimitat.",
+  "rewards": [
+    {
+      "id": "reducere-10",
+      "title": "Reducere de 10% la merch",
+      "description": "Valabilă o dată, la Standul de merch.",
+      "cost": 200,
+      "kind": "discount",
+      "subscribers_only": false
+    },
+    {
+      "id": "tricou-editie-limitata",
+      "title": "Tricou în ediție limitată",
+      "description": "Tricoul de turneu, făcut doar pentru fanii din aplicație.",
+      "cost": 600,
+      "kind": "merch",
+      "stock": 25,
+      "subscribers_only": false
+    },
+    {
+      "id": "vinil-semnat",
+      "title": "Vinil semnat",
+      "description": "Un vinil semnat de artistul la care ești abonat.",
+      "cost": 900,
+      "kind": "merch",
+      "stock": 10,
+      "subscribers_only": true
+    },
+    {
+      "id": "meet-greet",
+      "title": "Meet & greet după concert",
+      "description": "Zece minute cu artistul, în culise. Doar pentru abonați.",
+      "cost": 1500,
+      "kind": "meet_greet",
+      "stock": 5,
+      "subscribers_only": true
+    },
+    {
+      "id": "invitatie-filmari",
+      "title": "Invitație la filmări",
+      "description": "O zi pe platoul următorului videoclip. Doar pentru abonați.",
+      "cost": 2500,
+      "kind": "backstage",
+      "stock": 2,
+      "subscribers_only": true
+    }
+  ]
+}

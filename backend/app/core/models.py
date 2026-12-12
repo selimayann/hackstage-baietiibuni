@@ -2,12 +2,13 @@
 from __future__ import annotations
 
 import re
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 FeeType = Literal["issuing", "booking", "platform"]
-ProductKind = Literal["ticket", "pass", "camping", "table", "padel", "package"]
+ProductKind = Literal["ticket", "pass", "camping", "table", "padel", "package", "transport"]
 NeedsSelection = Literal["day", "range", "slot"]
 
 
@@ -232,6 +233,9 @@ class Order(_Out):
 # Conturi
 
 
+Role = Literal["fan", "artist", "organizer"]
+
+
 class User(_Out):
     id: int
     email: str
@@ -239,6 +243,13 @@ class User(_Out):
     last_name: str
     phone: str | None = None
     created_at: str
+    # WAVEZ
+    role: Role = "fan"
+    artist_slug: str | None = None
+    is_minor: bool = False
+    language: str = "ro"
+    country: str | None = None
+    birth_date: str | None = None
 
 
 class AuthResult(_Out):
@@ -275,7 +286,49 @@ class _Names(BaseModel):
         return v or None
 
 
-class RegisterBody(_Names):
+class _Profile(_Names):
+    """Câmpurile WAVEZ din profil. Toate sunt opționale: lipsă înseamnă „nu schimba”."""
+
+    birth_date: str | None = Field(default=None, max_length=10)
+    language: str | None = Field(default=None, max_length=8)
+    country: str | None = Field(default=None, max_length=2)
+
+    @field_validator("birth_date")
+    @classmethod
+    def _birth(cls, v: str | None) -> str | None:
+        v = (v or "").strip()
+        if not v:
+            return None
+        try:
+            d = date.fromisoformat(v)
+        except ValueError:
+            raise ValueError("Data nașterii trebuie să fie de forma AAAA-LL-ZZ.") from None
+        if d > date.today() or d.year < 1900:
+            raise ValueError("Data nașterii nu pare corectă.")
+        return d.isoformat()
+
+    @field_validator("language")
+    @classmethod
+    def _language(cls, v: str | None) -> str | None:
+        v = (v or "").strip().lower()
+        if not v:
+            return None
+        if not re.fullmatch(r"[a-z]{2}", v):
+            raise ValueError("Limba trebuie să fie un cod de două litere, de exemplu „ro” sau „en”.")
+        return v
+
+    @field_validator("country")
+    @classmethod
+    def _country(cls, v: str | None) -> str | None:
+        v = (v or "").strip().upper()
+        if not v:
+            return None
+        if not re.fullmatch(r"[A-Z]{2}", v):
+            raise ValueError("Țara trebuie să fie un cod de două litere, de exemplu „RO”.")
+        return v
+
+
+class RegisterBody(_Profile):
     email: str = Field(max_length=254)
     password: str = Field(max_length=128)
 
@@ -305,8 +358,48 @@ class EmailBody(BaseModel):
     email: str = Field(max_length=254)
 
 
-class ProfileBody(_Names):
+class ProfileBody(_Profile):
     pass
+
+
+# ---------- WAVEZ: corpuri de request
+class JoinFamilyBody(BaseModel):
+    code: str = Field(min_length=4, max_length=12)
+
+
+class WristbandBody(BaseModel):
+    display_name: str = Field(min_length=2, max_length=40)
+
+
+class ReadNotificationsBody(BaseModel):
+    ids: list[str] | None = Field(default=None, max_length=200)
+
+
+class GateEventBody(BaseModel):
+    """Exact corpul trimis de ESP32 (hardware/README.md, secțiunea 7.1)."""
+
+    model_config = ConfigDict(extra="ignore")
+    fan_name: str = Field(min_length=1, max_length=80)
+    event: Literal["intrat", "iesit", "trecere_fara_scanare"]
+    gate: str = Field(min_length=1, max_length=60)
+
+
+class TopUpBody(BaseModel):
+    amount: float = Field(gt=0, le=100000)
+    for_user_id: int | None = None
+
+
+class WalletPayBody(BaseModel):
+    sku: str = Field(min_length=1, max_length=60)
+    qty: int = Field(default=1, ge=1, le=10)
+
+
+class SubscribeBody(BaseModel):
+    tier_id: str = Field(min_length=1, max_length=40)
+
+
+class ReferralBody(BaseModel):
+    code: str = Field(min_length=4, max_length=16)
 
 
 class PasswordBody(BaseModel):

@@ -21,7 +21,10 @@ def _set_cookie(response: Response, token: str) -> None:
 
 @router.post("/auth/register", response_model=AuthResult)
 def register(body: RegisterBody):
-    return auth.register(body.email, body.password, body.first_name, body.last_name, body.phone)
+    return auth.register(
+        body.email, body.password, body.first_name, body.last_name, body.phone,
+        birth_date=body.birth_date, language=body.language, country=body.country,
+    )
 
 
 @router.post("/auth/verify", response_model=AuthResult)
@@ -58,7 +61,10 @@ def me(user: dict | None = Depends(auth.optional_user)):
 
 @router.patch("/auth/me", response_model=User)
 def update_me(body: ProfileBody, user: dict = Depends(auth.require_user)):
-    return auth.update_profile(user["id"], body.first_name, body.last_name, body.phone)
+    return auth.update_profile(
+        user["id"], body.first_name, body.last_name, body.phone,
+        birth_date=body.birth_date, language=body.language, country=body.country,
+    )
 
 
 @router.post("/auth/password")
