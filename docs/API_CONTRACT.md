@@ -319,7 +319,7 @@ Content-Type: application/json
 
 - **Datele live sunt simulate** și pagina spune asta. `level`: `ok` sub 60% din capacitate, `busy` sub 80%, `crowded` sub 95%, `danger` peste.
 - **Avertizarea cu 30 de minute înainte:** apare când estimarea pentru o zonă ajunge la `danger`, sau când temperatura și aglomerația trec împreună de prag (`kind: 'heat'`). O avertizare `critical` creează și o notificare pentru organizatori.
-- Apa și primul ajutor sunt categorii din `Place` (`water`, `first_aid`), pe harta existentă.
+- Apa și primul ajutor sunt categorii din `Place` (`water` și `medical`), pe harta existentă.
 
 ### AI și studioul artistului (Petru)
 
