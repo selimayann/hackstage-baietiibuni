@@ -2,13 +2,14 @@
 // Header, footer și locul unde e montat asistentul (componenta e a lui Petru).
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { ShoppingBag, UserRound } from 'lucide-react'
+import { Search, ShoppingBag, UserRound } from 'lucide-react'
 import { BRAND } from '../../brand'
 import { useAuth } from '../../state/AuthContext'
 import { useCart } from '../../state/CartContext'
 import { Button, cn } from '../ui'
 import AssistantWidget from '../assistant/AssistantWidget'
 import PageErrorBoundary from './PageErrorBoundary'
+import SearchDialog from './SearchDialog'
 
 const NAV = [
   { to: '/evenimente', label: 'Evenimente' },
@@ -90,6 +91,10 @@ export default function Layout() {
   const [menuOpenFor, setMenuOpenFor] = useState<string | null>(null)
   const menuOpen = menuOpenFor === location.pathname
   const setMenuOpen = (open: boolean) => setMenuOpenFor(open ? location.pathname : null)
+  // Căutarea: deschisă doar pentru adresa la care a fost deschisă; când alegi un rezultat, se închide singură.
+  const here = location.pathname + location.search
+  const [searchOpenFor, setSearchOpenFor] = useState<string | null>(null)
+  const searchOpen = searchOpenFor === here
   const mainRef = useRef<HTMLElement>(null)
   const firstRender = useRef(true)
   const scrolled = useScrolled()
@@ -101,13 +106,36 @@ export default function Layout() {
   // La schimbarea paginii: urcăm sus și mutăm focusul pe conținut
   // (cititoarele de ecran află că s-a schimbat pagina).
   useEffect(() => {
+    // Link cu ancoră (ex. /despre#credite-foto): derulăm la secțiune, și la prima încărcare.
+    const target = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null
     if (firstRender.current) {
       firstRender.current = false
+      target?.scrollIntoView()
       return
     }
-    window.scrollTo(0, 0)
     mainRef.current?.focus({ preventScroll: true })
-  }, [location.pathname])
+    if (target) target.scrollIntoView()
+    else window.scrollTo(0, 0)
+  }, [location.pathname, location.hash])
+
+  // Scurtături: „/” (când nu scrii într-un câmp) sau Ctrl/⌘+K deschid căutarea.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null
+      const typing = !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))
+      if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault()
+        setMenuOpenFor(null)
+        setSearchOpenFor(here)
+      } else if (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault()
+        setMenuOpenFor(null)
+        setSearchOpenFor(here)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [here])
 
   // Meniul de pe telefon: Esc închide, pagina din spate nu se mai derulează,
   // focusul merge pe primul link la deschidere și înapoi pe buton la închidere.
@@ -178,6 +206,19 @@ export default function Layout() {
           </nav>
 
           <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpenFor(null)
+                setSearchOpenFor(here)
+              }}
+              aria-label="Caută"
+              aria-haspopup="dialog"
+              aria-keyshortcuts="/ Control+K Meta+K"
+              className="flex size-11 items-center justify-center rounded-full text-ink hover:bg-subtle"
+            >
+              <Search aria-hidden="true" className="size-5" />
+            </button>
             <AccountLink />
             <CartLink />
             {/* Ascuns pe telefon (e în meniu). Învelit, pentru că inline-flex din Button ar bate `hidden`. */}
@@ -257,6 +298,7 @@ export default function Layout() {
                 ['/harta', 'Harta stațiunii'],
                 ['/cazare', 'Cazare și camping'],
                 ['/despre', 'Despre proiect'],
+                ['/despre#credite-foto', 'Credite foto'],
               ].map(([to, label]) => (
                 <li key={to}>
                   <Link to={to} className="inline-flex min-h-9 items-center text-muted hover:text-ink">
@@ -277,6 +319,8 @@ export default function Layout() {
           </p>
         </div>
       </footer>
+
+      <SearchDialog open={searchOpen} onClose={() => setSearchOpenFor(null)} />
 
       {/* Și asistentul e protejat: dacă el crapă, dispare doar butonul lui, restul merge. */}
       <PageErrorBoundary fallback={null}>

@@ -29,6 +29,41 @@
 - **Rezervare corectă în coș.** Pornește doar la primul produs adăugat, durează 10 minute și se poate prelungi o dată cu 5 minute.
 - **Un singur coș pentru tot.** Bilete, camping, mese și padel (produsele lui Onete din `bookables.json`), cu avertismente de conflict de program.
 
+## WAVEZ: task-urile tale noi (12 dec)
+
+**Astea au prioritate față de tot ce e mai jos în fișier.** Aplicația devine WAVEZ, locul în care artiștii se întâlnesc cu fanii lor.
+
+**Citește întâi:**
+- `docs/WAVEZ.md`: povestea, rolurile, cine ce face și drumul de demo;
+- `docs/API_CONTRACT.md`, partea „WAVEZ”: toate; tu o scrii și o ții la zi;
+- `frontend/src/api/types.ts` și `client.ts`, partea „WAVEZ”: tipurile și funcțiile sunt deja scrise.
+
+**Reguli:** fă P1 cap-coadă înainte de P2. Banii sunt simulați, numele sunt fictive, iar paginile arată o stare goală cât timp un backend nu e gata (rutele răspund 404).
+
+**Partea ta: nucleul.** Tot ce țin ceilalți în mână vine de la tine, deci ordinea contează.
+
+**Fișierele tale noi:** `backend/app/routers/{family,wallet,loyalty,market}.py` (deja înregistrate), modulele noi din `backend/app/core/`, `backend/app/data/{rewards,wallet_menu,tiers}.json`.
+
+**P1: întâi ce îi deblochează pe ceilalți**
+1. **Roluri și vârstă:** coloanele `role`, `artist_slug`, `birth_date`, `language`, `country` în `users`; `is_minor` calculat; `require_role`; `get_user`. Câmpurile noi la înregistrare și în pagina de cont.
+2. **`docstore`:** tabelul generic și cele patru funcții. Robert, Onete și Petru își țin datele acolo.
+3. **Notificări:** tabelul, `notify`, `notify_role`, `GET /me/notifications`, `POST /me/notifications/read`.
+4. **Familia:** invitația cu cod, `join`, `GET /family` cu starea copilului, istoricul, ruperea legăturii.
+5. **Poarta lui Petru:** `POST /rest/v1/gate_events` cu `apikey` față de `GATE_API_KEY`, limită de cereri separată, brățările (`/me/wristband`), notificarea părinților, alerta pentru organizatori, `GET /organizer/gate`. Cheia se pune în Render și i se dă lui Petru pe privat, nu în repo.
+6. **Conturile demo** (`DEMO_SEED=1`, parola din `DEMO_PASSWORD`): Ioana (fan), mama, Andrei (15 ani, legat de mamă, brățara „Andrei”), un artist legat de un `artist_slug`, un organizator.
+7. **Portofelul:** sold, alimentare, meniu, plată cu refuz pentru minori la `adults_only`, returnare.
+8. **Abonamente și puncte:** niveluri de abonament pe artist, abonare simulată, `is_subscribed`, `subscribers`; `award`, `GET /me/points`, puncte la intrarea în festival și la comandă.
+9. **Teste** pentru fiecare, mai ales: copilul altcuiva nu se vede, minorul nu cumpără alcool, poarta fără cheie e refuzată.
+
+**P2**
+10. **Recompense și recomandări:** `GET /rewards`, `redeem`, `referral/claim`.
+11. **Revânzarea,** cu plafonul la prețul plătit, bilet nou pentru cumpărător și banii în portofelul vânzătorului.
+12. **Presale:** fereastra pe eveniment, regula de acces, limita pe cont, refuzul în coș.
+13. **`POST /tickets/{code}/assign`,** pentru biletul de autobuz al copilului.
+
+**P3**
+14. Notificări în timp real (SSE), în locul cererii la 5 secunde.
+
 ## Task-uri, în ordine
 
 1. **Seed `events.json` (fictiv).**

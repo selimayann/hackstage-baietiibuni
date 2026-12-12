@@ -39,6 +39,40 @@ Folosești:
 - **Formular simplu:** doar ce trebuie, cu validare pe loc, checkbox-uri cu etichete clare și fără bife ascunse de marketing.
 - **Bilet digital tip portofel:** QR mare, personalizare, check-in și partajare către prieteni prin link `/bilet/:code`.
 
+## WAVEZ: task-urile tale noi (12 dec)
+
+**Astea au prioritate față de tot ce e mai jos în fișier.** Aplicația devine WAVEZ, locul în care artiștii se întâlnesc cu fanii lor.
+
+**Citește întâi:**
+- `docs/WAVEZ.md`: povestea, rolurile, cine ce face și drumul de demo;
+- `docs/API_CONTRACT.md`, partea „WAVEZ”: „Portofelul de festival”, „Puncte, recompense și abonamente”, „Presale și revânzare”;
+- `frontend/src/api/types.ts` și `client.ts`, partea „WAVEZ”: tipurile și funcțiile sunt deja scrise.
+
+**Reguli:** fă P1 cap-coadă înainte de P2. Banii sunt simulați, numele sunt fictive, iar paginile arată o stare goală cât timp un backend nu e gata (rutele răspund 404).
+
+**Partea ta: banii și biletele fanului.** Faci paginile; backend-ul e al lui Ayan.
+
+**Fișierele tale noi:** `frontend/src/pages/wallet/**`, `frontend/src/components/wallet/**`. Rămân ale tale și `pages/checkout/**`.
+
+**P1: intră în demo**
+1. **Portofelul de festival** (`/portofel`, `WalletPage.tsx`): soldul mare, sus; „Alimentează” cu sume rapide (50, 100, 200 lei) și textul „plată simulată”; lista de tranzacții.
+2. **Plata la stand:** meniul din `getWalletMenu()`, pe categorii, cu „Plătește” pe fiecare produs (`payFromWallet`). Soldul scade pe loc.
+3. **Minorii:** pentru un cont cu `can_buy_alcohol: false`, produsele `adults_only` apar cu lacăt și textul „Doar pentru adulți”. Dacă serverul răspunde 403, arată mesajul din `detail`. E un moment din demo, deci trebuie să arate clar.
+4. **„Ce rămâne se întoarce”:** butonul „Încheie festivalul (demo)” cheamă `refundWallet()` și arată „X lei s-au întors pe card”.
+5. **Biletul și banii în același loc:** în `MyTickets.tsx`, un card cu soldul portofelului și link spre `/portofel`. În `/portofel`, link înapoi spre bilete.
+6. **Puncte și recompense** (`/puncte`, `Rewards.tsx`): soldul, nivelul cu bara până la următorul, cum câștigi puncte, codul tău de recomandare cu „Copiază” și câmpul pentru codul unui prieten (`claimReferral`).
+
+**P2: întregește promisiunea**
+7. **Recompensele:** lista din `getRewards()`, cu „Ia recompensa” (`redeemReward`). Cele indisponibile spun de ce: puncte puține, doar pentru abonați sau epuizat.
+8. **Revânzarea** (`/revanzare`, `Resale.tsx`): anunțurile active, cu prețul de la casă alături, și „Cumpără” (`buyResale`, apoi du-l la confirmare). În `TicketView.tsx`: „Nu mai pot ajunge: revinde biletul”, cu prețul limitat la `max_price`.
+9. **Presale** (`/presale`, `Presale.tsx`): evenimentele cu presale, starea fiecăruia și, pe înțelesul omului, de ce are sau nu acces (`Presale.reason`). În coș și la checkout, arată mesajul de 403 al presale-ului.
+10. **Părintele alimentează copilul:** în `/portofel`, dacă `getFamily()` întoarce copii, un selector „Pentru cine alimentezi”.
+
+**P3**
+11. Istoricul punctelor, cu filtre.
+
+**Depinzi de:** Ayan (rutele `/wallet`, `/me/points`, `/rewards`, `/resale`, `/presales`). Până apar, construiește paginile cu date de probă în componentă și leagă-le când ruta răspunde.
+
 ## Schimbări din core care te privesc (de la Ayan, 12 dec)
 
 Citește-le înainte de task-uri. Detaliile sunt în `docs/API_CONTRACT.md`, secțiunile „Checkout mock și bilete” și „Conturi”.

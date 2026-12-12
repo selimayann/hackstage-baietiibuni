@@ -13,7 +13,7 @@ import { Button, Card, Badge, Price, PriceBreakdown, QuantityStepper, EmptyState
 | `Badge` | Etichete: `tone` = neutral, primary, accent, success, warning, danger. | `<Badge tone="warning">Ultimele 20</Badge>` |
 | `Input`, `Select`, `Checkbox` | Formulare. `label` e obligatoriu; `error` și `hint` sunt legate automat prin aria. | `<Input label="Email" type="email" error={err} />` |
 | `Tabs` | Tab-uri accesibile (săgeți, Home/End). Controlate cu `value`/`onChange`. | `<Tabs label="Zile" tabs={[…]} value={day} onChange={setDay}>…</Tabs>` |
-| `Dialog` | Modal pe `<dialog>` nativ. Esc și click pe fundal închid. | `<Dialog open={o} onClose={…} title="Personalizează biletul" footer={…}>…</Dialog>` |
+| `Dialog` | Modal pe `<dialog>` nativ. Esc și click pe fundal închid. `size="sheet"`: pe telefon tot ecranul, pe desktop sus, centrat. | `<Dialog open={o} onClose={…} title="Personalizează biletul" footer={…}>…</Dialog>` |
 | `Spinner`, `PageSpinner` | Încărcare. | `{loading && <PageSpinner />}` |
 | `EmptyState` | Liste goale. | `<EmptyState title="Coșul e gol" action={<Button to="/evenimente">Vezi evenimente</Button>} />` |
 | `ErrorState` | Erori de rețea/API, cu `onRetry`. | `<ErrorState error={e} onRetry={reload} />` |

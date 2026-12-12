@@ -18,6 +18,50 @@
 - **Accesibilitate WCAG 2.2 AA** de la început: contrast, focus vizibil, navigare din tastatură, etichete.
 - **Un brand fictiv coerent.** Nimic NIBIRU (Art. 9.1).
 
+## WAVEZ: task-urile tale noi (12 dec)
+
+**Astea au prioritate față de tot ce e mai jos în fișier.** Aplicația devine WAVEZ, locul în care artiștii se întâlnesc cu fanii lor.
+
+**Citește întâi:**
+- `docs/WAVEZ.md`: povestea, rolurile, cine ce face și drumul de demo;
+- `docs/API_CONTRACT.md`, partea „WAVEZ”: „Familie, brățară, poartă și notificări”, plus „Roluri și profil”;
+- `frontend/src/api/types.ts` și `client.ts`, partea „WAVEZ”: tipurile și funcțiile sunt deja scrise.
+
+**Reguli:** fă P1 cap-coadă înainte de P2. Banii sunt simulați, numele sunt fictive, iar paginile arată o stare goală cât timp un backend nu e gata (rutele răspund 404).
+
+**Partea ta: brandul, rolurile, părinții și pitch-ul.**
+
+**Fișierele tale noi:** `frontend/src/pages/family/**`, `frontend/src/components/family/**`, `frontend/src/pages/general/Notifications.tsx`. Rămân ale tale layout-ul, `components/ui/**`, `brand.ts`, `public/**`, `README.md` și `docs/PITCH.md`.
+
+**P1: intră în demo**
+1. **Brandul WAVEZ:** în `brand.ts`, numele devine `WAVEZ`, cu sloganul „Locul în care artiștii se întâlnesc cu fanii lor”. Schimbă logo-ul, titlul din manifest și textele din subsol și din „Despre”. Festivalul fictiv rămâne „VALURI Festival 2027”: e un eveniment găzduit pe WAVEZ.
+2. **Meniul pe roluri** (`Layout.tsx`, cu `useAuth().user`):
+   - **toți:** Evenimente, Calendar, Comunitate (`/comunitate`), Hartă;
+   - **om logat:** Bilete, Portofel (`/portofel`), Puncte (`/puncte`), Familie (`/familie`);
+   - **artist:** Studio (`/studio`); **organizator:** Tablou live (`/organizator`).
+   Pe telefon, o bară jos cu cele 4–5 destinații folosite cel mai des.
+3. **Clopoțelul de notificări,** în antet: numărul celor necitite și un panou cu ultimele (`getNotifications`, cerute din nou la 5 secunde cât timp fila e vizibilă). O notificare nouă apare și ca mesaj scurt pe ecran. Pagina `/notificari` le arată pe toate.
+4. **Zona părinților** (`/familie`, `Family.tsx`):
+   - **părintele** apasă „Adaugă copilul”, primește un cod (`createFamilyInvite`) și i-l dă copilului;
+   - **copilul** introduce codul (`joinFamily`);
+   - **cardul copilului:** „În festival” sau „În afara festivalului”, ultima trecere pe la poartă cu ora, și istoricul (`getChildGateEvents`). Se actualizează singur.
+   E momentul central din demo: când poarta scanează brățara, cardul și notificarea trebuie să se schimbe sub ochii juriului.
+5. **Ce vede părintele și ce nu:** un text scurt în pagină, „Vezi doar intrarea și ieșirea pe la poartă, nu locul în care se află copilul”.
+6. **Pitch-ul și demo-ul** (`docs/PITCH.md`): rescrie-le pe povestea din `docs/WAVEZ.md` (cei 6 pași), cu cine vorbește la fiecare pas și ce facem dacă montajul nu merge (simulatorul `/poarta`).
+
+**P2: întregește promisiunea**
+7. **Reclame filtrate pe vârstă:** o componentă de sponsor cu reclame fictive, fiecare cu o categorie (`general`, `alcohol`, `betting`, `tobacco`). Un cont de minor și un vizitator nelogat văd doar `general`. Pune-o pe Acasă și scrie regula în „Despre”.
+8. **Acasă pe roluri:** o bandă sus care se schimbă după om: fan („Artiștii tăi”), părinte (starea copilului), artist (spre Studio), organizator (spre Tablou).
+9. **Părintele rezervă autobuzul pentru copil:** în cardul copilului, un link spre `/transport` și, după cumpărare, „Dă biletul copilului” (`assignTicket`).
+10. **„Despre”:** cele patru roluri și ce primește fiecare, plus ce e simulat (bani, date live, notificări).
+
+**P3**
+11. Ecran de bun venit la primul login, cu alegerea limbii și a artiștilor de urmărit.
+
+**Cifrele din pitch:** „unul din cinci participanți e minor” are nevoie de o sursă pe care o putem cita. Fără sursă, spune „mulți participanți sunt minori”.
+
+**Depinzi de:** Ayan (`/family`, `/me/notifications`, câmpul `role`). Până apar, construiește cu date de probă în componentă. Issue-urile #40 și #43 rămân ale tale.
+
 ## Schimbări din core care te privesc (de la Ayan, 12 dec)
 
 Citește-le înainte de task-uri.

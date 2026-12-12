@@ -11,10 +11,17 @@ type Props = {
   children?: ReactNode
   /** Butoanele de jos (ex. Anulează / Confirmă). */
   footer?: ReactNode
-  size?: 'sm' | 'md' | 'lg'
+  /** `sheet`: pe telefon ocupă tot ecranul, pe desktop stă sus, centrat (ex. căutare). */
+  size?: 'sm' | 'md' | 'lg' | 'sheet'
 }
 
-const widths = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl' }
+const widths = {
+  sm: 'max-w-sm',
+  md: 'max-w-lg',
+  lg: 'max-w-2xl',
+  sheet:
+    'max-w-2xl max-sm:m-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:rounded-none sm:mt-[12vh] sm:mb-auto',
+}
 
 export default function Dialog({ open, onClose, title, description, children, footer, size = 'md' }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -48,7 +55,7 @@ export default function Dialog({ open, onClose, title, description, children, fo
       )}
     >
       {open && (
-        <div className="flex max-h-[85dvh] flex-col">
+        <div className={cn('flex max-h-[85dvh] flex-col', size === 'sheet' && 'max-sm:h-full max-sm:max-h-none')}>
           <div className="flex items-start justify-between gap-4 border-b border-line p-5">
             <div>
               <h2 id={titleId} className="text-lg font-semibold">
