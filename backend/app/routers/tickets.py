@@ -6,8 +6,8 @@ deține comanda. Check-in-ul la poartă îl face personalul, cu QR-ul scanat și
 """
 from fastapi import APIRouter, Depends, Header
 
-from app.core import auth, services
-from app.core.models import CheckinBody, PersonalizeBody, Ticket
+from app.core import auth, family, services
+from app.core.models import AssignTicketBody, CheckinBody, PersonalizeBody, Ticket
 
 router = APIRouter(tags=["tickets"])
 
@@ -19,6 +19,18 @@ def _uid(user: dict | None) -> int | None:
 @router.get("/tickets/{code}", response_model=Ticket)
 def get_ticket(code: str, user: dict | None = Depends(auth.optional_user), x_order_token: str | None = Header(default=None)):
     return services.get_ticket(code, manage=services.owns_ticket(code, x_order_token, _uid(user)))
+
+
+@router.get("/me/tickets", response_model=list[Ticket])
+def my_received_tickets(user: dict = Depends(auth.require_user)):
+    """WAVEZ: biletele primite de la un părinte. Cele cumpărate de cont sunt în /me/orders."""
+    return services.tickets_assigned_to(user["id"])
+
+
+@router.post("/tickets/{code}/assign", response_model=Ticket)
+def assign(code: str, body: AssignTicketBody, user: dict = Depends(auth.require_user), x_order_token: str | None = Header(default=None)):
+    """WAVEZ: cumpărătorul dă biletul unui copil legat de contul lui; cu `user_id` null îl ia înapoi."""
+    return family.give_ticket(user, code, body.user_id, x_order_token)
 
 
 @router.post("/tickets/{code}/personalize", response_model=Ticket)

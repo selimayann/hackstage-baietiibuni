@@ -11,11 +11,13 @@ from datetime import datetime, timezone
 
 from sqlalchemy import insert, select, update
 
-from app.core import auth, db, family, points, subscriptions
+from app.core import auth, db, docstore, family, points, resale, services, subscriptions
 from app.core.store import store
 
 DOMAIN = "wavez.demo"
 DEMO_ARTIST = "luna-valcu"
+DEMO_TICKET = "LV0710-GA"   # bilet simplu, fără alegeri, la un concert care n-a avut loc încă
+DEMO_RESALE_PRICE = 45.0    # sub prețul plătit (59 lei + taxe)
 
 # (email, prenume, nume, rol, data nașterii, limbă, țară, brățară: (nume, ble_id) sau None)
 ACCOUNTS = [
@@ -77,5 +79,32 @@ def seed() -> list[str]:
         available = subscriptions.tiers(DEMO_ARTIST)
         if available:
             subscriptions.subscribe(auth.get_user(lena), DEMO_ARTIST, available[0]["id"])
+    try:
+        _seed_tickets(ids[f"mama@{DOMAIN}"], lena)
+    except Exception as exc:  # biletele de demo sunt un plus: conturile merg și fără ele
+        print(f"[demo] biletele demo nu au putut fi pregatite: {type(exc).__name__}")
     print(f"[demo] {len(ids)} conturi demo pregatite")
     return list(ids)
+
+
+def _buy(user: dict, qty: int) -> dict:
+    """O comandă de demo pe contul dat (plată SIMULATĂ, ca orice checkout din aplicație)."""
+    cart = services.create_cart()["id"]
+    services.add_item(cart, DEMO_TICKET, qty, user_id=user["id"])
+    contact = {"email": user["email"], "first_name": user["first_name"], "last_name": user["last_name"], "phone": "0700000000"}
+    return services.checkout(cart, contact, True, "mock_card", user_id=user["id"])
+
+
+def _seed_tickets(mama_id: int, lena_id: int) -> None:
+    """Mama are două bilete (unul îl poate da lui Andrei din pagina Familie), iar Lena are un bilet la
+    revânzare, ca pagina să nu fie goală. Dacă biletul Lenei s-a vândut, la următoarea pornire pune altul."""
+    if DEMO_TICKET not in store.products:
+        return
+    done = docstore.get("core.demo", "tickets") or {}
+    if done.get("mama_order") not in store.orders:
+        done["mama_order"] = _buy(auth.get_user(mama_id), 2)["number"]
+        docstore.put("core.demo", "tickets", done)
+    if not any(l["status"] == "active" for l in resale.mine(lena_id)):
+        lena = auth.get_user(lena_id)
+        code = _buy(lena, 1)["tickets"][0]["code"]
+        resale.create(lena, code, DEMO_RESALE_PRICE)

@@ -151,6 +151,8 @@ export interface Ticket {
   checked_in_at?: ISODate | null
   /** true dacă cel care se uită e cumpărătorul: poate personaliza biletul și face check-in online */
   can_manage?: boolean
+  /** WAVEZ: id-ul copilului căruia cumpărătorul i-a dat biletul (numele lui e în `holder_name`) */
+  assigned_to?: number | null
 }
 
 export interface Order {
@@ -450,6 +452,8 @@ export interface Presale {
   /** de ce ai sau nu ai acces, pe înțelesul omului */
   reason: string
   max_per_account: number
+  /** câte bilete are deja contul la eveniment (0 fără cont); serverul îl trimite mereu */
+  bought?: number
 }
 
 export interface ResaleListing {
@@ -468,6 +472,8 @@ export interface ResaleListing {
   created_at: ISODate
   /** true dacă e anunțul tău */
   mine: boolean
+  /** codul biletului, doar la anunțurile tale */
+  ticket_code?: string | null
 }
 
 // ---------- Comunitate (Robert)

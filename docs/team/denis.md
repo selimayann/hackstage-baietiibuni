@@ -33,6 +33,8 @@
 - **Notificările** (`getNotifications`, `markNotificationsRead`) răspund real. `kind` e unul dintre: `gate`, `family`, `community`, `wallet`, `presale`, `resale`, `points`, `safety`, `system`.
 - **Familia** (`getFamily`, `createFamilyInvite`, `joinFamily`, `removeFamilyMember`, `getChildGateEvents`) răspunde real. Cardul copilului are `inside`, `last_event` și `wallet_balance`.
 - **`user.role` și `user.is_minor`** vin din `useAuth()`, pentru meniul pe roluri și reclamele filtrate.
+- **`assignTicket(code, childId)`** răspunde real, deci dialogul tău „Dă un bilet” merge. Cu `null` părintele ia biletul înapoi. Biletul are acum `assigned_to`. Contul demo `mama` are două bilete de dat.
+- **Notificări în timp real:** `watchNotifications(onNew, onDown)` din `client.ts`. Vezi issue-ul pentru clopoțel.
 - **Ca să vezi notificarea de la poartă:** intră ca `mama@wavez.demo`, apoi deschide `/poarta` în altă filă, scrie cheia `poarta-local` și apasă „A intrat” pentru Andrei.
 - **Conturi demo pentru testat** (cu `docker compose up --build`, parola `demo12345`): `ioana@wavez.demo` (fan), `mama@wavez.demo` și `andrei@wavez.demo` (părinte și copil de 15 ani, deja legați), `lena@wavez.demo` (limba germană), `artist@wavez.demo` (artistul `luna-valcu`), `organizator@wavez.demo`. Pe site-ul public parola e alta: cere-o lui Ayan.
 

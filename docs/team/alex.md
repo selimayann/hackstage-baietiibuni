@@ -54,6 +54,9 @@ Folosești:
 - **Portofelul** (`/wallet`, `/wallet/menu`, `topup`, `pay`, `refund`) răspunde real. Am verificat pagina ta cu el: alimentare, plată și refuzul la alcool pentru minor merg.
 - **Punctele** (`/me/points`, `/referral/claim`) și **recompensele** (`/rewards`, `redeem`) răspund real.
 - **`topUpWallet(amount, childId)`** întoarce portofelul părintelui; soldul copilului e în `getFamily()` (`wallet_balance`).
+- **Presale** răspunde real: `getPresales()` și `getPresale(slug)`. Fiecare are `state`, `eligible`, `reason` (text gata de afișat) și `bought`. Evenimentul de demo e `luna-valcu-lansare-14-aug`. Coșul refuză singur cu 403 și motivul în mesaj.
+- **Revânzarea** răspunde real: `getResale()`, `getMyResale()`, `listForResale()`, `cancelResale()`, `buyResale()`. Plafonul e în `max_price`; peste el serverul întoarce 422 cu mesajul gata de afișat. Contul demo `lena` are mereu un anunț activ.
+- **Bilete primite:** `getMyTickets()` întoarce biletele date de un părinte. Vezi issue-ul pentru „Biletele mele”.
 - **Încă nu:** presale și revânzare (rămân pe date de probă).
 - **Conturi demo pentru testat** (cu `docker compose up --build`, parola `demo12345`): `ioana@wavez.demo` (fan), `mama@wavez.demo` și `andrei@wavez.demo` (părinte și copil de 15 ani, deja legați), `lena@wavez.demo` (limba germană), `artist@wavez.demo` (artistul `luna-valcu`), `organizator@wavez.demo`. Pe site-ul public parola e alta: cere-o lui Ayan.
 

@@ -112,6 +112,8 @@ tickets = Table(
     Column("holder_name", String(120)),
     Column("valid_on", String(60)),
     Column("checked_in_at", String(40)),
+    # WAVEZ: contul căruia cumpărătorul i-a dat biletul (un copil legat de contul lui)
+    Column("assigned_to", Integer),
 )
 
 stock = Table(
