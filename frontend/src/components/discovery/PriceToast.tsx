@@ -39,7 +39,7 @@ export default function PriceToast({ event }: { event: EventDetail }) {
 
   if (!p?.wave || !show || closed) return null
   return (
-    <aside aria-label="Prețul crește în curând" className="v-toast fixed bottom-4 left-4 right-24 z-40 max-w-sm rounded-2xl border border-line-strong bg-raised/95 p-4 pr-11 shadow-2xl backdrop-blur sm:right-auto">
+    <aside aria-label="Prețul crește în curând" className="v-toast fixed bottom-[calc(var(--bottom-nav-h)+1rem)] left-4 right-24 z-40 max-w-sm rounded-2xl border border-line-strong bg-raised/95 p-4 pr-11 shadow-2xl backdrop-blur sm:right-auto">
       <button type="button" onClick={close} aria-label="Închide notificarea" className="absolute right-2 top-2 grid size-8 place-items-center rounded-full text-muted hover:bg-subtle hover:text-ink">
         <X size={16} aria-hidden="true" />
       </button>
