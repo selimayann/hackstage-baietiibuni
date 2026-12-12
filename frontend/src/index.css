@@ -477,48 +477,87 @@ h3 {
   right: -11px;
 }
 
-/* ---------- Plăcile din meniu ---------- */
+/* ---------- Meniul: rândurile mari ---------- */
+.mm-big {
+  display: flex;
+  align-items: baseline;
+  gap: 1.25rem;
+  padding: 0.15rem 0;
+  color: var(--color-ink);
+}
+.mm-big-label {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(2.5rem, 6.5vw, 5rem);
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  transition:
+    color 0.3s var(--ease-festival),
+    transform 0.5s var(--ease-festival);
+}
+.mm-big-hint {
+  font-size: 15px;
+  color: var(--color-muted);
+  opacity: 0;
+  transform: translateX(-8px);
+  transition:
+    opacity 0.3s var(--ease-festival),
+    transform 0.5s var(--ease-festival);
+}
+.mm-big:hover .mm-big-label,
+.mm-big:focus-visible .mm-big-label {
+  color: var(--color-primary);
+  transform: translateX(0.25em);
+}
+.mm-big:hover .mm-big-hint,
+.mm-big:focus-visible .mm-big-hint {
+  opacity: 1;
+  transform: none;
+}
+.mm-big.is-active .mm-big-label {
+  color: var(--color-primary);
+}
+@media (hover: none), (width < 64rem) {
+  .mm-big-hint {
+    display: none;
+  }
+}
+
+/* ---------- Plăcile (scurtăturile de pe Acasă) ---------- */
 .tile {
   display: flex;
-  min-height: 9.5rem;
   flex-direction: column;
   border-radius: 24px;
   background: var(--color-surface);
-  padding: 1rem 1.1rem 1.1rem;
+  padding: 1rem;
   color: var(--color-ink);
   transition:
-    background-color 0.35s var(--ease-festival),
-    color 0.35s var(--ease-festival),
-    transform 0.35s var(--ease-festival);
+    background-color 0.3s var(--ease-festival),
+    transform 0.3s var(--ease-festival);
 }
-.tile:hover,
-.tile.is-active {
-  background: var(--tile);
-  color: #0a0c05;
+.tile:hover {
+  background: var(--color-subtle);
 }
 .tile:active {
   transform: scale(0.97);
 }
 .tile-icon {
   display: inline-flex;
-  width: 3rem;
-  height: 3rem;
+  width: 2.75rem;
+  height: 2.75rem;
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  background: var(--tile);
-  color: #0a0c05;
-  margin-bottom: 1rem;
+  background: var(--color-subtle);
+  color: var(--color-primary);
+  margin-bottom: 0.9rem;
   transition:
-    background-color 0.35s var(--ease-festival),
-    color 0.35s var(--ease-festival),
-    transform 0.5s var(--ease-festival);
+    background-color 0.3s var(--ease-festival),
+    color 0.3s var(--ease-festival);
 }
-.tile:hover .tile-icon,
-.tile.is-active .tile-icon {
-  background: #0a0c05;
-  color: var(--tile);
-  transform: rotate(-8deg) scale(1.06);
+.tile:hover .tile-icon {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 .tile-sm {
   min-height: 7.5rem;

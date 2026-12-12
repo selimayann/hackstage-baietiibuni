@@ -2,20 +2,17 @@
 // sus ce urmează pentru tine, imediat dedesubt noutățile și ce se întâmplă acum, apoi scurtăturile și serile.
 import {
   ArrowRight,
-  ArrowUpRight,
   AudioLines,
   Bell,
   CalendarDays,
   HeartHandshake,
   Map as MapIcon,
-  Megaphone,
   Radar,
-  Thermometer,
   Ticket,
   Wallet,
   type LucideIcon,
 } from 'lucide-react'
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getFeed, getLive, getNotifications } from '../../api/client'
 import type { AppNotification, EventDetail, EventSummary, LiveStatus, Post } from '../../api/types'
@@ -24,7 +21,8 @@ import PlanetBanner from '../../components/hud/PlanetBanner'
 import { PLANET_EVENT, chosenPlanet } from '../../components/hud/people'
 import EventCard from '../../components/discovery/EventCard'
 import { formatDate, formatRon, toDayKey } from '../../components/discovery/format'
-import { eventPhoto } from '../../components/discovery/photos'
+import { eventPhoto, photoFor } from '../../components/discovery/photos'
+import ZirkaOrb from '../../components/assistant/ZirkaOrb'
 import { DemoNotice, ErrorView, Loading } from '../../components/discovery/StateViews'
 import { useEvent, useEvents } from '../../components/discovery/useCatalog'
 import { useAuth } from '../../state/AuthContext'
@@ -87,65 +85,74 @@ export default function Home() {
   const notes = useSoft<AppNotification[]>(user ? getNotifications : null, [user?.id])
 
   return (
-    <div className="mx-auto flex max-w-[1200px] flex-col gap-10 px-[var(--m)] pt-4 pb-4 sm:gap-14 sm:pt-6">
+    <div className="flex flex-col pb-4">
       <Next hero={hero} detail={heroDetail ?? null} name={user?.first_name} />
 
-      <QuickTiles signedIn={!!user} />
-
-      <div className="-mt-4 flex flex-col gap-4 empty:hidden">
-        <RoleBand />
-        <PlanetBanner />
+      <div className="relative z-10 mx-auto -mt-10 w-full max-w-[1200px] px-[var(--m)]">
+        <QuickTiles signedIn={!!user} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
-        <News posts={posts} notes={notes} events={data ?? []} signedIn={!!user} />
-        <Now live={live} />
-      </div>
-
-      <DemoNotice show={demo} />
-      {error && <ErrorView message={error} />}
-      {loading && !data && <Loading />}
-
-      {upcoming.length > 0 && (
-        <section aria-labelledby="seri">
-          <div className="mb-5 flex items-end justify-between gap-4">
-            <h2 id="seri" className="text-[clamp(1.75rem,3vw,2.5rem)] leading-none">Serile care urmează</h2>
-            <Link to="/evenimente" className="flex shrink-0 items-center gap-1.5 text-[15px] font-semibold text-wave hover:text-ink">
-              Toate <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-          </div>
-          <ul className="-mx-[var(--m)] flex snap-x snap-mandatory gap-3 overflow-x-auto px-[var(--m)] pb-2 [scrollbar-width:none]">
-            {upcoming.map((e) => (
-              <li key={e.slug} className="w-[78%] shrink-0 snap-start sm:w-[19rem]">
-                <EventCard event={e} className="h-full" />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section aria-labelledby="zirka" className="grid gap-5 rounded-[28px] bg-surface p-6 sm:p-8 md:grid-cols-[auto_1fr] md:items-center">
-        <span aria-hidden="true" className="flex size-16 items-center justify-center rounded-full bg-wave text-on-primary">
-          <AudioLines className="size-7" />
-        </span>
-        <div>
-          <h2 id="zirka" className="text-[clamp(1.5rem,2.4vw,2rem)] leading-tight">Întreab-o pe Zirka orice</h2>
-          <p className="mt-1 text-muted">Îi spui ce vrei, cu vocea sau în scris. Îți face planul și îl pune în coș.</p>
-          <ul className="mt-4 flex flex-wrap gap-2">
-            {['Ce cântă sâmbătă seara?', 'Am 600 de lei pentru 3 zile', 'Ce am voie să aduc?'].map((p) => (
-              <li key={p}>
-                <button
-                  type="button"
-                  onClick={() => askAssistant(p)}
-                  className="min-h-10 rounded-full bg-subtle px-4 text-[15px] transition-colors hover:bg-primary hover:text-on-primary active:scale-[0.97]"
-                >
-                  {p}
-                </button>
-              </li>
-            ))}
-          </ul>
+      <div className="mx-auto mt-12 flex w-full max-w-[1200px] flex-col gap-14 px-[var(--m)] sm:mt-16 sm:gap-20">
+        <div className="flex flex-col gap-4 empty:hidden">
+          <RoleBand />
+          <PlanetBanner />
         </div>
-      </section>
+
+        <News posts={posts} notes={notes} events={data ?? []} signedIn={!!user} />
+
+        <Now live={live} />
+
+        <DemoNotice show={demo} />
+        {error && <ErrorView message={error} />}
+        {loading && !data && <Loading />}
+
+        {upcoming.length > 0 && (
+          <section aria-labelledby="seri">
+            <Head id="seri" title="Serile care urmează" to="/evenimente" link="Toate evenimentele" />
+            <ul className="-mx-[var(--m)] flex snap-x snap-mandatory scroll-px-[var(--m)] gap-4 overflow-x-auto px-[var(--m)] pb-2 [scrollbar-width:none]">
+              {upcoming.map((e) => (
+                <li key={e.slug} className="w-[82%] shrink-0 snap-start sm:w-[23rem]">
+                  <EventCard event={e} className="h-full" />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section aria-labelledby="zirka" className="relative isolate grid items-center gap-6 overflow-hidden rounded-[32px] bg-surface p-6 sm:p-10 md:grid-cols-[auto_1fr]">
+          <ZirkaOrb state="idle" size={120} />
+          <div>
+            <h2 id="zirka" className="text-[clamp(1.75rem,3vw,2.5rem)] leading-tight">Nu știi ce să faci? Întreab-o pe Zirka.</h2>
+            <p className="mt-2 max-w-[52ch] text-muted">Îi spui cu vocea ce vrei. Îți găsește concertul, prietenii, apa cea mai apropiată și pune biletele în coș.</p>
+            <ul className="mt-5 flex flex-wrap gap-2">
+              {['Ce cântă sâmbătă seara?', 'Am 600 de lei pentru 3 zile', 'Ce am voie să aduc?'].map((q) => (
+                <li key={q}>
+                  <button
+                    type="button"
+                    onClick={() => askAssistant(q)}
+                    className="min-h-11 rounded-full bg-subtle px-5 text-[15px] transition-colors hover:bg-primary hover:text-on-primary active:scale-[0.97]"
+                  >
+                    {q}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      </div>
+    </div>
+  )
+}
+
+function Head({ id, title, to, link }: { id: string; title: string; to: string; link: string }) {
+  return (
+    <div className="mb-6 flex items-end justify-between gap-4">
+      <h2 id={id} className="text-[clamp(2rem,4vw,3.25rem)] leading-none">
+        {title}
+      </h2>
+      <Link to={to} className="group flex shrink-0 items-center gap-1.5 pb-1 text-[15px] font-semibold text-ink hover:text-primary">
+        {link} <ArrowRight size={16} aria-hidden="true" className="transition-transform group-hover:translate-x-1" />
+      </Link>
     </div>
   )
 }
@@ -155,40 +162,44 @@ export default function Home() {
 function Next({ hero, detail, name }: { hero?: EventSummary; detail: EventDetail | null; name?: string }) {
   const photo = hero ? eventPhoto(hero.slug, hero.tags) : null
   return (
-    <section aria-labelledby="titlu" className="relative isolate overflow-hidden rounded-[32px] bg-surface">
+    <section aria-labelledby="titlu" className="relative isolate overflow-hidden">
       {photo && (
-        <img src={photo.lg} srcSet={photo.srcSet} sizes="(min-width: 1200px) 1200px, 100vw" alt="" fetchPriority="high" className="scene-img absolute inset-0 -z-10 h-full w-full object-cover" />
+        <img src={photo.lg} srcSet={photo.srcSet} sizes="100vw" alt="" fetchPriority="high" className="scene-img absolute inset-0 -z-10 h-full w-full object-cover" />
       )}
-      <div className="absolute inset-0 -z-10 bg-black/50" />
-      <div className="grid min-h-[26rem] gap-8 p-6 sm:p-10 md:grid-cols-[1fr_auto] md:items-end">
-        <div className="flex flex-col justify-end">
-          <p className="text-[15px] font-medium text-ink/85">{name ? `Salut, ${name}! Urmează:` : 'Vara asta, la WAVEZ'}</p>
-          <h1 id="titlu" className="mt-2 max-w-[15ch] text-[clamp(2.5rem,6.5vw,5rem)] leading-[0.95]">
+      <div className="absolute inset-0 -z-10 bg-black/35" />
+      <div className="absolute inset-x-0 bottom-0 -z-10 h-3/4 bg-canvas" style={{ maskImage: 'linear-gradient(to top, #000 8%, transparent)' }} />
+      <div className="mx-auto grid min-h-[min(78svh,760px)] max-w-[1200px] gap-8 px-[var(--m)] pt-20 pb-20 md:grid-cols-[1fr_auto] md:items-end">
+        <div>
+          <p className="inline-flex items-center gap-2 rounded-full bg-black/40 px-3 py-1.5 text-[14px] text-ink/90">
+            <span aria-hidden="true" className="live-dot size-2 rounded-full bg-primary" />
+            {name ? `Salut, ${name}! Urmează` : 'Urmează la WAVEZ'}
+          </p>
+          <h1 id="titlu" className="mt-4 max-w-[13ch] text-[clamp(3rem,8vw,6.5rem)] leading-[0.92] tracking-[-0.05em]">
             {hero?.title ?? 'Festivalul tău de pe plajă'}
           </h1>
           {hero && (
-            <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-[16px] text-ink/90">
+            <p className="mt-5 flex flex-wrap gap-x-5 gap-y-1 text-[17px] text-ink/90">
               <span className="inline-flex items-center gap-1.5">
-                <CalendarDays size={16} aria-hidden="true" />
+                <CalendarDays size={17} aria-hidden="true" />
                 {formatDate(hero.starts_at, { weekday: 'long', day: 'numeric', month: 'long' })}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <MapIcon size={16} aria-hidden="true" />
+                <MapIcon size={17} aria-hidden="true" />
                 {hero.location_name}
               </span>
             </p>
           )}
-          <div className="mt-6 flex flex-wrap gap-2">
+          <div className="mt-7 flex flex-wrap gap-2">
             <Link
               to={hero ? `/eveniment/${hero.slug}?bilete=1` : '/evenimente'}
-              className="inline-flex min-h-13 items-center gap-2 rounded-full bg-primary px-6 text-base font-semibold text-on-primary transition-transform hover:bg-primary-hover active:scale-[0.97]"
+              className="inline-flex min-h-14 items-center gap-2 rounded-full bg-primary px-7 text-base font-semibold text-on-primary transition-transform hover:bg-primary-hover active:scale-[0.97]"
             >
               <Ticket size={18} aria-hidden="true" />
               {hero ? `Bilete de la ${formatRon(hero.min_price)}` : 'Vezi biletele'}
             </Link>
             {hero && (
-              <Link to={`/eveniment/${hero.slug}`} className="inline-flex min-h-13 items-center rounded-full bg-black/45 px-6 text-base font-medium hover:bg-black/60">
-                Programul
+              <Link to={`/eveniment/${hero.slug}`} className="inline-flex min-h-14 items-center rounded-full bg-black/45 px-7 text-base font-medium hover:bg-black/65">
+                Vezi programul
               </Link>
             )}
           </div>
@@ -215,7 +226,7 @@ function Countdown({ event, detail }: { event: EventSummary; detail: EventDetail
     [Math.floor(left / 1e3) % 60, 'sec'],
   ]
   return (
-    <div className="w-fit rounded-[24px] bg-black/55 p-4 sm:p-5">
+    <div className="w-fit">
       <p className="flex items-center gap-2 text-[14px] text-ink/85">
         <span aria-hidden="true" className="live-dot size-2 rounded-full bg-primary" />
         {wave ? `${wave.current} e în vânzare` : 'Începe în'}
@@ -247,19 +258,18 @@ const TILES: { to: string; label: string; icon: LucideIcon; color: string; auth?
 
 function QuickTiles({ signedIn }: { signedIn: boolean }) {
   return (
-    <nav aria-label="Scurtături">
-      <ul className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
+    <nav aria-label="Scurtături" className="rounded-[28px] bg-surface p-2">
+      <ul className="grid grid-cols-3 gap-1 sm:grid-cols-6">
         {TILES.map((t) => (
           <li key={t.to}>
             <Link
               to={t.auth && !signedIn ? '/autentificare' : t.to}
-              className="tile tile-sm group"
-              style={{ '--tile': t.color } as CSSProperties}
+              className="group flex flex-col items-center gap-2 rounded-[22px] px-2 py-4 text-center transition-colors hover:bg-subtle active:scale-[0.97]"
             >
-              <span className="tile-icon">
+              <span className="tile-icon !mb-0">
                 <t.icon aria-hidden="true" className="size-5" />
               </span>
-              <span className="mt-auto block text-[15px] leading-tight font-semibold">{t.label}</span>
+              <span className="text-[14px] leading-tight font-medium">{t.label}</span>
             </Link>
           </li>
         ))}
@@ -270,51 +280,43 @@ function QuickTiles({ signedIn }: { signedIn: boolean }) {
 
 /* ---------------------------------------------------------------- noutăți */
 
-type Item = { id: string; tag: string; color: string; title: string; body: string; to: string; at: string }
+type Item = { id: string; tag: string; color: string; title: string; who: string; img: string; to: string; at: string }
 
 function News({ posts, notes, events, signedIn }: { posts: Post[] | null; notes: AppNotification[] | null; events: EventSummary[]; signedIn: boolean }) {
   const items: Item[] = useMemo(() => {
     const out: Item[] = []
     for (const n of (notes ?? []).filter((n) => !n.read).slice(0, 3))
-      out.push({ id: `n${n.id}`, tag: 'Pentru tine', color: 'var(--color-pop-lime)', title: n.title, body: n.body, to: n.link || '/notificari', at: n.created_at })
+      out.push({ id: `n${n.id}`, tag: 'Pentru tine', color: 'var(--color-pop-lime)', title: n.title, who: n.body, img: photoFor(n.id).sm, to: n.link || '/notificari', at: n.created_at })
     for (const p of (posts ?? []).slice(0, 6)) {
       const k = KIND[p.kind] ?? KIND.news
-      out.push({ id: `p${p.id}`, tag: `${k.label} · ${p.artist_name}`, color: k.color, title: p.title, body: p.locked ? 'Doar pentru abonați, deocamdată.' : p.body, to: `/artist/${p.artist_slug}`, at: p.published_at })
+      out.push({ id: `p${p.id}`, tag: k.label, color: k.color, title: p.title, who: p.artist_name, img: p.media_url && !p.locked ? p.media_url : photoFor(p.id).sm, to: `/artist/${p.artist_slug}`, at: p.published_at })
     }
     if (out.length < 3)
       for (const e of events.filter((e) => e.is_featured).slice(0, 4 - out.length))
-        out.push({ id: `e${e.slug}`, tag: 'Anunțat', color: 'var(--color-pop-sun)', title: e.title, body: e.short_description, to: `/eveniment/${e.slug}`, at: '' })
-    return out.slice(0, 6)
+        out.push({ id: `e${e.slug}`, tag: 'Anunțat', color: 'var(--color-pop-sun)', title: e.title, who: e.location_name, img: eventPhoto(e.slug, e.tags).sm, to: `/eveniment/${e.slug}`, at: '' })
+    return out.slice(0, 8)
   }, [posts, notes, events])
 
   return (
-    <section aria-labelledby="noutati" className="rounded-[28px] bg-surface p-5 sm:p-7">
-      <div className="mb-4 flex items-center justify-between gap-4">
-        <h2 id="noutati" className="flex items-center gap-2.5 text-[clamp(1.5rem,2.4vw,2rem)] leading-none">
-          <Megaphone aria-hidden="true" className="size-6 text-pop-sun" /> Noutăți
-        </h2>
-        <Link to={signedIn ? '/comunitate' : '/autentificare'} className="flex shrink-0 items-center gap-1.5 text-[15px] font-semibold text-wave hover:text-ink">
-          {signedIn ? 'Toate' : 'Urmărește artiști'} <ArrowRight size={16} aria-hidden="true" />
-        </Link>
-      </div>
+    <section aria-labelledby="noutati">
+      <Head id="noutati" title="Noutăți" to={signedIn ? '/comunitate' : '/autentificare'} link={signedIn ? 'Toată comunitatea' : 'Urmărește artiști'} />
       {items.length === 0 ? (
-        <p className="py-6 text-muted">Încă nimic nou. Urmărește artiști și aici apar anunțurile lor.</p>
+        <p className="rounded-[28px] bg-surface p-6 text-muted">Încă nimic nou. Urmărește artiști și aici apar anunțurile lor.</p>
       ) : (
-        <ul className="flex flex-col gap-1.5">
-          {items.map((it) => (
-            <li key={it.id}>
-              <Link to={it.to} className="group grid grid-cols-[auto_1fr_auto] items-start gap-4 rounded-[20px] p-3 transition-colors hover:bg-subtle">
-                <span aria-hidden="true" className="mt-1.5 size-2.5 rounded-full" style={{ background: it.color }} />
-                <span className="min-w-0">
-                  <span className="block text-[13px] font-medium" style={{ color: it.color }}>
-                    {it.tag}
-                  </span>
-                  <span className="mt-0.5 block font-semibold leading-snug">{it.title}</span>
-                  <span className="mt-0.5 line-clamp-1 block text-[14px] text-muted">{it.body}</span>
+        <ul className="-mx-[var(--m)] flex snap-x snap-mandatory scroll-px-[var(--m)] gap-3 overflow-x-auto px-[var(--m)] pb-2 [scrollbar-width:none]">
+          {items.map((it, i) => (
+            <li key={it.id} className="w-[72%] shrink-0 snap-start sm:w-[17rem]">
+              <Link to={it.to} className="group relative isolate flex aspect-[4/5] flex-col justify-end overflow-hidden rounded-[28px] p-5">
+                <img src={it.img} alt="" loading={i < 3 ? 'eager' : 'lazy'} className="absolute inset-0 -z-10 h-full w-full object-cover transition-transform duration-[1.2s] group-hover:scale-105" />
+                <span className="absolute inset-0 -z-10 bg-black/45" />
+                <span className="absolute inset-x-0 bottom-0 -z-10 h-2/3 bg-canvas/80" style={{ maskImage: 'linear-gradient(to top, #000 30%, transparent)' }} />
+                <span className="absolute top-4 left-4 rounded-full px-3 py-1 text-[13px] font-semibold text-on-primary" style={{ background: it.color }}>
+                  {it.tag}
                 </span>
-                <span className="flex flex-col items-end gap-2 text-[13px] text-faint">
-                  {it.at && ago(it.at)}
-                  <ArrowUpRight size={16} aria-hidden="true" className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                <span className="font-display text-[1.45rem] leading-[1.08] font-bold tracking-[-0.03em]">{it.title}</span>
+                <span className="mt-2 text-[14px] text-ink/75">
+                  {it.who}
+                  {it.at && ` · ${ago(it.at)}`}
                 </span>
               </Link>
             </li>
@@ -322,7 +324,7 @@ function News({ posts, notes, events, signedIn }: { posts: Post[] | null; notes:
         </ul>
       )}
       {!signedIn && (
-        <Link to="/autentificare" className="mt-3 flex items-center gap-2 rounded-[20px] bg-subtle p-4 text-[15px] hover:bg-line-strong">
+        <Link to="/autentificare" className="mt-3 flex items-center gap-3 rounded-[24px] bg-surface p-4 text-[15px] hover:bg-subtle">
           <Bell size={18} aria-hidden="true" className="text-primary" />
           Intră în cont și primești pe loc anunțurile artiștilor tăi.
         </Link>
@@ -342,49 +344,52 @@ const LEVEL: Record<string, { label: string; color: string }> = {
 function Now({ live }: { live: LiveStatus | null }) {
   const alert = live?.alerts.find((a) => a.severity !== 'info') ?? live?.alerts[0]
   return (
-    <section aria-labelledby="acum" className="flex flex-col rounded-[28px] bg-surface p-5 sm:p-7">
-      <div className="mb-4 flex items-center justify-between gap-4">
-        <h2 id="acum" className="flex items-center gap-2.5 text-[clamp(1.5rem,2.4vw,2rem)] leading-none">
-          <span aria-hidden="true" className="live-dot size-2.5 rounded-full bg-wave" /> Acum
-        </h2>
-        {live && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-subtle px-3 py-1 text-[14px]">
-            <Thermometer size={15} aria-hidden="true" className="text-pop-coral" />
-            {Math.round(live.temperature_c)}°C
-          </span>
-        )}
+    <section aria-labelledby="acum">
+      <Head id="acum" title="Acum la festival" to="/harta" link="Vezi pe hartă" />
+      <div className="grid gap-3 md:grid-cols-[17rem_1fr]">
+        <div className="flex flex-col justify-between gap-6 rounded-[28px] bg-surface p-6">
+          <p className="flex items-center gap-2 text-[14px] text-muted">
+            <span aria-hidden="true" className="live-dot size-2 rounded-full bg-wave" /> live, pe plajă
+          </p>
+          <div>
+            <p className="flex items-start font-display text-[5rem] leading-[0.85] font-bold tracking-[-0.06em] tabular-nums">
+              {live ? Math.round(live.temperature_c) : '–'}
+              <span className="mt-2 text-[2rem] text-pop-coral">°</span>
+            </p>
+            <p className="mt-3 text-muted">{live && live.temperature_c >= 28 ? 'E cald. Bea apă: punctele de apă sunt gratuite.' : 'Vreme bună de concert.'}</p>
+          </div>
+        </div>
+        <div className="flex flex-col gap-5 rounded-[28px] bg-surface p-6">
+          {alert && (
+            <p className={cn('rounded-[20px] p-4 text-[15px]', alert.severity === 'critical' ? 'bg-danger-soft text-danger' : 'bg-warning-soft text-warning')}>
+              <strong className="block font-semibold">{alert.title}</strong>
+              {alert.body}
+            </p>
+          )}
+          {live ? (
+            <ul className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+              {live.zones.slice(0, 6).map((z) => {
+                const l = LEVEL[z.level] ?? LEVEL.ok
+                return (
+                  <li key={z.slug}>
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="truncate font-medium">{z.name}</span>
+                      <span className="shrink-0 text-[14px]" style={{ color: l.color }}>
+                        {l.label}
+                      </span>
+                    </div>
+                    <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-subtle">
+                      <div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${Math.max(6, Math.round(z.density * 100))}%`, background: l.color }} />
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : (
+            <p className="text-muted">Se încarcă starea festivalului…</p>
+          )}
+        </div>
       </div>
-      {alert && (
-        <p className={cn('mb-3 rounded-[20px] p-4 text-[14px]', alert.severity === 'critical' ? 'bg-danger-soft text-danger' : 'bg-warning-soft text-warning')}>
-          <strong className="block font-semibold">{alert.title}</strong>
-          {alert.body}
-        </p>
-      )}
-      {live ? (
-        <ul className="flex flex-col gap-3">
-          {live.zones.slice(0, 5).map((z) => {
-            const l = LEVEL[z.level] ?? LEVEL.ok
-            return (
-              <li key={z.slug}>
-                <div className="flex items-baseline justify-between gap-3 text-[15px]">
-                  <span className="truncate">{z.name}</span>
-                  <span className="shrink-0 text-[13px]" style={{ color: l.color }}>
-                    {l.label}
-                  </span>
-                </div>
-                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-subtle">
-                  <div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${Math.max(6, Math.round(z.density * 100))}%`, background: l.color }} />
-                </div>
-              </li>
-            )
-          })}
-        </ul>
-      ) : (
-        <p className="text-muted">Se încarcă starea festivalului…</p>
-      )}
-      <Link to="/harta" className="mt-auto flex items-center gap-1.5 pt-5 text-[15px] font-semibold text-wave hover:text-ink">
-        Vezi pe hartă <ArrowRight size={16} aria-hidden="true" />
-      </Link>
     </section>
   )
 }

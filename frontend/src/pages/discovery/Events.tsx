@@ -1,10 +1,10 @@
 // Owner: Robert. Task: docs/team/robert.md (2). Listă de evenimente cu filtre și căutare, sincronizate în URL.
-import { Search, SlidersHorizontal, Ticket, X } from 'lucide-react'
+import { Search, SlidersHorizontal, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import type { EventSummary } from '../../api/types'
-import { formatDate, formatRon, formatTime, isMultiDay, toDayKey } from '../../components/discovery/format'
-import { eventPhoto } from '../../components/discovery/photos'
+import EventCard from '../../components/discovery/EventCard'
+import { toDayKey } from '../../components/discovery/format'
 import { DemoNotice, Empty, ErrorView, Loading } from '../../components/discovery/StateViews'
 import { useDebounced, useEvents } from '../../components/discovery/useCatalog'
 
@@ -151,10 +151,10 @@ export default function Events() {
                 {month}
                 <span className="font-sans text-[15px] font-normal tracking-normal text-muted">{list.length} {list.length === 1 ? 'seară' : 'seri'}</span>
               </h2>
-              <ul className="flex flex-col gap-3">
+              <ul className="grid gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
                 {list.map((e) => (
                   <li key={e.slug}>
-                    <EventRow event={e} />
+                    <EventCard event={e} className="h-full" />
                   </li>
                 ))}
               </ul>
@@ -163,51 +163,5 @@ export default function Events() {
         </div>
       )}
     </div>
-  )
-}
-
-/** Un rând din program: poza, ziua, ce e, unde și cât costă. Tot rândul e un link; biletul e butonul. */
-function EventRow({ event: e }: { event: EventSummary }) {
-  const start = new Date(e.starts_at)
-  const multi = isMultiDay(e.starts_at, e.ends_at)
-  return (
-    <article className="group relative grid grid-cols-[5.5rem_1fr] gap-4 rounded-[28px] bg-surface p-3 transition-colors hover:bg-subtle sm:grid-cols-[9rem_5rem_1fr_auto] sm:items-center sm:gap-5">
-      <img src={e.poster_url || eventPhoto(e.slug, e.tags).sm} alt="" loading="lazy" className="aspect-square w-full self-start rounded-[20px] object-cover sm:aspect-[4/3] sm:self-center" />
-      <p className="hidden text-center leading-none sm:block">
-        <span className="block font-display text-[2.75rem] font-bold tracking-[-0.05em] tabular-nums">{start.getDate()}</span>
-        <span className="mt-1 block text-[14px] text-muted">{start.toLocaleDateString('ro-RO', { weekday: 'short' })}</span>
-      </p>
-      <div className="min-w-0 self-center">
-        <p className="text-[14px] font-medium text-wave sm:hidden">
-          {formatDate(e.starts_at, { weekday: 'short', day: 'numeric', month: 'short' })}
-        </p>
-        <h3 className="text-[clamp(1.15rem,1.8vw,1.5rem)] leading-tight tracking-[-0.025em]">
-          <Link to={`/eveniment/${e.slug}`} className="after:absolute after:inset-0 focus:outline-none">
-            {e.title}
-          </Link>
-        </h3>
-        <p className="mt-1 text-[15px] text-muted">
-          {multi ? `${formatDate(e.starts_at)} – ${formatDate(e.ends_at)}` : `de la ${formatTime(e.starts_at)}`} · {e.location_name}
-        </p>
-        <p className="mt-2 flex flex-wrap gap-1.5">
-          {e.is_featured && <span className="rounded-full bg-primary px-2.5 py-0.5 text-[12px] font-semibold text-on-primary">recomandat</span>}
-          {e.tags.slice(0, 3).map((tg) => (
-            <span key={tg} className="rounded-full bg-canvas px-2.5 py-0.5 text-[12px] text-ink/80">{tg}</span>
-          ))}
-        </p>
-      </div>
-      <div className="col-start-2 flex items-center justify-between gap-3 sm:col-start-auto sm:flex-col sm:items-end sm:pr-3">
-        <p className="text-right leading-tight">
-          <span className="block text-[12px] text-muted">de la</span>
-          <span className="block font-display text-xl font-bold tracking-[-0.03em] tabular-nums">{formatRon(e.min_price)}</span>
-        </p>
-        <Link
-          to={`/eveniment/${e.slug}?bilete=1`}
-          className="relative z-10 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary px-5 text-[15px] font-semibold text-on-primary transition-transform hover:bg-primary-hover active:scale-[0.97]"
-        >
-          <Ticket size={16} aria-hidden="true" /> Bilete
-        </Link>
-      </div>
-    </article>
   )
 }

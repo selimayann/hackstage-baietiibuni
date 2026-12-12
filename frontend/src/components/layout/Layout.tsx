@@ -4,6 +4,7 @@ import { Suspense, useEffect, useRef, useState, type CSSProperties } from 'react
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   ArrowLeftRight,
+  ArrowRight,
   AudioLines,
   BadgePercent,
   Bell,
@@ -121,7 +122,6 @@ const HINTS: Record<string, string> = {
   '/organizator': 'În timp real',
 }
 
-const TILE_COLORS = ['var(--color-pop-lime)', 'var(--color-pop-cyan)', 'var(--color-pop-coral)', 'var(--color-pop-pink)', 'var(--color-pop-sun)']
 
 /** Ora de acum, ca pe un ceas de mână: festivalul se trăiește pe ore, nu pe pagini. */
 function NightClock({ className }: { className?: string }) {
@@ -444,50 +444,80 @@ function Shell() {
         </div>
       </header>
 
-      {/* Meniul: plăci mari, colorate, ca ecranul de start al unui telefon. Una apăsare și ești acolo. */}
+      {/* Meniul: în stânga, locurile festivalului scrise mare; în dreapta, ale tale, ca o listă scurtă cu iconițe. */}
       <nav id="meniu-mobil" aria-label="Navigare principală" data-open={menuOpen} className="mobile-menu">
-        <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-[var(--m)] pt-6 pb-28">
-          <div className="mm-item flex flex-wrap items-end justify-between gap-4" style={{ '--i': 0 } as CSSProperties}>
-            <p className="font-display text-[clamp(1.75rem,4vw,2.75rem)] leading-none font-bold tracking-[-0.04em]">
-              {user ? `Salut, ${user.first_name}!` : 'Unde mergem?'}
-            </p>
-            {!user && (
-              <Button to="/autentificare" size="sm">
-                Intră în cont
-              </Button>
+        <div className="mx-auto grid min-h-full max-w-[1200px] gap-x-16 gap-y-10 px-[var(--m)] pt-6 pb-28 lg:grid-cols-[1.4fr_1fr] lg:pt-12">
+          <ul className="flex flex-col">
+            {nav.map((n, i) => (
+              <li key={n.to} className="mm-item" style={{ '--i': i } as CSSProperties}>
+                <NavLink
+                  ref={i === 0 ? firstMenuLinkRef : undefined}
+                  to={n.to}
+                  className={({ isActive }) => cn('mm-big group', isActive && 'is-active')}
+                >
+                  <span className="mm-big-label">{n.label}</span>
+                  {HINTS[n.to] && <span className="mm-big-hint">{HINTS[n.to]}</span>}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+
+          <div className="flex flex-col gap-8 lg:pt-3">
+            {user ? (
+              <>
+                <section aria-label="Ale tale" className="mm-item" style={{ '--i': nav.length } as CSSProperties}>
+                  <p className="mb-2 text-[14px] text-muted">Ale tale</p>
+                  <ul className="grid grid-cols-2 gap-x-2">
+                    {mobileNav
+                      .filter((n) => !nav.some((m) => m.to === n.to))
+                      .map((n) => (
+                        <li key={n.to}>
+                          <NavLink
+                            to={n.to}
+                            className={({ isActive }) =>
+                              cn(
+                                'group flex min-h-12 items-center gap-3 rounded-2xl px-3 text-[16px] transition-colors',
+                                isActive ? 'bg-subtle text-primary' : 'text-ink hover:bg-surface',
+                              )
+                            }
+                          >
+                            <n.icon aria-hidden="true" className="size-[18px] text-muted transition-colors group-hover:text-primary" />
+                            {n.label}
+                          </NavLink>
+                        </li>
+                      ))}
+                  </ul>
+                </section>
+                <Link
+                  to="/cont"
+                  className="mm-item group flex items-center gap-3 rounded-[24px] bg-surface p-4 transition-colors hover:bg-subtle"
+                  style={{ '--i': nav.length + 1 } as CSSProperties}
+                >
+                  <span aria-hidden="true" className="flex size-11 items-center justify-center rounded-full bg-primary font-semibold text-on-primary">
+                    {user.first_name.charAt(0).toUpperCase()}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">
+                      {user.first_name} {user.last_name}
+                    </span>
+                    <span className="block text-[14px] text-muted">{ROLE_LABEL[user.role] ?? 'Fan'} · contul meu</span>
+                  </span>
+                  <ArrowRight aria-hidden="true" className="size-5 text-muted transition-transform group-hover:translate-x-1 group-hover:text-ink" />
+                </Link>
+              </>
+            ) : (
+              <div className="mm-item rounded-[28px] bg-surface p-6" style={{ '--i': nav.length } as CSSProperties}>
+                <p className="font-display text-2xl leading-tight font-bold tracking-[-0.03em]">Intră în cont</p>
+                <p className="mt-2 text-muted">Ca să-ți găsești prietenii pe plajă, să plătești cu brățara și să afli primul de concerte.</p>
+                <div className="mt-5 flex flex-wrap gap-2">
+                  <Button to="/autentificare">Intră în cont</Button>
+                  <Button to="/evenimente" variant="secondary">
+                    Vezi evenimentele
+                  </Button>
+                </div>
+              </div>
             )}
           </div>
-          {[
-            { title: 'Festivalul', items: nav },
-            ...(user ? [{ title: 'Ale tale', items: mobileNav.filter((n) => !nav.some((m) => m.to === n.to)) }] : []),
-          ].map((group, gi) => (
-            <section key={group.title} aria-label={group.title}>
-              <p className="mm-item mb-3 text-[15px] font-medium text-muted" style={{ '--i': gi * 5 + 1 } as CSSProperties}>
-                {group.title}
-              </p>
-              <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
-                {group.items.map((n, i) => {
-                  const color = TILE_COLORS[(i + gi * 2) % TILE_COLORS.length]
-                  return (
-                    <li key={n.to} className="mm-item" style={{ '--i': gi * 5 + i + 2 } as CSSProperties}>
-                      <NavLink
-                        ref={gi === 0 && i === 0 ? firstMenuLinkRef : undefined}
-                        to={n.to}
-                        className={({ isActive }) => cn('tile group', isActive && 'is-active')}
-                        style={{ '--tile': color } as CSSProperties}
-                      >
-                        <span className="tile-icon">
-                          <n.icon aria-hidden="true" className="size-6" />
-                        </span>
-                        <span className="mt-auto block font-display text-xl leading-tight font-bold tracking-[-0.03em]">{n.label}</span>
-                        {HINTS[n.to] && <span className="mt-1 block text-[13px] leading-snug opacity-70">{HINTS[n.to]}</span>}
-                      </NavLink>
-                    </li>
-                  )
-                })}
-              </ul>
-            </section>
-          ))}
         </div>
       </nav>
 
