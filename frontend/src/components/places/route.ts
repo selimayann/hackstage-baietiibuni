@@ -1,7 +1,11 @@
 // Ruta pe harta desenată: pe alei, până la cel mai apropiat punct dintr-o categorie. Totul se calculează în browser.
-import type { MapPlace } from './categories'
-
 export type Point = [number, number]
+/** Orice are un loc pe desen: un loc de pe hartă sau o zonă. `map_xy` e în procente. */
+export interface Spot {
+  slug: string
+  name: string
+  map_xy?: [number, number]
+}
 /** Curbe cubice: punctul de start, apoi câte trei puncte (control, control, capăt), în viewBox 1000 × 640. */
 export type Curve = Point[]
 
@@ -60,10 +64,10 @@ const link = (a: number, b: number) => {
   })
 }
 
-const toPoint = (p: MapPlace): Point | null => (p.map_xy ? [p.map_xy[0] * 10, p.map_xy[1] * 6.4] : null)
+const toPoint = (p: Spot): Point | null => (p.map_xy ? [p.map_xy[0] * 10, p.map_xy[1] * 6.4] : null)
 
 /** Drumul cel mai scurt între două puncte din desen: pe alei sau direct, dacă e mai aproape așa. */
-function walk(from: Point, to: Point): { line: Point[]; cost: number } {
+function walk(from: Point, to: Point): Point[] {
   const cost = NODES.map((n) => dist(from, n) * OFF_PATH)
   const prev = NODES.map(() => -1)
   const open = new Set(NODES.keys())
@@ -92,12 +96,12 @@ function walk(from: Point, to: Point): { line: Point[]; cost: number } {
     for (let i = last; i >= 0; i = prev[i]) line.unshift(NODES[i])
     best.line = [from, ...line]
   }
-  return best
+  return best.line
 }
 
 export interface Route {
-  from: MapPlace
-  to: MapPlace
+  from: Spot
+  to: Spot
   line: Point[]
   minutes: number
 }
@@ -105,20 +109,21 @@ export interface Route {
 /** Desenul nu e la scară: festivalul are cam 1,5 km de la un capăt la altul, adică vreo 50 de pixeli pe minut. */
 const PX_PER_MINUTE = 50
 
-/** Ruta până la cel mai apropiat loc din `targets`, măsurată pe desen, ca omul să vadă că punctul ales e chiar cel mai aproape. */
-export function nearestRoute(from: MapPlace, targets: MapPlace[]): Route | undefined {
+const lineLength = (line: Point[]) => line.slice(1).reduce((sum, p, i) => sum + dist(line[i], p), 0)
+
+/** Ruta între două locuri. Aleile sunt doar pe desenul VALURI; pe celelalte planete (`alleys: false`) mergem drept. */
+export function routeBetween(from: Spot, to: Spot, alleys = true): Route | undefined {
   const start = toPoint(from)
-  if (!start) return undefined
-  let best: Route | undefined
-  let shortest = Infinity
-  for (const to of targets) {
-    const end = toPoint(to)
-    if (!end || to.slug === from.slug) continue
-    const { line } = walk(start, end)
-    const length = line.slice(1).reduce((sum, p, i) => sum + dist(line[i], p), 0)
-    if (length >= shortest) continue
-    shortest = length
-    best = { from, to, line, minutes: Math.max(1, Math.ceil(length / PX_PER_MINUTE)) }
-  }
-  return best
+  const end = toPoint(to)
+  if (!start || !end || dist(start, end) < 1) return undefined
+  const line = alleys ? walk(start, end) : [start, end]
+  return { from, to, line, minutes: Math.max(1, Math.ceil(lineLength(line) / PX_PER_MINUTE)) }
+}
+
+/** Ruta până la cel mai apropiat loc din `targets`, măsurată pe desen, ca omul să vadă că punctul ales e chiar cel mai aproape. */
+export function nearestRoute(from: Spot, targets: Spot[]): Route | undefined {
+  return targets
+    .map((to) => routeBetween(from, to))
+    .filter((r) => r !== undefined)
+    .sort((a, b) => lineLength(a.line) - lineLength(b.line))[0]
 }
