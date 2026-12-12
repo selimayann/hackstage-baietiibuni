@@ -207,6 +207,7 @@ class Ticket(_Out):
     can_manage: bool = False
     checked_in_at: str | None = None
     assigned_to: int | None = None  # WAVEZ: contul copilului căruia i l-a dat cumpărătorul
+    device_bound: bool = False  # activat pe un telefon: la poartă intră doar cu QR-ul viu, semnat de telefon
 
 
 class ScheduleRow(_Out):
@@ -373,10 +374,14 @@ class ClaimOrderBody(BaseModel):
     token: str = Field(max_length=128)
 
 
+class DeviceKeyBody(BaseModel):
+    public_key: str = Field(min_length=80, max_length=120)  # P-256 raw (65 octeți), base64url
+
+
 class CheckinBody(BaseModel):
     """Doar pentru check-in-ul la poartă (personal): conținutul QR-ului scanat."""
 
-    qr_payload: str | None = Field(default=None, max_length=128)
+    qr_payload: str | None = Field(default=None, max_length=200)
 
 
 class EmailBody(BaseModel):
@@ -476,6 +481,20 @@ class DiscountSettingsBody(BaseModel):
     total: int | None = None
     valid_hours: int | None = None
     new_round: bool = False
+    # #210: ofertele anti-aglomerație pornite sau oprite de organizator
+    crowd_enabled: bool | None = None
+
+
+class CrowdCampaignBody(BaseModel):
+    """#210: oferta trimisă de organizator, acum sau la o oră (core/crowdflow.py)."""
+
+    audience: Literal["zone", "inside", "outside"]
+    from_zone: str | None = Field(default=None, max_length=60)
+    to_zone: str = Field(min_length=1, max_length=60)
+    percent: int = Field(ge=5, le=50)
+    minutes: int = Field(default=30, ge=5, le=240)
+    send_at: datetime | None = None
+    message: str | None = Field(default=None, max_length=140)
 
 
 class PlanetBody(BaseModel):
@@ -557,6 +576,8 @@ class ResaleListing(_Out):
     status: Literal["active", "sold", "cancelled"]
     created_at: str
     mine: bool = False
+    transfer_fee: float = 0  # taxa de transfer și schimbare de nume, reținută din preț
+    seller_gets: float = 0   # cât ajunge la vânzător
     ticket_code: str | None = None  # doar la anunțurile tale
 
 
@@ -637,3 +658,27 @@ class EventSeed(BaseModel):
     location_name: str
     artists: list[str]
     products: list[ProductSeed]
+
+
+class ViralClipBody(BaseModel):
+    """Linkul unui clip de pe TikTok și captura de ecran a postării, în base64 (core/viral.py)."""
+
+    url: str = Field(min_length=10, max_length=300)
+    screenshot: str = Field(min_length=100, max_length=7_000_000)
+
+
+class ViralRefreshBody(BaseModel):
+    """Views-urile le ia serverul de pe TikTok; captura nu mai e nevoie (rămâne opțională pentru clienții vechi)."""
+
+    screenshot: str | None = Field(default=None, max_length=7_000_000)
+
+
+class ViralDecisionBody(BaseModel):
+    approve: bool
+    views: int | None = Field(default=None, ge=0, le=10**11)
+
+
+class RedeemBody(BaseModel):
+    """Opțional, la merch-ul cu preț în lei: câte puncte să folosească (restul din portofel). Lipsă = cât mai multe."""
+
+    points: int | None = Field(default=None, ge=0, le=1_000_000)

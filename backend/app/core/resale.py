@@ -5,6 +5,8 @@
   pe contul lui. Vânzătorul nu mai poate intra cu QR-ul vechi.
 - Plata e SIMULATĂ, ca la checkout. Prețul ajunge în portofelul (simulat) al vânzătorului.
 - Cumpărarea prin revânzare nu dă puncte: altfel două conturi și-ar plimba un bilet ca să le adune.
+- Taxa de transfer și schimbare de nume (ca la festivalurile mari): 75 de lei fix, o plătește
+  vânzătorul din suma primită și rămâne la organizator (la un bilet mai ieftin de 75 de lei, cât prețul). Anunțul arată cât primește vânzătorul.
 
 Anunțurile stau în docstore, colecția `core.resale`.
 """
@@ -20,6 +22,12 @@ from app.core.errors import Conflict, Forbidden, Invalid, NotFound, Unprocessabl
 COLLECTION = "core.resale"
 MIN_PRICE = 1.0
 MAX_ACTIVE_PER_ACCOUNT = 10
+TRANSFER_FEE = 75.0   # taxa fixă de transfer și schimbare de nume, plătită de vânzător
+
+
+def transfer_fee(price: float) -> float:
+    """Taxa reținută din prețul vânzării; niciodată mai mare decât prețul."""
+    return round(min(price, TRANSFER_FEE), 2)
 _lock = threading.Lock()  # un anunț nu se vinde de două ori
 
 
@@ -35,6 +43,8 @@ def _view(listing: dict, user_id: int | None) -> dict:
             "seller_first_name", "status", "created_at",
         )},
         "mine": mine,
+        "transfer_fee": transfer_fee(listing["price"]),
+        "seller_gets": round(listing["price"] - transfer_fee(listing["price"]), 2),
         "ticket_code": listing["ticket_code"] if mine else None,  # codul e secretul biletului: doar vânzătorul îl vede
     }
 
@@ -144,9 +154,13 @@ def buy(user: dict, listing_id: str) -> dict:
         _close(listing, "sold", buyer_id=user["id"], order_number=order["number"],
                sold_at=datetime.now(timezone.utc).isoformat(timespec="seconds"))
     what = listing["product_name"] + (f", {listing['event_title']}" if listing["event_title"] else "")
-    wallet.credit(listing["seller_id"], listing["price"], f"Revânzare: {what}")
+    fee = transfer_fee(listing["price"])
+    gets = round(listing["price"] - fee, 2)
+    if gets > 0:
+        wallet.credit(listing["seller_id"], gets, f"Revânzare: {what} (minus taxa de transfer {_lei(fee)})")
     notifications.notify(
         listing["seller_id"], "resale", "Biletul tău s-a vândut",
-        f"{what}. Ai primit {_lei(listing['price'])} în portofel.", link="/portofel",
+        f"{what}. Ai primit {_lei(gets)} în portofel (preț {_lei(listing['price'])}, taxa de transfer și schimbare de nume {_lei(fee)}).",
+        link="/portofel",
     )
     return order

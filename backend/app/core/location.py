@@ -351,7 +351,7 @@ def _fold(text: str) -> str:
 
 
 def find_person(user_id: int, name: str) -> list[dict]:
-    """Pentru Aphelios („unde e Andrei?”): oamenii din cercul contului al căror prenume se potrivește."""
+    """Pentru Helios („unde e Andrei?”): oamenii din cercul contului al căror prenume se potrivește."""
     q = _fold(name)
     if not q:
         return []

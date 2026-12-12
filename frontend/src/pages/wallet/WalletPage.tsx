@@ -1,9 +1,10 @@
 // Owner: Alex. Task: docs/team/alex.md, secțiunea „WAVEZ” (P1: 1–5, P2: 10). Contract: docs/API_CONTRACT.md, „Portofelul de festival”.
 // Portofelul de festival: sold, alimentare simulată, plata la stand, refuzul pentru minori și returnarea la final.
+import FanOnly from '../../components/wallet/FanOnly'
 import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Coffee, Lock, Plus, RotateCcw, Shirt, Ticket, UtensilsCrossed, Wine, type LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import type { WalletMenuItem, WalletTx } from '../../api/types'
+import type { Wallet, WalletMenuItem, WalletTx } from '../../api/types'
 import { formatDateTime, formatRon } from '../../components/checkout/format'
 import { Button, Card, Dialog, EmptyState, ErrorState, PageSpinner, Spinner, cn } from '../../components/ui'
 import DemoNotice from '../../components/wallet/DemoNotice'
@@ -140,7 +141,26 @@ function StandMenu({
   )
 }
 
-export default function WalletPage() {
+/**
+ * Textul după o plată la stand: cu o ofertă anti-aglomerație (#231) sau cu un voucher din puncte (#243) arată cât s-a economisit,
+ * apoi punctele primite.
+ */
+function paidText(name: string, price: number, r: Pick<Wallet, 'discount_percent' | 'charged' | 'voucher' | 'saved' | 'points_earned' | 'points_quiet'>) {
+  const pct = r.discount_percent ?? 0
+  const charged = r.charged ?? price
+  let text =
+    pct > 0
+      ? `Ai plătit ${name}: ${formatRon(charged)} în loc de ${formatRon(price)}, cu −${pct}% ofertă anti-aglomerație.`
+      : r.voucher
+        ? `Ai plătit ${name}: ${formatRon(charged)}. Voucher: ${r.voucher}, ai economisit ${formatRon(r.saved ?? price - charged)}.`
+        : `Ai plătit ${name}: ${formatRon(charged)}.`
+  // `points_quiet` (#247): serverul spune când punctele au fost înmulțite pentru că standul e într-o zonă liberă
+  const pts = r.points_earned ?? 0
+  if (pts > 0) text += ` +${pts} ${pts === 1 ? 'punct' : 'puncte'}${r.points_quiet ? ' (mai multe, pentru că ai cumpărat dintr-o zonă liberă)' : ''}.`
+  return text
+}
+
+function WalletPageContent() {
   const w = useWallet()
   const [busy, setBusy] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<Feedback>(null)
@@ -167,13 +187,14 @@ export default function WalletPage() {
   if (w.status === 'error' || !w.wallet) return shell(<ErrorState error={w.error} onRetry={() => void w.reload()} />)
 
   const wallet = w.wallet
-  const act = async (key: string, fn: () => Promise<unknown>, ok: string, sku?: string) => {
+  // `ok` poate depinde de răspuns: la plată, serverul spune dacă s-a aplicat o ofertă anti-aglomerație
+  const act = async <T,>(key: string, fn: () => Promise<T>, ok: string | ((r: T) => string), sku?: string) => {
     setBusy(key)
     setFeedback(null)
     setRefunded(null)
     try {
-      await fn()
-      setFeedback({ tone: 'success', text: ok, sku })
+      const r = await fn()
+      setFeedback({ tone: 'success', text: typeof ok === 'function' ? ok(r) : ok, sku })
     } catch (e) {
       setFeedback({ tone: 'danger', text: messageOf(e), sku })
     } finally {
@@ -295,7 +316,7 @@ export default function WalletPage() {
                 canBuyAlcohol={wallet.can_buy_alcohol}
                 busy={busy}
                 feedback={feedback}
-                onPay={(m) => act(m.sku, () => w.pay(m.sku), `Ai plătit ${m.name}: ${formatRon(m.price)}.`, m.sku)}
+                onPay={(m) => act(m.sku, () => w.pay(m.sku), (r) => paidText(m.name, m.price, r), m.sku)}
               />
             )}
           </Card>
@@ -351,5 +372,14 @@ export default function WalletPage() {
         }
       />
     </>,
+  )
+}
+
+/** Organizatorul și artistul nu cumpără și nu au portofel: văd în loc drumul spre uneltele lor. */
+export default function WalletPage() {
+  return (
+    <FanOnly>
+      <WalletPageContent />
+    </FanOnly>
   )
 }

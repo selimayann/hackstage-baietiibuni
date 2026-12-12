@@ -218,9 +218,10 @@ def test_revanzare_cumparatorul_primeste_bilet_nou_si_vanzatorul_banii():
     assert [o["number"] for o in buyer.get("/api/me/orders").json()] == [new_order["number"]]
     assert buyer.post(f"/api/tickets/{new['code']}/checkin").status_code == 200            # cumpărătorul e noul proprietar
 
-    assert seller.get("/api/wallet").json()["balance"] == 40
+    assert seller.get("/api/wallet").json()["balance"] == 0                                # taxa fixă de 75 de lei acoperă cei 40
     note = seller.get("/api/me/notifications").json()[0]
-    assert note["kind"] == "resale" and "40 lei" in note["body"] and note["link"] == "/portofel"
+    assert note["kind"] == "resale" and "Ai primit 0 lei" in note["body"] and "taxa de transfer" in note["body"]
+    assert resale.transfer_fee(200) == 75 and resale.transfer_fee(40) == 40 and note["link"] == "/portofel"
     assert points.lifetime(buyer_user["id"]) == before                                     # revânzarea nu dă puncte
 
     assert buyer.post(f"/api/resale/{listing['id']}/buy").status_code == 409               # nu se vinde de două ori

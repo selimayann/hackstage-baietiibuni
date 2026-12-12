@@ -119,7 +119,7 @@ export default function LiveMap3D({ planet, zones, people, focus, onFocus, zone,
       selected={selected}
       onSelect={select}
       from={from && from !== selected ? from : null}
-      onRoute={onMinutes}
+      onRoute={onMinutes && ((trip) => onMinutes(trip ? trip.minutes : null))}
       onBroken={onBroken}
       className={className}
     />

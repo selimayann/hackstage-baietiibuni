@@ -1,545 +1,2091 @@
 [
   {
     "slug": "scena-dunelor",
-    "name": "Scena Dunelor",
+    "name": "NIBIRU Arena",
     "category": "evenimente",
-    "lat": 44.381662,
-    "lng": 28.711739,
-    "description": "Scena mare a stațiunii, în capătul de nord. Are zonă de acces general, zonă Golden Circle în fața scenei și platformă ridicată pentru persoane cu mobilitate redusă.",
+    "lat": 43.963055,
+    "lng": 28.643052,
+    "description": "Scena centrală a stațiunii, cu două platforme VIP. Aici sunt marile festivaluri ale verii.",
     "location_slug": "scena-dunelor",
-    "map_xy": [86.0, 50.0]
-  },
-  {
-    "slug": "faleza-valurilor",
-    "name": "Faleza Valurilor",
-    "category": "activitati",
-    "lat": 44.376386,
-    "lng": 28.709335,
-    "description": "Aleea pietonală de pe malul mării, cu food-truck-uri, ateliere și concerte mici seara. Leagă Scena Dunelor de Scena Plajei și se parcurge pe jos în aproximativ 15 minute.",
-    "location_slug": "faleza-valurilor",
-    "open_hours": "non-stop",
-    "map_xy": [54.5, 68.8]
-  },
-  {
-    "slug": "curtea-cu-nuci",
-    "name": "Curtea cu Nuci",
-    "category": "mancare",
-    "lat": 44.374055,
-    "lng": 28.707619,
-    "description": "Mese lungi sub nuci și beculețe, bucătărie deschisă și muzică live de câteva ori pe săptămână. Masa se rezervă pe intervale de două ore.",
-    "location_slug": "curtea-cu-nuci",
-    "open_hours": "12:00–01:00",
-    "map_xy": [33.5, 51.6]
+    "map_xy": [
+      57.5,
+      80.29
+    ]
   },
   {
     "slug": "scena-plajei",
-    "name": "Scena Plajei",
+    "name": "NIBIRU Central Stage",
     "category": "evenimente",
-    "lat": 44.370987,
-    "lng": 28.706417,
-    "description": "Scenă mică, direct pe nisip. Aici sunt petrecerile de la apus și nopțile de drum and bass.",
+    "lat": 43.965059,
+    "lng": 28.646228,
+    "description": "Concertele de seară de pe Promenada NIBIRU, lângă magazinul Lidl.",
     "location_slug": "scena-plajei",
-    "map_xy": [18.5, 71.1]
+    "map_xy": [
+      79.06,
+      29.87
+    ]
+  },
+  {
+    "slug": "curtea-cu-nuci",
+    "name": "Berăria NIBIRU by Ursus",
+    "category": "evenimente",
+    "lat": 43.966072,
+    "lng": 28.641492,
+    "description": "Berăria stațiunii: 1000 de locuri la mese lungi și muzică live în fiecare seară. Masa se rezervă pe intervale de două ore.",
+    "location_slug": "curtea-cu-nuci",
+    "map_xy": [
+      31.59,
+      34.37
+    ]
+  },
+  {
+    "slug": "faleza-valurilor",
+    "name": "Promenada NIBIRU",
+    "category": "activitati",
+    "lat": 43.965605,
+    "lng": 28.643945,
+    "description": "Inima stațiunii: magazine, restaurante, ateliere și concerte mici seara, de la Poarta de acces 1 până la Central Stage.",
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      55.33,
+      31.07
+    ]
   },
   {
     "slug": "camping-pescarusul",
-    "name": "Camping Pescărușul",
+    "name": "Camping NIBIRU",
     "category": "info",
-    "lat": 44.376754,
-    "lng": 28.704872,
-    "description": "Camping păzit, la câteva minute de plajă, cu dușuri calde, prize la fiecare parcelă și bucătărie comună. Poți veni cu cortul tău sau poți sta într-unul gata montat.",
+    "lat": 43.96794,
+    "lng": 28.64477,
+    "description": "Camping la câteva minute de scene, cu dușuri, glamping și foc de tabără. Poți veni cu cortul tău sau poți sta într-unul gata montat.",
     "location_slug": "camping-pescarusul",
     "open_hours": "non-stop",
-    "map_xy": [33.5, 22.7]
+    "map_xy": [
+      40.92,
+      10.21
+    ]
   },
   {
     "slug": "terenuri-padel",
-    "name": "Terenurile de padel",
+    "name": "Terenurile de padel by Lidl",
     "category": "activitati",
-    "lat": 44.379576,
-    "lng": 28.706417,
-    "description": "Trei terenuri de padel cu nocturnă, lângă camping. Rachetele și mingile se pot lua de la recepția terenurilor.",
+    "lat": 43.965302,
+    "lng": 28.643461,
+    "description": "Două terenuri de padel lângă terenul de baschet, pe promenadă. Se rezervă pe intervale de 90 de minute.",
     "location_slug": "terenuri-padel",
-    "open_hours": "08:00–23:00",
-    "map_xy": [62.5, 26.6]
+    "map_xy": [
+      52.15,
+      38.79
+    ]
   },
   {
-    "slug": "intrarea-nord",
-    "name": "Intrarea Nord",
-    "category": "intrari",
-    "lat": 44.382643,
-    "lng": 28.710709,
-    "description": "Intrarea principală la Scena Dunelor. Are culoar separat pentru cei cu check-in făcut online.",
-    "location_slug": "scena-dunelor",
-    "open_hours": "de la 16:00, în zilele cu evenimente",
-    "map_xy": [88.5, 25.8]
-  },
-  {
-    "slug": "intrarea-golden-circle",
-    "name": "Intrarea Golden Circle",
-    "category": "intrari",
-    "lat": 44.382275,
-    "lng": 28.712769,
-    "description": "Acces doar cu bilet Golden Circle.",
-    "location_slug": "scena-dunelor",
-    "open_hours": "de la 16:00, în zilele cu evenimente",
-    "map_xy": [96.0, 50.8]
-  },
-  {
-    "slug": "intrarea-faleza",
-    "name": "Intrarea Faleză",
-    "category": "intrari",
-    "lat": 44.376754,
-    "lng": 28.707962,
-    "description": "Acces liber dinspre camping și parcare.",
-    "location_slug": "faleza-valurilor",
-    "open_hours": "non-stop",
-    "map_xy": [47.5, 39.8]
-  },
-  {
-    "slug": "intrarea-plaja-sud",
-    "name": "Intrarea Plajă Sud",
-    "category": "intrari",
-    "lat": 44.368778,
-    "lng": 28.704529,
-    "description": "Intrarea dinspre sud, cea mai apropiată de Scena Plajei.",
-    "location_slug": "scena-plajei",
-    "open_hours": "10:00–02:00",
-    "map_xy": [5.0, 62.5]
-  },
-  {
-    "slug": "receptia-campingului",
-    "name": "Recepția campingului",
-    "category": "intrari",
-    "lat": 44.377613,
-    "lng": 28.704014,
-    "description": "Aici faci check-in-ul și primești brățara de camping.",
-    "location_slug": "camping-pescarusul",
-    "open_hours": "non-stop",
-    "map_xy": [45.5, 16.4]
-  },
-  {
-    "slug": "toalete-scena-dunelor-est",
-    "name": "Toalete Scena Dunelor Est",
-    "category": "toalete",
-    "lat": 44.381294,
-    "lng": 28.713112,
-    "description": "Include o cabină accesibilă și masă de înfășat.",
-    "location_slug": "scena-dunelor",
-    "map_xy": [90.5, 71.1]
-  },
-  {
-    "slug": "toalete-scena-dunelor-vest",
-    "name": "Toalete Scena Dunelor Vest",
-    "category": "toalete",
-    "lat": 44.381294,
-    "lng": 28.710537,
-    "description": "Include două cabine accesibile.",
-    "location_slug": "scena-dunelor",
-    "map_xy": [74.5, 36.7]
-  },
-  {
-    "slug": "toalete-faleza",
-    "name": "Toalete Faleză",
-    "category": "toalete",
-    "lat": 44.375404,
-    "lng": 28.70882,
-    "description": "Include o cabină accesibilă.",
-    "location_slug": "faleza-valurilor",
-    "open_hours": "non-stop",
-    "map_xy": [45.5, 49.2]
-  },
-  {
-    "slug": "toalete-scena-plajei",
-    "name": "Toalete Scena Plajei",
-    "category": "toalete",
-    "lat": 44.370496,
-    "lng": 28.705559,
-    "description": "Lângă dușurile de plajă.",
-    "location_slug": "scena-plajei",
-    "map_xy": [10.0, 68.8]
-  },
-  {
-    "slug": "toalete-si-dusuri-camping",
-    "name": "Toalete și dușuri camping",
-    "category": "toalete",
-    "lat": 44.37614,
-    "lng": 28.704357,
-    "description": "Dușuri calde, chiuvete și oglinzi.",
-    "location_slug": "camping-pescarusul",
-    "open_hours": "non-stop",
-    "map_xy": [21.5, 30.5]
-  },
-  {
-    "slug": "punct-medical-scena-dunelor",
-    "name": "Punct medical Scena Dunelor",
-    "category": "medical",
-    "lat": 44.380803,
-    "lng": 28.711052,
-    "description": "Echipă de prim ajutor prezentă pe toată durata evenimentelor.",
-    "location_slug": "scena-dunelor",
-    "open_hours": "în zilele cu evenimente, până la o oră după final",
-    "map_xy": [73.5, 46.9]
-  },
-  {
-    "slug": "punct-medical-plaja",
-    "name": "Punct medical Plajă",
-    "category": "medical",
-    "lat": 44.372091,
-    "lng": 28.706932,
-    "description": "Prim ajutor și umbră. Lângă postul de salvamar.",
-    "location_slug": "scena-plajei",
-    "open_hours": "09:00–21:00",
-    "map_xy": [27.5, 75.8]
-  },
-  {
-    "slug": "punct-medical-camping",
-    "name": "Punct medical Camping",
-    "category": "medical",
-    "lat": 44.376018,
-    "lng": 28.705387,
-    "description": "Prim ajutor pentru cei cazați în camping.",
-    "location_slug": "camping-pescarusul",
-    "open_hours": "non-stop",
-    "map_xy": [45.5, 27.3]
-  },
-  {
-    "slug": "terasa-trei-scoici",
-    "name": "Terasa Trei Scoici",
-    "category": "mancare",
-    "lat": 44.37749,
-    "lng": 28.709679,
-    "description": "Pește la grătar, midii și salate.",
-    "location_slug": "faleza-valurilor",
-    "open_hours": "11:00–23:00",
-    "map_xy": [67.5, 61.7]
-  },
-  {
-    "slug": "placinte-la-nisip",
-    "name": "Plăcinte la Nisip",
-    "category": "mancare",
-    "lat": 44.375895,
-    "lng": 28.708992,
-    "description": "Plăcinte calde cu brânză, dovleac sau mere.",
-    "location_slug": "faleza-valurilor",
-    "open_hours": "08:00–02:00",
-    "map_xy": [44.5, 67.2]
-  },
-  {
-    "slug": "burger-dig",
-    "name": "Burger Dig",
-    "category": "mancare",
-    "lat": 44.379944,
-    "lng": 28.711395,
-    "description": "Burgeri, cartofi și o variantă vegană.",
-    "location_slug": "scena-dunelor",
-    "open_hours": "16:00–04:00",
-    "map_xy": [77.5, 68.8]
-  },
-  {
-    "slug": "wok-meduza",
-    "name": "Wok Meduza",
-    "category": "mancare",
-    "lat": 44.375159,
-    "lng": 28.708477,
-    "description": "Tăiței și orez la wok, cu opțiuni fără gluten.",
-    "location_slug": "faleza-valurilor",
-    "open_hours": "12:00–00:00",
-    "map_xy": [43.0, 57.8]
-  },
-  {
-    "slug": "cantina-camping",
-    "name": "Cantina Camping",
-    "category": "mancare",
-    "lat": 44.377245,
-    "lng": 28.705559,
-    "description": "Mic dejun, ciorbă și meniul zilei.",
-    "location_slug": "camping-pescarusul",
-    "open_hours": "07:30–22:00",
-    "map_xy": [26.0, 43.5]
-  },
-  {
-    "slug": "cafeneaua-farul-mic",
-    "name": "Cafeneaua Farul Mic",
-    "category": "cafea",
-    "lat": 44.376877,
-    "lng": 28.709507,
-    "description": "Espresso, cafea la rece și limonadă.",
-    "location_slug": "faleza-valurilor",
-    "open_hours": "07:00–22:00",
-    "map_xy": [66.5, 80.8]
-  },
-  {
-    "slug": "cafea-pe-roti",
-    "name": "Cafea pe Roți",
-    "category": "cafea",
-    "lat": 44.380803,
-    "lng": 28.712082,
-    "description": "Cafea la pahar, până târziu.",
-    "location_slug": "scena-dunelor",
-    "open_hours": "16:00–05:00",
-    "map_xy": [83.5, 71.9]
-  },
-  {
-    "slug": "ceainaria-alge",
-    "name": "Ceainăria Alge",
-    "category": "cafea",
-    "lat": 44.377736,
-    "lng": 28.705902,
-    "description": "Ceaiuri, kombucha și prăjituri de casă.",
-    "location_slug": "camping-pescarusul",
-    "open_hours": "08:00–21:00",
-    "map_xy": [41.5, 43.0]
-  },
-  {
-    "slug": "magazinul-valuri",
-    "name": "Magazinul VALURI",
-    "category": "shopping",
-    "lat": 44.378104,
-    "lng": 28.710022,
-    "description": "Tricouri, șepci și pelerine de ploaie.",
-    "location_slug": "faleza-valurilor",
-    "open_hours": "10:00–23:00",
-    "map_xy": [70.5, 71.1]
-  },
-  {
-    "slug": "bacania-din-camping",
-    "name": "Băcănia din Camping",
-    "category": "shopping",
-    "lat": 44.376999,
-    "lng": 28.704529,
-    "description": "Apă, fructe, gheață și cartușe de gaz pentru primus.",
-    "location_slug": "camping-pescarusul",
-    "open_hours": "07:00–23:00",
-    "map_xy": [23.5, 9.4]
-  },
-  {
-    "slug": "targul-de-atelier",
-    "name": "Târgul de Atelier",
-    "category": "shopping",
-    "lat": 44.376263,
-    "lng": 28.709164,
-    "description": "Ceramică, bijuterii și afișe făcute de artizani.",
-    "location_slug": "faleza-valurilor",
-    "open_hours": "17:00–23:00",
-    "map_xy": [42.5, 80.8]
-  },
-  {
-    "slug": "barul-contracurent",
-    "name": "Barul Contracurent",
-    "category": "nightlife",
-    "lat": 44.372705,
-    "lng": 28.707275,
-    "description": "Cocktailuri și seturi de DJ pe nisip. Acces 18+ după ora 23:00.",
-    "location_slug": "scena-plajei",
-    "open_hours": "18:00–05:00",
-    "map_xy": [33.5, 71.1]
-  },
-  {
-    "slug": "clubul-geamandura",
-    "name": "Clubul Geamandura",
-    "category": "nightlife",
-    "lat": 44.37884,
-    "lng": 28.710709,
-    "description": "Club acoperit, deschis și când plouă. Acces 18+.",
-    "location_slug": "faleza-valurilor",
-    "open_hours": "23:00–06:00",
-    "map_xy": [72.8, 81.2]
-  },
-  {
-    "slug": "cinema-sub-stele",
-    "name": "Cinema sub Stele",
+    "slug": "space-theater",
+    "name": "NIBIRU Space Theater",
     "category": "entertainment",
-    "lat": 44.37749,
-    "lng": 28.708649,
-    "description": "Filme în aer liber. Adu-ți o pătură.",
+    "lat": 43.964274,
+    "lng": 28.644501,
+    "description": "Scena în formă de scoică din grădină, cu gradene rotunde.",
     "location_slug": "faleza-valurilor",
-    "open_hours": "de la 21:30",
-    "map_xy": [59.0, 56.2]
+    "map_xy": [
+      65.87,
+      52.38
+    ]
   },
   {
-    "slug": "roata-orizont",
-    "name": "Roata Orizont",
+    "slug": "the-fool",
+    "name": "The Fool Stand-up Comedy",
     "category": "entertainment",
-    "lat": 44.379331,
-    "lng": 28.710365,
-    "description": "Roată panoramică, cu vedere la toată plaja.",
+    "lat": 43.963848,
+    "lng": 28.644567,
+    "description": "Sala de stand-up comedy a stațiunii.",
     "location_slug": "faleza-valurilor",
-    "open_hours": "12:00–00:00",
-    "map_xy": [73.5, 58.6]
+    "map_xy": [
+      68.2,
+      59.73
+    ]
   },
   {
-    "slug": "sala-de-jocuri-pixel",
-    "name": "Sala de Jocuri Pixel",
+    "slug": "hype-play",
+    "name": "Hype Play",
+    "category": "activitati",
+    "lat": 43.963092,
+    "lng": 28.644496,
+    "description": "Tobogane, trasee gonflabile și jocuri.",
+    "location_slug": "scena-dunelor",
+    "map_xy": [
+      70.59,
+      73.54
+    ]
+  },
+  {
+    "slug": "parc-distractii",
+    "name": "Parcul de distracții",
     "category": "entertainment",
-    "lat": 44.378472,
-    "lng": 28.709679,
-    "description": "Jocuri arcade și mese de air hockey.",
+    "lat": 43.966315,
+    "lng": 28.642519,
     "location_slug": "faleza-valurilor",
-    "open_hours": "12:00–00:00",
-    "map_xy": [65.5, 53.4]
+    "map_xy": [
+      39.59,
+      25.21
+    ]
   },
   {
-    "slug": "scoala-de-surf-creasta",
-    "name": "Școala de Surf Creasta",
-    "category": "activitati",
-    "lat": 44.373564,
-    "lng": 28.708305,
-    "description": "Lecții de surf și SUP, cu echipament inclus.",
+    "slug": "roata-panoramica",
+    "name": "Roata panoramică",
+    "category": "entertainment",
+    "lat": 43.965611,
+    "lng": 28.642315,
     "location_slug": "faleza-valurilor",
-    "open_hours": "09:00–19:00",
-    "map_xy": [37.2, 81.1]
+    "map_xy": [
+      40.65,
+      38.64
+    ]
   },
   {
-    "slug": "yoga-la-rasarit",
-    "name": "Yoga la Răsărit",
-    "category": "activitati",
-    "lat": 44.369883,
-    "lng": 28.70573,
-    "description": "Ședințe pe plajă. Saltelele sunt asigurate.",
+    "slug": "muzeul-planetelor",
+    "name": "Muzeul Planetelor",
+    "category": "entertainment",
+    "lat": 43.964617,
+    "lng": 28.641798,
+    "description": "Planetele din galaxia WAVEZ, mari cât o casă. Apasă pe una ca să vezi festivalul ei.",
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      40.12,
+      58.38
+    ]
+  },
+  {
+    "slug": "magazin-lidl",
+    "name": "Magazinul Lidl",
+    "category": "shopping",
+    "lat": 43.964428,
+    "lng": 28.64648,
+    "description": "Supermarketul din stațiune.",
     "location_slug": "scena-plajei",
-    "open_hours": "06:30–08:00",
-    "map_xy": [7.0, 78.1]
+    "map_xy": [
+      84.1,
+      40.3
+    ]
   },
   {
-    "slug": "teren-de-volei-pe-plaja",
-    "name": "Teren de volei pe plajă",
+    "slug": "tiroliana-lidl",
+    "name": "Tiroliana Lidl",
     "category": "activitati",
-    "lat": 44.37295,
-    "lng": 28.707962,
-    "description": "Două terenuri, acces liber.",
+    "lat": 43.965319,
+    "lng": 28.645566,
     "location_slug": "scena-plajei",
-    "open_hours": "08:00–21:00",
-    "map_xy": [32.0, 80.8]
+    "map_xy": [
+      71.65,
+      28.36
+    ]
   },
   {
-    "slug": "amfiteatrul-mic",
-    "name": "Amfiteatrul Mic",
-    "category": "evenimente",
-    "lat": 44.376754,
-    "lng": 28.70882,
-    "description": "Stand-up, lecturi și discuții cu artiștii.",
-    "location_slug": "faleza-valurilor",
-    "map_xy": [53.0, 52.3]
+    "slug": "tiroliana-lidl-parc",
+    "name": "Tiroliana Lidl, spre parc",
+    "category": "activitati",
+    "lat": 43.965176,
+    "lng": 28.642547,
+    "location_slug": "terenuri-padel",
+    "map_xy": [
+      44.47,
+      45.25
+    ]
   },
   {
-    "slug": "info-point-faleza",
-    "name": "Info Point Faleză",
-    "category": "info",
-    "lat": 44.377122,
-    "lng": 28.70985,
-    "description": "Hărți, obiecte pierdute și ajutor cu biletele.",
-    "location_slug": "faleza-valurilor",
-    "open_hours": "09:00–00:00",
-    "map_xy": [64.5, 70.3]
-  },
-  {
-    "slug": "info-point-scena-dunelor",
-    "name": "Info Point Scena Dunelor",
-    "category": "info",
-    "lat": 44.381907,
-    "lng": 28.711224,
-    "description": "Ajutor cu biletele, brățări și obiecte pierdute.",
-    "location_slug": "scena-dunelor",
-    "open_hours": "de la 16:00, în zilele cu evenimente",
-    "map_xy": [82.0, 30.5]
-  },
-  {
-    "slug": "parcarea-camp",
-    "name": "Parcarea Câmp",
-    "category": "info",
-    "lat": 44.379085,
-    "lng": 28.703499,
-    "description": "Parcare păzită. Cinci minute pe jos până la camping.",
-    "location_slug": "camping-pescarusul",
-    "open_hours": "non-stop",
-    "map_xy": [53.0, 9.4]
-  },
-  {
-    "slug": "statia-de-autocar",
-    "name": "Stația de autocar",
-    "category": "info",
-    "lat": 44.380803,
-    "lng": 28.708305,
-    "description": "Sosiri și plecări ale autocarelor de festival.",
-    "location_slug": "scena-dunelor",
-    "map_xy": [76.5, 14.1]
-  },
-  {
-    "slug": "apa-scena-dunelor",
-    "name": "Apă Scena Dunelor",
-    "category": "water",
-    "lat": 44.380926,
-    "lng": 28.713026,
-    "description": "Apă potabilă gratuită, opt robinete. Vino cu sticla ta.",
-    "location_slug": "scena-dunelor",
-    "open_hours": "în zilele cu evenimente, până la o oră după final",
-    "map_xy": [95.5, 63.3]
-  },
-  {
-    "slug": "apa-intrarea-nord",
-    "name": "Apă Intrarea Nord",
-    "category": "water",
-    "lat": 44.383011,
-    "lng": 28.711567,
-    "description": "Apă potabilă gratuită, imediat după intrare.",
-    "location_slug": "scena-dunelor",
-    "open_hours": "în zilele cu evenimente",
-    "map_xy": [95.0, 30.5]
-  },
-  {
-    "slug": "apa-faleza",
-    "name": "Apă Faleză",
-    "category": "water",
-    "lat": 44.37835,
-    "lng": 28.70908,
-    "description": "Apă potabilă gratuită și umbră.",
-    "location_slug": "faleza-valurilor",
-    "open_hours": "non-stop",
-    "map_xy": [58.0, 45.3]
-  },
-  {
-    "slug": "apa-curtea-cu-nuci",
-    "name": "Apă Curtea cu Nuci",
-    "category": "water",
-    "lat": 44.37455,
-    "lng": 28.70685,
-    "description": "Apă potabilă gratuită, lângă intrarea în curte.",
+    "slug": "roller-rink",
+    "name": "Roller Rink by Energy Games",
+    "category": "activitati",
+    "lat": 43.965466,
+    "lng": 28.64114,
     "location_slug": "curtea-cu-nuci",
-    "open_hours": "10:00–24:00",
-    "map_xy": [23.5, 51.6]
+    "map_xy": [
+      31.01,
+      46.52
+    ]
   },
   {
-    "slug": "apa-scena-plajei",
-    "name": "Apă Scena Plajei",
-    "category": "water",
-    "lat": 44.371478,
-    "lng": 28.705902,
-    "description": "Apă potabilă gratuită, patru robinete și un duș de picioare.",
-    "location_slug": "scena-plajei",
-    "open_hours": "non-stop",
-    "map_xy": [24.8, 67.5]
+    "slug": "baschet",
+    "name": "Terenul de baschet by BT",
+    "category": "activitati",
+    "lat": 43.965395,
+    "lng": 28.643139,
+    "location_slug": "terenuri-padel",
+    "map_xy": [
+      48.87,
+      38.64
+    ]
   },
   {
-    "slug": "apa-camping",
-    "name": "Apă Camping",
-    "category": "water",
-    "lat": 44.37663,
-    "lng": 28.70385,
-    "description": "Apă potabilă gratuită, lângă bucătăria comună.",
-    "location_slug": "camping-pescarusul",
-    "open_hours": "non-stop",
-    "map_xy": [20.5, 18.8]
-  },
-  {
-    "slug": "punct-medical-faleza",
-    "name": "Punct medical Faleză",
-    "category": "medical",
-    "lat": 44.378472,
-    "lng": 28.70855,
-    "description": "Prim ajutor, umbră și apă.",
+    "slug": "balon",
+    "name": "Balonul din parc",
+    "category": "activitati",
+    "lat": 43.96382,
+    "lng": 28.640461,
     "location_slug": "faleza-valurilor",
-    "open_hours": "10:00–02:00",
-    "map_xy": [64.5, 45.3]
+    "map_xy": [
+      31.81,
+      77.74
+    ]
+  },
+  {
+    "slug": "domuri",
+    "name": "Domurile din grădină",
+    "category": "activitati",
+    "lat": 43.964502,
+    "lng": 28.643571,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      56.39,
+      52.53
+    ]
+  },
+  {
+    "slug": "parcare-1",
+    "name": "Parcarea 1",
+    "category": "info",
+    "lat": 43.966673,
+    "lng": 28.63859,
+    "description": "Parcarea principală. De aici mergi pe jos peste calea ferată, până la Poarta de acces 1.",
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      4.89,
+      37.22
+    ]
+  },
+  {
+    "slug": "parcare-2",
+    "name": "Parcarea 2",
+    "category": "info",
+    "lat": 43.967998,
+    "lng": 28.639249,
+    "description": "A doua parcare, pentru când prima e plină.",
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      4.89,
+      11.48
+    ]
+  },
+  {
+    "slug": "autogara",
+    "name": "Autogara",
+    "category": "info",
+    "lat": 43.966413,
+    "lng": 28.639958,
+    "description": "De aici pleacă și aici ajung autobuzele, la doi pași de Poarta de acces 1.",
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      17.18,
+      35.49
+    ]
+  },
+  {
+    "slug": "plaja",
+    "name": "Plaja Costinești",
+    "category": "activitati",
+    "lat": 43.96228,
+    "lng": 28.64826,
+    "description": "Faleza, șezlongurile și barul de pe nisip. Pe hartă e adusă aproape, ca în planul oficial; pe teren mai ai de mers câteva minute.",
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      90.4,
+      58.38
+    ]
+  },
+  {
+    "slug": "epava",
+    "name": "Epava Evanghelia",
+    "category": "activitati",
+    "lat": 43.96063,
+    "lng": 28.65074,
+    "description": "Cargobotul eșuat în 1968, simbolul stațiunii. Azi e rupt în două.",
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      96.97,
+      77.14
+    ]
+  },
+  {
+    "slug": "poarta-vest",
+    "name": "Poarta de acces 1",
+    "category": "intrari",
+    "lat": 43.966721,
+    "lng": 28.641022,
+    "description": "Intrarea dinspre parcări, autogară și calea ferată. Case de bilete și check-in.",
+    "location_slug": "faleza-valurilor",
+    "open_hours": "non-stop",
+    "map_xy": [
+      24.92,
+      25.21
+    ]
+  },
+  {
+    "slug": "poarta-sud",
+    "name": "Poarta de acces 2",
+    "category": "intrari",
+    "lat": 43.962311,
+    "lng": 28.645429,
+    "description": "Intrarea dinspre plajă și Strada Henri Coandă. Case de bilete și check-in.",
+    "location_slug": "faleza-valurilor",
+    "open_hours": "non-stop",
+    "map_xy": [
+      82.51,
+      83.52
+    ]
+  },
+  {
+    "slug": "uvip",
+    "name": "Platforma UVIP",
+    "category": "evenimente",
+    "lat": 43.963703,
+    "lng": 28.642626,
+    "location_slug": "scena-dunelor",
+    "map_xy": [
+      51.09,
+      70.76
+    ]
+  },
+  {
+    "slug": "vip",
+    "name": "Platforma VIP",
+    "category": "evenimente",
+    "lat": 43.963392,
+    "lng": 28.643905,
+    "location_slug": "scena-dunelor",
+    "map_xy": [
+      63.91,
+      70.76
+    ]
+  },
+  {
+    "slug": "spital",
+    "name": "Spital",
+    "category": "medical",
+    "lat": 43.965681,
+    "lng": 28.640727,
+    "description": "Punctul medical principal, lângă Berăria NIBIRU.",
+    "location_slug": "curtea-cu-nuci",
+    "open_hours": "non-stop",
+    "map_xy": [
+      26.61,
+      44.65
+    ]
+  },
+  {
+    "slug": "caravana-medicala",
+    "name": "Caravana cu medici",
+    "category": "medical",
+    "lat": 43.962971,
+    "lng": 28.64529,
+    "description": "Caravana cu medici de pe aleea de est, aproape de Poarta de acces 2.",
+    "location_slug": "faleza-valurilor",
+    "open_hours": "non-stop",
+    "map_xy": [
+      78.53,
+      72.26
+    ]
+  },
+  {
+    "slug": "wc-berarie",
+    "name": "Toalete Berărie",
+    "category": "toalete",
+    "lat": 43.966239,
+    "lng": 28.640991,
+    "description": "Toaletele de lângă Berăria NIBIRU.",
+    "location_slug": "curtea-cu-nuci",
+    "map_xy": [
+      26.61,
+      33.77
+    ]
+  },
+  {
+    "slug": "wc-promenada",
+    "name": "Toalete Promenadă",
+    "category": "toalete",
+    "lat": 43.965405,
+    "lng": 28.645246,
+    "description": "Toaletele de pe promenadă, lângă Tiroliana Lidl.",
+    "location_slug": "scena-plajei",
+    "map_xy": [
+      68.26,
+      28.36
+    ]
+  },
+  {
+    "slug": "wc-arena",
+    "name": "Toalete Arenă",
+    "category": "toalete",
+    "lat": 43.963627,
+    "lng": 28.644031,
+    "description": "Toaletele din dreapta scenei NIBIRU Arena.",
+    "location_slug": "scena-dunelor",
+    "map_xy": [
+      64.12,
+      66.03
+    ]
+  },
+  {
+    "slug": "help-desk",
+    "name": "Help Desk",
+    "category": "info",
+    "lat": 43.96428,
+    "lng": 28.645899,
+    "location_slug": "scena-plajei",
+    "map_xy": [
+      79.06,
+      45.77
+    ]
+  },
+  {
+    "slug": "atm-est",
+    "name": "ATM",
+    "category": "info",
+    "lat": 43.9631,
+    "lng": 28.645277,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      77.9,
+      70.01
+    ]
+  },
+  {
+    "slug": "pescarie-promo",
+    "name": "The Bus",
+    "category": "entertainment",
+    "lat": 43.965166,
+    "lng": 28.642141,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      40.92,
+      47.27
+    ]
+  },
+  {
+    "slug": "alibaba",
+    "name": "Alibaba",
+    "category": "shopping",
+    "lat": 43.966124,
+    "lng": 28.64238,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      39.14,
+      29.26
+    ]
+  },
+  {
+    "slug": "rebound-island",
+    "name": "Rebound Island",
+    "category": "activitati",
+    "lat": 43.966109,
+    "lng": 28.64249,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      40.18,
+      29.0
+    ]
+  },
+  {
+    "slug": "safir-popcorn",
+    "name": "Galactic Popcorn",
+    "category": "mancare",
+    "lat": 43.966078,
+    "lng": 28.642608,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      41.34,
+      29.0
+    ]
+  },
+  {
+    "slug": "hook-a-duck",
+    "name": "Hook a Duck",
+    "category": "activitati",
+    "lat": 43.966047,
+    "lng": 28.642724,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      42.51,
+      29.0
+    ]
+  },
+  {
+    "slug": "colours-islands",
+    "name": "Colours Islands",
+    "category": "activitati",
+    "lat": 43.966015,
+    "lng": 28.642841,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      43.67,
+      29.0
+    ]
+  },
+  {
+    "slug": "lobster-pot-line",
+    "name": "Lobster Pot Line",
+    "category": "entertainment",
+    "lat": 43.965984,
+    "lng": 28.642957,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      44.84,
+      29.0
+    ]
+  },
+  {
+    "slug": "blockbuster-line",
+    "name": "Blockbuster Line",
+    "category": "entertainment",
+    "lat": 43.965953,
+    "lng": 28.643073,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      46.0,
+      29.0
+    ]
+  },
+  {
+    "slug": "domeniile-mitroi",
+    "name": "Domeniile Mitroi",
+    "category": "mancare",
+    "lat": 43.965922,
+    "lng": 28.643189,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      47.17,
+      29.0
+    ]
+  },
+  {
+    "slug": "pizza-vibe",
+    "name": "Pizza Vibe",
+    "category": "mancare",
+    "lat": 43.965862,
+    "lng": 28.643443,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      49.71,
+      28.85
+    ]
+  },
+  {
+    "slug": "nikos",
+    "name": "Nikos Greek Taverna",
+    "category": "mancare",
+    "lat": 43.965821,
+    "lng": 28.643595,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      51.25,
+      28.85
+    ]
+  },
+  {
+    "slug": "burgr-factory",
+    "name": "Burgr Factory",
+    "category": "mancare",
+    "lat": 43.965781,
+    "lng": 28.643745,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      52.79,
+      28.85
+    ]
+  },
+  {
+    "slug": "august-rumenit",
+    "name": "August Rumenit",
+    "category": "mancare",
+    "lat": 43.965696,
+    "lng": 28.644061,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      56.02,
+      28.85
+    ]
+  },
+  {
+    "slug": "splendid-chicken",
+    "name": "Splendid Chicken",
+    "category": "mancare",
+    "lat": 43.965656,
+    "lng": 28.644212,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      57.58,
+      28.85
+    ]
+  },
+  {
+    "slug": "cartofisserie",
+    "name": "Cartofisserie",
+    "category": "mancare",
+    "lat": 43.965615,
+    "lng": 28.644364,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      59.14,
+      28.85
+    ]
+  },
+  {
+    "slug": "la-mici",
+    "name": "La Mici",
+    "category": "mancare",
+    "lat": 43.965574,
+    "lng": 28.644514,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      60.71,
+      28.85
+    ]
+  },
+  {
+    "slug": "treevi-bao-house",
+    "name": "Treevi/Bao House",
+    "category": "mancare",
+    "lat": 43.965534,
+    "lng": 28.644665,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      62.27,
+      28.85
+    ]
+  },
+  {
+    "slug": "the-food-story",
+    "name": "The Food Story",
+    "category": "mancare",
+    "lat": 43.965494,
+    "lng": 28.644814,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      63.83,
+      28.85
+    ]
+  },
+  {
+    "slug": "sea-you-noodles",
+    "name": "Sea You Noodles",
+    "category": "mancare",
+    "lat": 43.965454,
+    "lng": 28.644964,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      65.4,
+      28.85
+    ]
+  },
+  {
+    "slug": "bar-1",
+    "name": "Bar Parcul de distracții",
+    "category": "water",
+    "lat": 43.966125,
+    "lng": 28.642933,
+    "description": "Bar cu apă rece și răcoritoare.",
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      44.04,
+      26.6
+    ]
+  },
+  {
+    "slug": "ring-toss",
+    "name": "Ring Toss",
+    "category": "activitati",
+    "lat": 43.966094,
+    "lng": 28.643048,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      45.21,
+      26.6
+    ]
+  },
+  {
+    "slug": "pizza-burger-mafia",
+    "name": "Pizza Mafia",
+    "category": "mancare",
+    "lat": 43.966388,
+    "lng": 28.641389,
+    "location_slug": "curtea-cu-nuci",
+    "map_xy": [
+      29.42,
+      29.3
+    ]
+  },
+  {
+    "slug": "cartofisserie-2",
+    "name": "Cartofisserie",
+    "category": "mancare",
+    "lat": 43.966356,
+    "lng": 28.641509,
+    "location_slug": "curtea-cu-nuci",
+    "map_xy": [
+      30.59,
+      29.3
+    ]
+  },
+  {
+    "slug": "plescavita",
+    "name": "Republica Pljeskavica",
+    "category": "mancare",
+    "lat": 43.966324,
+    "lng": 28.641628,
+    "location_slug": "curtea-cu-nuci",
+    "map_xy": [
+      31.75,
+      29.3
+    ]
+  },
+  {
+    "slug": "american-ice-cream",
+    "name": "American Ice Cream",
+    "category": "mancare",
+    "lat": 43.965757,
+    "lng": 28.642544,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      42.08,
+      35.01
+    ]
+  },
+  {
+    "slug": "eat-here-donuts",
+    "name": "Eat Here Donuts",
+    "category": "mancare",
+    "lat": 43.965726,
+    "lng": 28.642661,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      43.25,
+      35.01
+    ]
+  },
+  {
+    "slug": "famous-waffles",
+    "name": "Famous Waffles",
+    "category": "mancare",
+    "lat": 43.965695,
+    "lng": 28.642778,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      44.42,
+      35.01
+    ]
+  },
+  {
+    "slug": "ursus-cooler",
+    "name": "Ursus Cooler",
+    "category": "nightlife",
+    "lat": 43.965664,
+    "lng": 28.642894,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      45.58,
+      35.01
+    ]
+  },
+  {
+    "slug": "kaf",
+    "name": "KAF",
+    "category": "cafea",
+    "lat": 43.965616,
+    "lng": 28.643074,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      47.38,
+      35.01
+    ]
+  },
+  {
+    "slug": "ursus-sport-bar",
+    "name": "Ursus Sports Bar",
+    "category": "activitati",
+    "lat": 43.965586,
+    "lng": 28.64319,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      48.55,
+      35.01
+    ]
+  },
+  {
+    "slug": "domino-s",
+    "name": "Domino's",
+    "category": "mancare",
+    "lat": 43.965555,
+    "lng": 28.643305,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      49.71,
+      35.01
+    ]
+  },
+  {
+    "slug": "porc",
+    "name": "PORC",
+    "category": "mancare",
+    "lat": 43.965524,
+    "lng": 28.64342,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      50.88,
+      35.01
+    ]
+  },
+  {
+    "slug": "velo",
+    "name": "Velo",
+    "category": "entertainment",
+    "lat": 43.965661,
+    "lng": 28.642632,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      43.25,
+      36.28
+    ]
+  },
+  {
+    "slug": "sprite",
+    "name": "Sprite",
+    "category": "mancare",
+    "lat": 43.96563,
+    "lng": 28.642748,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      44.42,
+      36.28
+    ]
+  },
+  {
+    "slug": "trenta-pizza",
+    "name": "Trenta Pizza",
+    "category": "mancare",
+    "lat": 43.965384,
+    "lng": 28.643904,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      55.86,
+      35.23
+    ]
+  },
+  {
+    "slug": "shaormeria-baneasa",
+    "name": "Shaormeria Băneasa",
+    "category": "mancare",
+    "lat": 43.965354,
+    "lng": 28.644018,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      57.02,
+      35.23
+    ]
+  },
+  {
+    "slug": "book-zone-plus-cafenea",
+    "name": "Book Zone",
+    "category": "cafea",
+    "lat": 43.965324,
+    "lng": 28.643878,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      55.86,
+      36.43
+    ]
+  },
+  {
+    "slug": "bogas",
+    "name": "Bogas",
+    "category": "shopping",
+    "lat": 43.965241,
+    "lng": 28.643096,
+    "location_slug": "terenuri-padel",
+    "map_xy": [
+      49.1,
+      41.57
+    ]
+  },
+  {
+    "slug": "pizza-mafia",
+    "name": "Pizza Mafia",
+    "category": "mancare",
+    "lat": 43.965188,
+    "lng": 28.643357,
+    "location_slug": "terenuri-padel",
+    "map_xy": [
+      51.67,
+      41.31
+    ]
+  },
+  {
+    "slug": "henkel",
+    "name": "Henkel",
+    "category": "shopping",
+    "lat": 43.96551,
+    "lng": 28.642,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      38.3,
+      41.87
+    ]
+  },
+  {
+    "slug": "essence",
+    "name": "Essence",
+    "category": "shopping",
+    "lat": 43.965486,
+    "lng": 28.642092,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      39.2,
+      41.87
+    ]
+  },
+  {
+    "slug": "emag",
+    "name": "Emag",
+    "category": "shopping",
+    "lat": 43.965462,
+    "lng": 28.642184,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      40.1,
+      41.87
+    ]
+  },
+  {
+    "slug": "takis",
+    "name": "Takis",
+    "category": "mancare",
+    "lat": 43.965448,
+    "lng": 28.642295,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      41.13,
+      41.61
+    ]
+  },
+  {
+    "slug": "bump",
+    "name": "Bump",
+    "category": "entertainment",
+    "lat": 43.965417,
+    "lng": 28.642412,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      42.3,
+      41.61
+    ]
+  },
+  {
+    "slug": "bumbu",
+    "name": "Bumbu",
+    "category": "nightlife",
+    "lat": 43.965387,
+    "lng": 28.64253,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      43.46,
+      41.61
+    ]
+  },
+  {
+    "slug": "asap-lidl",
+    "name": "ASAP Lidl",
+    "category": "shopping",
+    "lat": 43.965346,
+    "lng": 28.642628,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      44.49,
+      41.87
+    ]
+  },
+  {
+    "slug": "oppo",
+    "name": "Oppo",
+    "category": "shopping",
+    "lat": 43.965323,
+    "lng": 28.642718,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      45.4,
+      41.87
+    ]
+  },
+  {
+    "slug": "pandg",
+    "name": "Head & Shoulders + Old Spice",
+    "category": "shopping",
+    "lat": 43.965299,
+    "lng": 28.642809,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      46.3,
+      41.87
+    ]
+  },
+  {
+    "slug": "bg-5",
+    "name": "BG 5",
+    "category": "cafea",
+    "lat": 43.965677,
+    "lng": 28.641435,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      32.71,
+      41.53
+    ]
+  },
+  {
+    "slug": "bt-mclaren",
+    "name": "BT X McLaren",
+    "category": "entertainment",
+    "lat": 43.965645,
+    "lng": 28.641556,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      33.87,
+      41.53
+    ]
+  },
+  {
+    "slug": "bt",
+    "name": "BT",
+    "category": "info",
+    "lat": 43.965311,
+    "lng": 28.641942,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      38.59,
+      45.62
+    ]
+  },
+  {
+    "slug": "kozel",
+    "name": "Kozel",
+    "category": "activitati",
+    "lat": 43.96524,
+    "lng": 28.641385,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      34.03,
+      49.37
+    ]
+  },
+  {
+    "slug": "nuba-2",
+    "name": "Altos Bar",
+    "category": "nightlife",
+    "lat": 43.964998,
+    "lng": 28.644011,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      58.4,
+      41.65
+    ]
+  },
+  {
+    "slug": "grim",
+    "name": "Grim",
+    "category": "shopping",
+    "lat": 43.964959,
+    "lng": 28.644106,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      59.43,
+      41.91
+    ]
+  },
+  {
+    "slug": "barner",
+    "name": "Barner",
+    "category": "shopping",
+    "lat": 43.964936,
+    "lng": 28.644193,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      60.34,
+      41.91
+    ]
+  },
+  {
+    "slug": "art-area",
+    "name": "Art Area",
+    "category": "shopping",
+    "lat": 43.964913,
+    "lng": 28.644281,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      61.24,
+      41.91
+    ]
+  },
+  {
+    "slug": "dahlia",
+    "name": "Florăria Dahlia",
+    "category": "shopping",
+    "lat": 43.964891,
+    "lng": 28.644368,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      62.14,
+      41.91
+    ]
+  },
+  {
+    "slug": "kamalion",
+    "name": "Kamalion",
+    "category": "shopping",
+    "lat": 43.964868,
+    "lng": 28.644455,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      63.04,
+      41.91
+    ]
+  },
+  {
+    "slug": "hamza",
+    "name": "Hamza",
+    "category": "shopping",
+    "lat": 43.964845,
+    "lng": 28.644542,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      63.94,
+      41.91
+    ]
+  },
+  {
+    "slug": "southside",
+    "name": "Southside",
+    "category": "nightlife",
+    "lat": 43.964832,
+    "lng": 28.644648,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      64.97,
+      41.65
+    ]
+  },
+  {
+    "slug": "burgerini",
+    "name": "Burgerini",
+    "category": "mancare",
+    "lat": 43.9651,
+    "lng": 28.644159,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      59.36,
+      39.13
+    ]
+  },
+  {
+    "slug": "dabo",
+    "name": "Dabo",
+    "category": "mancare",
+    "lat": 43.96507,
+    "lng": 28.644272,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      60.52,
+      39.13
+    ]
+  },
+  {
+    "slug": "kfc",
+    "name": "KFC",
+    "category": "mancare",
+    "lat": 43.96504,
+    "lng": 28.644385,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      61.69,
+      39.13
+    ]
+  },
+  {
+    "slug": "taco-bell",
+    "name": "Taco Bell",
+    "category": "mancare",
+    "lat": 43.965011,
+    "lng": 28.644498,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      62.85,
+      39.13
+    ]
+  },
+  {
+    "slug": "miniaturi",
+    "name": "Daiana Dines",
+    "category": "cafea",
+    "lat": 43.964981,
+    "lng": 28.64461,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      64.02,
+      39.13
+    ]
+  },
+  {
+    "slug": "tanz-coffee",
+    "name": "Tanz Coffee",
+    "category": "cafea",
+    "lat": 43.964952,
+    "lng": 28.644722,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      65.18,
+      39.13
+    ]
+  },
+  {
+    "slug": "yrw",
+    "name": "Young Rich White",
+    "category": "shopping",
+    "lat": 43.965111,
+    "lng": 28.64439,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      61.44,
+      37.83
+    ]
+  },
+  {
+    "slug": "fda",
+    "name": "FDA",
+    "category": "shopping",
+    "lat": 43.965105,
+    "lng": 28.644487,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      62.37,
+      37.47
+    ]
+  },
+  {
+    "slug": "urban-brands",
+    "name": "Urban Braids",
+    "category": "shopping",
+    "lat": 43.965101,
+    "lng": 28.644583,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      63.28,
+      37.1
+    ]
+  },
+  {
+    "slug": "codite-nazra",
+    "name": "Codițe Afro by Nazra",
+    "category": "shopping",
+    "lat": 43.965097,
+    "lng": 28.644678,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      64.18,
+      36.71
+    ]
+  },
+  {
+    "slug": "girl-code",
+    "name": "Girl Code",
+    "category": "shopping",
+    "lat": 43.965094,
+    "lng": 28.644773,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      65.08,
+      36.32
+    ]
+  },
+  {
+    "slug": "ice-concept",
+    "name": "ICE Concept",
+    "category": "shopping",
+    "lat": 43.96489,
+    "lng": 28.643734,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      56.31,
+      44.87
+    ]
+  },
+  {
+    "slug": "domeniile-ostrov",
+    "name": "Domeniile Ostrov",
+    "category": "nightlife",
+    "lat": 43.964851,
+    "lng": 28.64383,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      57.34,
+      45.14
+    ]
+  },
+  {
+    "slug": "eau-dubai",
+    "name": "Eau Dubai",
+    "category": "shopping",
+    "lat": 43.964838,
+    "lng": 28.643937,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      58.38,
+      44.87
+    ]
+  },
+  {
+    "slug": "secret-fashion-society",
+    "name": "Secret Fashion Society",
+    "category": "shopping",
+    "lat": 43.964815,
+    "lng": 28.644025,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      59.28,
+      44.87
+    ]
+  },
+  {
+    "slug": "secret-fashion-society-2",
+    "name": "Signature by G",
+    "category": "shopping",
+    "lat": 43.964792,
+    "lng": 28.644113,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      60.18,
+      44.87
+    ]
+  },
+  {
+    "slug": "eclipse-music",
+    "name": "Eclipse Music Spot",
+    "category": "entertainment",
+    "lat": 43.964753,
+    "lng": 28.644208,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      61.21,
+      45.14
+    ]
+  },
+  {
+    "slug": "modish",
+    "name": "Modish",
+    "category": "shopping",
+    "lat": 43.96474,
+    "lng": 28.644314,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      62.24,
+      44.87
+    ]
+  },
+  {
+    "slug": "lainer",
+    "name": "Lainer",
+    "category": "shopping",
+    "lat": 43.964717,
+    "lng": 28.644401,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      63.14,
+      44.87
+    ]
+  },
+  {
+    "slug": "party-shop",
+    "name": "Party Shop",
+    "category": "shopping",
+    "lat": 43.964695,
+    "lng": 28.644488,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      64.04,
+      44.87
+    ]
+  },
+  {
+    "slug": "japanos",
+    "name": "Japanos",
+    "category": "mancare",
+    "lat": 43.964779,
+    "lng": 28.643653,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      56.02,
+      47.24
+    ]
+  },
+  {
+    "slug": "gold-baklava",
+    "name": "Gold Baklava",
+    "category": "mancare",
+    "lat": 43.964749,
+    "lng": 28.643767,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      57.18,
+      47.24
+    ]
+  },
+  {
+    "slug": "sombrero",
+    "name": "Sombrero",
+    "category": "mancare",
+    "lat": 43.96472,
+    "lng": 28.643882,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      58.35,
+      47.24
+    ]
+  },
+  {
+    "slug": "ikaria",
+    "name": "Ikaria",
+    "category": "mancare",
+    "lat": 43.96469,
+    "lng": 28.643996,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      59.51,
+      47.24
+    ]
+  },
+  {
+    "slug": "transalpina",
+    "name": "Transalpina",
+    "category": "mancare",
+    "lat": 43.964661,
+    "lng": 28.64411,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      60.68,
+      47.24
+    ]
+  },
+  {
+    "slug": "bar-4",
+    "name": "Bar Tiroliană",
+    "category": "water",
+    "lat": 43.964767,
+    "lng": 28.64308,
+    "description": "Bar cu apă rece și răcoritoare.",
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      50.88,
+      50.05
+    ]
+  },
+  {
+    "slug": "tuborg",
+    "name": "Tuborg",
+    "category": "nightlife",
+    "lat": 43.964685,
+    "lng": 28.643037,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      50.83,
+      51.7
+    ]
+  },
+  {
+    "slug": "jagermeister",
+    "name": "Jagermeister",
+    "category": "nightlife",
+    "lat": 43.964682,
+    "lng": 28.643248,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      52.73,
+      50.8
+    ]
+  },
+  {
+    "slug": "hama",
+    "name": "Stay Fit",
+    "category": "activitati",
+    "lat": 43.964598,
+    "lng": 28.64321,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      52.73,
+      52.45
+    ]
+  },
+  {
+    "slug": "vitium-burgers",
+    "name": "Vitium Burgers",
+    "category": "mancare",
+    "lat": 43.963557,
+    "lng": 28.645432,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      77.53,
+      61.08
+    ]
+  },
+  {
+    "slug": "boutique-sweet",
+    "name": "Boutique Sweets",
+    "category": "shopping",
+    "lat": 43.963478,
+    "lng": 28.645399,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      77.53,
+      62.66
+    ]
+  },
+  {
+    "slug": "red-bull",
+    "name": "Red Bull",
+    "category": "nightlife",
+    "lat": 43.964342,
+    "lng": 28.643101,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      52.79,
+      57.48
+    ]
+  },
+  {
+    "slug": "bar-5",
+    "name": "Bar Muzeul Planetelor",
+    "category": "water",
+    "lat": 43.96426,
+    "lng": 28.642846,
+    "description": "Bar cu apă rece și răcoritoare.",
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      50.83,
+      60.03
+    ]
+  },
+  {
+    "slug": "house-of-glo",
+    "name": "House of Glo",
+    "category": "nightlife",
+    "lat": 43.963975,
+    "lng": 28.64273,
+    "location_slug": "scena-dunelor",
+    "map_xy": [
+      50.93,
+      65.55
+    ]
+  },
+  {
+    "slug": "bar-6",
+    "name": "Bar Arenă",
+    "category": "water",
+    "lat": 43.963946,
+    "lng": 28.642847,
+    "description": "Bar cu apă rece și răcoritoare.",
+    "location_slug": "scena-dunelor",
+    "map_xy": [
+      52.1,
+      65.55
+    ]
+  },
+  {
+    "slug": "tacobell",
+    "name": "TacoBell",
+    "category": "mancare",
+    "lat": 43.96414,
+    "lng": 28.645679,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      77.53,
+      49.37
+    ]
+  },
+  {
+    "slug": "ursus-remix",
+    "name": "Ursus Remix",
+    "category": "nightlife",
+    "lat": 43.96405,
+    "lng": 28.645641,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      77.53,
+      51.18
+    ]
+  },
+  {
+    "slug": "redbull",
+    "name": "RedBull",
+    "category": "nightlife",
+    "lat": 43.963961,
+    "lng": 28.645603,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      77.53,
+      52.98
+    ]
+  },
+  {
+    "slug": "noriel",
+    "name": "Noriel",
+    "category": "shopping",
+    "lat": 43.963819,
+    "lng": 28.645543,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      77.53,
+      55.83
+    ]
+  },
+  {
+    "slug": "bar-9",
+    "name": "Bar Aleea de Est",
+    "category": "water",
+    "lat": 43.963647,
+    "lng": 28.64547,
+    "description": "Bar cu apă rece și răcoritoare.",
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      77.53,
+      59.28
+    ]
+  },
+  {
+    "slug": "bar-2",
+    "name": "Bar Promenadă",
+    "category": "water",
+    "lat": 43.965103,
+    "lng": 28.645485,
+    "description": "Bar cu apă rece și răcoritoare.",
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      71.75,
+      32.72
+    ]
+  },
+  {
+    "slug": "vending-machines-2",
+    "name": "Vending Machines",
+    "category": "mancare",
+    "lat": 43.965235,
+    "lng": 28.645697,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      73.24,
+      29.26
+    ]
+  },
+  {
+    "slug": "bar-3",
+    "name": "Bar Central Stage",
+    "category": "water",
+    "lat": 43.964536,
+    "lng": 28.645831,
+    "description": "Bar cu apă rece și răcoritoare.",
+    "location_slug": "scena-plajei",
+    "map_xy": [
+      77.37,
+      41.42
+    ]
+  },
+  {
+    "slug": "vending-machines",
+    "name": "Vending machines",
+    "category": "mancare",
+    "lat": 43.962747,
+    "lng": 28.645267,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      79.22,
+      76.39
+    ]
+  },
+  {
+    "slug": "famous-waffles-2",
+    "name": "Famous Waffles",
+    "category": "mancare",
+    "lat": 43.965003,
+    "lng": 28.64492,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      66.83,
+      37.26
+    ]
+  },
+  {
+    "slug": "5-to-go-2",
+    "name": "5 to Go",
+    "category": "cafea",
+    "lat": 43.964943,
+    "lng": 28.645036,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      68.16,
+      37.79
+    ]
+  },
+  {
+    "slug": "cannoleria",
+    "name": "Cannoleria",
+    "category": "mancare",
+    "lat": 43.964882,
+    "lng": 28.645128,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      69.28,
+      38.47
+    ]
+  },
+  {
+    "slug": "macaroni",
+    "name": "Macaroni",
+    "category": "mancare",
+    "lat": 43.964806,
+    "lng": 28.645206,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      70.32,
+      39.47
+    ]
+  },
+  {
+    "slug": "reina",
+    "name": "Reina",
+    "category": "mancare",
+    "lat": 43.964722,
+    "lng": 28.645271,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      71.28,
+      40.69
+    ]
+  },
+  {
+    "slug": "bulevard-doner",
+    "name": "Bulevard Doner",
+    "category": "mancare",
+    "lat": 43.964632,
+    "lng": 28.645321,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      72.11,
+      42.09
+    ]
+  },
+  {
+    "slug": "texas-bbq",
+    "name": "Texas BBQ",
+    "category": "mancare",
+    "lat": 43.964541,
+    "lng": 28.645351,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      72.78,
+      43.61
+    ]
+  },
+  {
+    "slug": "meat-inc",
+    "name": "Meat Inc",
+    "category": "mancare",
+    "lat": 43.964443,
+    "lng": 28.645365,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      73.3,
+      45.32
+    ]
+  },
+  {
+    "slug": "panadrino",
+    "name": "Panadrino",
+    "category": "mancare",
+    "lat": 43.964342,
+    "lng": 28.645364,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      73.71,
+      47.16
+    ]
+  },
+  {
+    "slug": "pokka",
+    "name": "Pokka",
+    "category": "mancare",
+    "lat": 43.964245,
+    "lng": 28.645352,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      73.98,
+      48.98
+    ]
+  },
+  {
+    "slug": "eat-here-donuts-2",
+    "name": "Eat Here Donuts",
+    "category": "mancare",
+    "lat": 43.964151,
+    "lng": 28.645319,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      74.05,
+      50.84
+    ]
+  },
+  {
+    "slug": "kranz",
+    "name": "Kranz",
+    "category": "mancare",
+    "lat": 43.964047,
+    "lng": 28.645272,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      74.03,
+      52.94
+    ]
+  },
+  {
+    "slug": "lotto",
+    "name": "Lotto",
+    "category": "mancare",
+    "lat": 43.963956,
+    "lng": 28.645232,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      74.02,
+      54.77
+    ]
+  },
+  {
+    "slug": "ursus-beer-station",
+    "name": "Ursus Beer Station",
+    "category": "nightlife",
+    "lat": 43.963864,
+    "lng": 28.645198,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      74.07,
+      56.59
+    ]
+  },
+  {
+    "slug": "mae-by-society",
+    "name": "Made by Society",
+    "category": "nightlife",
+    "lat": 43.963774,
+    "lng": 28.645168,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      74.14,
+      58.35
+    ]
+  },
+  {
+    "slug": "dooz",
+    "name": "Dooz",
+    "category": "mancare",
+    "lat": 43.963685,
+    "lng": 28.645137,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      74.22,
+      60.09
+    ]
+  },
+  {
+    "slug": "cocktail-bar-plus-kiss-fm",
+    "name": "Cocktail bar + Kiss FM",
+    "category": "nightlife",
+    "lat": 43.964951,
+    "lng": 28.644875,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      66.62,
+      38.42
+    ]
+  },
+  {
+    "slug": "american-ice-cream-2",
+    "name": "American Ice Cream",
+    "category": "mancare",
+    "lat": 43.964894,
+    "lng": 28.644986,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      67.89,
+      38.93
+    ]
+  },
+  {
+    "slug": "bar-8",
+    "name": "Bar Fashion Street",
+    "category": "water",
+    "lat": 43.964829,
+    "lng": 28.64508,
+    "description": "Bar cu apă rece și răcoritoare.",
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      69.04,
+      39.66
+    ]
+  },
+  {
+    "slug": "pure-vibe",
+    "name": "Pure Vibe",
+    "category": "mancare",
+    "lat": 43.964743,
+    "lng": 28.645161,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      70.15,
+      40.84
+    ]
+  },
+  {
+    "slug": "vafe-obraznice",
+    "name": "Vafe Obraznice",
+    "category": "mancare",
+    "lat": 43.964647,
+    "lng": 28.645225,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      71.14,
+      42.28
+    ]
+  },
+  {
+    "slug": "aryo-gaming",
+    "name": "Aryo Gaming / No Name Lounge",
+    "category": "activitati",
+    "lat": 43.964549,
+    "lng": 28.645264,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      71.91,
+      43.87
+    ]
+  },
+  {
+    "slug": "pick-up-coffee",
+    "name": "Pick Up Coffee",
+    "category": "cafea",
+    "lat": 43.964461,
+    "lng": 28.645279,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      72.42,
+      45.41
+    ]
+  },
+  {
+    "slug": "buzz-over",
+    "name": "Buzz Over",
+    "category": "shopping",
+    "lat": 43.964366,
+    "lng": 28.645281,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      72.82,
+      47.12
+    ]
+  },
+  {
+    "slug": "ruby",
+    "name": "Ruby",
+    "category": "mancare",
+    "lat": 43.964273,
+    "lng": 28.645272,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      73.11,
+      48.84
+    ]
+  },
+  {
+    "slug": "sound-waves",
+    "name": "Soundwaves Tattoo",
+    "category": "shopping",
+    "lat": 43.96419,
+    "lng": 28.645246,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      73.2,
+      50.48
+    ]
+  },
+  {
+    "slug": "seray-shaorma",
+    "name": "La Bâlci",
+    "category": "mancare",
+    "lat": 43.964112,
+    "lng": 28.645212,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      73.2,
+      52.05
+    ]
+  },
+  {
+    "slug": "bar-7",
+    "name": "Bar Food Corner",
+    "category": "water",
+    "lat": 43.964024,
+    "lng": 28.645171,
+    "description": "Bar cu apă rece și răcoritoare.",
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      73.17,
+      53.82
+    ]
+  },
+  {
+    "slug": "neovista",
+    "name": "Neovista",
+    "category": "shopping",
+    "lat": 43.963926,
+    "lng": 28.645132,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      73.19,
+      55.76
+    ]
+  },
+  {
+    "slug": "maws-shop",
+    "name": "Maws Shop",
+    "category": "shopping",
+    "lat": 43.963858,
+    "lng": 28.645108,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      73.24,
+      57.1
+    ]
+  },
+  {
+    "slug": "krust",
+    "name": "Krust",
+    "category": "mancare",
+    "lat": 43.963768,
+    "lng": 28.645078,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      73.32,
+      58.86
+    ]
+  },
+  {
+    "slug": "5-to-go",
+    "name": "5 to Go",
+    "category": "cafea",
+    "lat": 43.96368,
+    "lng": 28.645048,
+    "location_slug": "faleza-valurilor",
+    "map_xy": [
+      73.39,
+      60.59
+    ]
   }
 ]

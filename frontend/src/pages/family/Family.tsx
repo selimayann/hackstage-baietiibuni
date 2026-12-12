@@ -41,10 +41,11 @@ function PrivacyNote({ minor }: { minor: boolean }) {
 
 export default function Family() {
   const { user, loading } = useAuth()
-  const family = usePoll(user ? getFamily : null, 5000, REFRESH_ON)
+  const fan = user && user.role !== 'organizer' && user.role !== 'artist' // familia e pentru fani (#242, #254)
+  const family = usePoll(fan ? getFamily : null, 5000, REFRESH_ON)
   // Ultimul loc al copiilor (WAVEZ 2). Doar pentru părinte; copilul își vede locul în „Prietenii”.
   // La 4 s (#169): placa de zonă nu trimite notificare, deci locul vine doar din cerere; poarta vine pe loc, prin SSE.
-  const people = usePoll(user && !user.is_minor ? getPeople : null, 4000, REFRESH_ON)
+  const people = usePoll(fan && !user.is_minor ? getPeople : null, 4000, REFRESH_ON)
   const [inviteOpen, setInviteOpen] = useState(false)
   const [inviteKey, setInviteKey] = useState(0)
   const [removing, setRemoving] = useState<FamilyMember | null>(null)
@@ -60,6 +61,25 @@ export default function Family() {
           title="Familia, la un cont distanță"
           description="Părintele primește o notificare când copilul intră sau iese din festival. Intră în cont ca să legi conturile."
           action={<Button to="/autentificare?next=/familie">Intră în cont</Button>}
+        />
+      </div>
+    )
+  }
+
+  if (user.role === 'organizer' || user.role === 'artist') {
+    const artist = user.role === 'artist'
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-16">
+        <EmptyState
+          level={1}
+          icon={<HeartHandshake className="size-6" />}
+          title="Familia e pentru fani"
+          description={
+            artist
+              ? 'Aici părinții văd când copilul intră în festival. Fanii tăi te așteaptă în studio.'
+              : 'Aici părinții văd când copilul intră în festival. Ca organizator, vezi doar date agregate și alerte, fără nume, pe tabloul live.'
+          }
+          action={<Button to={artist ? '/studio' : '/organizator'}>{artist ? 'Deschide studioul' : 'Deschide tabloul live'}</Button>}
         />
       </div>
     )

@@ -9,6 +9,17 @@ export default function TicketTierCard({ product, qty, onQty }: { product: Produ
   const [open, setOpen] = useState(false)
   const id = useId()
   const lowStock = !product.sold_out && product.stock > 0 && product.stock <= 20
+  // #218: stocul rămas, real. Cu capacitatea (stock_total, dacă o trimite serverul) arătăm procentul,
+  // altfel numărul de bilete; sub 20 scrie „Ultimele bilete”.
+  const total = (product as Product & { stock_total?: number }).stock_total
+  const pct = total ? Math.max(1, Math.round((product.stock / total) * 100)) : null
+  const de = (n: number) => (n % 100 >= 20 || n % 100 === 0 ? 'de ' : '')  // „60 de bilete”, dar „12 bilete”
+  const wave = product.wave ? `${product.wave.current}: m` : 'M'
+  const stockNote = product.sold_out || product.stock <= 0 ? null
+    : lowStock ? `Ultimele bilete: mai ${product.stock === 1 ? 'e unul' : `sunt ${product.stock}`}`
+    : pct !== null && pct <= 30 ? `${wave}ai sunt ${pct}%`
+    : pct === null && product.stock <= 100 ? `${wave}ai sunt ${product.stock} ${de(product.stock)}bilete`
+    : null
   const maxQty = Math.min(10, product.stock)
   const accent = product.highlight_color ?? '#111111'
 
@@ -50,6 +61,10 @@ export default function TicketTierCard({ product, qty, onQty }: { product: Produ
         </ul>
       )}
 
+      {stockNote && (
+        <p className={`mt-3 text-sm font-semibold ${lowStock ? 'text-danger' : 'text-warning'}`}>{stockNote}</p>
+      )}
+
       {product.wave?.next_price && product.wave.next_starts_at && !product.sold_out && (
         <p className="mt-3 rounded-lg bg-primary/10 px-3 py-2 text-sm leading-snug text-warning">
           <TrendingUp size={15} aria-hidden="true" className="mr-1.5 inline-block align-[-2px]" />
@@ -71,7 +86,6 @@ export default function TicketTierCard({ product, qty, onQty }: { product: Produ
           <span className="rounded-full bg-subtle px-3 py-1 text-sm font-semibold text-muted">Sold out</span>
         ) : (
           <div className="flex items-center gap-3">
-            {lowStock && <span className="text-xs font-medium text-danger">Doar {product.stock} rămase</span>}
             <QuantityStepper value={qty} onChange={onQty} max={maxQty} label={product.name} />
           </div>
         )}

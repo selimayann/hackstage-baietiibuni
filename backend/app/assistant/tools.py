@@ -50,7 +50,7 @@ class ToolError(Exception):
     """Eroare pe care o trimitem modelului ca tool_result cu is_error=true."""
 
 
-# Singurul loc cu paginile în care Aphelios te poate duce (cheie -> (ruta, ce găsești acolo)).
+# Singurul loc cu paginile în care Helios te poate duce (cheie -> (ruta, ce găsești acolo)).
 ROUTES: dict[str, tuple[str, str]] = {
     "acasa": ("/", "pagina de start"),
     "evenimente": ("/evenimente", "toate evenimentele"),
@@ -94,7 +94,7 @@ TOOLS: list[dict] = [
     {
         "name": "search_events",
         "description": (
-            "Caută evenimente în calendarul VALURI. Întoarce EventSummary[] (slug, titlu, date, locație, tag-uri, "
+            "Caută evenimente în calendarul WAVEZ (NIBIRU și celelalte planete). Întoarce EventSummary[] (slug, titlu, date, locație, tag-uri, "
             "min_price = cel mai mic preț total cu comisioane). Toți parametrii sunt opționali; fără parametri "
             "întoarce tot calendarul. Folosește-l înainte să recomanzi orice eveniment."
         ),
@@ -141,7 +141,7 @@ TOOLS: list[dict] = [
         "name": "find_places",
         "description": (
             "Pinii de pe hartă (Place: slug, name, category, lat, lng, description, open_hours). "
-            "Categorii: toalete, intrari, medical, water (apă potabilă gratuită), mancare, cafea, shopping, nightlife, entertainment, activitati, evenimente, info."
+            "Categorii: toalete, intrari, medical, water (unde găsești apă: barurile cu apă rece), mancare, cafea, shopping, nightlife, entertainment, activitati, evenimente, info."
         ),
         "input_schema": {
             "type": "object",
@@ -461,7 +461,9 @@ def _add_to_cart(ctx: ToolContext, sku: str, qty: int, label: str, selection: di
         action["selection"] = selection
     ctx.add_action(action)
     return {"status": "proposed", "unit_price_total": product["price_total"],
-            "note": "Omul vede butonul și confirmă el. Nu spune că produsul e deja în coș."}
+            "note": "Omul vede doar butonul, cu numele produsului, nu și prețul. În răspuns scrie produsul cu prețul "
+                    "total (unit_price_total × qty, cu comisioane) și spune-i că îl confirmă el din buton. "
+                    "Nu spune că produsul e deja în coș."}
 
 
 def _open_event(ctx: ToolContext, slug: str, label: str):
@@ -758,3 +760,70 @@ def run_tool(ctx: ToolContext, name: str, tool_input: dict) -> tuple[str, bool]:
     except Exception:  # un tool stricat (date lipsă etc.) nu oprește toată conversația: modelul răspunde fără el
         logging.getLogger(__name__).exception("Tool-ul %s a căzut", name)
         return f"Eroare internă la {name}: informația nu e disponibilă acum.", True
+
+
+# ------------------------------------------------------------ Helios vorbește primul: concertul care urmează
+
+WALK_M_PER_MIN = 75  # pas de festival, prin mulțime
+SOON_MINUTES = 45
+
+
+def _ticket_events(user_id: int | None) -> set[str]:
+    """Evenimentele pentru care omul are bilet valid (cumpărat de el sau dat lui)."""
+    if not user_id:
+        return set()
+    from sqlalchemy import or_, select
+
+    from app.core import db
+    from app.core.store import store as core
+
+    o, t = db.orders, db.tickets
+    with core.engine.connect() as conn:
+        skus = conn.execute(select(t.c.sku).select_from(t.join(o, t.c.order_number == o.c.number))
+                            .where(t.c.status != "cancelled", or_(t.c.assigned_to == user_id, o.c.user_id == user_id))).scalars().all()
+    return {core.products[s]["event_slug"] for s in skus if s in core.products and core.products[s].get("event_slug")}
+
+
+def next_show(user_id: int | None = None) -> dict | None:
+    """Ce începe în următoarele 45 de minute, cu prioritate concertele la care omul are bilet.
+    Cu zona omului (dacă își împarte locația), și câte minute are de mers până la scenă. None = nimic curând.
+    „Acum” e ASSISTANT_DEMO_NOW, dacă e pus (sezonul e în 2027)."""
+    from app.core import location
+    from app.core.store import store as core
+
+    moment = _now()
+    mine = _ticket_events(user_id)
+    soon = []
+    for e in core.events.values():
+        for h in e.get("happenings", []):
+            start = datetime.fromisoformat(h["starts_at"])
+            minutes = round((start - moment).total_seconds() / 60)
+            if 0 <= minutes <= SOON_MINUTES:
+                soon.append((e["slug"] not in mine, minutes, e, h))
+    if not soon:
+        return None
+    _, minutes, e, h = min(soon, key=lambda x: (x[0], x[1]))
+    venue = next((loc for loc in store.list_locations() if loc["slug"] == e["location_slug"]), {})
+    where = venue.get("name") or e.get("location_name") or h.get("stage")
+    walk = None
+    if user_id:
+        try:
+            place = location.status(user_id).get("place")
+        except Exception:
+            place = None
+        if place and place.get("lat") is not None and venue.get("lat") is not None:
+            meters = location._meters(place["lat"], place["lng"], venue["lat"], venue["lng"])
+            walk = max(1, round(meters / WALK_M_PER_MIN))
+    when = "acum" if minutes == 0 else f"în {minutes} {'minut' if minutes == 1 else 'de minute' if minutes >= 20 else 'minute'}"
+    text = f"{h['title']} începe {when}, la {where}."
+    if walk is not None:
+        text += f" Ești la {walk} {'minut' if walk == 1 else 'de minute' if walk >= 20 else 'minute'} de mers."
+    return {
+        "id": f"concert:{e['slug']}:{h['starts_at']}",
+        "text": text,
+        "prompt": f"Cum ajung la {where} pentru {h['title']} și ce mai cântă după?",
+        "to": f"/harta?place={e['location_slug']}",
+        "has_ticket": e["slug"] in mine,
+        "starts_in": minutes,
+        "walk_minutes": walk,
+    }

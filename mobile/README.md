@@ -6,7 +6,7 @@ Aplicația deschide WAVEZ într-un WebView și îi dă trei lucruri pe care brow
 
 1. **Găsește-ți oamenii fără internet.** Telefonul emite prin Bluetooth un cod anonim (8 octeți, altul în fiecare zi) și ascultă codurile altor telefoane cu WAVEZ. Un telefon cu internet spune serverului „am auzit codul X aici”, iar prietenii omului îl văd pe hartă. Cine aude codul nu află al cui e.
 2. **Locația în fundal.** Cu telefonul în buzunar, locul pleacă în continuare la server. Fără internet, ultimul loc e ținut minte și pleacă la revenirea rețelei.
-3. **Vocea pentru Aphelios.** WebView-ul nu are recunoaștere vocală, așa că aplicația o dă prin punte.
+3. **Vocea pentru Helios.** WebView-ul nu are recunoaștere vocală, așa că aplicația o dă prin punte.
 
 Totul pornește doar după ce omul apasă „Împarte locația mea” în pagină și rulează cu o notificare permanentă, din care se poate opri.
 
@@ -21,6 +21,7 @@ Pagina vede `window.WavezNative` (tipul `NativeBridge` din `frontend/src/api/loc
 | `listen(lang)` | Ascultă o propoziție. Rezultatul vine ca eveniment `wavez:speech`, cu `{text, final, error}`. |
 | `stopListening()` | Oprește ascultarea. |
 | `speak(text, lang)` | Rostește textul. La final vine evenimentul `wavez:spoken`. |
+| `speakAs(text, lang, gender)` | Ca `speak`, cu vocea aleasă de om în aplicație: `m` (masculină) sau `f` (feminină), ritm 0,95. Dacă telefonul n-are vocea de genul cerut, aceeași voce cu tonul schimbat. |
 | `stopSpeaking()` | Oprește rostirea. |
 | `info()` | JSON cu `{version, ble, speech, beacon}`. |
 

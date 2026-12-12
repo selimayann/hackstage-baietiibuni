@@ -471,7 +471,7 @@ def order(user: dict, design_id: str, product: str, color: str, size: str, qty: 
     p = PRODUCTS[product]
     total = round(p["price"] * qty, 2)
     label = f"{qty} × {p['name']} „{d['title']}” ({COLORS[color]['name']}, {size})"
-    wallet.charge(user, total, label, vendor="Standul de merch")
+    wallet.charge_user(user, total, label, vendor="Standul de merch")
     now = _iso(_now())
     o = {
         "id": secrets.token_urlsafe(9), "code": f"M-{secrets.token_hex(3).upper()}",

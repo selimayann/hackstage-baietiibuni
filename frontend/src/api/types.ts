@@ -155,6 +155,8 @@ export interface Ticket {
   can_manage?: boolean
   /** WAVEZ: id-ul copilului căruia cumpărătorul i-a dat biletul (numele lui e în `holder_name`) */
   assigned_to?: number | null
+  /** activat pe un telefon: la poartă intră doar QR-ul viu, semnat de telefon (VALURI2) */
+  device_bound?: boolean
 }
 
 export interface Order {
@@ -240,7 +242,7 @@ export type AssistantAction =
   | { type: 'add_to_cart'; sku: string; qty: number; selection?: Selection; label: string }
   | { type: 'open_event'; slug: string; label: string }
   | { type: 'show_place'; slug: string; label: string }
-  // WAVEZ 2 (Aphelios): du-mă la o pagină, arată-mi un om pe hartă, reducerea primită
+  // WAVEZ 2 (Helios): du-mă la o pagină, arată-mi un om pe hartă, reducerea primită
   | { type: 'navigate'; path: string; label: string }
   | { type: 'locate'; user_id: number; zone?: string | null; label: string }
   | { type: 'discount'; code: string; percent: number; expires_at: ISODate; label: string }
@@ -440,6 +442,17 @@ export interface Wallet {
   /** false pentru minori */
   can_buy_alcohol: boolean
   transactions: WalletTx[]
+  /** doar la răspunsul plății: reducerea anti-aglomerație aplicată singură la stand (0 = fără) */
+  discount_percent?: number
+  /** doar la răspunsul plății: cât s-a plătit după reducere */
+  charged?: number
+  /** doar la răspunsul plății: voucherul folosit (titlul) și cât ai economisit */
+  voucher?: string | null
+  saved?: number
+  /** doar la răspunsul plății: punctele primite (1 la 10 lei, ×1,5 în zonele libere) */
+  points_earned?: number
+  /** true dacă punctele au fost înmulțite (×quiet_multiplier) pentru că standul e într-o zonă liberă */
+  points_quiet?: boolean
 }
 
 /** Răspunsul scurt pentru ecranul standului, la plata cu brățara. Un refuz vine tot cu 200. */
@@ -485,6 +498,8 @@ export interface PointsSummary {
   /** codul pe care îl dai prietenilor */
   referral_code: string
   history: PointsEntry[]
+  /** regulile publice ale punctelor (aceleași ca în PointsEconomy.rules) */
+  rules?: { lei_per_point: number; quiet_multiplier: number; voucher_days: number; points_per_leu_of_reward: number }
 }
 
 export interface Reward {
@@ -494,11 +509,56 @@ export interface Reward {
   /** costul în puncte */
   cost: number
   kind: 'merch' | 'meet_greet' | 'backstage' | 'discount'
+  /** cu stand: e un voucher care se aplică singur la plata cu portofelul sau brățara acolo (vezi Voucher) */
+  vendor?: string | null
   artist_slug?: string | null
   stock_left?: number | null
   subscribers_only: boolean
   /** false dacă nu ai destule puncte, nu ești abonat sau s-a epuizat */
   available: boolean
+  /** merch plătit cu puncte plus bani: prețul la stand. null la vouchere și experiențe (doar puncte, `cost`) */
+  price_lei?: number | null
+  /** câte puncte poți folosi cel mult (= `cost`); restul se plătește din portofel */
+  max_points?: number | null
+  /** cât plătești cel puțin în bani: acoperă costul produsului, ca festivalul să nu iasă în pierdere */
+  min_cash_lei?: number | null
+}
+
+/** Voucher luat pe puncte. Se aplică singur la următoarea plată la `vendor`, până la `expires_at`. */
+export interface Voucher {
+  code: string
+  reward_id: string
+  title: string
+  vendor: string
+  /** produs gratuit (o bucată) */
+  free_sku: string | null
+  /** sau reducere în procente, cu plafon în lei */
+  percent: number | null
+  max_lei: number | null
+  created_at: ISODate
+  expires_at: ISODate
+  used_at: ISODate | null
+  /** cât a economisit omul când l-a folosit */
+  saved: number
+  usable: boolean
+  expired: boolean
+}
+
+/** Pentru organizator: cât costă programul de puncte (GET /organizer/points). */
+export interface PointsEconomy {
+  points_issued: number
+  points_spent: number
+  points_outstanding: number
+  points_from_stands: number
+  vouchers_issued: number
+  vouchers_used: number
+  vouchers_expired: number
+  /** încasările standurilor, lei (simulat) */
+  stand_revenue: number
+  /** cât s-a dat înapoi prin vouchere, lei */
+  given_back: number
+  given_back_percent: number
+  rules: { lei_per_point: number; quiet_multiplier: number; voucher_days: number; points_per_leu_of_reward: number }
 }
 
 // ---------- Abonamente la artiști (Ayan). Plata e SIMULATĂ.
@@ -549,6 +609,10 @@ export interface ResaleListing {
   created_at: ISODate
   /** true dacă e anunțul tău */
   mine: boolean
+  /** taxa de transfer și schimbare de nume (75 de lei fix, cel mult cât prețul), reținută din preț; o plătește vânzătorul */
+  transfer_fee?: number
+  /** cât ajunge la vânzător după taxă */
+  seller_gets?: number
   /** codul biletului, doar la anunțurile tale */
   ticket_code?: string | null
 }
@@ -755,7 +819,7 @@ export interface StudioSummary {
 }
 
 // =====================================================================================================
-// WAVEZ 2 (Ayan): „găsește-ți oamenii”, reducerile de la Aphelios și planetele. Contract: docs/API_CONTRACT.md.
+// WAVEZ 2 (Ayan): „găsește-ți oamenii”, reducerile de la Helios și planetele. Contract: docs/API_CONTRACT.md.
 // =====================================================================================================
 
 /** O zonă a unei planete (Onete). `x`, `y` și `size` (raza) sunt în procente din desen. */
@@ -781,7 +845,7 @@ export interface LastPlace {
   /** slug-ul zonei (`GET /zones`), sau null dacă punctul e în afara zonelor */
   zone: string | null
   zone_name: string | null
-  /** gata de pus într-o propoziție: „de la Scena Plajei” */
+  /** gata de pus într-o propoziție: „din fața scenei Central Stage” */
   where: string | null
   /** planeta zonei */
   planet: string | null
@@ -844,7 +908,7 @@ export interface FriendGroup {
   meeting_point: MeetingPoint | null
 }
 
-/** Reducere personală primită de la Aphelios. Codul se pune în coș cu `applyCoupon`. */
+/** Reducere personală primită de la Helios. Codul se pune în coș cu `applyCoupon`. */
 export interface Discount {
   code: string
   percent: number
@@ -868,6 +932,55 @@ export interface DiscountGrant {
   discount: Discount | null
 }
 
+/** #210: cine primește oferta: cei dintr-o zonă, toți cei din festival sau cei cu bilet care n-au intrat încă */
+export type CrowdAudience = 'zone' | 'inside' | 'outside'
+
+export interface CrowdCampaignInput {
+  audience: CrowdAudience
+  /** doar la `zone` */
+  from_zone?: string
+  /** zona cu stand în care trimiți oamenii (vezi CrowdOverview.zones[].stand) */
+  to_zone: string
+  /** 5–50, plafonat la max_percent */
+  percent: number
+  /** cât e valabilă, 5–240; implicit 30 */
+  minutes?: number
+  /** fără = acum; ora fără fus e ora României */
+  send_at?: string
+  /** pus în fața textului notificării, max 140 */
+  message?: string
+}
+
+export interface CrowdCampaign extends Required<Omit<CrowdCampaignInput, 'from_zone' | 'send_at' | 'message'>> {
+  id: string
+  from_zone: string | null
+  send_at: string | null
+  message: string | null
+  stand: string
+  status: 'scheduled' | 'sent' | 'cancelled' | 'sending'
+  /** câți au primit-o */
+  sent: number
+  /** câți au folosit-o la stand */
+  used: number
+  created_at: ISODate
+  sent_at: ISODate | null
+}
+
+export interface CrowdOverview {
+  zones: { slug: string; name: string; level: CrowdLevel; forecast_level: CrowdLevel; density: number; audience: number; stand: string | null }[]
+  /** ce ar trimite prognoza acum */
+  suggestions: { from_zone: string; to_zone: string; stand: string; percent: number }[]
+  campaigns: CrowdCampaign[]
+  revenue: { total: number; sales: number }
+  /** cu bilet, încă neintrați */
+  outside: number
+  /** în festival, cu locul partajat */
+  inside: number
+  /** ofertele automate pornite */
+  auto: boolean
+  max_percent: number
+}
+
 export interface DiscountSettings {
   enabled: boolean
   /** din 5 în 5, între 5 și 50 */
@@ -879,6 +992,16 @@ export interface DiscountSettings {
   given: number
   used: number
   left: number
+  /** #210: ofertele anti-aglomerație, pornite sau oprite de organizator */
+  crowd_enabled: boolean
+  /** câte oferte anti-aglomerație s-au trimis în runda curentă */
+  crowd_sent: number
+  /** câte au fost folosite (în coș sau la standul din zona liberă) */
+  crowd_used: number
+  /** cât s-a încasat la standuri prin ofertele anti-aglomerație (lei, simulat) */
+  crowd_revenue?: number
+  /** câte plăți la standuri au folosit o ofertă */
+  crowd_sales?: number
 }
 
 export interface Planet {
@@ -983,4 +1106,49 @@ export interface DemoAccount {
 export interface DemoAccounts {
   enabled: boolean
   accounts: DemoAccount[]
+}
+
+/** Un clip de pe TikTok trimis pentru puncte (core/viral.py). Views-urile le citește Claude din captura postării. */
+export interface ViralClip {
+  id: string
+  url: string
+  caption: string | null
+  /** approved: dă puncte; review: decide organizatorul; rejected: nu e de la festival */
+  status: 'approved' | 'review' | 'rejected'
+  ai_reason: string | null
+  ai_confidence: number | null
+  views: number | null
+  points_paid: number
+  /** pragul de views de la care vin următoarele puncte; null când clipul a atins plafonul */
+  next_points_at: number | null
+  created_at: ISODate
+  views_checked_at: ISODate | null
+  /** true dacă serverul a găsit clipul pe TikTok (descrierea, contul și views-urile vin de acolo) */
+  verified?: boolean
+  /** contul TikTok al clipului, fără @ */
+  author?: string | null
+  /** doar la trimitere, recitire și decizie: punctele date acum */
+  points_awarded?: number
+  /** doar pentru organizator */
+  first_name?: string
+}
+
+export interface ViralMe {
+  /** codul personal, de scris în descriere lângă `hashtag` */
+  tag: string
+  hashtag: string
+  points_per_step: number
+  views_per_step: number
+  max_points_per_clip: number
+  clips: ViralClip[]
+}
+
+export interface ViralQueue {
+  review: ViralClip[]
+  recent: ViralClip[]
+  approved: number
+  rejected: number
+  views: number
+  points_paid: number
+  cost_lei: number
 }

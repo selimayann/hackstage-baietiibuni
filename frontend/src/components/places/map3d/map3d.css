@@ -12,14 +12,13 @@
   border-radius: 999px;
   background: rgb(7 8 10 / 0.8);
   color: #fff;
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.22), 0 6px 18px rgb(0 0 0 / 0.4);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.22);
   font-size: 13px;
   font-weight: 650;
   white-space: nowrap;
   opacity: 0;
   visibility: hidden;
   transition: opacity 180ms, visibility 180ms, background-color 180ms;
-  will-change: transform;
 }
 .map3d-pin::after {
   content: '';

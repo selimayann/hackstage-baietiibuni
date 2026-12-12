@@ -1,24 +1,29 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react'
 import { cn } from '../ui'
 import './map.css'
 
 interface Props {
   label: string
-  /** ce rămâne în mijloc la deschidere, în procente din lățime */
-  focus: number
+  /** ce rămâne în mijloc la deschidere, în procente din lățime; cu a doua valoare, și din înălțime */
+  focus: number | [number, number]
   /** lățimea sub care desenul nu se mai micșorează, ca pinii să rămână ușor de atins */
   minWidth: string
   /** se schimbă când harta trebuie adusă pe ecran, pe telefon */
   reveal?: unknown
+  /** de câte ori e mărit desenul; fără `onZoom` nu apar butoanele */
+  zoom?: number
+  onZoom?: (zoom: number) => void
   children: ReactNode
 }
+
+const ZOOMS = [1, 1.7, 2.8, 4.2]
 
 /**
  * Cadrul hărților desenate. Pe telefon desenul e mai lat decât ecranul: marginile estompate și săgețile
  * arată că mai e hartă în stânga și în dreapta.
  */
-export default function MapScroller({ label, focus, minWidth, reveal, children }: Props) {
+export default function MapScroller({ label, focus, minWidth, reveal, zoom = 1, onZoom, children }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [more, setMore] = useState({ left: false, right: false })
 
@@ -37,12 +42,38 @@ export default function MapScroller({ label, focus, minWidth, reveal, children }
       size.disconnect()
       el.removeEventListener('scroll', measure)
     }
-  }, [])
+  }, [zoom])
 
+  const [x, y = 50] = typeof focus === 'number' ? [focus] : focus
   useEffect(() => {
     const el = box.current
-    if (el) el.scrollLeft = (el.scrollWidth * focus) / 100 - el.clientWidth / 2
-  }, [focus])
+    if (!el) return
+    el.scrollLeft = (el.scrollWidth * x) / 100 - el.clientWidth / 2
+    el.scrollTop = (el.scrollHeight * y) / 100 - el.clientHeight / 2
+  }, [x, y])
+
+  // la zoom, ce era în mijloc rămâne în mijloc; cadrul își păstrează înălțimea
+  const middle = useRef<[number, number]>([0.5, 0.5])
+  const [height, setHeight] = useState<number>()
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el || !onZoom) return
+    el.scrollLeft = el.scrollWidth * middle.current[0] - el.clientWidth / 2
+    el.scrollTop = el.scrollHeight * middle.current[1] - el.clientHeight / 2
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zoom])
+  const step = (by: 1 | -1) => {
+    const el = box.current
+    const next = ZOOMS[ZOOMS.indexOf(zoom) + by]
+    if (!el || !next) return
+    middle.current = [(el.scrollLeft + el.clientWidth / 2) / el.scrollWidth, (el.scrollTop + el.clientHeight / 2) / el.scrollHeight]
+    if (zoom === 1) setHeight(el.clientHeight)
+    if (next === 1) setHeight(undefined)
+    onZoom?.(next)
+  }
+
+  // cu mouse-ul, harta se trage; pe telefon se derulează singură
+  const drag = useRef<{ x: number; y: number; left: number; top: number; moved: boolean } | null>(null)
 
   useEffect(() => {
     if (reveal && window.matchMedia('(max-width: 1023px)').matches) box.current?.scrollIntoView({ block: 'nearest' })
@@ -55,12 +86,36 @@ export default function MapScroller({ label, focus, minWidth, reveal, children }
 
   return (
     <div className="relative overflow-hidden rounded-3xl border border-line">
-      <div ref={box} role="group" aria-label={label} className="scroll-mt-20 scroll-mb-20 overflow-x-auto [scrollbar-width:none]">
-        <div className={cn('relative isolate aspect-[1000/640] overflow-hidden', minWidth)}>{children}</div>
+      <div
+        ref={box}
+        role="group"
+        aria-label={label}
+        style={{ height }}
+        onPointerDown={(e) => { if (e.pointerType === 'mouse' && e.button === 0 && box.current) drag.current = { x: e.clientX, y: e.clientY, left: box.current.scrollLeft, top: box.current.scrollTop, moved: false } }}
+        onPointerMove={(e) => {
+          const d = drag.current
+          if (!d || !box.current) return
+          if (!(e.buttons & 1)) { drag.current = null; return }
+          if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5) d.moved = true
+          if (d.moved) box.current.scrollTo(d.left - e.clientX + d.x, d.top - e.clientY + d.y)
+        }}
+        onClickCapture={(e) => { if (drag.current?.moved) e.stopPropagation(); drag.current = null }}
+        onDragStart={(e) => e.preventDefault()}
+        className={cn('scroll-mt-20 scroll-mb-20 overflow-auto select-none [scrollbar-width:none]', zoom > 1 && 'cursor-grab active:cursor-grabbing')}
+      >
+        <div className={zoom === 1 ? minWidth : undefined} style={zoom > 1 ? { width: `max(${zoom * 100}%, ${zoom * 760}px)` } : undefined}>
+          <div className="relative isolate aspect-[1000/640] overflow-hidden">{children}</div>
+        </div>
       </div>
       {more.left && <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-linear-to-r from-canvas to-transparent" />}
       {more.right && <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l from-canvas to-transparent" />}
-      {(more.left || more.right) && (
+      {onZoom && (
+        <div className="absolute right-3 top-3 z-10 flex flex-col gap-2">
+          <Arrow label="Apropie harta" disabled={zoom === ZOOMS[ZOOMS.length - 1]} onClick={() => step(1)}><Plus aria-hidden className="size-5" /></Arrow>
+          <Arrow label="Depărtează harta" disabled={zoom === 1} onClick={() => step(-1)}><Minus aria-hidden className="size-5" /></Arrow>
+        </div>
+      )}
+      {(more.left || more.right) && zoom === 1 && (
         <div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-2">
           <Arrow label="Mută harta spre stânga" disabled={!more.left} onClick={() => move(-1)}><ChevronLeft aria-hidden className="size-6" /></Arrow>
           <Arrow label="Mută harta spre dreapta" disabled={!more.right} onClick={() => move(1)}><ChevronRight aria-hidden className="size-6" /></Arrow>

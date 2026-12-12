@@ -1,10 +1,12 @@
 // Owner: Alex. Task: docs/team/alex.md
 // Coșul: produse grupate pe eveniment, cantitate, avertismente, cupon și totalul defalcat.
+import FanOnly from '../../components/wallet/FanOnly'
 import { AlertTriangle, ArrowRight, ShoppingBag, Sparkles, Tag, Trash2, X } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { getMyDiscounts } from '../../api/client'
 import type { CartItem, Discount } from '../../api/types'
+import { CartAddOns, EmptyCartSuggestions } from '../../components/checkout/CartExtras'
 import HoldTimer from '../../components/checkout/HoldTimer'
 import Steps from '../../components/checkout/Steps'
 import TotalsBreakdown from '../../components/checkout/TotalsBreakdown'
@@ -79,7 +81,7 @@ function CartLine({ item }: { item: CartItem }) {
   )
 }
 
-/** WAVEZ 2 (issue #125): reducerea nefolosită de la Aphelios, propusă cu un clic (cel mai mare procent, apoi cea care expiră prima). */
+/** WAVEZ 2 (issue #125): reducerea nefolosită de la Helios, propusă cu un clic (cel mai mare procent, apoi cea care expiră prima). */
 function useZirkaOffer(): Discount | undefined {
   const { user } = useAuth()
   const [offer, setOffer] = useState<Discount>()
@@ -146,7 +148,7 @@ function CouponBox() {
         <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-primary/10 px-4 py-3 text-sm text-ink ring-1 ring-inset ring-primary/30">
           <Sparkles className="size-4 shrink-0 text-primary" aria-hidden />
           <span className="min-w-0 flex-1">
-            Ai de la Aphelios <strong>−{offer.percent}%</strong> (<code className="font-mono">{offer.code}</code>).
+            Ai de la Helios <strong>−{offer.percent}%</strong> (<code className="font-mono">{offer.code}</code>).
           </span>
           <Button size="sm" onClick={() => void apply(offer.code)} disabled={loading}>
             Folosește-o
@@ -165,7 +167,7 @@ function CouponBox() {
   )
 }
 
-export default function CartPage() {
+function CartPageContent() {
   const { cart, error } = useCart()
   const ready = useCartReady()
 
@@ -190,12 +192,15 @@ export default function CartPage() {
       )}
 
       {items.length === 0 ? (
-        <EmptyState
-          icon={<ShoppingBag className="size-7" />}
-          title="Coșul e gol"
-          description="Alege un eveniment și biletele tale apar aici, cu prețul final de la început."
-          action={<Button to="/evenimente">Vezi evenimentele</Button>}
-        />
+        <>
+          <EmptyState
+            icon={<ShoppingBag className="size-7" />}
+            title="Coșul e gol"
+            description="Alege un eveniment și biletele tale apar aici, cu prețul final de la început."
+            action={<Button to="/evenimente">Vezi evenimentele</Button>}
+          />
+          <EmptyCartSuggestions />
+        </>
       ) : (
         <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
           <div className="space-y-4">
@@ -218,6 +223,7 @@ export default function CartPage() {
                 </ul>
               </Card>
             ))}
+            <CartAddOns items={items} />
             {error && (
               <p className="text-sm font-medium text-danger" role="alert">
                 {error}
@@ -249,5 +255,14 @@ export default function CartPage() {
         </div>
       )}
     </section>
+  )
+}
+
+/** Organizatorul și artistul nu cumpără și nu au portofel: văd în loc drumul spre uneltele lor. */
+export default function CartPage() {
+  return (
+    <FanOnly>
+      <CartPageContent />
+    </FanOnly>
   )
 }

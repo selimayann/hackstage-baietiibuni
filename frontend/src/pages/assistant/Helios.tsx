@@ -1,18 +1,23 @@
 // Owner: Robert. Task: docs/team/robert.md, „WAVEZ 2” (3, 4). /zirka: ecranul asistentului cu voce.
 // Sfera arată starea (ascultă, gândește, vorbește), tot ce se spune apare și scris, iar butonul mare pornește microfonul.
-// Răspunsurile vin din asistentul lui Petru (chat), iar vocea din hook-ul lui (useZirkaVoice, cu „Hei, Aphelios”).
+// Răspunsurile vin din asistentul lui Petru (chat), iar vocea din hook-ul lui (useZirkaVoice, cu „Hei, Helios”).
 // Acțiunile din răspuns: navigate (o pagină), locate (omul pe /prieteni), discount (cardul de reducere).
 import { ArrowRight, ArrowUp, Keyboard, Mic, Square } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useZirkaVoice } from '../../components/assistant/useZirkaVoice'
 import { useCart } from '../../state/CartContext'
-import { chat } from '../../api/client'
-import type { AssistantAction, ChatMessage } from '../../api/types'
+import { chatStream, getLive } from '../../api/client'
+import { isOffline, offlineAnswer, warmOffline } from '../../components/assistant/offline'
+import { usePressToTalk } from '../../components/assistant/pressToTalk'
+import { spokenStream } from '../../components/assistant/spokenStream'
+import VoicePicker from '../../components/assistant/VoicePicker'
+import type { AssistantAction, ChatMessage, LiveStatus } from '../../api/types'
 import RichText from '../../components/assistant/RichText'
-import { type ZirkaOrbState } from '../../components/assistant/ZirkaOrb'
-import GlitchPlanet from '../../components/galaxy/GlitchPlanet'
+import ZirkaOrb, { type ZirkaOrbState } from '../../components/assistant/ZirkaOrb'
 import DiscountCard from '../../components/hud/DiscountCard'
+import EventActionCard from '../../components/assistant/EventActionCard'
+import { crowdNudge } from '../../components/assistant/proactive'
 
 const SUGGESTIONS = ['Unde e Lena?', 'Cine cântă acum?', 'Unde găsesc apă?', 'Am vreo reducere la mâncare?']
 const CHIP_DOTS = ['bg-pop-lime', 'bg-pop-cyan', 'bg-pop-coral', 'bg-pop-pink']
@@ -23,7 +28,7 @@ const LABEL: Record<ZirkaOrbState, string> = {
   speaking: 'Vorbesc',
 }
 
-export default function Aphelios() {
+export default function Helios() {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [actions, setActions] = useState<AssistantAction[]>([])
   const [thinking, setThinking] = useState(false)
@@ -31,7 +36,23 @@ export default function Aphelios() {
   const [typing, setTyping] = useState(false)
   const [text, setText] = useState('')
   const logRef = useRef<HTMLDivElement>(null)
-  const voiceRef = useRef<{ speak: (t: string) => void; setThinking: (on: boolean) => void } | null>(null)
+  // #210: avertizarea cea mai importantă din /live (public), cu zona liberă cea mai apropiată
+  const [live, setLive] = useState<LiveStatus | null>(null)
+  useEffect(() => {
+    let alive = true
+    const load = () => getLive().then((l) => alive && setLive(l)).catch(() => {})
+    load()
+    const t = window.setInterval(load, 20000)
+    return () => { alive = false; window.clearInterval(t) }
+  }, [])
+  const tip = crowdNudge(live)
+  const crowdTip = tip && { text: tip.text, to: tip.to }
+  const [liveStatus, setLiveStatus] = useState<string | null>(null)
+  const navigate = useNavigate()
+  useEffect(() => {
+    if (navigator.onLine) void warmOffline(true)
+  }, [])
+  const voiceRef = useRef<{ speak: (t: string, append?: boolean) => void; setThinking: (on: boolean) => void } | null>(null)
   const { cart, applyCoupon } = useCart()
 
   const ask = useCallback(async (q: string) => {
@@ -42,15 +63,29 @@ export default function Aphelios() {
     voiceRef.current?.setThinking(true)
     setError(null)
     try {
-      const r = await chat(next)
+      // ce caută acum („Caut pe hartă”), arătat sub soare; fără semnal răspunde din ce a salvat pe telefon
+      const talk = voiceRef.current ? spokenStream(voiceRef.current) : null // citește răspunsul cât vine
+      const r = await chatStream(next, {
+        context: { path: '/zirka' },
+        onStatus: (st) => {
+          setLiveStatus(st)
+          talk?.onStatus()
+        },
+        onText: (t) => talk?.onText(t),
+      }).catch((e) => {
+        if (!isOffline(e)) throw e
+        return offlineAnswer(q)
+      })
+      setLiveStatus(null)
       setMessages([...next, { role: 'assistant', content: r.reply }])
       setActions(r.actions)
       setThinking(false)
       // întâi „nu mai gândește”, apoi vorbește: altfel starea „vorbește” e suprascrisă cu „idle” (#157)
       voiceRef.current?.setThinking(false)
-      voiceRef.current?.speak(r.reply)
+      talk?.finish(r.reply)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Aphelios nu răspunde acum. Încearcă din nou.')
+      setError(e instanceof Error ? e.message : 'Helios nu răspunde acum. Încearcă din nou.')
+      setLiveStatus(null)
       setThinking(false)
       voiceRef.current?.setThinking(false)
     }
@@ -67,7 +102,7 @@ export default function Aphelios() {
 
   const state: ZirkaOrbState = voice.listening ? 'listening' : thinking ? 'thinking' : voice.speaking ? 'speaking' : 'idle'
   const voiceError = voice.error
-  // #157: cât vorbește Aphelios, o apăsare îl oprește și ascultă imediat (omul vrea să-i răspundă).
+  // #157: cât vorbește Helios, o apăsare îl oprește și ascultă imediat (omul vrea să-i răspundă).
   // Pauza scurtă lasă browserul să închidă vocea înainte să pornească microfonul.
   const mic = () => {
     if (voice.listening) return voice.stop()
@@ -79,11 +114,20 @@ export default function Aphelios() {
     if (!voice.listen()) setTyping(true)
   }
 
-  // dacă browserul nu anunță finalul vocii (Chrome, la texte lungi), nu lăsăm sfera blocată pe „vorbește”
+  // #206: atingere = ca până acum; ținut apăsat = ascultă cât ții, la ridicare trimite
+  const press = usePressToTalk({
+    onTap: mic,
+    onHold: () => {
+      if (!voice.listen()) setTyping(true)
+    },
+    onRelease: voice.release,
+  })
+
+  // dacă vocea nu anunță finalul (Chrome, la texte lungi), nu lăsăm sfera blocată pe „vorbește”; vocea de pe server pornește după 1–4 s
   const lastReply = [...messages].reverse().find((m) => m.role === 'assistant')?.content ?? ''
   useEffect(() => {
     if (!voice.speaking) return
-    const t = window.setTimeout(() => voice.stop(), 6000 + lastReply.length * 90)
+    const t = window.setTimeout(() => voice.stop(), 12000 + lastReply.length * 90)
     return () => window.clearTimeout(t)
   }, [voice, voice.speaking, lastReply])
   const send = (e: FormEvent) => {
@@ -111,12 +155,12 @@ export default function Aphelios() {
       <section className="relative mx-auto flex max-w-2xl flex-col items-center px-4 pt-8 pb-16 text-center sm:pt-12">
         <p className="text-sm font-semibold text-faint">Asistentul tău de festival</p>
         <h1 className="mt-1 font-display text-6xl leading-none font-bold tracking-tighter sm:text-7xl">
-          Aphelios<span className="text-wave">.</span>
+          Helios<span className="text-wave">.</span>
         </h1>
 
         <div className="mt-6">
-          {/* asistentul ca o planetă „glitched” (Ayan, #185) */}
-          <GlitchPlanet state={state} level={voice.level} className="size-60 sm:size-[290px]" />
+          {/* Helios: soarele cu raze care sunt undele vocii (#195) */}
+          <ZirkaOrb state={state} level={voice.level} size={260} className="mx-auto size-60 sm:size-[290px]" />
         </div>
         <p
           aria-live="polite"
@@ -126,8 +170,22 @@ export default function Aphelios() {
             aria-hidden
             className={`size-2 rounded-full ${state === 'idle' ? 'bg-primary' : state === 'thinking' ? 'bg-pop-pink' : 'bg-wave'}`}
           />
-          {LABEL[state]}
+          {state === 'thinking' && liveStatus ? `${liveStatus}…` : LABEL[state]}
         </p>
+
+        {/* #210: dacă e o avertizare de aglomerație sau de căldură, Helios o spune primul */}
+        {crowdTip && (
+          <div role="status" className="zirka-msg mt-8 flex w-full justify-start text-left">
+            <div className="max-w-[88%] rounded-[22px] rounded-tl-md bg-warning-soft px-4 py-3 text-[15px] text-ink">
+              <p>{crowdTip.text}</p>
+              {crowdTip.to && (
+                <Link to={crowdTip.to} className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-semibold text-canvas">
+                  Vezi pe hartă <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* ce se spune apare și scris */}
         <div ref={logRef} aria-live="polite" className="mt-8 max-h-72 w-full space-y-3 overflow-y-auto overscroll-contain px-1 text-left [scrollbar-color:var(--color-line-strong)_transparent] [scrollbar-width:thin]">
@@ -157,7 +215,7 @@ export default function Aphelios() {
                   <span className="bg-pop-pink" />
                   <span className="bg-primary" />
                 </span>
-                <span className="text-sm text-muted">Aphelios se gândește</span>
+                <span className="text-sm text-muted">Helios se gândește</span>
               </span>
             </div>
           )}
@@ -175,10 +233,19 @@ export default function Aphelios() {
           <DiscountCard key={a.code} offer={{ code: a.code, percent: a.percent, expires_at: a.expires_at, label: a.label }}
             onApply={cart && cart.items.length > 0 ? () => applyCoupon(a.code) : undefined} />
         ))}
-        {actions.some((a) => a.type !== 'discount' && a.type !== 'add_to_cart') && (
+        {/* evenimentele din răspuns, ca o cartelă cu poza, data și prețul */}
+        {actions.some((a) => a.type === 'open_event') && (
+          <div className="mt-4 grid w-full max-w-md gap-2 text-left">
+            {actions.map((a, i) => a.type === 'open_event' && (
+              <EventActionCard key={i} slug={a.slug} label={a.label} onOpen={() => navigate(`/eveniment/${a.slug}`)} />
+            ))}
+          </div>
+        )}
+        {actions.some((a) => a.type !== 'discount' && a.type !== 'add_to_cart' && a.type !== 'open_event') && (
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             {actions.map((a, i) => {
-              const to = a.type === 'navigate' ? a.path : a.type === 'locate' ? `/prieteni?om=${a.user_id}` : a.type === 'open_event' ? `/eveniment/${a.slug}` : a.type === 'show_place' ? `/harta?loc=${a.slug}` : null
+              if (a.type === 'open_event') return null
+              const to = a.type === 'navigate' ? a.path : a.type === 'locate' ? `/prieteni?om=${a.user_id}` : a.type === 'show_place' ? `/harta?loc=${a.slug}` : null
               return to && (
                 <Link key={i} to={to} className="zirka-chip flex min-h-11 items-center gap-2 rounded-full bg-wave/15 px-4 text-sm font-bold text-wave hover:bg-wave/25 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none">
                   {a.label}
@@ -194,20 +261,22 @@ export default function Aphelios() {
             className={`grid size-14 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none ${typing ? 'bg-ink text-canvas' : 'bg-surface text-muted hover:text-ink'}`}>
             <Keyboard size={22} aria-hidden="true" /><span className="sr-only">Scrie în loc să vorbești</span>
           </button>
-          <button type="button" onClick={mic} disabled={thinking}
+          <button type="button" {...press} disabled={thinking} title="Atinge sau ține apăsat ca să vorbești"
             style={active ? { boxShadow: `0 0 0 ${6 + lvl * 22}px rgba(90,216,242,${0.12 + lvl * 0.18})` } : undefined}
             className={`zirka-launcher grid size-24 place-items-center rounded-full transition-[background-color,box-shadow] duration-100 focus-visible:ring-4 focus-visible:ring-focus focus-visible:outline-none disabled:opacity-60 ${active ? 'bg-wave text-canvas' : 'bg-primary text-on-primary hover:bg-primary-hover'}`}>
             {active ? <Square size={30} fill="currentColor" aria-hidden="true" /> : <Mic size={36} aria-hidden="true" />}
-            <span className="sr-only">{voice.listening ? 'Oprește ascultarea' : voice.speaking ? 'Oprește vocea' : 'Vorbește cu Aphelios'}</span>
+            <span className="sr-only">{voice.listening ? 'Oprește ascultarea' : voice.speaking ? 'Oprește vocea' : 'Vorbește cu Helios'}</span>
           </button>
           <span className="size-14" aria-hidden="true" />
         </div>
+        {voice.canListen && !active && !thinking && <p className="mt-3 text-sm text-faint">Atinge sau ține apăsat ca să vorbești</p>}
         {!voice.canListen && <p className="mt-4 text-sm text-faint">Browserul tău nu ascultă vocea: scrie întrebarea mai jos.</p>}
+        {voice.canSpeak && <div className="mt-4"><VoicePicker wide onSample={voice.speak} /></div>}
 
         {(typing || !voice.canListen) && (
           <form onSubmit={send} className="zirka-msg mt-5 flex w-full max-w-md items-center gap-1.5 rounded-[24px] bg-surface p-1.5 ring-2 ring-transparent focus-within:ring-wave/60">
-            <label htmlFor="zirka-text" className="sr-only">Întreabă-l pe Aphelios</label>
-            <input id="zirka-text" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder="Întreabă-l pe Aphelios…"
+            <label htmlFor="zirka-text" className="sr-only">Întreabă-l pe Helios</label>
+            <input id="zirka-text" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder="Întreabă-l pe Helios…"
               className="min-h-11 flex-1 bg-transparent px-4 text-[15px] placeholder:text-faint focus:outline-none" />
             <button type="submit" disabled={!text.trim() || thinking} className="grid size-11 place-items-center rounded-full bg-primary text-on-primary active:scale-90 disabled:bg-line-strong disabled:text-faint">
               <ArrowUp size={20} aria-hidden="true" /><span className="sr-only">Trimite</span>

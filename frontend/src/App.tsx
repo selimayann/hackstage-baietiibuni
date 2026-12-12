@@ -45,9 +45,10 @@ const Family = lazy(() => import('./pages/family/Family'))
 const Notifications = lazy(() => import('./pages/general/Notifications'))
 // WAVEZ 2 (docs/WAVEZ2.md)
 const Friends = lazy(() => import('./pages/friends/Friends'))
-const Aphelios = lazy(() => import('./pages/assistant/Aphelios'))
+const Helios = lazy(() => import('./pages/assistant/Helios'))
 const Discounts = lazy(() => import('./pages/wallet/Discounts'))
 const OrganizerDiscounts = lazy(() => import('./pages/wallet/OrganizerDiscounts'))
+const ViralClips = lazy(() => import('./pages/general/ViralClips'))
 const Privacy = lazy(() => import('./pages/general/Privacy'))
 const ClipStudio = lazy(() => import('./pages/clipstudio/ClipStudio'))
 const MerchStudio = lazy(() => import('./pages/merch/MerchStudio'))
@@ -102,12 +103,14 @@ export default function App() {
             <Route path="notificari" element={page(<Notifications />)} />
             {/* WAVEZ 2 */}
             <Route path="prieteni" element={page(<Friends />)} />
-            <Route path="zirka" element={page(<Aphelios />)} />
+            <Route path="zirka" element={page(<Helios />)} />
             {/* planetele sunt pe Acasă (sistemul solar); adresele vechi trimit acolo */}
             <Route path="planete" element={<Navigate to={{ pathname: '/', hash: '#galaxie' }} replace />} />
             <Route path="planeta/:slug" element={<Navigate to={{ pathname: '/', hash: '#galaxie' }} replace />} />
             <Route path="reduceri" element={page(<Discounts />)} />
             <Route path="organizator/reduceri" element={page(<OrganizerDiscounts />)} />
+            <Route path="organizator/clipuri" element={page(<ViralClips />)} />
+            <Route path="clipuri-virale" element={page(<ViralClips />)} />
             <Route path="confidentialitate" element={page(<Privacy />)} />
             <Route path="studio-clip" element={page(<ClipStudio />)} />
             <Route path="merch" element={page(<MerchStudio />)} />

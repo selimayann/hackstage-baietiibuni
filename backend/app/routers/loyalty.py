@@ -6,8 +6,8 @@ Plată SIMULATĂ la abonamente.
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from app.core import auth, clip_reach, points, subscriptions
-from app.core.models import ReferralBody, SubscribeBody
+from app.core import auth, clip_reach, perks, points, subscriptions, viral
+from app.core.models import ReferralBody, SubscribeBody, RedeemBody, ViralClipBody, ViralDecisionBody, ViralRefreshBody
 
 router = APIRouter(tags=["loyalty"])
 
@@ -26,8 +26,9 @@ def list_rewards(user: dict | None = Depends(auth.optional_user)) -> list[dict]:
 
 
 @router.post("/rewards/{reward_id}/redeem")
-def redeem(reward_id: str, user: dict = Depends(auth.require_user)) -> dict:
-    return points.redeem(user, reward_id)
+def redeem(reward_id: str, body: RedeemBody | None = None, user: dict = Depends(auth.require_user)) -> dict:
+    """Vouchere și experiențe: doar puncte. Merch cu `price_lei`: puncte plus restul din portofel (`body.points`)."""
+    return points.redeem(user, reward_id, body.points if body else None)
 
 
 @router.post("/referral/claim")
@@ -80,3 +81,49 @@ def unsubscribe(slug: str, user: dict = Depends(auth.require_user)) -> dict:
 @router.get("/me/subscriptions")
 def my_subscriptions(user: dict = Depends(auth.require_user)) -> list[dict]:
     return subscriptions.mine(user["id"])
+
+
+# ------------------------------------------------ puncte la standuri și vouchere (core/perks.py)
+
+
+@router.get("/me/vouchers")
+def my_vouchers(user: dict = Depends(auth.require_user)) -> list[dict]:
+    """Voucherele luate pe puncte: se aplică singure la plata la standul lor, până expiră."""
+    return perks.mine(user["id"])
+
+
+@router.get("/organizer/points")
+def points_economy(user: dict = Depends(auth.require_role("organizer"))) -> dict:
+    """Cât costă programul de puncte: puncte date și cheltuite, vouchere, cât s-a dat înapoi din încasările standurilor."""
+    return perks.economy()
+
+
+# ------------------------------------------------ clipuri virale pe TikTok (core/viral.py)
+
+
+@router.get("/viral/me")
+def my_viral(user: dict = Depends(auth.require_user)) -> dict:
+    """Codul personal, regulile și clipurile mele."""
+    return viral.mine(user["id"])
+
+
+@router.post("/viral/clips")
+def submit_viral(body: ViralClipBody, user: dict = Depends(auth.require_user)) -> dict:
+    """Linkul clipului de pe TikTok și captura postării. Claude citește descrierea, codul și views-urile."""
+    return viral.submit(user, body.url, body.screenshot)
+
+
+@router.post("/viral/clips/{clip_id}/refresh")
+def refresh_viral(clip_id: str, body: ViralRefreshBody, user: dict = Depends(auth.require_user)) -> dict:
+    """Captură nouă: dacă views-urile au trecut de încă un prag de 100.000, dă punctele noi."""
+    return viral.refresh(user, clip_id, body.screenshot)
+
+
+@router.get("/organizer/viral")
+def viral_queue(user: dict = Depends(auth.require_role("organizer"))) -> dict:
+    return viral.queue()
+
+
+@router.post("/organizer/viral/{clip_id}")
+def viral_decide(clip_id: str, body: ViralDecisionBody, user: dict = Depends(auth.require_role("organizer"))) -> dict:
+    return viral.decide(clip_id, body.approve, body.views)

@@ -1,40 +1,37 @@
-// Owner: Petru. Sfera lui Aphelios: o picătură de mare cu ochi. Înăuntru sunt valuri care se mișcă după stare:
-// stă (valuri liniștite), ascultă (valurile cresc cu vocea omului), gândește (apa se învârte, roz),
-// vorbește (valurile bat în ritmul vocii). Desen propriu, SVG; cu „mișcare redusă” rămâne nemișcată.
+// Helios, asistentul cu voce: un soare care e și asistent. Discul e soarele la apus (alb, chihlimbar, coral),
+// iar razele sunt undele vocii, ca un egalizator așezat în cerc: stă (razele respiră încet), ascultă (razele cresc
+// cu vocea omului, într-un val care trece prin ele), gândește (razele se rotesc ca un indicator, roz-violet),
+// vorbește (razele bat în ritmul vocii lui). Doi ochi mici îi dau personalitate. Desen propriu, SVG;
+// cu „mișcare redusă” rămâne nemișcat. Numele componentei și al fișierului rămân cele vechi (#195).
 import { useEffect, useId, useRef } from 'react'
 import './zirka.css'
 
 export type ZirkaOrbState = 'idle' | 'listening' | 'thinking' | 'speaking'
 
-const PALETTE: Record<ZirkaOrbState, [string, string, string]> = {
-  // [valul din spate, valul din mijloc, valul din față]
-  idle: ['#b79bff', '#7c5cff', '#ff3d9a'],
-  listening: ['#d9c8ff', '#b79bff', '#b79bff'],
-  thinking: ['#ff6fae', '#b56cff', '#7c5cff'],
-  speaking: ['#b79bff', '#7c5cff', '#ff3d9a'],
+const RAYS = 14
+const INNER = 31 // de unde pornesc razele (discul are raza 26)
+
+/** Culoarea razelor și a marginii discului, după stare. */
+const PALETTE: Record<ZirkaOrbState, { ray: string; rim: string }> = {
+  idle: { ray: '#ffb347', rim: '#ff7a59' },
+  listening: { ray: '#ffd166', rim: '#ff9f43' },
+  thinking: { ray: '#ff6fae', rim: '#b56cff' },
+  speaking: { ray: '#ffc24b', rim: '#ff6b5b' },
 }
 
-/** Cât de înalte sunt valurile și cât de repede merg, după stare. */
-function target(state: ZirkaOrbState, level: number) {
+/** Lungimea fiecărei raze la momentul t, după stare și volum. */
+function rayLength(state: ZirkaOrbState, i: number, t: number, level: number) {
+  const a = (i / RAYS) * Math.PI * 2
   switch (state) {
-    case 'listening':
-      return { amp: 3 + level * 14, speed: 0.06, base: 54 - level * 8 }
-    case 'thinking':
-      return { amp: 5, speed: 0.11, base: 56 }
-    case 'speaking':
-      return { amp: 4 + level * 12, speed: 0.08, base: 52 - level * 6 }
-    default:
-      return { amp: 2.6, speed: 0.022, base: 58 }
+    case 'listening': // un val care trece prin raze, mai mare când omul vorbește mai tare
+      return 5 + (4 + level * 12) * (0.5 + 0.5 * Math.sin(a * 2 - t * 5))
+    case 'thinking': // o rază lungă care se rotește, ca un indicator de încărcare
+      return 4 + 9 * Math.max(0, Math.cos(a - t * 4)) ** 3
+    case 'speaking': // razele bat în ritmul vocii, fiecare puțin altfel
+      return 5 + (3 + level * 11) * (0.55 + 0.45 * Math.sin(t * 9 + i * 1.7))
+    default: // respiră încet
+      return 6 + 2 * Math.sin(t * 1.4 + a)
   }
-}
-
-function wavePath(base: number, amp: number, phase: number, k: number) {
-  let d = `M0 ${base + amp * Math.sin(phase)}`
-  for (let x = 4; x <= 100; x += 4) {
-    const y = base + amp * Math.sin(x * k + phase) + amp * 0.35 * Math.sin(x * k * 2.3 + phase * 1.6)
-    d += ` L${x} ${y.toFixed(2)}`
-  }
-  return `${d} L100 100 L0 100 Z`
 }
 
 export default function ZirkaOrb({
@@ -52,7 +49,7 @@ export default function ZirkaOrb({
   className?: string
 }) {
   const uid = useId().replace(/:/g, '')
-  const paths = [useRef<SVGPathElement>(null), useRef<SVGPathElement>(null), useRef<SVGPathElement>(null)]
+  const rays = useRef<(SVGLineElement | null)[]>([])
   const live = useRef({ state, level })
   useEffect(() => {
     live.current = { state, level }
@@ -60,16 +57,25 @@ export default function ZirkaOrb({
 
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const cur = { amp: 2.6, base: 58, phase: 0 }
+    const cur = Array.from({ length: RAYS }, () => 6)
+    const start = performance.now()
     let raf = 0
     const draw = () => {
-      const t = target(live.current.state, Math.min(1, Math.max(0, live.current.level)))
-      cur.amp += (t.amp - cur.amp) * 0.12
-      cur.base += (t.base - cur.base) * 0.08
-      if (!reduce) cur.phase += t.speed
-      paths[0].current?.setAttribute('d', wavePath(cur.base - 7, cur.amp * 0.8, cur.phase * 0.7 + 2, 0.07))
-      paths[1].current?.setAttribute('d', wavePath(cur.base - 2, cur.amp, -cur.phase * 0.9 + 1, 0.09))
-      paths[2].current?.setAttribute('d', wavePath(cur.base + 6, cur.amp * 0.7, cur.phase * 1.2, 0.06))
+      const t = reduce ? 0 : (performance.now() - start) / 1000
+      const { state: s, level: l } = live.current
+      for (let i = 0; i < RAYS; i++) {
+        const target = rayLength(s, i, t, Math.min(1, Math.max(0, l)))
+        cur[i] += (target - cur[i]) * (reduce ? 1 : 0.2)
+        const a = (i / RAYS) * Math.PI * 2 - Math.PI / 2
+        const r1 = INNER, r2 = INNER + cur[i]
+        const el = rays.current[i]
+        if (el) {
+          el.setAttribute('x1', (50 + r1 * Math.cos(a)).toFixed(2))
+          el.setAttribute('y1', (50 + r1 * Math.sin(a)).toFixed(2))
+          el.setAttribute('x2', (50 + r2 * Math.cos(a)).toFixed(2))
+          el.setAttribute('y2', (50 + r2 * Math.sin(a)).toFixed(2))
+        }
+      }
       if (!reduce) raf = requestAnimationFrame(draw)
     }
     draw()
@@ -81,54 +87,57 @@ export default function ZirkaOrb({
     return () => cancelAnimationFrame(raf)
   }, [])
 
-  const [back, mid, front] = PALETTE[state]
+  const { ray, rim } = PALETTE[state]
+  const ink = '#3b1d12' // ochii: maro foarte închis, se citesc pe discul cald
   return (
-    <svg
-      viewBox="0 0 100 100"
-      width={size}
-      height={size}
-      className={`zirka-orb ${className}`}
-      data-state={state}
-      aria-hidden="true"
-    >
+    <svg viewBox="0 0 100 100" width={size} height={size} className={`zirka-orb helios ${className}`} data-state={state} aria-hidden="true">
       <defs>
-        <clipPath id={`zc${uid}`}>
-          <circle cx="50" cy="50" r="46" />
-        </clipPath>
-        <radialGradient id={`zbg${uid}`} cx="50%" cy="30%" r="75%">
-          <stop offset="0%" stopColor="#1d3a44" />
-          <stop offset="100%" stopColor="#0a1216" />
+        {/* soarele la apus: alb în centru, chihlimbar, coral pe margine */}
+        <radialGradient id={`hc${uid}`} cx="42%" cy="38%" r="70%">
+          <stop offset="0%" stopColor="#fffaf0" />
+          <stop offset="38%" stopColor="#ffd27a" />
+          <stop offset="78%" stopColor="#ff9f43" />
+          <stop offset="100%" stopColor={rim} />
         </radialGradient>
-        <linearGradient id={`zfront${uid}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={front} />
-          <stop offset="100%" stopColor={mid} />
-        </linearGradient>
+        <radialGradient id={`hg${uid}`} cx="50%" cy="50%" r="50%">
+          <stop offset="45%" stopColor={ray} stopOpacity="0.35" />
+          <stop offset="100%" stopColor={ray} stopOpacity="0" />
+        </radialGradient>
       </defs>
-      <circle cx="50" cy="50" r="48" className="zirka-orb-halo" fill="none" stroke={state === 'thinking' ? '#ff6fae' : '#5ad8f2'} strokeWidth="2" />
-      <g clipPath={`url(#zc${uid})`}>
-        <rect width="100" height="100" fill={`url(#zbg${uid})`} />
-        <path ref={paths[0]} fill={back} fillOpacity="0.45" className="zirka-orb-fill" />
-        <path ref={paths[1]} fill={mid} fillOpacity="0.8" className="zirka-orb-fill" />
-        <path ref={paths[2]} fill={`url(#zfront${uid})`} className="zirka-orb-fill" />
-        {/* luciul de sticlă */}
-        <ellipse cx="34" cy="22" rx="16" ry="7" fill="#fff" fillOpacity="0.14" transform="rotate(-24 34 22)" />
+
+      {/* lumina din jurul soarelui */}
+      <circle cx="50" cy="50" r="49" fill={`url(#hg${uid})`} className="helios-glow" />
+      <circle cx="50" cy="50" r="47" className="zirka-orb-halo" fill="none" stroke={ray} strokeWidth="1.6" />
+
+      {/* razele: undele vocii */}
+      <g stroke={ray} strokeWidth="4.2" strokeLinecap="round">
+        {Array.from({ length: RAYS }, (_, i) => (
+          <line key={i} ref={(el) => { rays.current[i] = el }} x1="50" y1="19" x2="50" y2="13" />
+        ))}
       </g>
+
+      {/* discul */}
+      <circle cx="50" cy="50" r="26" fill={`url(#hc${uid})`} />
+      <circle cx="50" cy="50" r="26" fill="none" stroke="#fff" strokeOpacity="0.35" strokeWidth="1" />
+
       {eyes && (
         <g className="zirka-orb-eyes">
           {state === 'speaking' ? (
             <>
-              <path d="M33 38 q5 -6 10 0" fill="none" stroke="#f3f1ea" strokeWidth="3.4" strokeLinecap="round" />
-              <path d="M57 38 q5 -6 10 0" fill="none" stroke="#f3f1ea" strokeWidth="3.4" strokeLinecap="round" />
+              <path d="M40 49 q3.5 -4.5 7 0" fill="none" stroke={ink} strokeWidth="2.8" strokeLinecap="round" />
+              <path d="M53 49 q3.5 -4.5 7 0" fill="none" stroke={ink} strokeWidth="2.8" strokeLinecap="round" />
             </>
           ) : (
             <g className="zirka-orb-blink">
-              <rect x={state === 'thinking' ? 37 : 34} y={state === 'thinking' ? 28 : 31} width="7" height={state === 'listening' ? 13 : 11} rx="3.5" fill="#f3f1ea" />
-              <rect x={state === 'thinking' ? 59 : 56} y={state === 'thinking' ? 28 : 31} width="7" height={state === 'listening' ? 13 : 11} rx="3.5" fill="#f3f1ea" />
+              <rect x={state === 'thinking' ? 42 : 41} y={state === 'thinking' ? 41 : 43} width="5" height={state === 'listening' ? 10 : 8.5} rx="2.5" fill={ink} />
+              <rect x={state === 'thinking' ? 55 : 54} y={state === 'thinking' ? 41 : 43} width="5" height={state === 'listening' ? 10 : 8.5} rx="2.5" fill={ink} />
             </g>
           )}
+          {/* obrajii: o umbră caldă, ca să pară prietenos */}
+          <ellipse cx="37.5" cy="58" rx="3.6" ry="2" fill="#ff6b5b" fillOpacity="0.35" />
+          <ellipse cx="62.5" cy="58" rx="3.6" ry="2" fill="#ff6b5b" fillOpacity="0.35" />
         </g>
       )}
-      <circle cx="50" cy="50" r="46" fill="none" stroke="#f3f1ea" strokeOpacity="0.1" strokeWidth="1.2" />
     </svg>
   )
 }

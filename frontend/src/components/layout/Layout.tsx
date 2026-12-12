@@ -8,6 +8,7 @@ import {
   AudioLines,
   BadgePercent,
   Bell,
+  Clapperboard,
   CalendarDays,
   Map as MapIcon,
   Sparkles,
@@ -34,6 +35,8 @@ import { Toaster, toast } from '../ui/Toast'
 import AssistantWidget from '../assistant/AssistantWidget'
 import NotificationBell from './NotificationBell'
 import PlanetBadge from './PlanetBadge'
+import CrowdBanner from './CrowdBanner'
+import CrowdOffer from './CrowdOffer'
 import { OfflineBanner, registerServiceWorker } from './offline'
 import { NotificationsProvider } from './notifications'
 import PageErrorBoundary from './PageErrorBoundary'
@@ -62,21 +65,34 @@ const PUBLIC_NAV: NavItem[] = [
 const TICKETS: NavItem = { to: '/biletele-mele', label: 'Bilete', icon: Ticket }
 const WALLET: NavItem = { to: '/portofel', label: 'Portofel', icon: Wallet }
 const FAMILY: NavItem = { to: '/familie', label: 'Familie', icon: HeartHandshake }
-// WAVEZ 2: găsește-ți oamenii (harta-radar) și Aphelios (fost Zirka), asistentul cu voce; ruta rămâne /zirka.
+// WAVEZ 2: găsește-ți oamenii (harta-radar) și Helios (fost Zirka), asistentul cu voce; ruta rămâne /zirka.
 const FRIENDS: NavItem = { to: '/prieteni', label: 'Prietenii', icon: Radar }
-const ZIRKA: NavItem = { to: '/zirka', label: 'Aphelios', icon: AudioLines }
+const ZIRKA: NavItem = { to: '/zirka', label: 'Helios', icon: AudioLines }
 const PERSONAL_NAV: NavItem[] = [
   FRIENDS,
   ZIRKA,
   TICKETS,
   WALLET,
   { to: '/puncte', label: 'Puncte', icon: Star },
+  { to: '/clipuri-virale', label: 'Clipuri virale', icon: Clapperboard },
   { to: '/reduceri', label: 'Reduceri', icon: BadgePercent },
   // Biletele înaintea boților și revânzarea la preț corect (issue #107: să se găsească din meniu).
   { to: '/presale', label: 'Presale', icon: Zap },
   { to: '/revanzare', label: 'Revânzare', icon: ArrowLeftRight },
   FAMILY,
 ]
+
+/** Organizatorul nu cumpără bilete și nu are portofel (#242): în locul funcțiilor de fan vede ce-i trebuie lui. */
+const ORGANIZER_NAV: NavItem[] = [
+  { to: '/organizator/reduceri', label: 'Reduceri pentru fani', icon: BadgePercent },
+  { to: '/organizator/clipuri', label: 'Clipuri virale', icon: Clapperboard },
+  ZIRKA,
+]
+/** Artistul nu cumpără bilete și nu-și caută gașca prin festival (#254, #256): are Studio (din roleNav) și Helios. */
+const ARTIST_NAV: NavItem[] = [ZIRKA]
+const isFan = (user: User | null) => user?.role !== 'organizer' && user?.role !== 'artist'
+const personalNav = (user: User | null): NavItem[] =>
+  user?.role === 'organizer' ? ORGANIZER_NAV : user?.role === 'artist' ? ARTIST_NAV : PERSONAL_NAV
 
 /** Pagina rolului: artistul are studioul, organizatorul tabloul live. */
 function roleNav(user: User | null): NavItem | null {
@@ -103,6 +119,9 @@ const MENU_COLOR: Record<string, string> = {
   '/prieteni': 'var(--color-pop-coral)',
   '/familie': 'var(--color-pop-coral)',
   '/zirka': 'var(--color-pop-coral)',
+  '/organizator/reduceri': 'var(--color-pop-coral)',
+  '/organizator/clipuri': 'var(--color-pop-coral)',
+  '/clipuri-virale': 'var(--color-pop-coral)',
 }
 
 const HINTS: Record<string, string> = {
@@ -122,6 +141,9 @@ const HINTS: Record<string, string> = {
   '/revanzare': 'La preț corect',
   '/studio': 'Fanii tăi',
   '/organizator': 'În timp real',
+  '/organizator/reduceri': 'Oferte, mulțime și puncte',
+  '/organizator/clipuri': 'Clipurile de verificat',
+  '/clipuri-virale': 'Puncte din TikTok',
 }
 
 
@@ -197,7 +219,7 @@ function AccountMenu() {
   }
 
   const role = roleNav(user)
-  const links = [...(role ? [role] : []), ...PERSONAL_NAV, { to: '/notificari', label: 'Notificări', icon: Bell }, { to: '/cont', label: 'Contul meu', icon: UserRound }]
+  const links = [...(role ? [role] : []), ...personalNav(user), { to: '/notificari', label: 'Notificări', icon: Bell }, { to: '/cont', label: 'Contul meu', icon: UserRound }]
   return (
     <div ref={box} className="sm:relative">
       <button
@@ -301,7 +323,7 @@ function Shell() {
     return () => window.clearTimeout(t)
   }, [user])
   const nav = [...PUBLIC_NAV, ...(roleNav(user) ? [roleNav(user)!] : [])]
-  const mobileNav = [...PUBLIC_NAV, ...(user ? PERSONAL_NAV : []), ...(roleNav(user) ? [roleNav(user)!] : [])]
+  const mobileNav = [...PUBLIC_NAV, ...(user ? personalNav(user) : []), ...(roleNav(user) ? [roleNav(user)!] : [])]
   useCartToast()
   // Meniul e deschis doar pentru pagina pe care a fost deschis: la navigare se închide singur.
   const [menuOpenFor, setMenuOpenFor] = useState<string | null>(null)
@@ -403,13 +425,14 @@ function Shell() {
         )}
       >
         <div className="flex h-16 items-center justify-between gap-2 px-[var(--m)]">
-          <div className="flex items-center gap-4">
+          {/* min-w-0: pe telefoanele înguste (360 px) marca și planeta cedează primele (#199). */}
+          <div className="flex min-w-0 items-center gap-2 sm:gap-4">
             <Logo compact />
             <NightClock className="hidden sm:inline" />
             <PlanetBadge />
           </div>
 
-          <div className="flex items-center gap-0.5">
+          <div className="flex shrink-0 items-center gap-0.5">
             <button
               type="button"
               onClick={() => {
@@ -419,13 +442,13 @@ function Shell() {
               aria-label="Caută"
               aria-haspopup="dialog"
               aria-keyshortcuts="/ Control+K Meta+K"
-              className="flex size-11 items-center justify-center rounded-full text-ink hover:bg-subtle"
+              className="flex size-11 items-center justify-center rounded-full text-ink hover:bg-subtle max-[379px]:hidden"
             >
               <Search aria-hidden="true" className="size-[18px]" />
             </button>
             {user && <NotificationBell />}
             <AccountMenu />
-            <CartLink />
+            {isFan(user) && <CartLink />}
             <button
               ref={burgerRef}
               type="button"
@@ -433,7 +456,7 @@ function Shell() {
               aria-expanded={menuOpen}
               aria-controls="meniu-mobil"
               data-open={menuOpen}
-              className="menu-toggle ml-1 flex h-11 items-center gap-3 rounded-full pr-1 pl-1 text-sm font-medium text-ink sm:ml-2 sm:pl-4"
+              className="menu-toggle ml-0.5 flex h-11 items-center gap-3 rounded-full pr-1 pl-1 text-sm font-medium text-ink sm:ml-2 sm:pl-4"
             >
               <span className="max-sm:sr-only">{menuOpen ? 'Închide' : 'Meniu'}</span>
               <span aria-hidden="true" className="menu-glyph">
@@ -444,6 +467,9 @@ function Shell() {
           </div>
         </div>
       </header>
+      {/* Aglomerație sau caniculă acum (#210): pentru toată lumea, sub antet. */}
+      <CrowdOffer />
+      <CrowdBanner />
 
       {/* Meniul: în stânga, locurile festivalului scrise mare; în dreapta, ale tale, ca o listă scurtă cu iconițe. */}
       <nav ref={menuRef} tabIndex={-1} id="meniu-mobil" aria-label="Navigare principală" data-open={menuOpen} className="mobile-menu outline-none">
@@ -465,6 +491,18 @@ function Shell() {
           </ul>
 
           <div className="flex flex-col gap-8 lg:pt-3">
+            {/* Sub 380 px căutarea nu mai încape în antet (#199): e aici, primul lucru din meniu. */}
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false)
+                setSearchOpenFor(here)
+              }}
+              className="flex min-h-12 items-center gap-3 rounded-full bg-subtle px-5 text-left text-muted min-[380px]:hidden"
+            >
+              <Search aria-hidden="true" className="size-5" />
+              Caută evenimente sau artiști
+            </button>
             {user ? (
               <>
                 <section aria-label="Ale tale" className="mm-item" style={{ '--i': nav.length } as CSSProperties}>
@@ -541,11 +579,17 @@ function Shell() {
             <Logo />
             <p className="max-w-[34ch] text-[15px] text-muted">Biletele, banii de pe brățară și prietenii tăi, într-o singură aplicație de festival.</p>
             <div className="flex flex-wrap gap-2">
-              <Button to="/evenimente" size="sm">
-                Ia-ți bilet
-              </Button>
+              {!isFan(user) && roleNav(user) ? (
+                <Button to={roleNav(user)!.to} size="sm">
+                  {roleNav(user)!.label}
+                </Button>
+              ) : (
+                <Button to="/evenimente" size="sm">
+                  Ia-ți bilet
+                </Button>
+              )}
               <Button to="/zirka" size="sm" variant="secondary">
-                Întreabă-l pe Aphelios
+                Întreabă-l pe Helios
               </Button>
             </div>
           </div>
@@ -562,7 +606,7 @@ function Shell() {
             {
               title: 'Despre',
               links: [
-                ['/biletele-mele', 'Biletele mele'],
+                ...(isFan(user) ? [['/biletele-mele', 'Biletele mele']] : []),
                 ['/despre', 'Despre proiect'],
                 ['/despre#credite-foto', 'Credite foto'],
                 ['/confidentialitate', 'Confidențialitate'],
@@ -584,7 +628,7 @@ function Shell() {
           ))}
         </div>
         <p className="mx-auto max-w-[1200px] px-[var(--m)] pb-8 text-[13px] text-faint">
-          © {BRAND.edition} {BRAND.name} · proiect HACKSTAGE 2026. Brand, artiști și locații fictive; plățile și datele live sunt simulate.
+          © {BRAND.edition} {BRAND.name} · proiect demo la HACKSTAGE 2026, pentru NIBIRU, partenerul evenimentului. Plățile și datele live sunt simulate; sponsorii sunt fictivi.
           Fără trackere; conturile de sub 18 ani nu văd reclame la alcool, pariuri sau tutun.
         </p>
       </footer>

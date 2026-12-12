@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { House, Minus, Moon, Play, Plus, RotateCw, Square, Sun } from 'lucide-react'
 import { cn } from '../../ui'
 import { CATEGORIES, MINOR } from '../categories'
+import type { RouteMode, RouteZone, Trip } from '../crowdRoute'
 import { THEMES, type Spot3D } from './planets'
 import { hasLogo, logoStyle } from './nibiru/logos'
 import { nibiruWorld } from './nibiru/world'
@@ -44,8 +45,11 @@ interface Props {
   rings?: boolean
   /** locul de plecare: de la el până la cel ales se desenează drumul */
   from?: string | null
-  /** minutele drumului desenat */
-  onRoute?: (minutes: number | null) => void
+  /** zonele de care ține cont drumul și cum îl alegem */
+  routeZones?: RouteZone[]
+  mode?: RouteMode
+  /** drumul desenat: minutele și ce ocolește */
+  onRoute?: (trip: Trip<unknown> | null) => void
   onStats?: (stats: FestivalScene['stats']) => void
   onBroken?: () => void
   className?: string
@@ -53,13 +57,11 @@ interface Props {
 
 /** Cât de sus stă pinul deasupra clădirii. */
 const HEIGHT: Partial<Record<Spot3D['model'], number>> = { mainStage: 29, bowl: 25, ferris: 28, bigTent: 13, hall: 14, sledding: 15, shellStage: 14, lightsCourt: 11, cinema: 10, bigWheel: 36, parkingNorth: 16, parkingSouth: 16, busStation: 11, beachBar: 12, exhibit: 12, arena: 55, centralStage: 33, beerGarden: 15, spaceTheater: 16, foolHall: 13, lidlStore: 11, hypePlay: 14, rides: 14, museum: 17, balloon: 30, wreck: 12, campingField: 9, entrance: 15, ziplineNorth: 26, ziplineSouth: 26, umbrellaRink: 10, hospital: 10, namedStand: 8, vip: 10, gate: 11, terrace: 9, bridge: 11, lanterns: 7, club: 9, arcade: 9 }
-/** Un om face cam 75 m pe minut; o unitate din hartă are aproximativ 2 m. */
-const UNITS_PER_MINUTE = 36
 const rank = (s: Spot3D) => (s.major ? 0 : MINOR.includes(s.category) ? 2 : 1)
 
 const NO_PEOPLE: MapPerson3D[] = []
 
-export default function Map3D({ planet, spots, people = NO_PEOPLE, activePerson, onPickPerson, noTour = false, shown = () => true, selected, onSelect, crowd, rings = false, from, onRoute, onStats, onBroken, className }: Props) {
+export default function Map3D({ planet, spots, people = NO_PEOPLE, activePerson, onPickPerson, noTour = false, shown = () => true, selected, onSelect, crowd, rings = false, from, routeZones, mode, onRoute, onStats, onBroken, className }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const pins = useRef(new Map<string, HTMLButtonElement>())
   const folk = useRef(new Map<string, HTMLButtonElement>())
@@ -88,7 +90,8 @@ export default function Map3D({ planet, spots, people = NO_PEOPLE, activePerson,
         const el = pins.current.get(s.slug)
         if (!el) continue
         engine.project(s, (HEIGHT[s.model] ?? 8) * (s.scale ?? 1), at)
-        el.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -100%)`
+        // pinii ascunși nu se mută: pagina are de refăcut doar ce se vede
+        if (sorting || el.dataset.on === 'true') el.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -100%)`
         if (!sorting) continue
         const chosen = s === first
         const named = chosen || s.major || at.far < 92
@@ -100,9 +103,8 @@ export default function Map3D({ planet, spots, people = NO_PEOPLE, activePerson,
         const signed = s.model === 'namedStand' && at.far < (hasLogo(s.slug) ? 125 : 75)
         const visible = at.on && (chosen || (shown(s) && at.far < limit && free && !signed))
         if (visible) taken.push(box)
-        el.dataset.on = String(visible)
-        el.dataset.named = String(named)
-        el.tabIndex = visible ? 0 : -1
+        if (el.dataset.on !== String(visible)) { el.dataset.on = String(visible); el.tabIndex = visible ? 0 : -1 }
+        if (el.dataset.named !== String(named)) el.dataset.named = String(named)
       }
       // oamenii stau deasupra pinului locului; cei din același loc, unul lângă altul
       const seats = new Map<string, number>()
@@ -147,9 +149,8 @@ export default function Map3D({ planet, spots, people = NO_PEOPLE, activePerson,
   useEffect(() => scene?.setNight(night), [scene, night])
   useEffect(() => scene?.setCrowd(crowd ?? [], rings), [scene, crowd, rings])
   useEffect(() => {
-    const length = scene?.setFocus(spots.find((s) => s.slug === selected), spots.find((s) => s.slug === from))
-    onRoute?.(length ? Math.max(1, Math.round(length / UNITS_PER_MINUTE)) : null)
-  }, [scene, spots, selected, from, onRoute])
+    onRoute?.(scene?.setFocus(spots.find((s) => s.slug === selected), spots.find((s) => s.slug === from), routeZones, mode) ?? null)
+  }, [scene, spots, selected, from, routeZones, mode, onRoute])
 
   // turul ghidat: zboară pe rând la reperele mari, până atinge omul harta
   useEffect(() => {
@@ -166,7 +167,7 @@ export default function Map3D({ planet, spots, people = NO_PEOPLE, activePerson,
 
   if (broken) return <p role="alert" className="rounded-2xl bg-warning-soft p-4 text-warning">Telefonul sau browserul tău nu poate desena harta 3D.</p>
   return (
-    <div role="group" aria-label="Harta 3D" onPointerDownCapture={(e) => { if (!(e.target as Element).closest('[data-tour]')) setTour(false) }} className={cn('map3d relative isolate overflow-hidden bg-canvas', className)}>
+    <div role="group" aria-label="Harta 3D" onPointerDownCapture={(e) => { if (!(e.target as Element).closest('[data-tour]')) setTour(false) }} className={cn('map3d relative isolate overflow-hidden bg-canvas select-none', className)}>
       {/* un canvas nou pentru fiecare planetă: contextul WebGL vechi se eliberează */}
       <canvas key={planet} ref={canvas} aria-hidden className="block size-full touch-none" />
       {!scene && <p role="status" className="absolute inset-0 grid place-items-center bg-canvas font-semibold text-muted"><span className="animate-pulse motion-reduce:animate-none">Se pregătește harta…</span></p>}
@@ -230,7 +231,7 @@ export default function Map3D({ planet, spots, people = NO_PEOPLE, activePerson,
 
 function Tool({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" aria-label={label} title={label} onClick={onClick} className="grid size-11 place-items-center rounded-full bg-canvas/75 text-ink ring-1 ring-white/20 backdrop-blur ring-inset hover:bg-canvas [&_svg]:size-5">
+    <button type="button" aria-label={label} title={label} onClick={onClick} className="grid size-11 place-items-center rounded-full bg-canvas/85 text-ink ring-1 ring-white/20 ring-inset hover:bg-canvas [&_svg]:size-5">
       {children}
     </button>
   )

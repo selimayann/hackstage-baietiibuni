@@ -3,7 +3,9 @@ import math
 
 import pytest
 
-from app.festival import store
+from app.core import db, discounts
+from app.core.store import store as core
+from app.festival import gates, store
 from tests.test_wavez import with_role
 
 
@@ -11,13 +13,13 @@ from tests.test_wavez import with_role
 def at(monkeypatch):
     clock = {"s": 100_000.0}
     monkeypatch.setattr(store, "_clock", lambda: clock["s"])
-    for state in (store._phases, store._active, store._notified):
+    for state in (store._phases, store._active, store._notified, gates._cache):
         state.clear()
 
     def forward(minutes):
         clock["s"] += minutes * 60 / store.SPEED
     yield forward
-    for state in (store._phases, store._active, store._notified):
+    for state in (store._phases, store._active, store._notified, gates._cache):
         state.clear()
 
 
@@ -28,27 +30,124 @@ def zone(status, slug):
 def test_normal_e_linistit(at):
     for _ in range(240):
         at(1)
-        assert store.organizer_status()["alerts"] == []
+        s = store.organizer_status()
+        assert s["alerts"] == [] and s["offers"] == []
 
 
 def test_surge_avertizeaza_cu_30_de_minute_inainte(at, monkeypatch):
     sent = []
     monkeypatch.setattr(store, "_notify", sent.append)
+    monkeypatch.setattr(store, "OFFER_MAX", 0)  # aici măsurăm doar estimarea, fără ce facem noi ca să oprim creșterea
     at(10)
     store.simulate("surge")
     warned = danger = None
     for m in range(1, 70):
         at(1)
         s = store.organizer_status()
-        if s["alerts"] and warned is None:
+        if warned is None and any(a["zone_slug"] == "fata-scenei" for a in s["alerts"]):
             warned = m
-            assert s["alerts"][0]["severity"] == "critical"
-            assert s["alerts"][0]["zone_slug"] == "fata-scenei"
+            assert s["alerts"][0]["severity"] == "critical"  # înaintea cozii de la poartă
             assert zone(s, "fata-scenei")["level"] in ("ok", "busy")
         if zone(s, "fata-scenei")["level"] == "danger" and danger is None:
             danger = m
     assert warned and danger and 24 <= danger - warned <= 36, (warned, danger)
-    assert len(sent) == 1  # o singură notificare
+    assert sorted(a["id"] for a in sent) == ["crowd-fata-scenei", "gate-poarta-vest"]  # câte o singură notificare
+
+
+def surge(at, minutes):
+    """Pornește „surge” și întoarce starea din fiecare minut."""
+    at(10)
+    store.simulate("surge")
+    return [(at(1), store.organizer_status())[1] for _ in range(minutes)]
+
+
+def gate(status, slug="poarta-vest"):
+    return next(g for g in status["gates"] if g["slug"] == slug)
+
+
+def test_coada_de_la_poarta_se_anunta_inainte_sa_se_faca(at):
+    history = surge(at, 60)
+    warned = next(i for i, s in enumerate(history) if any(a["id"] == "gate-poarta-vest" for a in s["alerts"]))
+    queued = next(i for i, s in enumerate(history) if gate(s)["wait_minutes"] >= gates.QUEUE)
+    assert queued - warned >= 10, (warned, queued)
+    alert = next(a for a in history[warned]["alerts"] if a["id"] == "gate-poarta-vest")
+    assert "autobuze ajung la" in alert["body"] and "Deschide încă" in alert["body"] and "Poarta de acces 2 e liberă" in alert["body"]
+    assert gate(history[warned])["better"] == "poarta-sud"
+    assert all(gate(s, "poarta-sud")["wait_minutes"] < gates.FREE for s in history)  # nu mutăm coada dincolo
+    assert max(gate(s)["wait_minutes"] for s in history) <= 25
+    # autobuzul sosit deodată nu se prelungește în viitor, ca și cum ar tot veni
+    assert max(gate(s)["forecast_minutes"] for s in history) <= 35
+    assert not any(a["id"].startswith("gate-") for a in history[-1]["alerts"])
+
+
+def test_vizitatorii_afla_de_coada_si_de_poarta_libera(client, at):
+    surge(at, 4)
+    live = client.get("/api/live").json()
+    alert = next(a for a in live["alerts"] if a["zone_slug"] == "poarta-vest")
+    assert alert["title"] == "La Poarta de acces 1 se face coadă în 15 minute" and "Poarta de acces 2 e liberă" in alert["body"]
+    assert "Poarta 1" in gate(live)["aliases"] and "queue" not in gate(live)
+    assert "offers" not in live and "to_enter" not in live
+
+
+def test_oferta_indoaie_curba(at):
+    history = surge(at, 45)
+    first = next(s for s in history if s["offers"])
+    offer = first["offers"][0]
+    assert offer["from_zone"] == "fata-scenei" and offer["to_zone"] in store._food_zones() and offer["active"]
+    assert offer["percent"] == min(20, discounts.settings()["max_percent"])
+    assert zone(first, "fata-scenei")["density"] < store.CROWDED  # pornește înainte să fie aglomerat
+    last = history[-1]
+    assert last["offers"][0]["density"] < last["offers"][0]["density_without"] - 0.15
+    assert all(zone(s, "fata-scenei")["level"] != "danger" for s in history)
+    assert all(z["level"] in ("ok", "busy") for s in history for z in s["zones"] if z["slug"] != "fata-scenei")
+    curve = last["offers"][0]["curve"]
+    assert curve[0]["density"] == curve[0]["density_without"] and curve[-1]["density"] < curve[-1]["density_without"]
+    for s in history:
+        assert sum(o["active"] for o in s["offers"]) <= 1 and len(s["offers"]) <= store.OFFER_MAX
+
+
+def test_fara_reduceri_pornite_nu_pleaca_nicio_oferta(at, monkeypatch):
+    monkeypatch.setattr(discounts, "settings", lambda: {"enabled": False, "max_percent": 15})
+    assert not any(s["offers"] for s in surge(at, 30))
+
+
+def test_scanarile_si_biletele_reale_intra_in_prognoza(at):
+    from datetime import datetime, timezone
+
+    today = datetime.now(gates.TZ).date().isoformat()
+    sku = next(s for s, p in core.products.items() if p.get("event_slug") == "valuri-festival-2027" and p["kind"] == "ticket")
+    before, scans = gates._load_tickets_and_scans()
+    order = {"number": "PORTI-1", "email": "a@b.ro", "created_at": datetime.now(timezone.utc), "grand_total": 0, "data": {}}
+    with core.engine.begin() as conn:
+        conn.execute(db.orders.insert().values(**order))
+        for i, day in enumerate([today, f"2020-01-01 – {today}", "2020-01-01"]):  # al treilea bilet e pentru altă zi
+            conn.execute(db.tickets.insert().values(code=f"PORTI-{i}", order_number="PORTI-1", sku=sku, status="valid", valid_on=day))
+    try:
+        assert gates._load_tickets_and_scans()[0] == before + 2
+        with core.engine.begin() as conn:
+            conn.execute(db.gate_events.insert().values(
+                created_at=datetime.now(timezone.utc), fan_name="Test Porti", event="intrat", gate="Poarta 1"))
+        left, recent = gates._load_tickets_and_scans()
+        assert left == before + 1 and recent["poarta-vest"] == scans.get("poarta-vest", 0) + 1
+    finally:
+        with core.engine.begin() as conn:
+            conn.execute(db.gate_events.delete().where(db.gate_events.c.fan_name == "Test Porti"))
+            conn.execute(db.tickets.delete().where(db.tickets.c.order_number == "PORTI-1"))
+            conn.execute(db.orders.delete().where(db.orders.c.number == "PORTI-1"))
+
+
+def test_autobuzele_reale_se_vad_in_prognoza(at):
+    at(10)
+    t = store._now()
+    phase = store._phase(t)
+    real = {"to_enter": 0, "scans": {}, "buses": [{"minutes": 8.0, "count": 1, "people": 400}]}
+    north = next(g for g in gates.measure(phase, phase, t, store.WINDOW, real) if g["slug"] == "poarta-vest")
+    assert north["forecast_minutes"] >= 10 and north["buses"][0]["minutes"] == 8
+
+
+def test_portile_sunt_locuri_de_pe_harta(client):
+    places = {p["slug"] for p in client.get("/api/places").json()}
+    assert {g["slug"] for g in gates.all_gates()} <= places and gates.find("poarta 1")["slug"] == "poarta-vest"
 
 
 def test_canicula_si_revenire(at):
@@ -82,10 +181,13 @@ def test_doar_organizatorul_porneste_scenarii_si_primeste_notificarea(client, at
     organizer, _ = with_role("organizer")
     assert organizer.post("/api/organizer/simulate", json={"scenario": "x"}).status_code == 422
     assert organizer.post("/api/organizer/simulate", json=body).status_code == 200
+    severities = set()
     for _ in range(20):
         at(1)
         status = organizer.get("/api/organizer/live").json()
-    assert "forecast_level" in status["zones"][0] and status["alerts"][0]["severity"] == "critical"
+        severities |= {a["severity"] for a in status["alerts"]}
+    assert "forecast_level" in status["zones"][0] and "critical" in severities
+    assert status["offers"] and status["gates"][0]["buses"] is not None and status["to_enter"] >= gates.SIM_TO_ENTER
     notes = [n for n in organizer.get("/api/me/notifications").json() if "fața scenei" in n["title"]]
     assert len(notes) == 1 and notes[0]["kind"] == "safety" and notes[0]["link"] == "/organizator"
 
@@ -93,11 +195,12 @@ def test_doar_organizatorul_porneste_scenarii_si_primeste_notificarea(client, at
 def test_harta_desenata_are_toate_locurile(client):
     places = client.get("/api/places").json()
     at = {p["slug"]: (p["map_xy"][0] * 10, p["map_xy"][1] * 6.4) for p in places}  # în pixelii desenului, 1000 × 640
-    assert all(30 <= x <= 970 and 30 <= y <= 610 for x, y in at.values())
+    assert all(15 <= x <= 985 and 15 <= y <= 625 for x, y in at.values())
     slugs = list(at)
     for i, a in enumerate(slugs):
         for b in slugs[:i]:
-            assert math.dist(at[a], at[b]) >= 50, (a, b)  # pe telefon rămân la 38 px, iar pinii au 32
+            # standurile apar de la zoom 1,7 în sus; la zoom maxim, două vecine rămân la cel puțin 24 px
+            assert math.dist(at[a], at[b]) * 4.2 * 0.76 >= 24, (a, b)
 
 
 def test_autobuzul_se_cumpara_prin_cos_si_scade_locurile(client, cart):

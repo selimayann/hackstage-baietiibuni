@@ -34,6 +34,14 @@ import type {
   Discount,
   DiscountGrant,
   DiscountSettings,
+  CrowdOverview,
+  Voucher,
+  PointsEconomy,
+  ViralClip,
+  ViralMe,
+  ViralQueue,
+  CrowdCampaign,
+  CrowdCampaignInput,
   FriendGroup,
   Galaxy,
   MyPlanet,
@@ -173,8 +181,15 @@ export const personalizeTicket = (code: string, holder_name: string) =>
 export const checkinTicket = (code: string) =>
   api<Ticket>(`/tickets/${code}/checkin`, withToken(readTokens().tickets[code.toUpperCase()], post()))
 /** Check-in la poartă, făcut de personal: QR-ul scanat și cheia personalului. */
-export const staffCheckin = (code: string, qr_payload: string, staffKey: string) =>
-  api<Ticket>(`/tickets/${code}/checkin`, { ...post({ qr_payload }), headers: { 'X-Staff-Key': staffKey } })
+/** Check-in la poartă (personal). `gate`: numele porții, ajunge în alerta organizatorului la o tentativă cu o copie. */
+export const staffCheckin = (code: string, qr_payload: string, staffKey: string, gate?: string) =>
+  api<Ticket>(`/tickets/${code}/checkin`, {
+    ...post({ qr_payload }),
+    headers: { 'X-Staff-Key': staffKey, ...(gate ? { 'X-Gate': gate } : {}) },
+  })
+/** Activează biletul pe telefonul ăsta: trimite doar cheia publică (P-256 raw, base64url). Cheia privată rămâne în telefon. */
+export const bindDeviceKey = (code: string, public_key: string) =>
+  api<Ticket>(`/tickets/${code}/device-key`, withToken(readTokens().tickets[code.toUpperCase()], post({ public_key })))
 
 // Locuri, hartă, FAQ, rezervări (Onete)
 export const getPlaces = (category?: PlaceCategory) => api<Place[]>(`/places${qs({ category })}`)
@@ -190,6 +205,70 @@ export const getPadelSlots = (date: string) => api<BookableSlot[]>(`/padel/avail
 // Asistent AI (Petru)
 export const chat = (messages: ChatMessage[], cart_id?: string) =>
   api<ChatResponse>('/assistant/chat', post({ messages, cart_id }))
+
+/** Ce îi spune Helios fără să fie întrebat: concertul care începe în 45 de minute (null = nimic curând). */
+export const getHeliosNudge = () => api<{ show: HeliosShowNudge | null }>('/assistant/nudge')
+export interface HeliosShowNudge {
+  id: string
+  text: string
+  prompt: string
+  to: string
+  has_ticket: boolean
+  starts_in: number
+  walk_minutes: number | null
+}
+
+/** Vocea naturală a lui Helios (pe server): adresa de unde vine MP3-ul; `url: null` = citește browserul. */
+export const prepareVoice = (text: string, voice: 'm' | 'f', lang: string) =>
+  api<{ url: string | null }>('/assistant/tts', post({ text: text.slice(0, 1500), voice, lang }))
+
+/** Unde e omul în aplicație, trimis lui Helios (pagina deschisă). */
+export interface ChatContext {
+  path?: string
+}
+
+/**
+ * Helios cu streaming (POST /assistant/chat/stream, Server-Sent Events): `onStatus` spune ce caută acum,
+ * `onText` primește tot textul de până acum (după un „reset”, textul pe care îl trimite serverul). Întoarce ChatResponse la final.
+ * O eroare de la server vine ca ApiError, cu status și mesaj, la fel ca la `chat`; fără rețea, TypeError.
+ */
+export async function chatStream(
+  messages: ChatMessage[],
+  opts: { cart_id?: string; context?: ChatContext; onStatus?: (s: string) => void; onText?: (t: string) => void; signal?: AbortSignal } = {},
+): Promise<ChatResponse> {
+  const res = await fetch('/api/assistant/chat/stream', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+    body: JSON.stringify({ messages, cart_id: opts.cart_id, context: opts.context }),
+    signal: opts.signal,
+  })
+  if (!res.ok || !res.body) {
+    const body = await res.json().catch(() => ({}))
+    throw new ApiError(res.status, body.detail ?? 'Ceva n-a mers. Încearcă din nou.')
+  }
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buf = ''
+  let text = ''
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) break
+    buf += value
+    let cut: number
+    while ((cut = buf.indexOf('\n\n')) >= 0) {
+      const block = buf.slice(0, cut)
+      buf = buf.slice(cut + 2)
+      const kind = /^event: (.+)$/m.exec(block)?.[1]
+      const raw = /^data: (.*)$/m.exec(block)?.[1]
+      const data = raw ? JSON.parse(raw) : null
+      if (kind === 'status') opts.onStatus?.(data)
+      else if (kind === 'delta') opts.onText?.((text += data))
+      else if (kind === 'reset') opts.onText?.((text = data ?? ''))
+      else if (kind === 'error') throw new ApiError(data?.status ?? 502, data?.detail ?? 'Ceva n-a mers. Încearcă din nou.')
+      else if (kind === 'done') return data as ChatResponse
+    }
+  }
+  throw new ApiError(502, 'Răspunsul s-a întrerupt. Încearcă din nou.')
+}
 
 // Conturi (Ayan). Sesiunea e într-un cookie HttpOnly pus de backend; frontend-ul nu vede și nu ține niciun token.
 export const register = (body: RegisterRequest) => api<AuthResult>('/auth/register', post(body))
@@ -348,7 +427,22 @@ export async function bandPay(
 // Puncte și recompense (Ayan)
 export const getPoints = () => api<PointsSummary>('/me/points')
 export const getRewards = () => api<Reward[]>('/rewards') // public; `available` ține cont de contul logat
-export const redeemReward = (id: string) => api<PointsSummary>(`/rewards/${id}/redeem`, post())
+/** La merch-ul cu `price_lei`: `points` = câte puncte folosești (implicit cât mai multe), restul se ia din portofel. */
+export const redeemReward = (id: string, points?: number) =>
+  api<PointsSummary & { paid?: { points: number; lei: number } }>(`/rewards/${id}/redeem`, post(points === undefined ? undefined : { points }))
+/** voucherele luate pe puncte; se aplică singure la plata la stand */
+export const getMyVouchers = () => api<Voucher[]>('/me/vouchers')
+/** organizator: cât costă programul de puncte */
+export const getPointsEconomy = () => api<PointsEconomy>('/organizer/points')
+
+// Clipuri virale pe TikTok: linkul + captura postării (base64, cu sau fără prefixul data:). Vezi core/viral.py.
+export const getMyViral = () => api<ViralMe>('/viral/me')
+export const submitViralClip = (url: string, screenshot: string) => api<ViralClip>('/viral/clips', post({ url, screenshot }))
+/** Views noi, citite de server de pe TikTok. */
+export const refreshViralClip = (id: string) => api<ViralClip>(`/viral/clips/${id}/refresh`, post({}))
+export const getViralQueue = () => api<ViralQueue>('/organizer/viral')
+export const decideViralClip = (id: string, approve: boolean, views?: number) =>
+  api<ViralClip>(`/organizer/viral/${id}`, post({ approve, views }))
 /** codul unui prieten: amândoi primiți puncte */
 export const claimReferral = (code: string) => api<PointsSummary>('/referral/claim', post({ code }))
 
@@ -442,15 +536,22 @@ export const setMeetingPoint = (id: string, p: { zone?: string; lat?: number; ln
   api<FriendGroup[]>(`/groups/${id}/meeting-point`, put(p))
 export const clearMeetingPoint = (id: string) => api<FriendGroup[]>(`/groups/${id}/meeting-point`, del())
 
-// Reducerile de la Aphelios. Codul se pune în coș cu `applyCoupon(cartId, code)`.
+// Reducerile de la Helios. Codul se pune în coș cu `applyCoupon(cartId, code)`.
 export const getMyDiscounts = () => api<Discount[]>('/me/discounts')
-/** același lucru pe care îl face Aphelios; un refuz vine cu `granted: false`, nu ca eroare */
+/** același lucru pe care îl face Helios; un refuz vine cu `granted: false`, nu ca eroare */
 export const askDiscount = (reason = '') => api<DiscountGrant>('/me/discounts/ask', post({ reason }))
 /** rol `organizer` */
 export const getDiscountSettings = () => api<DiscountSettings>('/organizer/discounts')
 export const setDiscountSettings = (
-  p: Partial<Pick<DiscountSettings, 'enabled' | 'max_percent' | 'total' | 'valid_hours'>> & { new_round?: boolean },
+  p: Partial<Pick<DiscountSettings, 'enabled' | 'max_percent' | 'total' | 'valid_hours' | 'crowd_enabled'>> & { new_round?: boolean },
 ) => api<DiscountSettings>('/organizer/discounts', put(p))
+
+// #210: ofertele anti-aglomerație trimise de organizator, acum sau programate (backend/app/core/crowdflow.py)
+export const getCrowdOverview = () => api<CrowdOverview>('/organizer/crowd')
+export const previewCrowdAudience = (audience: CrowdCampaignInput['audience'], from_zone?: string) =>
+  api<{ count: number }>(`/organizer/crowd/preview?${new URLSearchParams({ audience, ...(from_zone ? { from_zone } : {}) })}`)
+export const createCrowdCampaign = (c: CrowdCampaignInput) => api<CrowdCampaign>('/organizer/crowd/campaigns', post(c))
+export const cancelCrowdCampaign = (id: string) => api<CrowdCampaign>(`/organizer/crowd/campaigns/${id}`, del())
 
 // Planete și zone (public)
 /** zonele unei planete, cu aglomerația de acum; fără planetă: VALURI (Onete) */
