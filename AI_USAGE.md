@@ -142,6 +142,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `routers/assistant.py`, `tests/test_assistant_cart.py` | #170: `POST /assistant/chat` verifică al cui e coșul (`services.cart_access`) înainte să cheme modelul: alt cont sau un vizitator cu coșul unui cont primește 404; teste pentru A, B și vizitator (fără apel la Claude); scris cu Claude Code | da (pytest 126) |
 | 2026-12-12 | `assistant/agent.py` | #177: în promptul lui Zirka, numele planetelor nu mai sunt scrise de mână: vin din `planets.json` (`name`, `city`), deci spune VÂRTEJ, nu ZENIT, și ține pasul cu redenumirile următoare; scris cu Claude Code | da (pytest 129, build) |
 | 2026-12-12 | `pages/gate/StandPanel.tsx` | ecranul standului folosește `bandPay` și `BandPayResult` din `api/` (#181, Ayan) în locul copiei locale; la refuz, serverul nu mai trimite numele, iar ecranul arată numele ales în simulator; scris cu Claude Code | da (pytest, build) |
+| 2026-12-12 | `hardware/firmware/WAVEZ_ESP32_Stand/*`, `hardware/{README,CHANGELOG}.md` | cititorul de stand pe placă: ESP32 + RC522 trimite `POST /api/wallet/band-pay` cu UID-ul cardului și produsul ales (buton BOOT sau Serial), arată rezultatul pe LCD I2C / LED-uri / buzzer pasiv, fără a doua încercare ca să nu plătească de două ori; issue #183 pentru Ayan (cipul nu poate fi legat de cont); scris cu Claude Code | parțial (necompilat: lipsește core-ul ESP32 local) |
 
 ## Onete
 
