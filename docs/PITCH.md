@@ -73,15 +73,16 @@ impact 30% · funcționalitate 25% · originalitate 20% · aplicabilitate 15% ·
 - **telefonul mamei:** logat cu contul de părinte pe `/familie`, oglindit pe ecran sau ținut în cadrul camerei. Dacă nu avem telefon în aceeași rețea: o a doua fereastră a browserului, alături;
 - **telefoanele Ioanei și Lenei:** în același grup, cu locația pornită (ecranul cu permisiunile trecut dinainte);
 - **montajul lui Petru** (poarta și placa de zonă de la Scena Plajei) alimentat, pe aceeași rețea cu laptopul, cu brățara lui Andrei la îndemână;
+- **planeta de pornire:** aplicația pornește deja pe VALURI, deci butonul „Mergi pe VALURI” nu apare. Robert alege **BRUMAR** înainte de demo și lasă deschisă pagina `/planete`, ca la pasul 1 să se vadă mutarea pe VALURI;
 - **coșul Ioanei:** un bilet pus în coș chiar înainte de demo (coșul ține locurile doar un timp), ca la pasul 5 să apară „Pune-o în coș”. Cu coșul gol, butonul e „Copiază”.
 
 | # | Timp | Cine | Ce face | Ce spune |
 |---|---|---|---|---|
-| 1 | 0:00 | **Robert** | `/planete`: galaxia Talaz, planeta VALURI în față, live → o alege; antetul arată planeta | „Fiecare festival e o planetă. Alegem VALURI, iar toată aplicația se mută pe ea.” |
+| 1 | 0:00 | **Robert** | `/planete` (pornit pe BRUMAR): galaxia Talaz → alege planeta VALURI, live; antetul trece pe VALURI. **Cât e pe BRUMAR, nu deschide pagina de start**: titlul și numărătoarea rămân pentru VALURI | „Fiecare festival e o planetă. Alegem VALURI, iar toată aplicația se mută pe ea.” |
 | 2 | 0:15 | **Robert** | Contul Ioanei, pe pagina lui Luna Vâlcu: sneak peek blocat → se abonează (simulat) → îl deschide, apar punctele → „Vreau concert aici” pentru Cluj | „Ioana află prima de piesa nouă, iar Clujul tocmai a cerut un concert.” |
 | 3 | 0:40 | **Robert** și **Ayan** | `/prieteni`, harta-radar: Lena apasă „Sunt aici” la Scena Plajei → Ioana o vede în câteva secunde → **tăiem rețeaua** (modul avion): punctul de întâlnire și ultimul loc rămân pe ecran, marcate „ultimul loc cunoscut” | „Fără semnal, telefonul trimite un cod anonim prin Bluetooth. Un alt telefon cu WAVEZ, care are internet, îl duce la server.” |
 | 4 | 1:10 | **Petru** și **Denis** | Andrei trece pe la poartă (laser + brățară) → pe telefonul mamei apare „Andrei a intrat în festival” → placa de la Scena Plajei îi vede brățara → pe cardul lui Andrei: „lângă Scena Plajei, acum câteva secunde” → Andrei încearcă o bere și e refuzat (**Alex**) | „Mama află pe loc. Vede unde e Andrei doar pentru că și el a pornit împărțirea, iar el vede că ea îl vede. Și un minor nu poate cumpăra alcool.” |
-| 5 | 1:45 | **Petru**, apoi **Alex** | Ecranul lui Zirka, cu voce: mama întreabă „Zirka, unde e Andrei?” → Zirka răspunde cu voce și text → Ioana: „Zirka, îmi dai o reducere?” → Zirka cere un motiv (intenționat) → Ioana: „Vin cu Lena, e primul nostru festival!” → cardul cu codul (~3 s) → „Pune-o în coș” | „Zirka te duce oriunde în aplicație. Reducerea o hotărăște serverul, în limitele puse de organizator: Zirka doar o cere.” |
+| 5 | 1:45 | **Petru**, apoi **Alex** | Ecranul lui Zirka, cu voce: mama întreabă „Zirka, unde e Andrei?” → Zirka răspunde cu voce și text → Ioana: „Zirka, îmi dai o reducere?” → *doar dacă Zirka cere un motiv* (nu o face mereu), Ioana: „Vin cu Lena, e primul nostru festival!” → cardul cu codul (~3 s) → „Pune-o în coș” | „Zirka te duce oriunde în aplicație. Reducerea o hotărăște serverul, în limitele puse de organizator: Zirka doar o cere.” |
 | 6 | 2:10 | **Petru**, apoi **Robert** | Studioul artistului: harta orașelor (Clujul a urcat), recomandările AI → scrie un mesaj → Ioana îl primește în română, Lena în germană | „Artistul își vede comunitatea și le scrie tuturor, fiecăruia în limba lui.” |
 | 7 | 2:25 | **Onete** | Tabloul organizatorului (pornit de la 1:30): avertizarea „În 30 de minute, zona din fața scenei devine periculoasă” | „Organizatorul află cu jumătate de oră înainte. Vede doar cifre, nu oameni. Datele de mulțime sunt simulate, scrie pe ecran.” |
 
@@ -125,7 +126,8 @@ impact 30% · funcționalitate 25% · originalitate 20% · aplicabilitate 15% ·
 - [ ] Ioana și Lena în același grup, cu punctul de întâlnire pus; Andrei cu locația pornită (altfel mama nu îi vede locul, și așa e corect)
 - [ ] pe fiecare telefon de demo, ecranul cu permisiunile trecut și locația aprobată; pe laptop, microfonul aprobat în Chrome
 - [ ] telefonul mamei logat pe `/familie`, cu ecranul care nu se stinge
-- [ ] Ioana are un bilet în coș, pus chiar înainte de demo (altfel la pasul 5 apare „Copiază” în loc de „Pune-o în coș”); varianta cu bilet în coș încă de probat
+- [ ] Ioana are un bilet în coș, pus chiar înainte de demo (altfel la pasul 5 apare „Copiază” în loc de „Pune-o în coș”). Probat: „Pune-o în coș” aplică codul, totalul scade de la 66 la 57,15 RON
+- [ ] Robert lasă `/planete` deschisă pe BRUMAR înainte de pasul 1
 - [ ] pornește Docker cu **cel puțin 10 minute** înainte și intră o dată în fiecare cont demo: ecranul „Bun venit” apare doar la conturile create în ultimele 10 minute, o singură dată pe browser
 - [ ] înregistrare video a pașilor 3 și 4 cu telefoanele și montajul real, pentru cazul în care pică tot
 - [ ] o repetiție completă cronometrată, cu toți cei 6
