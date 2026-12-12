@@ -1,15 +1,17 @@
 // Owner: Alex. Task: docs/team/alex.md
 // Coșul: produse grupate pe eveniment, cantitate, avertismente, cupon și totalul defalcat.
-import { AlertTriangle, ArrowRight, ShoppingBag, Tag, Trash2, X } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { AlertTriangle, ArrowRight, ShoppingBag, Sparkles, Tag, Trash2, X } from 'lucide-react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import type { CartItem } from '../../api/types'
+import { getMyDiscounts } from '../../api/client'
+import type { CartItem, Discount } from '../../api/types'
 import HoldTimer from '../../components/checkout/HoldTimer'
 import Steps from '../../components/checkout/Steps'
 import TotalsBreakdown from '../../components/checkout/TotalsBreakdown'
 import { formatRon, formatSelection } from '../../components/checkout/format'
 import { useCartReady } from '../../components/checkout/useCartReady'
 import { Button, Card, EmptyState, Input, PageSpinner, QuantityStepper } from '../../components/ui'
+import { useAuth } from '../../state/AuthContext'
 import { useCart } from '../../state/CartContext'
 
 const MAX_QTY = 20
@@ -77,17 +79,32 @@ function CartLine({ item }: { item: CartItem }) {
   )
 }
 
+/** WAVEZ 2 (issue #125): reducerea nefolosită de la Zirka, propusă cu un clic (cel mai mare procent, apoi cea care expiră prima). */
+function useZirkaOffer(): Discount | undefined {
+  const { user } = useAuth()
+  const [offer, setOffer] = useState<Discount>()
+  useEffect(() => {
+    if (!user) return setOffer(undefined)
+    let alive = true
+    getMyDiscounts()
+      .then((list) => alive && setOffer(list.filter((d) => d.usable).sort((a, b) => b.percent - a.percent || a.expires_at.localeCompare(b.expires_at))[0]))
+      .catch(() => alive && setOffer(undefined))
+    return () => {
+      alive = false
+    }
+  }, [user])
+  return offer
+}
+
 function CouponBox() {
   const { cart, applyCoupon, removeCoupon, loading } = useCart()
   const [code, setCode] = useState('')
   const [err, setErr] = useState<string | undefined>()
+  const offer = useZirkaOffer()
 
   if (!cart) return null
 
-  const onSubmit = async (e: FormEvent) => {
-    e.preventDefault()
-    const c = code.trim().toUpperCase()
-    if (!c) return
+  const apply = async (c: string) => {
     setErr(undefined)
     try {
       await applyCoupon(c)
@@ -95,6 +112,12 @@ function CouponBox() {
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Codul nu a putut fi aplicat.')
     }
+  }
+
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    const c = code.trim().toUpperCase()
+    if (c) await apply(c)
   }
 
   if (cart.coupon) {
@@ -118,14 +141,27 @@ function CouponBox() {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex items-start gap-2">
-      <div className="min-w-0 flex-1">
-        <Input label="Ai un cod de reducere?" value={code} onChange={(e) => setCode(e.target.value)} placeholder="ex. VARA10" autoComplete="off" error={err} className="uppercase placeholder:normal-case" />
-      </div>
-      <Button type="submit" variant="secondary" disabled={loading || !code.trim()} className="mt-7">
-        Aplică
-      </Button>
-    </form>
+    <div className="space-y-3">
+      {offer && offer.code.toUpperCase() !== cart.coupon?.toUpperCase() && (
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-primary/10 px-4 py-3 text-sm text-ink ring-1 ring-inset ring-primary/30">
+          <Sparkles className="size-4 shrink-0 text-primary" aria-hidden />
+          <span className="min-w-0 flex-1">
+            Ai de la Zirka <strong>−{offer.percent}%</strong> (<code className="font-mono">{offer.code}</code>).
+          </span>
+          <Button size="sm" onClick={() => void apply(offer.code)} disabled={loading}>
+            Folosește-o
+          </Button>
+        </div>
+      )}
+      <form onSubmit={onSubmit} noValidate className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <Input label="Ai un cod de reducere?" value={code} onChange={(e) => setCode(e.target.value)} placeholder="ex. VARA10" autoComplete="off" error={err} className="uppercase placeholder:normal-case" />
+        </div>
+        <Button type="submit" variant="secondary" disabled={loading || !code.trim()} className="mt-7">
+          Aplică
+        </Button>
+      </form>
+    </div>
   )
 }
 
