@@ -7,6 +7,7 @@ import type { RouteMode, RouteZone, Trip } from '../crowdRoute'
 import { THEMES, type Spot3D } from './planets'
 import { hasLogo, logoStyle } from './nibiru/logos'
 import { beachWorld } from './beach/world'
+import { clujWorld } from './city/clujWorld'
 import { nibiruWorld } from './nibiru/world'
 import { FestivalScene, type CrowdSpot } from './scene'
 import { themeWorld } from './scenery'
@@ -35,7 +36,7 @@ interface Props {
 }
 
 /** Cât de sus stă pinul deasupra clădirii. */
-const HEIGHT: Partial<Record<Spot3D['model'], number>> = { mainStage: 29, bowl: 25, ferris: 28, bigTent: 13, hall: 14, sledding: 15, shellStage: 14, lightsCourt: 11, cinema: 10, bigWheel: 36, parkingNorth: 16, parkingSouth: 16, busStation: 11, beachBar: 12, exhibit: 12, arena: 55, centralStage: 33, beerGarden: 15, spaceTheater: 16, foolHall: 13, lidlStore: 11, hypePlay: 14, rides: 14, museum: 17, balloon: 30, wreck: 12, campingField: 9, entrance: 15, ziplineNorth: 26, ziplineSouth: 26, umbrellaRink: 10, hospital: 10, namedStand: 8, vip: 10, gate: 11, terrace: 9, bpMain: 52, bpVip: 20, bpGate: 23, merchHall: 17, chillZone: 16, helipad: 9, bpCamping: 9, bpZipNorth: 26, bpZipSouth: 26, marker: 3, bridge: 11, lanterns: 7, club: 9, arcade: 9 }
+const HEIGHT: Partial<Record<Spot3D['model'], number>> = { mainStage: 29, bowl: 25, ferris: 28, bigTent: 13, hall: 14, sledding: 15, shellStage: 14, lightsCourt: 11, cinema: 10, bigWheel: 36, parkingNorth: 16, parkingSouth: 16, busStation: 11, beachBar: 12, exhibit: 12, arena: 55, centralStage: 33, beerGarden: 15, spaceTheater: 16, foolHall: 13, lidlStore: 11, hypePlay: 14, rides: 14, museum: 17, balloon: 30, wreck: 12, campingField: 9, entrance: 15, ziplineNorth: 26, ziplineSouth: 26, umbrellaRink: 10, hospital: 10, namedStand: 8, vip: 10, gate: 11, terrace: 9, bpMain: 52, bpVip: 20, bpGate: 23, merchHall: 17, chillZone: 16, helipad: 9, bpCamping: 9, bpZipNorth: 26, bpZipSouth: 26, marker: 3, satStage: 45, hallStage: 20, leafStage: 30, merchTent: 13, casino: 20, lakeHouse: 18, kiosk: 12, ringGate: 24, bridge: 11, lanterns: 7, club: 9, arcade: 9 }
 const rank = (s: Spot3D) => (s.major ? 0 : MINOR.includes(s.category) ? 2 : 1)
 
 export default function Map3D({ planet, spots, shown = () => true, selected, onSelect, crowd, rings = false, from, routeZones, mode, onRoute, onStats, onBroken, className }: Props) {
@@ -88,7 +89,7 @@ export default function Map3D({ planet, spots, shown = () => true, selected, onS
     const start = setTimeout(() => {
     try {
       engine = new FestivalScene(canvas.current!, {
-        theme, spots, world: planet === 'valuri' ? nibiruWorld : planet === 'beach-please' ? beachWorld : themeWorld(theme), night: true, still: matchMedia('(prefers-reduced-motion: reduce)').matches,
+        theme, spots, world: planet === 'valuri' ? nibiruWorld : planet === 'beach-please' ? beachWorld : planet === 'brumar' ? clujWorld : themeWorld(theme), night: true, still: matchMedia('(prefers-reduced-motion: reduce)').matches,
         onPick: (slug) => now.current.onSelect(slug),
         onFrame: place,
         onLost: () => setBroken(true),

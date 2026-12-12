@@ -3,6 +3,7 @@
 import * as THREE from 'three'
 import type { Hex, Kit } from './kit'
 import { BEACH_MODELS } from './beach/models'
+import { CLUJ_MODELS } from './city/clujModels'
 import { NIBIRU_MODELS } from './nibiru/models'
 
 export interface Look {
@@ -414,7 +415,7 @@ export const MODELS = {
   mainStage, shellStage, stand: stand(), cafe, shop, toilets, medical, water, gate, info, camping, garden, padel, ferris, cinema, amphitheatre,
   club, bar, arcade, surf, volley, yoga, parking, bus, umbrellas, bigTent, hall, lanterns, bowl, terrace, lightsCourt, bridge, dock, sledding, rink,
   /** căsuța cu firmă: motorul o desenează cu numele locului */
-  namedStand: stand(), ...NIBIRU_MODELS, ...BEACH_MODELS,
+  namedStand: stand(), ...NIBIRU_MODELS, ...BEACH_MODELS, ...CLUJ_MODELS,
 } satisfies Record<string, Model>
 export type ModelName = keyof typeof MODELS
 
@@ -425,4 +426,5 @@ export const RADIUS: Partial<Record<ModelName, number>> = {
   starShade: 3, namedStand: 3.8, bigWheel: 17, parkingNorth: 43, parkingSouth: 43, busStation: 24, beachBar: 13, exhibit: 6, arena: 48, centralStage: 34, beerGarden: 20, spaceTheater: 15, foolHall: 12, lidlStore: 14, hypePlay: 22, umbrellaRink: 10, rides: 23, museum: 30,
   balloon: 11, domes: 16, hospital: 14, toiletBlock: 8, entrance: 20, ziplineNorth: 4, ziplineSouth: 4, basket: 9, wreck: 22, campingField: 64, promoTruck: 6, vip: 9,
   bpMain: 46, bpVip: 24, bpGate: 20, merchHall: 14, chillZone: 16, helipad: 14, bpCamping: 64, bpZipNorth: 4, bpZipSouth: 4, marker: 1,
+  satStage: 30, hallStage: 10, leafStage: 20, merchTent: 8, casino: 23, lakeHouse: 13, kiosk: 6, ringGate: 11,
 }

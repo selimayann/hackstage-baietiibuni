@@ -1,8 +1,5 @@
 // Owner: Onete. Locurile Beach, Please! 2027. Planul oficial nu dă nume tarabelor, așa că ele sunt de probă: fără parteneri și fără mărci.
 // Pozițiile sunt în pixelii planului NIBIRU (vezi lanes.ts), fiindcă festivalul se ține pe același teren.
-import type { CrowdZone, Place } from '../../../../api/types'
-import { borrowed } from '../../crowdRoute'
-import { onPlan } from '../../plan'
 import stands from '../nibiru/stands.json'
 import { front, OX, OY, PARKS } from '../nibiru/places'
 import type { Spot3D } from '../planets'
@@ -82,14 +79,7 @@ const REAL: Record<string, [number, number]> = { 'bp-autogara': [43.943937, 28.6
 const gps = (x: number, y: number): [number, number] => [GEO.lat[0] + GEO.lat[1] * x + GEO.lat[2] * y, GEO.lng[0] + GEO.lng[1] * x + GEO.lng[2] * y].map((n) => Math.round(n * 1e6) / 1e6) as [number, number]
 const GEO = { lat: [43.9680435, -1.35409e-06, -3.74530e-06], lng: [28.6409495, 5.20230e-06, -1.68752e-06] }
 
-/** Aceleași locuri pentru planul 2D și harta reală, în forma din GET /places. Barurile dau și apă rece, ca la NIBIRU. */
-export const beachPlaces = (): (Place & { map_xy: [number, number] })[] => beachSpots().map((s) => {
-  const [x, y] = [s.x + OX, s.y + OY]
-  const [lat, lng] = REAL[s.slug] ?? gps(x, y)
-  const [px, py] = onPlan([x, y])
-  const bar = s.category === 'nightlife'
-  return { slug: s.slug, name: s.name, category: bar ? 'water' : s.category, lat, lng, map_xy: [px / 10, py / 6.4], description: bar ? 'Bar cu apă rece și răcoritoare.' : (s.description ?? undefined), open_hours: s.open_hours ?? undefined }
-})
+export const beachGps = (s: Spot3D) => REAL[s.slug] ?? gps(s.x + OX, s.y + OY)
 
 /** Reperele cu nume scris pe planul 2D și ce se mai vede pe el fără filtre. */
 export const BEACH_NAMED = LANDMARKS.filter((s) => s.major && !['bp-parcare-2', 'bp-space', 'bp-tiroliana', 'bp-roata', 'bp-parc', 'bp-epava', 'bp-medical', 'bp-merch', 'bp-autogara'].includes(s.slug)).map((s) => s.slug)
@@ -108,10 +98,3 @@ export const BEACH_ZONES = [
 ]
 /** Festivalul e pe același teren, deci împrumută nivelurile simulate din /live: scena mare o are pe a Arenei. */
 export const BEACH_LIVE: Record<string, string> = { 'bp-main': 'fata-scenei', 'bp-central': 'scena-plajei', 'bp-arena': 'curtea-cu-nuci', 'bp-promenada': 'faleza', 'bp-poarta-1': 'intrarea-nord' }
-/** Zonele pe planul 2D, în procente, ca în GET /zones. */
-export const beachPlanZones = () => BEACH_ZONES.map(({ slug, name, x, y, size }) => {
-  const [px, py] = onPlan([x * 10 + OX, y * 6.4 + OY])
-  return { slug, name, x: px / 10, y: py / 6.4, size: size * 0.53 }
-})
-/** Zonele lor cu nivelul de acum, în forma din GET /live. */
-export const beachLive = (live: CrowdZone[]): CrowdZone[] => borrowed(live, BEACH_LIVE).map((z) => ({ ...z, name: BEACH_ZONES.find((b) => b.slug === z.slug)!.name }))

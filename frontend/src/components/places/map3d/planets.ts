@@ -4,6 +4,7 @@ import type { PlaceCategory, Planet, Zone } from '../../../api/types'
 import type { Curve } from '../route'
 import type { ModelName } from './models'
 import { beachSpots } from './beach/places'
+import { clujSpots } from './city/cluj'
 import { nibiruSpots } from './nibiru/places'
 
 export type TreeKind = 'round' | 'palm' | 'pine' | 'snowPine' | 'bare'
@@ -23,6 +24,8 @@ export interface Spot3D {
   open_hours?: string | null
   /** din ce parte o privim când zburăm la ea, în radiani (0 = dinspre sud) */
   view?: number
+  /** pe unde intră omul, în pixeli din desen; fără ea, drumul duce la mijlocul locului */
+  door?: [number, number]
   program?: { when: string; what: string }[]
   /** o planetă din Muzeul Planetelor, cu raza ei în unități */
   planet?: Planet & { r: number }
@@ -74,12 +77,12 @@ export const THEMES: Record<string, PlanetTheme> = {
     bottom: 640, scenery: 'city',
     paths: { alleys: spokes(480, 400, [[640, 360], [340, 230], [320, 420], [740, 499], [480, 60], [110, 330]]), plaza: [480, 400] },
   },
+  // Cluj-Napoca, pe terenul lui real (city/cluj.ts)
   brumar: {
-    accent: '#ffb13d', accent2: '#ff6f4d', roof: '#b4532a', ground: '#a98a45', patch: '#bf9a4c', earth: '#5d4433', path: '#dcc49a',
-    trees: { kinds: ['round', 'round', 'bare'], colors: ['#e2762c', '#f0a132', '#c94f2a', '#d9b23c'], count: 230 },
+    accent: '#ffb13d', accent2: '#ff6f4d', roof: '#b4532a', ground: '#8ea659', patch: '#9db45f', earth: '#5d4433', path: '#e6d6b8',
+    trees: { kinds: ['round'], colors: ['#e2762c'], count: 0 },
     night: ['#110c22', '#51304a'], day: ['#8fbbe0', '#ffe6c2'],
-    bottom: 640, scenery: 'hills', particles: { color: '#f0a132', count: 150, fall: 2.4 },
-    paths: { alleys: spokes(480, 390, [[280, 290], [680, 225], [620, 474], [200, 512], [860, 330], [480, 90]]), plaza: [480, 390] },
+    bottom: 640, particles: { color: '#f0a132', count: 260, fall: 2.4 }, paths: { alleys: [] },
   },
   amurg: {
     accent: '#ff5f45', accent2: '#ffb13d', roof: '#a8382c', ground: '#b3684a', patch: '#c47a55', earth: '#6e3428', path: '#eec9a0',
@@ -110,10 +113,6 @@ const ZONES: Record<string, Pick<Spot3D, 'category' | 'model'> & Partial<Spot3D>
   'zenit-curtea-luminilor': { category: 'entertainment', model: 'lightsCourt' },
   'zenit-terasa-de-sus': { category: 'mancare', model: 'terrace' },
   'zenit-poarta-de-est': { category: 'intrari', model: 'gate', scale: 1.2 },
-  'brumar-scena': { category: 'evenimente', model: 'mainStage' },
-  'brumar-hala-frunzelor': { category: 'entertainment', model: 'hall' },
-  'brumar-aleea-felinarelor': { category: 'activitati', model: 'lanterns' },
-  'brumar-poarta-de-vest': { category: 'intrari', model: 'gate', ry: 0.9, scale: 1.2 },
   'amurg-scena': { category: 'evenimente', model: 'mainStage' },
   'amurg-malul-lin': { category: 'activitati', model: 'dock', y: 452 },
   'amurg-piata-umbrelor': { category: 'mancare', model: 'umbrellas', scale: 1.3 },
@@ -132,11 +131,6 @@ const EXTRAS: Record<string, Extra[]> = {
     ['Toalete Curte', 'toalete', 190, 190], ['Toalete Est', 'toalete', 880, 440], ['Prim ajutor Arenă', 'medical', 600, 455], ['Apă Curte', 'water', 440, 290],
     ['Apă Est', 'water', 830, 500], ['Info Arenă', 'info', 640, 540], ['Magazinul Arenei', 'shopping', 400, 560], ['Stația de metrou', 'info', 880, 560, 'bus'],
   ],
-  brumar: [
-    ['Dovleac la Cuptor', 'mancare', 450, 170], ['Supa Casei', 'mancare', 540, 300], ['Ceainăria Ceață', 'cafea', 820, 300], ['Roata Toamnei', 'entertainment', 820, 440, 'ferris'],
-    ['Toalete Hală', 'toalete', 880, 210], ['Toalete Vest', 'toalete', 100, 380], ['Prim ajutor Parc', 'medical', 400, 500], ['Apă Scenă', 'water', 400, 330],
-    ['Apă Alee', 'water', 740, 520], ['Info Parc', 'info', 320, 440], ['Târgul de Lână', 'shopping', 590, 560], ['Focul de tabără', 'activitati', 130, 200, 'garden', 0.6],
-  ],
   amurg: [
     ['Plăcintăria Apus', 'mancare', 360, 300], ['Grill pe Mal', 'mancare', 660, 320], ['Cafea la Asfințit', 'cafea', 370, 430], ['Barul Roșu', 'nightlife', 880, 290, 'club'],
     ['Cinema pe Mal', 'entertainment', 190, 230, 'cinema', 1.3], ['Toalete Hală', 'toalete', 740, 180], ['Toalete Mal', 'toalete', 90, 340], ['Prim ajutor Hală', 'medical', 640, 420],
@@ -153,6 +147,7 @@ const EXTRAS: Record<string, Extra[]> = {
 export function spotsFor(planet: string, zones: Zone[], planets: Planet[]): Spot3D[] {
   if (planet === 'valuri') return nibiruSpots(planets)
   if (planet === 'beach-please') return beachSpots()
+  if (planet === 'brumar') return clujSpots()
   const big = zones.filter((z) => z.planet === planet && ZONES[z.slug]).map((z) => ({ slug: z.slug, name: z.name, x: z.x * 10, y: z.y * 6.4, major: true, ...ZONES[z.slug] }))
   const small = (EXTRAS[planet] ?? []).map(([name, category, x, y, model, scale], i) => ({ slug: `${planet}-loc-${i}`, name, category, x, y, model: model ?? BY_CATEGORY[category], scale: scale ?? 1.25, major: !!model && model !== 'bus' }))
   return [...big, ...small]

@@ -205,6 +205,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `events.json`, `test_wavez2.py`, `types.ts`, `API_CONTRACT.md` (ale lui Ayan, #213), `zones.json`, `map3d/nibiru/**` | Numele reale ale locurilor în evenimente și teste, coordonatele GPS reale ale zonelor; acoperișurile pensiunilor refăcute, planeta Beach, Please! scoasă din muzeu | nu |
 | 2026-12-12 | `crowdRoute.ts`, `CrowdNote.tsx`, `route.ts`, `map3d/{graph,scene,Map3D,Explorer}`, `MapPage.tsx`, `RoutePanel.tsx`, `ZoneMap.tsx` | Ruta ocolește zonele aglomerate (nivelurile simulate din `/live`, plus zonele care se umplu), cu minute corectate și explicația pe ecran, pe plan și în 3D | nu |
 | 2026-12-12 | `map3d/beach/**`, `nibiru/{world,lanes,models}`, `map3d/{scene,kit,Explorer,Map3D,planets}`, `route.ts`, `PlanImage.tsx`, `FestivalMap.tsx`, `MapPage.tsx` | Harta Beach, Please! 2027 (3D, plan 2D, rute, aglomerație simulată), după planul oficial de pe beach-please.ro și fotografii publice; totul e desenat din nou, tarabele au nume de probă | nu |
+| 2026-12-13 | `map3d/city/**`, `map3d/{sites,plans,scene,planets,Explorer,Map3D}`, `route.ts`, `ZoneMap.tsx`, `MapPage.tsx`, `zones.json`, `locations.json` | Harta SATURN la Cluj-Napoca (3D, plan 2D, rute, aglomerație simulată): terenul real vine din OpenStreetMap cu `city/build.py`, clădirile sunt desenate după fotografii publice, scenele și tarabele sunt de probă | nu |
 
 ## Denis
 

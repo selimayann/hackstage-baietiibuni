@@ -13,16 +13,15 @@ import { levelsKey, withLive, type Trip } from '../crowdRoute'
 import { useLoad } from '../useLoad'
 import Map3D from './Map3D'
 import { hasLogo, logoStyle } from './nibiru/logos'
-import { BEACH_LIVE, beachLive, BEACH_ZONES, beachPlanZones } from './beach/places'
+import { beachSite } from './beach/site'
+import { clujSite } from './city/cluj'
 import { LIVE_ZONE, NIBIRU_ZONES } from './nibiru/places'
 import { spotsFor, THEMES } from './planets'
-import type { CrowdSpot } from './scene'
+import { liveOf, planZones, type FestivalSite } from './sites'
 
-/** Festivalurile de la Costinești: zonele lor și de unde iau aglomerația simulată. */
-const SITES: Record<string, { zones: CrowdSpot[]; live: Record<string, string>; hint: string } | undefined> = {
-  valuri: { zones: NIBIRU_ZONES, live: LIVE_ZONE, hint: 'Caută: KFC, parcare…' },
-  'beach-please': { zones: BEACH_ZONES, live: BEACH_LIVE, hint: 'Caută: tacos, VIP…' },
-}
+/** Festivalurile cu hartă proprie: zonele lor și de unde iau aglomerația simulată. */
+const NIBIRU = { zones: NIBIRU_ZONES, live: LIVE_ZONE, hint: 'Caută: KFC, parcare…' }
+const SITES: Record<string, FestivalSite | undefined> = { 'beach-please': beachSite, brumar: clujSite }
 
 const ORDER = Object.keys(THEMES)
 
@@ -40,7 +39,8 @@ interface Props {
 }
 
 export default function Explorer({ planet, onPlanet, className, rounded, onBroken, debug = false }: Props) {
-  const site = SITES[planet]
+  const own = SITES[planet]
+  const site = planet === 'valuri' ? NIBIRU : own
   const [selected, setSelected] = useState<string | null>(null)
   const [trip, setTrip] = useState<Trip<unknown> | null>(null)
   const [short, setShort] = useState(false)
@@ -69,8 +69,8 @@ export default function Explorer({ planet, onPlanet, className, rounded, onBroke
     : data?.zones.filter((z) => z.planet === planet).map((z) => ({ ...z, level: level ?? z.level }))), [data, planet, site, level, now])
   const routeZones = useMemo(() => {
     if (planet === 'valuri') return withLive(data?.zones.filter((z) => z.planet === planet), now)
-    return planet === 'beach-please' ? withLive(beachPlanZones(), beachLive(now)) : []
-  }, [data, planet, now])
+    return own ? withLive(planZones(own), liveOf(own, now)) : []
+  }, [data, planet, own, now])
   const categories = GROUPS.find((g) => g.id === group)?.categories
   const spot = spots.find((s) => s.slug === selected)
   const start = spots.find((s) => s.slug === from)

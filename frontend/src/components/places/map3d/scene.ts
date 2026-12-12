@@ -33,6 +33,9 @@ const STAGES: Partial<Record<ModelName, (x: number, z: number) => boolean>> = {
   arena: (x, z) => (Math.abs(x) < 53 && z < 13.5) || (Math.abs(x) < 5.8 && z < 31.5) || (Math.abs(x) < 6 && Math.abs(z - 45) < 4.5) || (Math.abs(Math.abs(x) - 21) < 3 && Math.abs(z - 37) < 3),
   centralStage: (x, z) => Math.abs(x) < 41 && z < 10.5,
   bpMain: (x, z) => (Math.abs(x) < 54 && z < 12) || (Math.abs(x) < 4 && z < 38) || Math.hypot(x, z - 40) < 7.5 || (Math.abs(x) < 6.5 && Math.abs(z - 54.6) < 4.5) || (Math.abs(Math.abs(x) - 21.5) < 3 && Math.abs(z - 46) < 3),
+  satStage: (x, z) => (Math.abs(x) < 37 && z < 10.5) || (Math.abs(x) < 5.4 && Math.abs(z - 44) < 4) || (Math.abs(Math.abs(x) - 17) < 2.4 && Math.abs(z - 34) < 2.4),
+  leafStage: (x, z) => Math.hypot(x, z) < 16.5,
+  hallStage: (x, z) => Math.abs(x) < 12 && z < 5.5,
   // mesele rămân libere, doar scena și remorcile sunt ocupate
   beerGarden: (x, z) => z > 11 || Math.abs(x) > 13,
 }
@@ -346,7 +349,7 @@ export class FestivalScene {
   setFocus(spot: Spot3D | undefined, from?: Spot3D, zones: RouteZone[] = [], mode: RouteMode = 'calm'): Trip<THREE.Vector2> | undefined {
     this.empty(this.overlay)
     const trip = spot && from && from !== spot
-      ? planTrip<THREE.Vector2>(zones, mode, (cost) => findPath(this.walks, new THREE.Vector2(X(from.x), Z(from.y)), new THREE.Vector2(X(spot.x), Z(spot.y)), cost), (p) => worldOnPlan(p.x, p.y), (a, b) => a.distanceTo(b))
+      ? planTrip<THREE.Vector2>(zones, mode, (cost) => findPath(this.walks, doorOf(from), doorOf(spot), cost), (p) => worldOnPlan(p.x, p.y), (a, b) => a.distanceTo(b))
       : undefined
     const line = trip?.line
     // când se schimbă doar aglomerația, drumul se mută, dar camera rămâne unde a pus-o omul
@@ -911,6 +914,7 @@ export class FestivalScene {
   }
 }
 
+const doorOf = (s: Spot3D) => new THREE.Vector2(X(s.door?.[0] ?? s.x), Z(s.door?.[1] ?? s.y))
 const contains = (poly: THREE.Vector2[], x: number, z: number) => poly.reduce((on, p, i) => {
   const q = poly[(i + 1) % poly.length]
   return p.y > z !== q.y > z && x < ((q.x - p.x) * (z - p.y)) / (q.y - p.y) + p.x ? !on : on

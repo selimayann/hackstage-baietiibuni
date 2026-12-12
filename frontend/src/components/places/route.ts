@@ -1,5 +1,4 @@
-// Ruta pe planul de la Costinești: pe aleile reale ale festivalului (NIBIRU sau Beach, Please!), până la cel mai apropiat loc cerut. Totul se calculează în browser.
-import { BEACH_LANES } from './map3d/beach/lanes'
+// Ruta pe planul festivalului: pe aleile lui reale (NIBIRU sau unul din map3d/sites.ts), până la cel mai apropiat loc cerut. Totul se calculează în browser.
 import { LANES, RINGS, type Lane } from './map3d/nibiru/lanes'
 import { planTrip, type RouteMode, type RouteZone, type Trip } from './crowdRoute'
 import { onPlan, planDistance } from './plan'
@@ -10,6 +9,8 @@ export interface Spot {
   slug: string
   name: string
   map_xy?: [number, number]
+  /** pe unde se intră, dacă nu prin mijlocul locului */
+  door_xy?: [number, number]
 }
 /** Curbe cubice: punctul de start, apoi câte trei puncte (control, control, capăt), în viewBox 1000 × 640. */
 export type Curve = Point[]
@@ -44,15 +45,16 @@ function smooth(points: Point[]): Point[] {
 // Aleile se opresc la marginea rondurilor, iar cercul din jurul lor le leagă
 const PX = 0.24
 interface Graph { nodes: Point[]; edges: [number, number][][] }
-function graphOf(lanes: Lane[]): Graph {
-  const lines: Point[][] = [
-    ...lanes.flatMap(({ at }) => {
-      const parts: Point[][] = [[]]
-      for (const p of smooth(at)) if (RINGS.some(([x, y, r]) => dist(p, [x, y]) < (r * 0.74) / PX)) parts.push([]); else parts[parts.length - 1].push(p)
-      return parts.filter((p) => p.length > 1)
-    }),
-    ...RINGS.map(([x, y, r]) => Array.from({ length: 17 }, (_, i): Point => [x + (Math.cos(i * 0.3927) * r * 0.78) / PX, y + (Math.sin(i * 0.3927) * r * 0.78) / PX])),
-  ].map((line) => line.map(onPlan))
+/** Aleile de la Costinești, pe desenul planului. */
+export const laneLines = (lanes: Lane[]): Point[][] => [
+  ...lanes.flatMap(({ at }) => {
+    const parts: Point[][] = [[]]
+    for (const p of smooth(at)) if (RINGS.some(([x, y, r]) => dist(p, [x, y]) < (r * 0.74) / PX)) parts.push([]); else parts[parts.length - 1].push(p)
+    return parts.filter((p) => p.length > 1)
+  }),
+  ...RINGS.map(([x, y, r]) => Array.from({ length: 17 }, (_, i): Point => [x + (Math.cos(i * 0.3927) * r * 0.78) / PX, y + (Math.sin(i * 0.3927) * r * 0.78) / PX])),
+].map((line) => line.map(onPlan))
+function graphOf(lines: Point[][]): Graph {
   const nodes = lines.flat()
   const edges: [number, number][][] = nodes.map(() => [])
   const link = (a: number, b: number) => {
@@ -69,12 +71,16 @@ function graphOf(lanes: Lane[]): Graph {
   nodes.forEach((a, i) => { for (let j = i + 2; j < nodes.length; j++) if (dist(a, nodes[j]) < JOIN) link(i, j) })
   return { nodes, edges }
 }
-/** Festivalurile cu plan propriu. Graful se face o singură dată, la prima rută. */
-export type SiteName = 'valuri' | 'beach-please'
-const graphs: Partial<Record<SiteName, Graph>> = {}
-const graphFor = (site: SiteName) => (graphs[site] ??= graphOf(site === 'valuri' ? LANES : BEACH_LANES))
+/** Aleile unui festival. Graful se face o singură dată, la prima rută. */
+export interface Lanes { slug: string; lines: () => Point[][] }
+const NIBIRU: Lanes = { slug: 'valuri', lines: () => laneLines(LANES) }
+const graphs: Record<string, Graph> = {}
+const graphFor = (site: Lanes) => (graphs[site.slug] ??= graphOf(site.lines()))
 
-const toPoint = (p: Spot): Point | null => (p.map_xy ? [p.map_xy[0] * 10, p.map_xy[1] * 6.4] : null)
+const toPoint = (p: Spot): Point | null => {
+  const at = p.door_xy ?? p.map_xy
+  return at ? [at[0] * 10, at[1] * 6.4] : null
+}
 
 /** Drumul cel mai ieftin între două puncte din desen, pe alei. `factor` scumpește bucățile aglomerate. */
 function walk({ nodes: NODES, edges: EDGES }: Graph, from: Point, to: Point, factor: (a: Point, b: Point) => number): Point[] {
@@ -117,13 +123,13 @@ export interface Route extends Trip<Point> {
 
 interface Options {
   /** pe aleile cui mergem; pe planetele fără plan propriu (`null`) mergem drept */
-  site?: SiteName | null
+  site?: Lanes | null
   zones?: RouteZone[]
   mode?: RouteMode
 }
 
 /** Ruta între două locuri, pe lângă zonele aglomerate. */
-export function routeBetween(from: Spot, to: Spot, { site = 'valuri', zones = [], mode = 'calm' }: Options = {}): Route | undefined {
+export function routeBetween(from: Spot, to: Spot, { site = NIBIRU, zones = [], mode = 'calm' }: Options = {}): Route | undefined {
   const start = toPoint(from)
   const end = toPoint(to)
   if (!start || !end || dist(start, end) < 1) return undefined

@@ -4,6 +4,7 @@ import type { CrowdLevel } from '../../api/types'
 import { LEVELS } from '../festival/levels'
 import { cn } from '../ui'
 import { withLive } from './crowdRoute'
+import { PLANS } from './map3d/plans'
 import MapScroller from './MapScroller'
 import PlanetArt from './PlanetArt'
 import PlanImage from './PlanImage'
@@ -49,20 +50,21 @@ const MAX_NAMES = 3
 
 export default function ZoneMap({ zones, people = [], meetingPoint, selected, onPickZone, route, label = 'Harta pe zone' }: Props) {
   const festival = zones.some((z) => z.planet === 'valuri')
+  const plan = zones[0] && PLANS[zones[0].planet]
   const spot = (slug?: string) => {
     const z = zones.find((x) => x.slug === slug)
     return z && { slug: z.slug, name: z.name, map_xy: [z.x, z.y] as [number, number] }
   }
   const from = spot(route?.from)
   const to = spot(route?.to)
-  const path = from && to ? routeBetween(from, to, { site: festival ? 'valuri' : null, zones: festival ? withLive(zones) : [] }) : undefined
+  const path = from && to ? routeBetween(from, to, { site: festival ? undefined : null, zones: festival ? withLive(zones) : [] }) : undefined
 
   // Pe telefon desenul e mai lat decât ecranul: pornește de la rută, de la zona aleasă sau de la primul om
   const first = people.find((p) => p.zone)?.zone
   const x = path ? routeFocus(path) : (spot(selected ?? first ?? meetingPoint ?? undefined)?.map_xy[0] ?? 0)
   return (
     <MapScroller label={label} focus={x} minWidth="min-w-[680px]">
-        {festival ? <PlanImage /> : <PlanetArt zones={zones} />}
+        {festival ? <PlanImage /> : plan ? <PlanImage src={plan} /> : <PlanetArt zones={zones} />}
         <svg viewBox="0 0 1000 640" aria-hidden className="absolute inset-0 size-full">
           {zones.map((z) => {
             const color = z.level ? LEVELS[z.level].color : '#38bdf8'

@@ -70,11 +70,11 @@
   {
     "slug": "parcul-brumar",
     "planet": "brumar",
-    "name": "Parcul Brumar, Cluj-Napoca",
+    "name": "Cluj Arena și Parcul Central, Cluj-Napoca",
     "type": "parc",
-    "description": "Parcul planetei BRUMAR: scena mare, Hala Frunzelor pentru zilele cu ploaie, Aleea Felinarelor cu tarabe și intrarea pe la Poarta de Vest. Loc fictiv, făcut pentru demo.",
-    "lat": 46.77201,
-    "lng": 23.62071,
+    "description": "Festivalul SATURN: Main Stage pe Cluj Arena, concerte la cald în BTarena, Scena Frunzelor și Aleea Felinarelor din Parcul Central. Eveniment demo: locurile sunt reale, scenele și programul sunt puse de noi.",
+    "lat": 46.7686,
+    "lng": 23.5725,
     "children": []
   }
 ]

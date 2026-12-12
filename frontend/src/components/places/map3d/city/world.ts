@@ -1,0 +1,211 @@
+// Owner: Onete. Un oraș real pe harta 3D: râul, parcul, străzile și clădirile vin din teren (terrain.ts), iar festivalul se așază peste ele.
+import * as THREE from 'three'
+import { seeded, type Hex, type Kit } from '../kit'
+import { RADIUS } from '../models'
+import type { Spot3D, TreeKind } from '../planets'
+import { edgeX, inside, plateOutline, ribbon, rocks, tree, X, Z, type Plate, type Walk, type World } from '../scenery'
+import { bench, bush, flowers, roof, tuft, within } from '../nibiru/world'
+import { lanesOf, points, type Terrain, type V } from './terrain'
+
+const plate: Plate = { half: 237, top: -158, bottom: 162, corner: 20 }
+const vec = (p: V[]) => p.map(([x, z]) => new THREE.Vector2(x, z))
+
+export interface City {
+  terrain: Terrain
+  colors: { grass: Hex; park: Hex; earth: Hex; path: Hex; leaves: Hex[]; water: Hex; walls: Hex[]; roofs: Hex[] }
+  trees: TreeKind[]
+  /** piețe pavate, în unități */
+  plazas: V[][]
+  /** alei în plus față de cele reale, în unități */
+  lanes: { at: V[]; w: number }[]
+  /** aici nu cresc copaci și nu stau bănci: scene, public */
+  clear: V[][]
+  /** cât de des sunt copacii din parcuri, pe lângă cei reali */
+  wild: number
+  view: World['view']
+  brand?: World['brand']
+  extra?: (k: Kit, few: boolean) => void
+}
+
+/** Contur cu găuri, tras în jos cu `deep`. */
+function slab(k: Kit, rings: number[][], color: Hex, y: number, deep: number, kind: 'grass' | 'paving' | 'plain') {
+  const shape = new THREE.Shape(points(rings[0]).map(([x, z]) => new THREE.Vector2(x, -z)))
+  shape.holes = rings.slice(1).map((h) => new THREE.Path(points(h).map(([x, z]) => new THREE.Vector2(x, -z))))
+  const g = deep ? new THREE.ExtrudeGeometry(shape, { depth: deep, bevelEnabled: false }) : new THREE.ShapeGeometry(shape)
+  k.geo(g.rotateX(-Math.PI / 2), color, 0, y - deep, 0, { kind })
+}
+const lengthOf = (line: THREE.Vector2[]) => line.slice(1).reduce((n, p, i) => n + p.distanceTo(line[i]), 0)
+const car = (k: Kit) => {
+  k.rbox(2.1, 0.9, 4.3, '#ffffff', 0, 0.35, 0, 0.3, { kind: 'gloss' }); k.rbox(1.8, 0.8, 2.3, '#22304f', 0, 1.15, -0.2, 0.3, { kind: 'gloss' })
+  for (const x of [-0.95, 0.95]) for (const z of [-1.3, 1.3]) k.geo(new THREE.CylinderGeometry(0.42, 0.42, 0.3, 8).rotateZ(Math.PI / 2), '#15131c', x, 0.42, z)
+}
+
+const groundOf = (c: City) => (k: Kit, spots: Spot3D[], few: boolean): Walk[] => {
+  const t = c.terrain
+  const rand = seeded(17)
+  const { colors } = c
+  const pick = <T,>(list: T[]) => list[Math.floor(rand() * list.length)]
+  k.flat(plateOutline(plate), colors.earth, -7, 4)
+  rocks(k, plate, colors.earth)
+  for (const p of t.land) slab(k, p, colors.grass, 0, 3, 'grass')
+  for (const p of t.greens) slab(k, p, colors.park, 0.06, 0, 'grass')
+  for (const p of c.plazas) k.flat(p, '#d9cdb8', 0.1, 0, { kind: 'paving' })
+  t.sport.forEach((p) => k.flat(points(p), '#7fae58', 0.14, 0, { kind: 'grass' }))
+  // podeaua de lemn a tarabelor
+  for (const p of spots) if (p.model === 'namedStand') k.at(X(p.x), 0, Z(p.y), p.ry ?? 0, 1, () => k.strip(5.6, 5.4, '#b98a5e', 0, 0.2, 0.65, { kind: 'wood' }))
+  // malul de piatră al apei
+  for (const p of t.water) for (const ring of p) {
+    const line = vec(points(ring)).filter((q) => inside(q.x, q.y, plate, 0.5))
+    if (line.length > 2) line.forEach((q, i) => { const n = line[i + 1]; if (n && q.distanceTo(n) < 60) k.bar([q.x, 0.05, q.y], [n.x, 0.05, n.y], 0.42, '#b9ae9c') })
+  }
+
+  // ---------- străzile, podurile și aleile
+  const lines = [...t.roads.map((r) => ({ line: vec(points(r, 2)), w: r[0] / 10, road: true })), ...t.paths.map((r) => ({ line: vec(points(r, 2)), w: r[0] / 10, road: false })), ...c.lanes.map((l) => ({ line: vec(l.at), w: l.w, road: false }))]
+  lines.forEach(({ line, w, road }, i) => {
+    if (road) {
+      k.flat(ribbon(line, w + 1.2), '#b7b0a4', 0.2 + i * 0.0004, 0, { kind: 'paving' })
+      k.flat(ribbon(line, w), '#63667c', 0.26 + i * 0.0004, 0, { kind: 'asphalt' })
+      line.forEach((p) => k.disc(w / 2, '#63667c', p.x, 0.255 + i * 0.0004, p.y, { kind: 'asphalt' })) // colțurile rămân rotunde
+      if (w > 5.5) line.forEach((p, n) => {
+        const q = line[n + 1]
+        if (!q) return
+        const long = p.distanceTo(q)
+        for (let d = 2; d < long - 1; d += 4.5) k.strip(0.2, 1.8, '#f6f3fa', p.x + ((q.x - p.x) * d) / long, 0.34, p.y + ((q.y - p.y) * d) / long, { ry: Math.atan2(q.x - p.x, q.y - p.y) })
+      })
+    } else {
+      k.flat(ribbon(line, w + 0.6), '#a8977a', 0.33 + i * 0.0004)
+      k.flat(ribbon(line, w), colors.path, 0.37 + i * 0.0004, 0, { kind: 'paving' })
+      line.forEach((p) => k.disc(w / 2, colors.path, p.x, 0.368 + i * 0.0004, p.y, { kind: 'paving' }))
+    }
+  })
+  for (const b of t.bridges) {
+    const line = vec(points(b, 1))
+    const w = b[0] / 10
+    k.flat(ribbon(line, w + 1.4), '#9a94a0', -0.9, 1.05)
+    for (const side of ribbon(line, w + 1.2).reduce<V[][]>((all, p, i) => { (i < line.length ? all[0] : all[1]).push(p); return all }, [[], []])) side.slice(1).forEach((p, i) => {
+      const q = side[i]
+      const n = Math.max(1, Math.round(Math.hypot(p[0] - q[0], p[1] - q[1]) / 3))
+      k.bar([q[0], 1.3, q[1]], [p[0], 1.3, p[1]], 0.1, '#3a3f55')
+      for (let j = 0; j <= n; j++) k.cyl(0.08, 0.08, 1.2, '#3a3f55', q[0] + ((p[0] - q[0]) * j) / n, 0.1, q[1] + ((p[1] - q[1]) * j) / n, 5)
+    })
+  }
+
+  // ---------- orașul din jur
+  const homes = t.houses.map((h) => ({ x: h[0] / 10, z: h[1] / 10, w: h[2] / 10, d: h[3] / 10, h: h[4] / 10, ry: h[5] / 100 }))
+  homes.forEach(({ x, z, w, d, h, ry }, i) => k.at(x, 0, z, ry, 1, () => {
+    k.box(w, h, d, colors.walls[i % colors.walls.length], 0, 0, 0, { kind: 'house' })
+    k.box(w + 0.9, 0.22, d + 0.9, '#f3eee6', 0, h)
+    k.geo(roof(w + 1.2, d + 1.2, Math.min(3.2, d * 0.36)), colors.roofs[i % colors.roofs.length], 0, h + 0.2, 0)
+    if (i % 2) k.box(0.8, 1.8, 0.8, '#cbb9a6', w * 0.22, h + 1, d * 0.16)
+  }))
+  t.blocks.forEach((b, i) => {
+    const p = points(b, 1)
+    const h = b[0] / 10
+    k.flat(p, colors.walls[(i * 3 + 1) % colors.walls.length], 0, h, { kind: 'house' })
+    k.flat(p, '#8d8794', h + 0.02)
+    p.forEach((q, n) => { const r = p[(n + 1) % p.length]; k.bar([q[0], h + 0.2, q[1]], [r[0], h + 0.2, r[1]], 0.28, '#f3eee6') })
+  })
+
+  // ---------- ce e ocupat
+  const solids = [...Object.values(t.shapes).map((s) => vec(points(s[0]))), ...t.blocks.map((b) => vec(points(b, 1))), ...c.clear.map(vec)]
+  const water = t.water.map((p) => p.map((r) => vec(points(r))))
+  const wet = (x: number, z: number) => water.some(([rim, ...holes]) => within(x, z, rim) && !holes.some((h) => within(x, z, h)))
+  const segments = lines.flatMap(({ line, w }) => line.slice(1).map((b, i) => ({ a: line[i], b, w })))
+  const gap = (x: number, z: number) => segments.reduce((best, { a, b, w }) => {
+    const [dx, dz] = [b.x - a.x, b.y - a.y]
+    const f = THREE.MathUtils.clamp(((x - a.x) * dx + (z - a.y) * dz) / (dx * dx + dz * dz || 1), 0, 1)
+    return Math.min(best, Math.hypot(a.x + dx * f - x, a.y + dz * f - z) - w / 2)
+  }, Infinity)
+  const used: V3[] = []
+  type V3 = [number, number, number]
+  const ring = [0, 1.57, 3.14, 4.71]
+  const free = (x: number, z: number, r: number, keep = true) =>
+    inside(x, z, plate, r + 1) && gap(x, z) > r && !wet(x, z) && !ring.some((a) => wet(x + Math.cos(a) * (r + 0.6), z + Math.sin(a) * (r + 0.6))) &&
+    !solids.some((s) => within(x, z, s) || ring.some((a) => within(x + Math.cos(a) * r, z + Math.sin(a) * r, s))) &&
+    homes.every((h) => Math.hypot(h.x - x, h.z - z) > h.w * 0.62 + r) &&
+    spots.every((s) => Math.hypot(X(s.x) - x, Z(s.y) - z) > (RADIUS[s.model] ?? 5) * (s.scale ?? 1) * 0.9 + r) &&
+    used.every(([a, b, q]) => Math.hypot(a - x, b - z) > q + r) && (!keep || !!used.push([x, z, r]))
+  const parks = t.greens.map((g) => g.map((r) => vec(points(r))))
+  const inPark = (x: number, z: number) => parks.some(([rim, ...holes]) => within(x, z, rim) && !holes.some((h) => within(x, z, h)))
+  const paved = c.plazas.map(vec)
+
+  // copacii reali, apoi alții printre ei
+  const grow = (x: number, z: number, size: number) => k.at(x, 0, z, rand() * 6, size, () => tree(k, pick(c.trees), pick(colors.leaves), rand))
+  points(t.trees).forEach(([x, z], i) => { if ((!few || i % 2) && free(x, z, 1)) grow(x, z, 0.85 + rand() * 0.5) })
+  for (let i = 0, n = 0; i < 5000 && n < c.wild * (few ? 0.5 : 1); i++) {
+    const [x, z] = [(rand() - 0.5) * 2 * plate.half, plate.top + rand() * (plate.bottom - plate.top)]
+    if (paved.some((p) => within(x, z, p)) || !free(x, z, 1.5)) continue
+    n++
+    grow(x, z, 0.6 + rand() * 0.5)
+  }
+
+  // ---------- viața: flori, tufe, felinare, bănci, mașini
+  for (let i = 0, n = 0; i < 9000 && n < (few ? 350 : 1300); i++) {
+    const [x, z] = [(rand() - 0.5) * 2 * plate.half, plate.top + rand() * (plate.bottom - plate.top)]
+    if (!inPark(x, z) || paved.some((p) => within(x, z, p)) || !free(x, z, 0.3, false)) continue
+    n++
+    if (n % 9 === 0) k.at(x, 0.05, z, rand() * 6, 0.5 + rand() * 0.5, () => k.copy('bush', pick(colors.leaves), bush))
+    else if (Math.sin(x * 0.11) * Math.cos(z * 0.13) > 0.45) k.at(x, 0.12, z, rand() * 6, 1, () => k.copy('flowers', pick(colors.leaves), flowers))
+    else k.at(x, 0.1, z, rand() * 6, 0.9 + rand(), () => k.copy('tuft', rand() > 0.5 ? colors.park : colors.grass, tuft))
+  }
+  const walks: Walk[] = lanesOf(t, c.lanes).map(({ at, w, road }) => { const line = vec(at); return { line, width: w, bare: road, length: lengthOf(line) } })
+  let step = 0
+  for (const w of walks) w.line.forEach((p, i) => {
+    const q = w.line[i + 1]
+    if (!q || w.length < 10 || step++ % 4) return
+    const side = new THREE.Vector2(p.y - q.y, q.x - p.x).normalize().multiplyScalar((w.width! / 2 + 1) * (step % 8 < 4 ? 1 : -1))
+    const [x, z] = [p.x + side.x, p.y + side.y]
+    if (gap(x, z) < 0.4 || wet(x, z) || solids.some((s) => within(x, z, s)) || spots.some((s) => Math.hypot(X(s.x) - x, Z(s.y) - z) < 4)) return
+    k.cyl(0.09, 0.14, 3.5, '#2b2544', x, 0, z, 7)
+    k.ball(0.36, '#ffdf9e', x, 3.8, z, 0, { glow: true })
+    k.light(x, 3.7, z, '#ffc861', 7)
+    if (step % 3 === 0 && free(x + side.x * 0.9, z + side.y * 0.9, 1.4)) k.at(x + side.x * 0.9, 0, z + side.y * 0.9, Math.atan2(-side.x, -side.y), 1, () => k.copy('bench', '#b98a5e', bench))
+  })
+  t.roads.filter((r) => r[0] >= 55 && !r[1]).map((r) => vec(points(r, 2))).filter((l) => lengthOf(l) > 40).slice(0, 8).forEach((l, i) => l.slice(1).forEach((b, n) => {
+    const a = l[n]
+    if (a.distanceTo(b) < 30) return
+    const off = b.clone().sub(a).rotateAround(new THREE.Vector2(), Math.PI / 2).normalize().multiplyScalar(1.6)
+    k.rider([a.x + off.x, 0.3, a.y + off.y], [b.x + off.x, 0.3, b.y + off.y], 0.05 + (i % 3) * 0.015, car)
+  }))
+  c.extra?.(k, few)
+  return walks
+}
+
+/** Suprafața râului și a lacurilor, cu fustă la marginea plăcii. */
+function waterOf(t: Terrain): THREE.BufferGeometry {
+  const at: number[] = []
+  const index: number[] = []
+  const push = (g: THREE.BufferGeometry, map: (x: number, y: number) => [number, number, number]) => {
+    const from = at.length / 3
+    const p = g.attributes.position
+    for (let i = 0; i < p.count; i++) at.push(...map(p.getX(i), p.getY(i)))
+    index.push(...Array.from(g.index!.array, (i) => i + from))
+    g.dispose()
+  }
+  for (const rings of t.water) {
+    const shape = new THREE.Shape(points(rings[0]).map(([x, z]) => new THREE.Vector2(x, -z)))
+    shape.holes = rings.slice(1).map((h) => new THREE.Path(points(h).map(([x, z]) => new THREE.Vector2(x, -z))))
+    push(new THREE.ShapeGeometry(shape), (x, y) => [x, -0.85, -y])
+    const rim = points(rings[0])
+    rim.forEach(([x, z], i) => {
+      const [a, b] = rim[(i + 1) % rim.length]
+      if ([[x, z], [a, b]].some(([p, q]) => q > plate.top + 0.4 && q < plate.bottom - 0.4 && Math.abs(p) < edgeX(q, plate) - 0.4)) return
+      const n = at.length / 3
+      at.push(x, -0.85, z, a, -0.85, b, x, -6, z, a, -6, b)
+      index.push(n, n + 1, n + 2, n + 1, n + 3, n + 2)
+    })
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3))
+  g.setIndex(index)
+  g.computeVertexNormals()
+  return g
+}
+
+export function cityWorld(c: City): World {
+  const water = c.terrain.water.map((p) => p.map((r) => vec(points(r))))
+  return {
+    plate, ground: groundOf(c), water: { color: c.colors.water, geometry: () => waterOf(c.terrain) }, view: c.view, brand: c.brand,
+    dry: (x, z) => inside(x, z, plate, 2) && !water.some(([rim, ...holes]) => within(x, z, rim) && !holes.some((h) => within(x, z, h))),
+  }
+}
