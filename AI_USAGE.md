@@ -90,6 +90,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `data/community.json`, `community/store.py`, `components/discovery/mockData.ts` | #214: numele reale ale locurilor (NIBIRU Arena, NIBIRU Central Stage, Promenada NIBIRU, Berăria NIBIRU) și Costinești ca locație de rezervă | da |
 | 2026-12-12 | `components/galaxy/PlanetHero.tsx`, `components/discovery/TicketTierCard.tsx` | #218: butoanele și eticheta de pe Acasă fără majuscule; pe pagina evenimentului, stocul rămas real („Mai sunt 60 de bilete”, „Ultimele bilete”, procentul când serverul trimite capacitatea) | da |
 | 2026-12-12 | `assistant/agent.py`, `assistant/tools.py`, `components/assistant/AssistantWidget.tsx`, `pages/gate/GateSimulator.tsx` | Helios: prompt-ul la zi (NIBIRU în Costinești, date de demo, numele reale ale locurilor, apa de la baruri, nu „gratuită”) | da |
+| 2026-12-12 | `assistant/agent.py`, `routers/assistant.py`, `api/client.ts`, `components/assistant/{AssistantWidget.tsx,offline.ts}`, `pages/assistant/Helios.tsx`, `docs/API_CONTRACT.md` | Helios: răspunsul cu streaming (ce caută acum se vede imediat), contextul paginii și al zonei, și Helios fără semnal (apă, toalete, medical, prieteni, FAQ și regulament, din ce a salvat pe telefon) | da |
 
 ## Alex
 

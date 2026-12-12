@@ -164,23 +164,76 @@ def _text_of(content) -> str:
     return "\n\n".join(b.text for b in content if b.type == "text" and b.text.strip()).strip()
 
 
-def run_chat(messages: list[dict], cart_id: str | None = None, user: dict | None = None) -> dict:
+# ce face Helios cât caută, arătat pe ecran în timp ce așteaptă omul (streaming)
+_TOOL_STATUS = {
+    "search_events": "Caut evenimentele", "get_event": "Mă uit la eveniment", "get_faq": "Caut în întrebările frecvente",
+    "get_regulament": "Citesc regulamentul", "find_places": "Caut pe hartă", "camping_availability": "Verific camping-ul",
+    "estimate_budget": "Fac socoteala", "add_to_cart": "Pregătesc coșul", "open_event": "Pregătesc evenimentul",
+    "show_on_map": "Pregătesc harta", "bus_trips": "Caut autobuzele", "navigate": "Caut pagina",
+    "find_friend": "Îl caut pe prietenul tău", "ask_discount": "Întreb de o reducere", "presale": "Verific presale-ul",
+    "list_lodging": "Caut cazări", "crowd_status": "Mă uit unde e aglomerat", "whats_on": "Mă uit în program",
+}
+
+
+def _context_note(context: dict | None, user: dict | None) -> str | None:
+    """Unde e omul în aplicație și în festival, ca să nu-l mai întrebe Helios „care eveniment?”.
+
+    `context.path` vine din frontend (pagina deschisă). Zona vine din locația împărțită de om, dacă e logat.
+    """
+    from app.core import location
+    from app.core.store import store as core
+
+    lines: list[str] = []
+    path = ((context or {}).get("path") or "").strip()
+    parts = [p for p in path.split("?")[0].split("/") if p]
+    if parts:
+        page, slug = parts[0], (parts[1] if len(parts) > 1 else None)
+        e = core.events.get(slug) if page == "eveniment" and slug else None
+        a = core.artists.get(slug) if page == "artist" and slug else None
+        if e:
+            lines.append(f"Omul e acum pe pagina evenimentului „{e['title']}” (slug {e['slug']}, {e['starts_at'][:10]}, "
+                         f"{e.get('location_name', '')}). Când întreabă de „biletul ăsta”, „evenimentul ăsta” sau „aici”, "
+                         "e vorba de el: ia detaliile cu get_event, fără să-l mai întrebi care.")
+        elif a:
+            lines.append(f"Omul e acum pe pagina artistului {a['name']} (slug {a['slug']}). „El”, „ea” sau „concertul lui” "
+                         "înseamnă acest artist.")
+        else:
+            lines.append(f"Omul e acum în aplicație pe pagina /{'/'.join(parts)[:80]}.")
+    if user:
+        try:
+            place = location.status(user["id"]).get("place")
+        except Exception:  # locația e un bonus: fără ea, Helios răspunde la fel
+            place = None
+        if place and place.get("zone_name"):
+            fresh = "chiar acum" if place.get("live") else "de curând"
+            lines.append(f"Locația omului ({fresh}): {place['zone_name']}. La „cel mai apropiat”, „pe aici” sau „unde sunt”, "
+                         "pornește de la locul ăsta.")
+    return " ".join(lines) or None
+
+
+def chat_events(messages: list[dict], cart_id: str | None = None, user: dict | None = None,
+                context: dict | None = None):
+    """Bucla de tool-uri, ca șir de evenimente pentru streaming:
+    ("status", text) ce caută acum; ("delta", text) o bucată din răspuns; ("reset", None) textul de până acum
+    nu era răspunsul final (urmau tool-uri), deci se șterge; ("done", {reply, actions, cart?}) la final.
+    """
     client = _get_client()
     history: list = _clean_history(messages)
     ctx = ToolContext(cart_id=cart_id, user_id=(user or {}).get("id"))
     reply = ""
     started = time.monotonic()
     system: list[dict] = [{"type": "text", "text": SYSTEM_PROMPT}]
-    note = _profile_note(user)
-    if note:
-        system.append({"type": "text", "text": note})
+    for note in (_profile_note(user), _context_note(context, user)):
+        if note:
+            system.append({"type": "text", "text": note})
 
     for round_no in range(MAX_TOOL_ROUNDS + 1):
         # ultima rundă (sau timpul aproape terminat): fără tool-uri, modelul răspunde cu ce a aflat
         final = round_no == MAX_TOOL_ROUNDS or time.monotonic() - started > TIME_BUDGET_S
         # fiecare apel primește doar ce a rămas din cele ~110 s (nginx taie la 120), fără reîncercare spre final
         left = max(10.0, HARD_LIMIT_S - (time.monotonic() - started))
-        response = client.with_options(timeout=min(REQUEST_TIMEOUT_S, left), max_retries=1 if left > 60 else 0).beta.messages.create(
+        streamed = False
+        with client.with_options(timeout=min(REQUEST_TIMEOUT_S, left), max_retries=1 if left > 60 else 0).beta.messages.stream(
             model=MODEL,
             max_tokens=16000,
             system=system,
@@ -191,10 +244,21 @@ def run_chat(messages: list[dict], cart_id: str | None = None, user: dict | None
             cache_control={"type": "ephemeral"},
             betas=["server-side-fallback-2026-07-01"],
             fallbacks="default",
-        )
+        ) as stream:
+            for event in stream:
+                if event.type == "content_block_start" and getattr(event.content_block, "type", None) == "tool_use":
+                    yield ("status", _TOOL_STATUS.get(event.content_block.name, "Caut"))
+                elif event.type == "content_block_delta" and getattr(event.delta, "type", None) == "text_delta":
+                    if event.delta.text:
+                        streamed = True
+                        yield ("delta", event.delta.text)
+            response = stream.get_final_message()
 
         if response.stop_reason == "refusal":
+            if streamed:
+                yield ("reset", None)
             reply = "Îmi pare rău, nu te pot ajuta cu asta. Te pot ajuta cu bilete, program, camping, hartă sau regulament."
+            yield ("delta", reply)
             break
 
         history.append({"role": "assistant", "content": response.content})
@@ -206,9 +270,13 @@ def run_chat(messages: list[dict], cart_id: str | None = None, user: dict | None
         if final or response.stop_reason != "tool_use" or not tool_uses:
             reply = _text_of(response.content)
             if response.stop_reason == "max_tokens":
-                reply += "\n\n(Răspunsul a fost tăiat. Cere-mi continuarea.)"
+                cut = "\n\n(Răspunsul a fost tăiat. Cere-mi continuarea.)"
+                reply += cut
+                yield ("delta", cut)
             break
 
+        if streamed:  # textul de dinaintea tool-urilor nu e răspunsul: omul vede doar mesajul final
+            yield ("reset", None)
         results = []
         for block in tool_uses:
             content, is_error = run_tool(ctx, block.name, block.input)
@@ -216,7 +284,19 @@ def run_chat(messages: list[dict], cart_id: str | None = None, user: dict | None
         history.append({"role": "user", "content": results})
 
     fallback = "Am făcut multe căutări și n-am ajuns la un răspuns. Poți reformula mai precis?"
+    if not reply:
+        yield ("reset", None)
+        yield ("delta", fallback)
     out: dict = {"reply": reply or fallback, "actions": ctx.actions}
     if ctx.cart is not None:
         out["cart"] = ctx.cart
-    return out
+    yield ("done", out)
+
+
+def run_chat(messages: list[dict], cart_id: str | None = None, user: dict | None = None,
+             context: dict | None = None) -> dict:
+    """Varianta fără streaming (POST /assistant/chat): același răspuns, întors la final."""
+    for kind, data in chat_events(messages, cart_id, user, context):
+        if kind == "done":
+            return data
+    raise RuntimeError("bucla asistentului s-a oprit fără răspuns")

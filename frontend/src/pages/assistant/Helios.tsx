@@ -7,7 +7,8 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useZirkaVoice } from '../../components/assistant/useZirkaVoice'
 import { useCart } from '../../state/CartContext'
-import { chat, getLive } from '../../api/client'
+import { chatStream, getLive } from '../../api/client'
+import { isOffline, offlineAnswer, warmOffline } from '../../components/assistant/offline'
 import type { AssistantAction, ChatMessage, LiveStatus } from '../../api/types'
 import RichText from '../../components/assistant/RichText'
 import ZirkaOrb, { type ZirkaOrbState } from '../../components/assistant/ZirkaOrb'
@@ -51,6 +52,10 @@ export default function Helios() {
       ? { text: `E plin la ${where}. Eu aș merge la ${free.name}, e liber acum.`, to: `/harta?place=${free.slug}` }
       : { text: `E plin la ${where}. ${a.body}`, to: `/harta?place=${a.zone_slug}` }
   })()
+  const [liveStatus, setLiveStatus] = useState<string | null>(null)
+  useEffect(() => {
+    if (navigator.onLine) void warmOffline(true)
+  }, [])
   const voiceRef = useRef<{ speak: (t: string) => void; setThinking: (on: boolean) => void } | null>(null)
   const { cart, applyCoupon } = useCart()
 
@@ -62,7 +67,12 @@ export default function Helios() {
     voiceRef.current?.setThinking(true)
     setError(null)
     try {
-      const r = await chat(next)
+      // ce caută acum („Caut pe hartă”), arătat sub soare; fără semnal răspunde din ce a salvat pe telefon
+      const r = await chatStream(next, { context: { path: '/zirka' }, onStatus: setLiveStatus }).catch((e) => {
+        if (!isOffline(e)) throw e
+        return offlineAnswer(q)
+      })
+      setLiveStatus(null)
       setMessages([...next, { role: 'assistant', content: r.reply }])
       setActions(r.actions)
       setThinking(false)
@@ -71,6 +81,7 @@ export default function Helios() {
       voiceRef.current?.speak(r.reply)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Helios nu răspunde acum. Încearcă din nou.')
+      setLiveStatus(null)
       setThinking(false)
       voiceRef.current?.setThinking(false)
     }
@@ -146,7 +157,7 @@ export default function Helios() {
             aria-hidden
             className={`size-2 rounded-full ${state === 'idle' ? 'bg-primary' : state === 'thinking' ? 'bg-pop-pink' : 'bg-wave'}`}
           />
-          {LABEL[state]}
+          {state === 'thinking' && liveStatus ? `${liveStatus}…` : LABEL[state]}
         </p>
 
         {/* #210: dacă e o avertizare de aglomerație sau de căldură, Helios o spune primul */}

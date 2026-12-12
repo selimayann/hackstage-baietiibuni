@@ -197,6 +197,54 @@ export const getPadelSlots = (date: string) => api<BookableSlot[]>(`/padel/avail
 export const chat = (messages: ChatMessage[], cart_id?: string) =>
   api<ChatResponse>('/assistant/chat', post({ messages, cart_id }))
 
+/** Unde e omul în aplicație, trimis lui Helios (pagina deschisă). */
+export interface ChatContext {
+  path?: string
+}
+
+/**
+ * Helios cu streaming (POST /assistant/chat/stream, Server-Sent Events): `onStatus` spune ce caută acum,
+ * `onText` primește tot textul de până acum (gol după un „reset”). Întoarce ChatResponse la final.
+ * O eroare de la server vine ca ApiError, cu status și mesaj, la fel ca la `chat`; fără rețea, TypeError.
+ */
+export async function chatStream(
+  messages: ChatMessage[],
+  opts: { cart_id?: string; context?: ChatContext; onStatus?: (s: string) => void; onText?: (t: string) => void; signal?: AbortSignal } = {},
+): Promise<ChatResponse> {
+  const res = await fetch('/api/assistant/chat/stream', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+    body: JSON.stringify({ messages, cart_id: opts.cart_id, context: opts.context }),
+    signal: opts.signal,
+  })
+  if (!res.ok || !res.body) {
+    const body = await res.json().catch(() => ({}))
+    throw new ApiError(res.status, body.detail ?? 'Ceva n-a mers. Încearcă din nou.')
+  }
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buf = ''
+  let text = ''
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) break
+    buf += value
+    let cut: number
+    while ((cut = buf.indexOf('\n\n')) >= 0) {
+      const block = buf.slice(0, cut)
+      buf = buf.slice(cut + 2)
+      const kind = /^event: (.+)$/m.exec(block)?.[1]
+      const raw = /^data: (.*)$/m.exec(block)?.[1]
+      const data = raw ? JSON.parse(raw) : null
+      if (kind === 'status') opts.onStatus?.(data)
+      else if (kind === 'delta') opts.onText?.((text += data))
+      else if (kind === 'reset') opts.onText?.((text = ''))
+      else if (kind === 'error') throw new ApiError(data?.status ?? 502, data?.detail ?? 'Ceva n-a mers. Încearcă din nou.')
+      else if (kind === 'done') return data as ChatResponse
+    }
+  }
+  throw new ApiError(502, 'Răspunsul s-a întrerupt. Încearcă din nou.')
+}
+
 // Conturi (Ayan). Sesiunea e într-un cookie HttpOnly pus de backend; frontend-ul nu vede și nu ține niciun token.
 export const register = (body: RegisterRequest) => api<AuthResult>('/auth/register', post(body))
 export const verifyCode = (email: string, code: string) => api<AuthResult>('/auth/verify', post({ email, code }))

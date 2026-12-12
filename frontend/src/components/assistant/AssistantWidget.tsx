@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ArrowRight, ArrowUp, Check, Loader2, MapPin, Mic, Percent, RotateCcw, ShoppingCart, Ticket, UserRound, X } from 'lucide-react'
-import { ApiError, chat } from '../../api/client'
+import { ApiError, chatStream } from '../../api/client'
 import type { AssistantAction, ChatMessage, User } from '../../api/types'
 import { useAuth } from '../../state/AuthContext'
 import { useCart } from '../../state/CartContext'
@@ -12,6 +12,7 @@ import RichText from './RichText'
 import { ASSISTANT_NAME, actionTarget, type ZirkaAction } from './zirka'
 import { useZirkaVoice } from './useZirkaVoice'
 import ZirkaOrb, { type ZirkaOrbState } from './ZirkaOrb'
+import { isOffline, offlineAnswer, warmOffline } from './offline'
 
 const SPEECH_LANG: Record<string, string> = { ro: 'ro-RO', en: 'en-US', de: 'de-DE', fr: 'fr-FR', it: 'it-IT', es: 'es-ES', hu: 'hu-HU' }
 
@@ -65,6 +66,9 @@ export default function AssistantWidget() {
   const [turns, setTurns] = useState<Turn[]>(() => loadHistory(user?.id))
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
+  // streaming: ce caută Helios acum („Caut pe hartă”) și textul care vine, cât timp răspunde
+  const [liveStatus, setLiveStatus] = useState<string | null>(null)
+  const [liveText, setLiveText] = useState('')
   const [disabledReason, setDisabledReason] = useState<string | null>(null)
   const [done, setDone] = useState<Record<string, 'loading' | 'ok' | string>>({})
   // răspunsul nou apare treptat, ca scris (sare peste animație cu „mișcare redusă” sau la un clic pe el)
@@ -109,6 +113,11 @@ export default function AssistantWidget() {
   useEffect(() => {
     if (open) inputRef.current?.focus()
   }, [open])
+
+  // cât e semnal, Helios își salvează pe telefon ce-i trebuie ca să răspundă și fără rețea
+  useEffect(() => {
+    if (open && navigator.onLine) void warmOffline(!!user)
+  }, [open, user])
 
   // Alte pagini (de ex. Acasă) deschid asistentul cu un mesaj pregătit:
   // window.dispatchEvent(new CustomEvent('assistant:open', { detail: { prompt } }))
@@ -156,13 +165,26 @@ export default function AssistantWidget() {
       // ultimele mesaje, începând cu unul de la om (salutul și răspunsurile foarte lungi nu blochează conversația)
       let recent = next.slice(-MAX_TURNS)
       while (recent.length > 1 && recent[0].role !== 'user') recent = recent.slice(1)
-      const res = await chat(
+      let shownLive = false
+      const res = await chatStream(
         recent.map(({ role, content }) => ({ role, content: content.slice(0, MAX_CHARS) })),
-        cart?.id,
-      )
+        {
+          cart_id: cart?.id,
+          context: { path: pathname }, // Helios știe pe ce pagină ești („biletul ăsta”)
+          onStatus: setLiveStatus,
+          onText: (t) => {
+            shownLive = shownLive || t.length > 0
+            setLiveText(t)
+          },
+        },
+      ).catch(async (e) => {
+        if (!isOffline(e)) throw e
+        return offlineAnswer(content) // fără semnal: răspunde din ce a salvat pe telefon
+      })
       if (res.cart) replaceCart(res.cart)
       setTurns([...next, { role: 'assistant', content: res.reply, actions: res.actions }])
-      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) setReveal({ idx: next.length, n: 0 })
+      // textul curs deja pe ecran nu se mai scrie încă o dată
+      if (!shownLive && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) setReveal({ idx: next.length, n: 0 })
       if (spoken) voice.speak(res.reply) // întrebat cu vocea: răspunde cu vocea
     } catch (e) {
       const msg =
@@ -175,6 +197,8 @@ export default function AssistantWidget() {
       setTurns([...next, { role: 'assistant', content: msg, error: true }])
     } finally {
       setBusy(false)
+      setLiveStatus(null)
+      setLiveText('')
       inputRef.current?.focus()
     }
   }
@@ -368,7 +392,15 @@ export default function AssistantWidget() {
               </div>
             ))}
 
-          {busy && (
+          {busy && liveText && (
+            <div className="zirka-msg flex items-start gap-2">
+              <MiniOrb />
+              <div className="max-w-[85%] rounded-[22px] rounded-tl-md bg-subtle px-4 py-3 text-[15px] text-ink">
+                <RichText text={liveText} />
+              </div>
+            </div>
+          )}
+          {busy && !liveText && (
             <div className="zirka-msg flex items-center gap-2" role="status">
               <MiniOrb />
               <span className="flex items-center gap-2.5 rounded-[22px] rounded-tl-md bg-subtle px-4 py-3">
@@ -377,7 +409,7 @@ export default function AssistantWidget() {
                   <span className="bg-pop-pink" />
                   <span className="bg-primary" />
                 </span>
-                <span className="text-sm text-muted">{ASSISTANT_NAME} se gândește</span>
+                <span className="text-sm text-muted">{liveStatus ? `${liveStatus}…` : `${ASSISTANT_NAME} se gândește`}</span>
               </span>
             </div>
           )}
