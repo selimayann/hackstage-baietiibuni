@@ -1,0 +1,205 @@
+"""Owner: Ayan. Puncte, niveluri, recompense și coduri de recomandare.
+
+Pentru celelalte module:
+
+    from app.core import points
+    points.award(user_id, "vote", points.VOTE, "Ai votat pentru Cluj")
+
+Cum se câștigă: intrare la festival, prieten adus, clip aprobat, abonare, vot „Vreau concert aici”, comandă plătită.
+Nivelul ține de punctele strânse în total (`lifetime`), nu de sold: nu cobori când iei o recompensă.
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import threading
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from sqlalchemy import func, insert, select
+
+from app.core import db, docstore, notifications
+from app.core.errors import Conflict, Forbidden, Invalid, NotFound
+from app.core.store import store
+
+REASONS = ("attendance", "referral", "clip", "purchase", "subscription", "vote", "reward")
+_ALIASES = {"demand_vote": "vote", "city_vote": "vote", "order": "purchase"}  # nume folosite de celelalte module
+ATTENDANCE = 100
+REFERRAL = 150
+CLIP = 50
+SUBSCRIPTION = 200
+VOTE = 10
+LEI_PER_POINT = 10  # o comandă plătită dă 1 punct la 10 lei
+LEVELS = (("Val", 0), ("Maree", 500), ("Furtună", 1500))
+
+_REWARDS: list[dict] = json.loads(
+    (Path(__file__).resolve().parent.parent / "data" / "rewards.json").read_text(encoding="utf-8"))["rewards"]
+_lock = threading.Lock()
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def level_for(lifetime: int) -> tuple[str, int | None]:
+    """(numele nivelului, punctele de la care începe următorul sau None la ultimul)."""
+    name, nxt = LEVELS[0][0], None
+    for i, (n, start) in enumerate(LEVELS):
+        if lifetime >= start:
+            name = n
+            nxt = LEVELS[i + 1][1] if i + 1 < len(LEVELS) else None
+    return name, nxt
+
+
+def _totals(user_id: int, conn) -> tuple[int, int]:
+    p = db.points_ledger
+    bal = conn.execute(select(func.coalesce(func.sum(p.c.amount), 0)).where(p.c.user_id == user_id)).scalar() or 0
+    life = conn.execute(select(func.coalesce(func.sum(p.c.amount), 0)).where(
+        p.c.user_id == user_id, p.c.amount > 0)).scalar() or 0
+    return int(bal), int(life)
+
+
+def balance(user_id: int) -> int:
+    with store.engine.connect() as conn:
+        return _totals(user_id, conn)[0]
+
+
+def lifetime(user_id: int) -> int:
+    with store.engine.connect() as conn:
+        return _totals(user_id, conn)[1]
+
+
+def award(user_id: int, reason: str, amount: int, description: str) -> None:
+    """Adaugă (sau, cu minus, scade) puncte. La trecerea într-un nivel nou, omul primește o notificare."""
+    reason = _ALIASES.get(reason, reason)
+    if reason not in REASONS:
+        raise ValueError(f"points: motiv necunoscut „{reason}”. Valori: {', '.join(REASONS)}")
+    amount = int(amount)
+    if amount == 0:
+        return
+    with store.engine.begin() as conn:
+        if conn.execute(select(db.users.c.id).where(db.users.c.id == user_id)).first() is None:
+            return
+        before = level_for(_totals(user_id, conn)[1])[0]
+        conn.execute(insert(db.points_ledger).values(
+            user_id=user_id, reason=reason, amount=amount, description=str(description)[:200], created_at=_now()))
+        after = level_for(_totals(user_id, conn)[1])[0]
+    if after != before:
+        notifications.notify(user_id, "points", f"Ai urcat la nivelul {after}",
+                             "Punctele tale deschid recompense noi.", link="/puncte")
+
+
+def award_once_per_day(user_id: int, reason: str, amount: int, description: str) -> bool:
+    """Ca `award`, dar cel mult o dată la 20 de ore pentru același motiv (de exemplu intrarea în festival)."""
+    p = db.points_ledger
+    with store.engine.connect() as conn:
+        recent = conn.execute(select(p.c.id).where(
+            p.c.user_id == user_id, p.c.reason == reason, p.c.created_at > _now() - timedelta(hours=20))).first()
+    if recent:
+        return False
+    award(user_id, reason, amount, description)
+    return True
+
+
+def referral_code(user_id: int) -> str:
+    """Codul pe care omul îl dă prietenilor. Același de fiecare dată; se ține minte ca să poată fi găsit."""
+    secret = os.environ.get("TICKET_SECRET", "dev-secret-schimba-ma").encode()
+    digest = hmac.new(secret, f"recomandare:{user_id}".encode(), hashlib.sha256).digest()
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    code = "W" + "".join(alphabet[b % 32] for b in digest[:6])
+    if docstore.get("core.referral_codes", code) is None:
+        docstore.put("core.referral_codes", code, {"user_id": user_id})
+    return code
+
+
+def summary(user_id: int) -> dict:
+    p = db.points_ledger
+    with store.engine.connect() as conn:
+        bal, life = _totals(user_id, conn)
+        rows = conn.execute(select(p).where(p.c.user_id == user_id).order_by(p.c.id.desc()).limit(50)).mappings().all()
+    level, nxt = level_for(life)
+    return {
+        "balance": bal, "lifetime": life, "level": level, "next_level_at": nxt,
+        "referral_code": referral_code(user_id),
+        "history": [{
+            "id": str(r["id"]), "reason": r["reason"], "amount": r["amount"], "description": r["description"],
+            "at": db.utc(r["created_at"]).isoformat(timespec="seconds"),
+        } for r in rows],
+    }
+
+
+def claim_referral(user: dict, code: str) -> dict:
+    """Codul unui prieten: amândoi primesc puncte. O singură dată pe cont."""
+    code = "".join(str(code).split()).upper()
+    owner = docstore.get("core.referral_codes", code)
+    if not owner:
+        raise Invalid("Codul nu e bun. Verifică-l cu prietenul tău.")
+    if owner["user_id"] == user["id"]:
+        raise Invalid("Nu poți folosi propriul cod.")
+    with _lock:
+        if docstore.get("core.referral_claims", str(user["id"])) is not None:
+            raise Conflict("Ai folosit deja un cod de recomandare.")
+        docstore.put("core.referral_claims", str(user["id"]), {"user_id": user["id"], "from": owner["user_id"]})
+    award(user["id"], "referral", REFERRAL, "Cod de la un prieten")
+    award(owner["user_id"], "referral", REFERRAL, f"Ai adus un prieten: {user['first_name']}")
+    notifications.notify(owner["user_id"], "points", f"{user['first_name']} a folosit codul tău",
+                         f"Ai primit {REFERRAL} de puncte.", link="/puncte")
+    return summary(user["id"])
+
+
+# ------------------------------------------------ recompense
+
+
+def _stock_left(reward: dict) -> int | None:
+    if reward.get("stock") is None:
+        return None
+    taken = docstore.get("core.reward_stock", reward["id"]) or {}
+    return max(0, int(reward["stock"]) - int(taken.get("taken", 0)))
+
+
+def _eligible(reward: dict, user: dict | None) -> bool:
+    """Recompensele doar pentru abonați cer un abonament activ (la artistul recompensei, dacă are unul)."""
+    if not reward.get("subscribers_only"):
+        return True
+    if not user:
+        return False
+    from app.core import subscriptions
+
+    mine = [s["artist_slug"] for s in subscriptions.mine(user["id"]) if s["active"]]
+    return reward["artist_slug"] in mine if reward.get("artist_slug") else bool(mine)
+
+
+def rewards(user: dict | None = None) -> list[dict]:
+    bal = balance(user["id"]) if user else 0
+    out = []
+    for r in _REWARDS:
+        left = _stock_left(r)
+        out.append({
+            "id": r["id"], "title": r["title"], "description": r["description"], "cost": r["cost"], "kind": r["kind"],
+            "artist_slug": r.get("artist_slug"), "stock_left": left, "subscribers_only": bool(r.get("subscribers_only")),
+            "available": bool(user) and bal >= r["cost"] and left != 0 and _eligible(r, user),
+        })
+    return out
+
+
+def redeem(user: dict, reward_id: str) -> dict:
+    reward = next((r for r in _REWARDS if r["id"] == reward_id), None)
+    if not reward:
+        raise NotFound("Recompensa nu există.")
+    if not _eligible(reward, user):
+        raise Forbidden("Recompensa e doar pentru abonați.")
+    with _lock:
+        if _stock_left(reward) == 0:
+            raise Conflict("Recompensa s-a epuizat.")
+        have = balance(user["id"])
+        if have < reward["cost"]:
+            raise Conflict(f"Îți mai trebuie {reward['cost'] - have} puncte pentru recompensa asta.")
+        award(user["id"], "reward", -reward["cost"], f"Recompensă: {reward['title']}")
+        if reward.get("stock") is not None:
+            taken = docstore.get("core.reward_stock", reward["id"]) or {"taken": 0}
+            docstore.put("core.reward_stock", reward["id"], {"taken": int(taken["taken"]) + 1})
+    notifications.notify(user["id"], "points", f"Recompensa ta: {reward['title']}",
+                         "Arată notificarea la Standul de merch ca să o ridici.", link="/puncte")
+    return summary(user["id"])

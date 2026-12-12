@@ -50,6 +50,13 @@ Folosești:
 
 **Reguli:** fă P1 cap-coadă înainte de P2. Banii sunt simulați, numele sunt fictive, iar paginile arată o stare goală cât timp un backend nu e gata (rutele răspund 404).
 
+**Gata de la Ayan (12 dec):** tot nucleul P1 e pe `main`, deci poți renunța la datele de probă.
+- **Portofelul** (`/wallet`, `/wallet/menu`, `topup`, `pay`, `refund`) răspunde real. Am verificat pagina ta cu el: alimentare, plată și refuzul la alcool pentru minor merg.
+- **Punctele** (`/me/points`, `/referral/claim`) și **recompensele** (`/rewards`, `redeem`) răspund real.
+- **`topUpWallet(amount, childId)`** întoarce portofelul părintelui; soldul copilului e în `getFamily()` (`wallet_balance`).
+- **Încă nu:** presale și revânzare (rămân pe date de probă).
+- **Conturi demo pentru testat** (cu `docker compose up --build`, parola `demo12345`): `ioana@wavez.demo` (fan), `mama@wavez.demo` și `andrei@wavez.demo` (părinte și copil de 15 ani, deja legați), `lena@wavez.demo` (limba germană), `artist@wavez.demo` (artistul `luna-valcu`), `organizator@wavez.demo`. Pe site-ul public parola e alta: cere-o lui Ayan.
+
 **Partea ta: banii și biletele fanului.** Faci paginile; backend-ul e al lui Ayan.
 
 **Fișierele tale noi:** `frontend/src/pages/wallet/**`, `frontend/src/components/wallet/**`. Rămân ale tale și `pages/checkout/**`.

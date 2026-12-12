@@ -1,0 +1,26 @@
+{
+  "_comment": "Owner: Ayan. Nivelurile de abonament, aceleași pentru fiecare artist. Plata e SIMULATĂ.",
+  "tiers": [
+    {
+      "id": "fan",
+      "name": "Fan",
+      "price_month": 15,
+      "perks": [
+        "Sneak peek înainte de lansare",
+        "Listening party online",
+        "Insignă de abonat în comunitate"
+      ]
+    },
+    {
+      "id": "superfan",
+      "name": "Superfan",
+      "price_month": 35,
+      "perks": [
+        "Tot ce are nivelul Fan",
+        "Acces la presale",
+        "Merch în ediție limitată",
+        "Șansa unui meet & greet sau a unei invitații la filmări"
+      ]
+    }
+  ]
+}

@@ -247,10 +247,6 @@
 .bottom-nav {
   padding-bottom: env(safe-area-inset-bottom);
 }
-/* Butonul asistentului (al lui Petru) urcă deasupra barei de jos. Până folosește el --bottom-nav-h (issue). */
-button[aria-label^='Deschide asistentul'] {
-  bottom: calc(var(--bottom-nav-h) + 1rem);
-}
 
 @keyframes popover-in {
   from {

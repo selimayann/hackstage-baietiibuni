@@ -1,5 +1,6 @@
 # Owner: Ayan. Deploy pe Render (render.com): New > Blueprint > alegi repo-ul. Render citește fișierul ăsta
-# și creează singur aplicația și baza de date PostgreSQL. Singurul lucru de completat de mână: ANTHROPIC_API_KEY.
+# și creează singur aplicația și baza de date PostgreSQL. De completat de mână, în pagina Render (Environment):
+# ANTHROPIC_API_KEY și DEMO_PASSWORD (parola conturilor de demo).
 # Date fictive, plăți simulate. Planul gratuit adoarme după 15 minute fără vizite; prima deschidere durează ~1 minut.
 databases:
   - name: valuri-db
@@ -32,3 +33,10 @@ services:
         value: cf-connecting-ip # IP-ul real, pus de Cloudflare; clientul nu îl poate falsifica
       - key: OTP_DEMO
         value: "1"              # codul de confirmare apare pe ecran (nu trimitem emailuri)
+      # WAVEZ
+      - key: GATE_API_KEY
+        generateValue: true     # cheia porții (ESP32 o trimite în antetul `apikey`); o iei din pagina Render
+      - key: DEMO_SEED
+        value: "1"              # conturile de demo (…@wavez.demo)
+      - key: DEMO_PASSWORD
+        sync: false             # parola conturilor de demo; o scrii tu în pagina Render. Fără ea nu se creează.

@@ -27,6 +27,10 @@ services:
       DATABASE_URL: postgresql+psycopg://valuri:${POSTGRES_PASSWORD:-valuri-local}@db:5432/valuri
       TRUSTED_IP_HEADER: x-real-ip   # nginx îl suprascrie cu IP-ul real
       OTP_DEMO: "1"                  # codul de confirmare apare pe ecran (demo)
+      # WAVEZ, doar pentru lucrul local (pe Render valorile vin din dashboard):
+      GATE_API_KEY: ${GATE_API_KEY:-poarta-local}    # cheia porții: ESP32 sau simulatorul /poarta
+      DEMO_SEED: "1"                                 # conturile de demo (…@wavez.demo)
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-demo12345}     # parola lor
     depends_on:
       db:
         condition: service_healthy

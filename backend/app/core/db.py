@@ -5,8 +5,13 @@
 - În teste: `sqlite://` (în memorie).
 
 Catalogul (evenimente, artiști, produse) rămâne în JSON-urile din app/data: e doar de citit.
-În baza de date stau datele care se schimbă: conturi, sesiuni, coduri OTP, coșuri, comenzi, bilete, stoc.
-Tabelele se creează singure la pornire (create_all); nu avem migrații, schema e mică.
+În baza de date stau datele care se schimbă: conturi, sesiuni, coduri OTP, coșuri, comenzi, bilete, stoc,
+iar pentru WAVEZ: notificări, familie, brățări, evenimente de la poartă, portofel, puncte, abonamente
+și `docs` (locul generic în care își țin datele celelalte module, prin app/core/docstore.py).
+
+Tabelele se creează singure la pornire (create_all). Coloanele adăugate ulterior unui tabel care există deja
+le pune `migrate()` cu ALTER TABLE ... ADD COLUMN, deci o bază veche (de exemplu cea publică) se aduce singură la zi.
+Regula pentru o coloană nouă: fie acceptă NULL, fie are `server_default`.
 """
 from __future__ import annotations
 
@@ -26,11 +31,15 @@ from sqlalchemy import (
     MetaData,
     String,
     Table,
+    Text,
     create_engine,
+    inspect,
+    text,
 )
 from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.pool import StaticPool
+from sqlalchemy.schema import CreateColumn
 
 DEFAULT_SQLITE = Path(__file__).resolve().parents[2] / ".state" / "valuri.db"
 
@@ -47,6 +56,12 @@ users = Table(
     Column("phone", String(20)),
     Column("verified", Boolean, nullable=False, default=False),
     Column("created_at", DateTime(timezone=True), nullable=False),
+    # WAVEZ: rolul (fan, artist, organizer), artistul administrat, data nașterii (AAAA-LL-ZZ), limba și țara
+    Column("role", String(20), nullable=False, server_default="fan"),
+    Column("artist_slug", String(60)),
+    Column("birth_date", String(10)),
+    Column("language", String(8), nullable=False, server_default="ro"),
+    Column("country", String(2)),
 )
 
 otp_codes = Table(
@@ -113,6 +128,103 @@ meta = Table(
     Column("value", String(255), nullable=False),
 )
 
+# ------------------------------------------------ WAVEZ
+
+# Locul generic pentru datele celorlalte module (comunitate, festival, studio). Vezi app/core/docstore.py.
+docs = Table(
+    "docs",
+    metadata,
+    Column("collection", String(60), primary_key=True),
+    Column("key", String(120), primary_key=True),
+    Column("data", JSON, nullable=False),
+    Column("updated_at", DateTime(timezone=True), nullable=False),
+)
+
+notifications = Table(
+    "notifications",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True),
+    Column("kind", String(20), nullable=False),
+    Column("title", String(160), nullable=False),
+    Column("body", Text, nullable=False),
+    Column("link", String(200)),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("read", Boolean, nullable=False, default=False),
+)
+
+family_links = Table(
+    "family_links",
+    metadata,
+    Column("parent_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("child_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+)
+
+family_invites = Table(
+    "family_invites",
+    metadata,
+    Column("code", String(12), primary_key=True),
+    Column("parent_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True),
+    Column("expires_at", DateTime(timezone=True), nullable=False),
+)
+
+# Brățara leagă numele trimis de poartă (firmware-ul lui Petru) de contul din aplicație.
+wristbands = Table(
+    "wristbands",
+    metadata,
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("display_name", String(60), nullable=False),
+    Column("name_key", String(60), nullable=False, unique=True),  # numele cu litere mici: comparația nu ține de majuscule
+    Column("ble_id", Integer, nullable=False, unique=True),
+    Column("rfid_uid", String(32)),
+)
+
+gate_events = Table(
+    "gate_events",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("created_at", DateTime(timezone=True), nullable=False, index=True),
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="SET NULL"), index=True),
+    Column("fan_name", String(80), nullable=False),
+    Column("event", String(30), nullable=False),
+    Column("gate", String(60), nullable=False),
+)
+
+# Portofelul de festival: soldul e suma tranzacțiilor. Bani SIMULAȚI.
+wallet_tx = Table(
+    "wallet_tx",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True),
+    Column("type", String(20), nullable=False),
+    Column("amount", Float, nullable=False),
+    Column("description", String(200), nullable=False),
+    Column("vendor", String(80)),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+)
+
+points_ledger = Table(
+    "points_ledger",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True),
+    Column("reason", String(20), nullable=False),
+    Column("amount", Integer, nullable=False),
+    Column("description", String(200), nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+)
+
+subscriptions = Table(
+    "subscriptions",
+    metadata,
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("artist_slug", String(60), primary_key=True, index=True),
+    Column("tier_id", String(40), nullable=False),
+    Column("since", DateTime(timezone=True), nullable=False),
+    Column("active", Boolean, nullable=False, default=True),
+)
+
 
 def database_url() -> str:
     url = os.environ.get("DATABASE_URL", "").strip()
@@ -145,12 +257,36 @@ def init_db(engine: Engine, attempts: int = 30) -> None:
     for i in range(attempts):
         try:
             metadata.create_all(engine)
+            migrate(engine)
             return
         except OperationalError:
             if i == attempts - 1:
                 raise
-            print("[db] baza de date nu răspunde încă, reîncerc...")
+            print("[db] baza de date nu raspunde inca, reincerc...")
             time.sleep(1)
+
+
+def migrate(engine: Engine) -> list[str]:
+    """Adaugă coloanele care lipsesc din tabelele existente (create_all nu atinge un tabel deja creat).
+
+    Întoarce lista coloanelor adăugate, ca `tabel.coloană`. Nu șterge și nu modifică nimic.
+    """
+    added: list[str] = []
+    insp = inspect(engine)
+    with engine.begin() as conn:
+        for table in metadata.sorted_tables:
+            have = {c["name"] for c in insp.get_columns(table.name)}
+            for column in table.columns:
+                if column.name in have:
+                    continue
+                if not column.nullable and column.server_default is None:
+                    raise RuntimeError(f"{table.name}.{column.name}: o coloană nouă NOT NULL are nevoie de server_default")
+                ddl = CreateColumn(column).compile(dialect=engine.dialect)
+                conn.execute(text(f"ALTER TABLE {table.name} ADD COLUMN {ddl}"))
+                added.append(f"{table.name}.{column.name}")
+    if added:
+        print(f"[db] coloane noi: {', '.join(added)}")  # fără diacritice: consola de Windows poate să nu le știe
+    return added
 
 
 def upsert(conn: Connection, table: Table, rows: list[dict]) -> None:
