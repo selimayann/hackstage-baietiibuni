@@ -3,7 +3,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { getFamily } from '../../api/client'
 import type { FamilyMember } from '../../api/types'
 
-/** `enabled` = portofelul real e încărcat. Fără familie (sau dacă ruta nu răspunde) lista rămâne goală și selectorul nu apare. */
+/**
+ * `enabled` = utilizatorul e logat. Cererea pornește odată cu portofelul, nu după el.
+ * Fără familie (sau dacă ruta nu răspunde) lista rămâne goală și selectorul nu apare.
+ */
 export function useChildren(enabled: boolean) {
   const [children, setChildren] = useState<FamilyMember[]>([])
 
