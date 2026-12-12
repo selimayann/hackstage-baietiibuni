@@ -511,7 +511,7 @@ def apply_coupon(cart_id: str, code: str, user_id: int | None = None) -> dict:
         c = _cart_or_404(cart_id)
         if not c["items"]:
             raise Invalid("Adaugă întâi ceva în coș.")
-        if discounts.is_personal(code):  # reducerea de la Zirka: doar contul care a primit-o
+        if discounts.is_personal(code):  # reducerea de la Aphelios: doar contul care a primit-o
             c["coupon"] = discounts.check(code, user_id)
         else:
             c["coupon"] = pricing.check_coupon(code, sum(i["qty"] for i in c["items"]))

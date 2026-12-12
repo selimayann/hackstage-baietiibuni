@@ -24,7 +24,7 @@ export default function RadarMap({ zones, dots, meetingZone, selected, focus, on
   dots: RadarDot[]
   meetingZone: string | null
   selected: string | null
-  /** omul căutat (de exemplu, din „arată-mi-l pe hartă” de la Zirka) */
+  /** omul căutat (de exemplu, din „arată-mi-l pe hartă” de la Aphelios) */
   focus?: string | null
   onSelect: (slug: string) => void
 }) {

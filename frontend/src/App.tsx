@@ -44,7 +44,7 @@ const Family = lazy(() => import('./pages/family/Family'))
 const Notifications = lazy(() => import('./pages/general/Notifications'))
 // WAVEZ 2 (docs/WAVEZ2.md)
 const Friends = lazy(() => import('./pages/friends/Friends'))
-const Zirka = lazy(() => import('./pages/assistant/Zirka'))
+const Aphelios = lazy(() => import('./pages/assistant/Aphelios'))
 const Planets = lazy(() => import('./pages/planets/Planets'))
 const PlanetPage = lazy(() => import('./pages/planets/PlanetPage'))
 const Discounts = lazy(() => import('./pages/wallet/Discounts'))
@@ -99,7 +99,7 @@ export default function App() {
             <Route path="notificari" element={page(<Notifications />)} />
             {/* WAVEZ 2 */}
             <Route path="prieteni" element={page(<Friends />)} />
-            <Route path="zirka" element={page(<Zirka />)} />
+            <Route path="zirka" element={page(<Aphelios />)} />
             <Route path="planete" element={page(<Planets />)} />
             <Route path="planeta/:slug" element={page(<PlanetPage />)} />
             <Route path="reduceri" element={page(<Discounts />)} />
