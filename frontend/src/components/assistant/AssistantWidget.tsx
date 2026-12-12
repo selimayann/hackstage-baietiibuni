@@ -20,9 +20,9 @@ const GREETING: Turn = {
   content: `Salut! Sunt asistentul ${BRAND.name}. Îți pot face un plan de vacanță cu buget, pot răspunde la întrebări din regulament sau îți arăt locuri pe hartă.`,
 }
 const SUGGESTIONS = [
-  'Planifică-mi un weekend: suntem 3 prieteni, 14–17 iulie, buget 1500 RON, ne place techno',
+  'Suntem 4 prieteni, 3 zile, buget 1500 lei de persoană, vrem rock și camping',
   'Ce am voie să aduc?',
-  'Am 16 ani, pot intra singur?',
+  'Pot intra cu cort propriu?',
   'Unde e cel mai apropiat punct medical?',
 ]
 
@@ -61,6 +61,19 @@ export default function AssistantWidget() {
     if (open) inputRef.current?.focus()
   }, [open])
 
+  // Alte pagini (de ex. Acasă) deschid asistentul cu un mesaj pregătit:
+  // window.dispatchEvent(new CustomEvent('assistant:open', { detail: { prompt } }))
+  const sendRef = useRef<(text: string) => Promise<void>>(async () => {})
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const prompt = (e as CustomEvent<{ prompt?: string } | undefined>).detail?.prompt
+      setOpen(true)
+      if (prompt) void sendRef.current(prompt)
+    }
+    window.addEventListener('assistant:open', onOpen)
+    return () => window.removeEventListener('assistant:open', onOpen)
+  }, [])
+
   const close = () => {
     setOpen(false)
     bubbleRef.current?.focus()
@@ -89,6 +102,8 @@ export default function AssistantWidget() {
       inputRef.current?.focus()
     }
   }
+
+  sendRef.current = send
 
   async function addToCart(key: string, a: Extract<AssistantAction, { type: 'add_to_cart' }>) {
     setDone((d) => ({ ...d, [key]: 'loading' }))
@@ -138,7 +153,7 @@ export default function AssistantWidget() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label={`Deschide asistentul ${BRAND.name}`}
-        className="fixed right-4 bottom-4 z-50 flex items-center gap-2 rounded-full bg-sky-700 px-4 py-3 font-medium text-white shadow-lg hover:bg-sky-800 focus-visible:ring-4 focus-visible:ring-sky-300 focus-visible:outline-none"
+        className="fixed right-4 bottom-4 z-50 flex items-center gap-2 rounded-full bg-primary px-4 py-3 font-semibold text-on-primary shadow-card hover:bg-primary-hover focus-visible:ring-4 focus-visible:ring-focus focus-visible:outline-none"
       >
         <Sparkles className="size-5" aria-hidden />
         <span className="hidden sm:inline">Asistent</span>
@@ -153,23 +168,23 @@ export default function AssistantWidget() {
       role="dialog"
       aria-label={`Asistentul ${BRAND.name}`}
       onKeyDown={(e) => e.key === 'Escape' && close()}
-      className="fixed inset-x-2 bottom-2 z-50 flex max-h-[85vh] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl sm:inset-x-auto sm:right-4 sm:bottom-4 sm:h-[640px] sm:w-[400px]"
+      className="fixed inset-x-2 bottom-2 z-50 flex max-h-[85vh] flex-col overflow-hidden rounded-3xl bg-raised text-ink shadow-card ring-1 ring-line-strong sm:inset-x-auto sm:right-4 sm:bottom-4 sm:h-[640px] sm:w-[400px]"
     >
-      <header className="flex items-center justify-between gap-2 bg-sky-700 px-4 py-3 text-white">
+      <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
         <div className="flex items-center gap-2">
-          <Bot className="size-5" aria-hidden />
+          <Bot className="size-5 text-primary" aria-hidden />
           <div>
             <h2 className="text-sm font-semibold">Asistentul {BRAND.name}</h2>
-            <p className="text-xs opacity-80">Planuri, bilete, regulament, hartă</p>
+            <p className="text-xs text-muted">Planuri, bilete, regulament, hartă</p>
           </div>
         </div>
         <div className="flex items-center gap-1">
           {!onlyGreeting && (
-            <button type="button" onClick={reset} className="rounded px-2 py-1 text-xs hover:bg-white/15">
+            <button type="button" onClick={reset} className="rounded px-2 py-1 text-xs hover:bg-subtle">
               Conversație nouă
             </button>
           )}
-          <button type="button" onClick={close} aria-label="Închide asistentul" className="rounded p-1 hover:bg-white/15">
+          <button type="button" onClick={close} aria-label="Închide asistentul" className="rounded p-1 hover:bg-subtle">
             <X className="size-5" aria-hidden />
           </button>
         </div>
@@ -182,10 +197,10 @@ export default function AssistantWidget() {
               <div
                 className={
                   t.role === 'user'
-                    ? 'rounded-2xl rounded-br-sm bg-sky-700 px-3 py-2 text-sm whitespace-pre-wrap text-white'
+                    ? 'rounded-2xl rounded-br-sm bg-primary px-3 py-2 text-sm whitespace-pre-wrap text-on-primary'
                     : t.error
-                      ? 'rounded-2xl rounded-bl-sm border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900'
-                      : 'rounded-2xl rounded-bl-sm bg-slate-100 px-3 py-2 text-sm'
+                      ? 'rounded-2xl rounded-bl-sm border border-warning/40 bg-warning-soft px-3 py-2 text-sm text-warning'
+                      : 'rounded-2xl rounded-bl-sm bg-subtle px-3 py-2 text-sm'
                 }
               >
                 {t.role === 'assistant' && !t.error ? <RichText text={t.content} /> : t.content}
@@ -204,7 +219,7 @@ export default function AssistantWidget() {
         ))}
 
         {busy && (
-          <div className="flex items-center gap-2 text-sm text-slate-500" role="status">
+          <div className="flex items-center gap-2 text-sm text-muted" role="status">
             <Loader2 className="size-4 animate-spin" aria-hidden />
             Asistentul scrie…
           </div>
@@ -212,13 +227,13 @@ export default function AssistantWidget() {
 
         {onlyGreeting && !busy && !disabledReason && (
           <div className="space-y-2 pt-1">
-            <p className="text-xs font-medium text-slate-500">Încearcă:</p>
+            <p className="text-xs font-medium text-muted">Încearcă:</p>
             {SUGGESTIONS.map((s) => (
               <button
                 key={s}
                 type="button"
                 onClick={() => void send(s)}
-                className="block w-full rounded-xl border border-sky-200 px-3 py-2 text-left text-sm text-sky-900 hover:bg-sky-50 focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:outline-none"
+                className="block w-full rounded-xl border border-line-strong px-3 py-2 text-left text-sm text-ink hover:bg-subtle focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
               >
                 {s}
               </button>
@@ -228,9 +243,9 @@ export default function AssistantWidget() {
       </div>
 
       {disabledReason ? (
-        <p className="border-t bg-slate-50 px-4 py-3 text-xs text-slate-600">{disabledReason}</p>
+        <p className="border-t border-line bg-surface px-4 py-3 text-xs text-muted">{disabledReason}</p>
       ) : (
-        <form onSubmit={onSubmit} className="flex items-end gap-2 border-t p-3">
+        <form onSubmit={onSubmit} className="flex items-end gap-2 border-t border-line p-3">
           <label htmlFor="assistant-input" className="sr-only">
             Mesaj pentru asistent
           </label>
@@ -243,13 +258,13 @@ export default function AssistantWidget() {
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={onKeyDown}
             placeholder="Scrie o întrebare…"
-            className="max-h-32 min-h-10 flex-1 resize-none rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-sky-600 focus:outline-none"
+            className="max-h-32 min-h-10 flex-1 resize-none rounded-xl border border-line-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-focus focus:outline-none"
           />
           <button
             type="submit"
             disabled={busy || !input.trim()}
             aria-label="Trimite"
-            className="rounded-xl bg-sky-700 p-2.5 text-white hover:bg-sky-800 disabled:opacity-40"
+            className="rounded-xl bg-primary p-2.5 text-on-primary hover:bg-primary-hover disabled:opacity-40"
           >
             <Send className="size-4" aria-hidden />
           </button>
@@ -288,20 +303,20 @@ function ActionList({
               type="button"
               disabled={state === 'ok' || state === 'loading'}
               onClick={() => onRun(turnIdx, i, a)}
-              className="flex w-full items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-left text-sm hover:border-sky-500 hover:bg-sky-50 disabled:cursor-default disabled:opacity-70"
+              className="flex w-full items-center gap-2 rounded-xl border border-line-strong bg-surface px-3 py-2 text-left text-sm hover:border-primary hover:bg-subtle disabled:cursor-default disabled:opacity-70"
             >
               {state === 'ok' ? (
-                <Check className="size-4 shrink-0 text-emerald-600" aria-hidden />
+                <Check className="size-4 shrink-0 text-success" aria-hidden />
               ) : state === 'loading' ? (
                 <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
               ) : (
-                <Icon className="size-4 shrink-0 text-sky-700" aria-hidden />
+                <Icon className="size-4 shrink-0 text-primary" aria-hidden />
               )}
               <span className="flex-1">
                 <span className="font-medium">{state === 'ok' ? 'Adăugat' : verb}:</span> {a.label}
               </span>
             </button>
-            {failed && <p className="px-1 pt-1 text-xs text-red-700">{state}</p>}
+            {failed && <p className="px-1 pt-1 text-xs text-danger">{state}</p>}
           </div>
         )
       })}
@@ -309,7 +324,7 @@ function ActionList({
         <button
           type="button"
           onClick={onAddAll}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-700"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover"
         >
           <ShoppingCart className="size-4" aria-hidden />
           Adaugă tot planul în coș
