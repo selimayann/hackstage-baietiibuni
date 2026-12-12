@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
+  ArrowLeftRight,
   Bell,
   CalendarDays,
   Map as MapIcon,
@@ -18,6 +19,7 @@ import {
   Ticket,
   UserRound,
   Wallet,
+  Zap,
   type LucideIcon,
 } from 'lucide-react'
 import type { User } from '../../api/types'
@@ -53,11 +55,17 @@ const PUBLIC_NAV: NavItem[] = [
 ]
 
 /** Pentru omul logat. */
+const TICKETS: NavItem = { to: '/biletele-mele', label: 'Bilete', icon: Ticket }
+const WALLET: NavItem = { to: '/portofel', label: 'Portofel', icon: Wallet }
+const FAMILY: NavItem = { to: '/familie', label: 'Familie', icon: HeartHandshake }
 const PERSONAL_NAV: NavItem[] = [
-  { to: '/biletele-mele', label: 'Bilete', icon: Ticket },
-  { to: '/portofel', label: 'Portofel', icon: Wallet },
+  TICKETS,
+  WALLET,
   { to: '/puncte', label: 'Puncte', icon: Star },
-  { to: '/familie', label: 'Familie', icon: HeartHandshake },
+  // Biletele înaintea boților și revânzarea la preț corect (issue #107: să se găsească din meniu).
+  { to: '/presale', label: 'Presale', icon: Zap },
+  { to: '/revanzare', label: 'Revânzare', icon: ArrowLeftRight },
+  FAMILY,
 ]
 
 /** Pagina rolului: artistul are studioul, organizatorul tabloul live. */
@@ -74,7 +82,7 @@ function bottomNav(user: User | null): NavItem[] {
   if (!user) return [home, events, PUBLIC_NAV[2], PUBLIC_NAV[3], { to: '/autentificare', label: 'Cont', icon: UserRound }]
   const role = roleNav(user)
   if (role) return [home, role, events, PUBLIC_NAV[2], { to: '/cont', label: 'Cont', icon: UserRound }]
-  return [home, events, PERSONAL_NAV[0], PERSONAL_NAV[1], PERSONAL_NAV[3]]
+  return [home, events, TICKETS, WALLET, FAMILY]
 }
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
