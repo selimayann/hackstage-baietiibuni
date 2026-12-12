@@ -82,7 +82,11 @@ const PERSONAL_NAV: NavItem[] = [
 
 /** Organizatorul nu cumpără bilete și nu are portofel (#242): în locul funcțiilor de fan vede ce-i trebuie lui. */
 const ORGANIZER_NAV: NavItem[] = [{ to: '/organizator/reduceri', label: 'Reduceri pentru fani', icon: BadgePercent }, ZIRKA]
-const personalNav = (user: User | null): NavItem[] => (user?.role === 'organizer' ? ORGANIZER_NAV : PERSONAL_NAV)
+/** Artistul nu cumpără bilete și nu-și caută gașca prin festival (#254, #256): are Studio (din roleNav) și Helios. */
+const ARTIST_NAV: NavItem[] = [ZIRKA]
+const isFan = (user: User | null) => user?.role !== 'organizer' && user?.role !== 'artist'
+const personalNav = (user: User | null): NavItem[] =>
+  user?.role === 'organizer' ? ORGANIZER_NAV : user?.role === 'artist' ? ARTIST_NAV : PERSONAL_NAV
 
 /** Pagina rolului: artistul are studioul, organizatorul tabloul live. */
 function roleNav(user: User | null): NavItem | null {
@@ -434,7 +438,7 @@ function Shell() {
             </button>
             {user && <NotificationBell />}
             <AccountMenu />
-            {user?.role !== 'organizer' && <CartLink />}
+            {isFan(user) && <CartLink />}
             <button
               ref={burgerRef}
               type="button"
@@ -565,9 +569,9 @@ function Shell() {
             <Logo />
             <p className="max-w-[34ch] text-[15px] text-muted">Biletele, banii de pe brățară și prietenii tăi, într-o singură aplicație de festival.</p>
             <div className="flex flex-wrap gap-2">
-              {user?.role === 'organizer' ? (
-                <Button to="/organizator" size="sm">
-                  Tablou live
+              {!isFan(user) && roleNav(user) ? (
+                <Button to={roleNav(user)!.to} size="sm">
+                  {roleNav(user)!.label}
                 </Button>
               ) : (
                 <Button to="/evenimente" size="sm">
@@ -592,7 +596,7 @@ function Shell() {
             {
               title: 'Despre',
               links: [
-                ...(user?.role === 'organizer' ? [] : [['/biletele-mele', 'Biletele mele']]),
+                ...(isFan(user) ? [['/biletele-mele', 'Biletele mele']] : []),
                 ['/despre', 'Despre proiect'],
                 ['/despre#credite-foto', 'Credite foto'],
                 ['/confidentialitate', 'Confidențialitate'],

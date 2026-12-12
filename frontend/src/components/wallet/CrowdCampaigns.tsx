@@ -140,6 +140,8 @@ export default function CrowdCampaigns() {
   // costul: reducerea × bonul mediu × câți o primesc (dacă toți ar folosi-o); bonul mediu din plățile reale cu ofertă, altfel estimat
   const avgSpend = data.revenue.sales > 0 ? data.revenue.total / data.revenue.sales : AVG_SPEND_FALLBACK
   const maxCost = count !== null ? (count * avgSpend * pct) / 100 : null
+  // trimisă acum către 0 oameni nu face nimic; programată, poate găsi oameni la ora aleasă
+  const nobodyNow = form.when === 'now' && count === 0
 
   const sentCampaigns = data.campaigns.filter((c) => c.status === 'sent' || c.status === 'sending')
   const totalSent = sentCampaigns.reduce((n, c) => n + c.sent, 0)
@@ -403,7 +405,12 @@ export default function CrowdCampaigns() {
                   <strong className="tabular-nums">{count !== null ? fmt(count) : '…'}</strong> {count === 1 ? 'om' : 'oameni'}
                   {form.when === 'later' && ' (cei de acolo la ora aceea)'}.
                 </li>
-                {maxCost !== null && (
+                {nobodyNow && (
+                  <li className="font-semibold text-danger" role="alert">
+                    Acum nu o primește nimeni: alege altă zonă sau programeaz-o pentru mai târziu.
+                  </li>
+                )}
+                {maxCost !== null && count !== null && count > 0 && (
                   <li>
                     Costă cel mult <strong className="tabular-nums text-price">{formatRon(maxCost)}</strong> în reduceri, dacă o folosesc toți, la un bon mediu de{' '}
                     {formatRon(avgSpend)}
@@ -420,7 +427,7 @@ export default function CrowdCampaigns() {
               <div className="flex flex-wrap gap-3">
                 <Button
                   loading={busy === 'form'}
-                  disabled={busy !== null}
+                  disabled={busy !== null || nobodyNow}
                   icon={form.when === 'later' ? <CalendarClock className="size-4" aria-hidden /> : <Send className="size-4" aria-hidden />}
                   onClick={() => void confirmSend()}
                 >

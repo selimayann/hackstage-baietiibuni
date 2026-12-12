@@ -40,7 +40,7 @@ function PrivacyNote({ minor }: { minor: boolean }) {
 
 export default function Family() {
   const { user, loading } = useAuth()
-  const fan = user && user.role !== 'organizer' // organizatorul nu are familie în aplicație (#242)
+  const fan = user && user.role !== 'organizer' && user.role !== 'artist' // familia e pentru fani (#242, #254)
   const family = usePoll(fan ? getFamily : null, 5000, REFRESH_ON)
   // Ultimul loc al copiilor (WAVEZ 2). Doar pentru părinte; copilul își vede locul în „Prietenii”.
   // La 4 s (#169): placa de zonă nu trimite notificare, deci locul vine doar din cerere; poarta vine pe loc, prin SSE.
@@ -65,15 +65,20 @@ export default function Family() {
     )
   }
 
-  if (user.role === 'organizer') {
+  if (user.role === 'organizer' || user.role === 'artist') {
+    const artist = user.role === 'artist'
     return (
       <div className="mx-auto max-w-3xl px-4 py-16">
         <EmptyState
           level={1}
           icon={<HeartHandshake className="size-6" />}
           title="Familia e pentru fani"
-          description="Aici părinții văd când copilul intră în festival. Ca organizator, vezi doar date agregate și alerte, fără nume, pe tabloul live."
-          action={<Button to="/organizator">Deschide tabloul live</Button>}
+          description={
+            artist
+              ? 'Aici părinții văd când copilul intră în festival. Fanii tăi te așteaptă în studio.'
+              : 'Aici părinții văd când copilul intră în festival. Ca organizator, vezi doar date agregate și alerte, fără nume, pe tabloul live.'
+          }
+          action={<Button to={artist ? '/studio' : '/organizator'}>{artist ? 'Deschide studioul' : 'Deschide tabloul live'}</Button>}
         />
       </div>
     )
