@@ -9,18 +9,18 @@ impact 30% · funcționalitate 25% · originalitate 20% · aplicabilitate 15% ·
 
 ## 1. Cifrele (Lighthouse, mobil, pagina de start, 12 decembrie 2026)
 
-| | Originalul (nibiru.net) | VALURI (prima măsurătoare) | VALURI (după tema nouă) | Diferența (față de ultima) |
+| | Originalul (nibiru.net) | VALURI, prima măsurătoare | VALURI acum (12 dec., 11:05) | Diferența (acum) |
 |---|---|---|---|---|
-| Performanță | 69 | 100 | **[de remăsurat]** (70 pe Acasă, vezi #28) | |
-| Accesibilitate | 83 | 91 | **[de remăsurat]** (vezi #28, #29, #31, #32) | |
-| Request-uri | 85 | 6 | **9** | de **9×** mai puține |
-| Date transferate | 13,2 MB | 121 KB | **201 KB** | de **~65×** mai puțin |
-| JavaScript | 31 fișiere, 711 KB | 105 KB | **134 KB** | de **~5×** mai puțin |
+| Performanță | 69 | 100 | **65** → de remăsurat după #53 | |
+| Accesibilitate | 83 | 91 | **100** (96–97 pe Hartă și Eveniment, vezi #53, #54) | +17 |
+| Request-uri | 85 | 6 | **20** | de **4×** mai puține |
+| Date transferate | 13,2 MB | 121 KB | **1,0 MB** | de **13×** mai puțin |
+| JavaScript | 31 fișiere, 711 KB | 105 KB | **140 KB** | de **5×** mai puțin |
 | Primul conținut (FCP) | 2,6 s | 0,8 s | **0,8 s** | de 3× mai repede |
-| Conținutul principal (LCP) | 5,4 s | 0,8 s | **0,8 s** | de ~7× mai repede |
+| Conținutul principal (LCP) | 5,4 s | 0,8 s | **4,1 s** → de remăsurat după #53 | |
 | Domenii terțe | 4 înainte de consimțământ (Cookiebot, Google Tag Manager, Google Ads), 8+ servicii de tracking după [RECON §1] | 0 | **0** | fără trackere |
 
-Creșterea de la prima măsurătoare vine din fontul Anton (găzduit de noi) și din paginile noi (conturi, hartă). Deck-ul folosește coloana „după tema nouă”.
+**De ce a crescut față de prima măsurătoare:** pagina de start are acum fotografii mari (~700 KB, banner-ul singur 302 KB) și o animație pe banner. Issue-ul #53 le optimizează; după el se remăsoară performanța și LCP. Deck-ul folosește coloana „acum”.
 
 **Cum am măsurat:** Lighthouse (mobil, throttling simulat), o singură rulare pe pagina publică a originalului, ca vizitator, fără a accepta cookie-urile.
 VALURI rulat cu `vite preview` + backend-ul local. Diferența de rețea (CDN vs local) e neutralizată în mare parte de throttling-ul simulat,
@@ -28,9 +28,7 @@ dar cifrele de request-uri, KB și JS nu depind de rețea.
 
 **Singura excepție de la „zero terți”:** pagina Hartă încarcă dalele de hartă de la OpenStreetMap (`tile.openstreetmap.org`), cu atribuire. Nu e tracking, sunt imaginile hărții.
 
-**Paginile noastre (mobil):** performanță 100 și best practices 100 pe toate cele 10 pagini auditate
-(acasă, evenimente, eveniment, calendar, hartă, coș, FAQ, cazare, despre, 404). Accesibilitate 100 pe cazare, coș, hartă, FAQ, despre, 404;
-restul (91–97) au probleme de contrast raportate ownerilor și în curs de reparare.
+**Paginile noastre (mobil, 12 dec., 11:05):** 12 pagini auditate. Accesibilitate 100 pe 9 din 12 (Hartă 96, Eveniment 97, FAQ 100); performanță 96–100 pe 9 din 12, mai puțin pe Acasă (65, #53), FAQ (83, layout shift, #54) și Hartă (91, dalele hărții).
 
 ---
 
