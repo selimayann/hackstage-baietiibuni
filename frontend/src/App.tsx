@@ -42,6 +42,14 @@ const Studio = lazy(() => import('./pages/studio/Studio'))
 const Gate = lazy(() => import('./pages/gate/Gate'))
 const Family = lazy(() => import('./pages/family/Family'))
 const Notifications = lazy(() => import('./pages/general/Notifications'))
+// WAVEZ 2 (docs/WAVEZ2.md)
+const Friends = lazy(() => import('./pages/friends/Friends'))
+const Zirka = lazy(() => import('./pages/assistant/Zirka'))
+const Planets = lazy(() => import('./pages/planets/Planets'))
+const PlanetPage = lazy(() => import('./pages/planets/PlanetPage'))
+const Discounts = lazy(() => import('./pages/wallet/Discounts'))
+const OrganizerDiscounts = lazy(() => import('./pages/wallet/OrganizerDiscounts'))
+const Privacy = lazy(() => import('./pages/general/Privacy'))
 
 const About = lazy(() => import('./pages/general/About'))
 const NotFound = lazy(() => import('./pages/general/NotFound'))
@@ -89,6 +97,14 @@ export default function App() {
             <Route path="poarta" element={page(<Gate />)} />
             <Route path="familie" element={page(<Family />)} />
             <Route path="notificari" element={page(<Notifications />)} />
+            {/* WAVEZ 2 */}
+            <Route path="prieteni" element={page(<Friends />)} />
+            <Route path="zirka" element={page(<Zirka />)} />
+            <Route path="planete" element={page(<Planets />)} />
+            <Route path="planeta/:slug" element={page(<PlanetPage />)} />
+            <Route path="reduceri" element={page(<Discounts />)} />
+            <Route path="organizator/reduceri" element={page(<OrganizerDiscounts />)} />
+            <Route path="confidentialitate" element={page(<Privacy />)} />
 
             <Route path="despre" element={page(<About />)} />
             <Route path="*" element={page(<NotFound />)} />

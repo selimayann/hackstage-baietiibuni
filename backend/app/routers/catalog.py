@@ -1,7 +1,7 @@
 """Owner: Ayan. Task: docs/team/ayan.md. Contract: docs/API_CONTRACT.md, secțiunea „Catalog”."""
 from fastapi import APIRouter, Query
 
-from app.core import services
+from app.core import planets, services
 from app.core.errors import NotFound
 from app.core.models import ArtistWithEvents, EventDetail, EventSummary, SearchResult
 
@@ -15,8 +15,20 @@ def list_events(
     date_to: str | None = Query(None, alias="to", description="AAAA-LL-ZZ"),
     location: str | None = None,
     tag: str | None = None,
+    planet: str | None = None,
 ):
-    return services.list_events(q=q, date_from=date_from, date_to=date_to, location=location, tag=tag)
+    return services.list_events(q=q, date_from=date_from, date_to=date_to, location=location, tag=tag, planet=planet)
+
+
+@router.get("/planets")
+def list_planets() -> dict:
+    """WAVEZ 2: galaxia Talaz și planetele ei (festivaluri și concerte mari)."""
+    return planets.galaxy()
+
+
+@router.get("/planets/{slug}")
+def get_planet(slug: str) -> dict:
+    return planets.get(slug)
 
 
 @router.get("/events/{slug}", response_model=EventDetail)

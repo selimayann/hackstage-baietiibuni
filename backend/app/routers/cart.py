@@ -38,8 +38,9 @@ def remove_item(cart_id: str, uid: str):
 
 
 @router.post("/cart/{cart_id}/coupon", response_model=Cart)
-def apply_coupon(cart_id: str, body: CouponBody):
-    return services.apply_coupon(cart_id, body.code)
+def apply_coupon(cart_id: str, body: CouponBody, user: dict | None = Depends(auth.optional_user)):
+    # contul contează doar la reducerile personale de la Zirka (app/core/discounts.py)
+    return services.apply_coupon(cart_id, body.code, user_id=user["id"] if user else None)
 
 
 @router.delete("/cart/{cart_id}/coupon", response_model=Cart)
