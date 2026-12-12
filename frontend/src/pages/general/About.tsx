@@ -58,7 +58,7 @@ export default function About() {
   return (
     <div>
       <section className="bg-waves text-white">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:py-20">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:py-20">
           <Badge tone="accent">HACKSTAGE 2026</Badge>
           <h1 className="mt-4 max-w-3xl text-4xl font-extrabold sm:text-5xl">Despre {BRAND.name}</h1>
           <p className="mt-4 max-w-2xl text-lg text-muted">
@@ -68,7 +68,7 @@ export default function About() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-12" aria-labelledby="de-ce">
+      <section className="mx-auto max-w-7xl px-4 py-12" aria-labelledby="de-ce">
         <h2 id="de-ce" className="text-2xl font-bold">
           De ce
         </h2>
@@ -97,7 +97,7 @@ export default function About() {
         </ul>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-12" aria-labelledby="echipa">
+      <section className="mx-auto max-w-7xl px-4 py-12" aria-labelledby="echipa">
         <h2 id="echipa" className="text-2xl font-bold">
           Echipa
         </h2>
@@ -111,7 +111,7 @@ export default function About() {
         </ul>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-12" aria-labelledby="reguli">
+      <section className="mx-auto max-w-7xl px-4 py-12" aria-labelledby="reguli">
         <Card className="bg-subtle">
           <h2 id="reguli" className="text-xl font-bold">
             Ce e real și ce nu
