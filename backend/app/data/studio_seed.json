@@ -1,0 +1,57 @@
+{
+  "_comment": "Owner: Petru. Date de pornire FICTIVE pentru studioul artistului, ca pagina să nu fie goală în demo. Cifrele reale (urmăritori, voturi, abonați) le înlocuiesc pe acestea când apar în community.store (Robert) și subscriptions (Ayan).",
+  "default_artist": "luna-valcu",
+  "artists": {
+    "luna-valcu": {
+      "followers": 18420,
+      "subscribers": 1310,
+      "fans_by_country": [
+        { "country": "România", "fans": 12980 },
+        { "country": "Republica Moldova", "fans": 2140 },
+        { "country": "Germania", "fans": 1310 },
+        { "country": "Italia", "fans": 890 },
+        { "country": "Spania", "fans": 610 },
+        { "country": "Marea Britanie", "fans": 490 }
+      ],
+      "fans_by_language": [
+        { "language": "ro", "fans": 15010 },
+        { "language": "de", "fans": 1240 },
+        { "language": "en", "fans": 1060 },
+        { "language": "it", "fans": 640 },
+        { "language": "es", "fans": 470 }
+      ],
+      "returning_rate": 0.42,
+      "return_reasons": [
+        { "label": "Concert în orașul meu", "share": 0.38 },
+        { "label": "Piesă nouă", "share": 0.27 },
+        { "label": "Conținut pentru abonați", "share": 0.19 },
+        { "label": "Prieteni care merg", "share": 0.16 }
+      ],
+      "demand": [
+        { "city": "Cluj-Napoca", "country": "România", "lat": 46.7712, "lng": 23.6236, "votes": 1840, "votes_last_week": 1210 },
+        { "city": "Iași", "country": "România", "lat": 47.1585, "lng": 27.6014, "votes": 1320, "votes_last_week": 1250 },
+        { "city": "Chișinău", "country": "Republica Moldova", "lat": 47.0105, "lng": 28.8638, "votes": 1090, "votes_last_week": 980 },
+        { "city": "Timișoara", "country": "România", "lat": 45.7489, "lng": 21.2087, "votes": 870, "votes_last_week": 860 },
+        { "city": "Brașov", "country": "România", "lat": 45.6427, "lng": 25.5887, "votes": 640, "votes_last_week": 600 },
+        { "city": "München", "country": "Germania", "lat": 48.1351, "lng": 11.582, "votes": 410, "votes_last_week": 290 }
+      ],
+      "engagement": {
+        "fans_active_90d": 7740,
+        "fans_active_prev_90d": 8960,
+        "fans_inactive_since_last_tour": 1220
+      },
+      "releases": [
+        { "title": "Apus pe Faleză", "released": "2026-10-03", "plays_first_week": 214000, "saves_first_week": 18900, "new_followers": 2310 },
+        { "title": "Sare în păr", "released": "2026-06-14", "plays_first_week": 158000, "saves_first_week": 9100, "new_followers": 940 },
+        { "title": "Valuri mici", "released": "2026-02-20", "plays_first_week": 121000, "saves_first_week": 7400, "new_followers": 610 }
+      ],
+      "sample_followers": [
+        { "name": "Ioana", "language": "ro" },
+        { "name": "Lukas", "language": "de" },
+        { "name": "Emma", "language": "en" },
+        { "name": "Giulia", "language": "it" },
+        { "name": "Lucía", "language": "es" }
+      ]
+    }
+  }
+}
