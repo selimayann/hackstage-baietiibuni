@@ -1,0 +1,1202 @@
+{
+  "_comment": "Date 100% fictive pentru HACKSTAGE 2026. Fără nume, texte sau mărci reale (Art. 9.1). Owner: Ayan.",
+  "fee_policy": {
+    "issuing_percent": 6,
+    "platform_fixed": 2.5
+  },
+  "locations": {
+    "arena-valuri": "Arena VALURI",
+    "promenada": "Promenada",
+    "gradina-de-bere": "Grădina de Bere",
+    "scena-plajei": "Scena Plajei"
+  },
+  "artists": [
+    {
+      "slug": "luna-valcu",
+      "name": "Luna Vâlcu",
+      "genres": [
+        "pop"
+      ],
+      "bio": "Voce caldă și refrene care se cântă cu toată plaja.",
+      "image_url": null
+    },
+    {
+      "slug": "dj-pescarus",
+      "name": "DJ Pescăruș",
+      "genres": [
+        "house"
+      ],
+      "bio": "Seturi lungi de house, de la apus până dimineața.",
+      "image_url": null
+    },
+    {
+      "slug": "corali",
+      "name": "Corali",
+      "genres": [
+        "indie"
+      ],
+      "bio": "Trupă indie cu chitare luminoase și versuri despre vară.",
+      "image_url": null
+    },
+    {
+      "slug": "nisip-si-sare",
+      "name": "Nisip & Sare",
+      "genres": [
+        "folk-rock"
+      ],
+      "bio": "Folk-rock acustic, perfect pentru serile pe nisip.",
+      "image_url": null
+    },
+    {
+      "slug": "vant-de-larg",
+      "name": "Vânt de Larg",
+      "genres": [
+        "rock"
+      ],
+      "bio": "Rock cu energie de stadion.",
+      "image_url": null
+    },
+    {
+      "slug": "ana-mares",
+      "name": "Ana Mareș",
+      "genres": [
+        "soul"
+      ],
+      "bio": "Soul și R&B cu o trupă live de opt muzicieni.",
+      "image_url": null
+    },
+    {
+      "slug": "echo-delta",
+      "name": "Echo Delta",
+      "genres": [
+        "techno"
+      ],
+      "bio": "Techno hipnotic, cunoscut pentru seturile de 6 ore.",
+      "image_url": null
+    },
+    {
+      "slug": "faruri",
+      "name": "Faruri",
+      "genres": [
+        "synth-pop"
+      ],
+      "bio": "Synth-pop cu lumini și sintetizatoare analogice.",
+      "image_url": null
+    },
+    {
+      "slug": "briza-collective",
+      "name": "Briza Collective",
+      "genres": [
+        "deep house"
+      ],
+      "bio": "Colectiv de DJ care face sunetul apusului.",
+      "image_url": null
+    },
+    {
+      "slug": "tudor-ancora",
+      "name": "Tudor Ancoră",
+      "genres": [
+        "hip-hop"
+      ],
+      "bio": "Hip-hop cu povești de cartier și de litoral.",
+      "image_url": null
+    },
+    {
+      "slug": "meduza",
+      "name": "Meduza",
+      "genres": [
+        "drum & bass"
+      ],
+      "bio": "Drum & bass rapid, cu MC live.",
+      "image_url": null
+    },
+    {
+      "slug": "sara-rasarit",
+      "name": "Sara Răsărit",
+      "genres": [
+        "pop"
+      ],
+      "bio": "Pop luminos, piese care pornesc direct pe repeat.",
+      "image_url": null
+    },
+    {
+      "slug": "cei-trei-catarge",
+      "name": "Cei Trei Catarge",
+      "genres": [
+        "balkan",
+        "brass"
+      ],
+      "bio": "Fanfară balkan care ridică toată grădina în picioare.",
+      "image_url": null
+    },
+    {
+      "slug": "orizont",
+      "name": "Orizont",
+      "genres": [
+        "electronica"
+      ],
+      "bio": "Electronica melodică, cu vizualuri generative.",
+      "image_url": null
+    },
+    {
+      "slug": "iris-dunar",
+      "name": "Iris Dunăr Quartet",
+      "genres": [
+        "jazz"
+      ],
+      "bio": "Jazz modern, standarde reinterpretate.",
+      "image_url": null
+    },
+    {
+      "slug": "valul-noptii",
+      "name": "Valul Nopții",
+      "genres": [
+        "techno"
+      ],
+      "bio": "Duo techno, rezident la închiderea fiecărui sezon.",
+      "image_url": null
+    },
+    {
+      "slug": "marin-stelian",
+      "name": "Marin Stelian",
+      "genres": [
+        "stand-up"
+      ],
+      "bio": "Stand-up despre vacanțele românești, cu tot cu coada la porumb.",
+      "image_url": null
+    },
+    {
+      "slug": "scoica",
+      "name": "Scoica",
+      "genres": [
+        "lo-fi"
+      ],
+      "bio": "Lo-fi și chill pentru după-amiezile pe plajă.",
+      "image_url": null
+    },
+    {
+      "slug": "delfin-rosu",
+      "name": "Delfin Roșu",
+      "genres": [
+        "punk"
+      ],
+      "bio": "Punk rapid, scurt și zgomotos.",
+      "image_url": null
+    },
+    {
+      "slug": "alize",
+      "name": "Alizé",
+      "genres": [
+        "electro",
+        "chanson"
+      ],
+      "bio": "Chanson franțuzesc peste beat-uri electro.",
+      "image_url": null
+    }
+  ],
+  "events": [
+    {
+      "slug": "valuri-festival-2027",
+      "title": "VALURI Festival 2027",
+      "short_description": "Trei nopți, patru scene, douăzeci de artiști, chiar pe plajă.",
+      "description": "<p>Festivalul care deschide vara pe litoral: trei nopți de pop, techno, hip-hop și house, cu scena principală în Arena VALURI și after-party pe plajă.</p>",
+      "starts_at": "2027-07-15T18:00:00+03:00",
+      "ends_at": "2027-07-18T04:00:00+03:00",
+      "location_slug": "arena-valuri",
+      "location_name": "Arena VALURI",
+      "poster_url": null,
+      "tags": [
+        "festival",
+        "pop",
+        "techno",
+        "hip-hop"
+      ],
+      "is_featured": true,
+      "rules": [
+        "Minorii sub 14 ani au acces doar însoțiți de un adult.",
+        "Minorii între 14 și 18 ani au nevoie de acordul părinților, semnat.",
+        "Biletul e valabil împreună cu un act de identitate.",
+        "Nu sunt permise sticla, obiectele ascuțite și băuturile aduse din afară."
+      ],
+      "age_policy": "Acces de la 14 ani; sub 14 ani doar însoțiți.",
+      "artists": [
+        "luna-valcu",
+        "echo-delta",
+        "tudor-ancora",
+        "faruri",
+        "sara-rasarit",
+        "dj-pescarus",
+        "corali",
+        "meduza"
+      ],
+      "happenings": [
+        {
+          "title": "Corali",
+          "starts_at": "2027-07-15T19:00:00+03:00",
+          "ends_at": "2027-07-15T20:00:00+03:00",
+          "stage": "Scena Principală"
+        },
+        {
+          "title": "Luna Vâlcu",
+          "starts_at": "2027-07-15T20:30:00+03:00",
+          "ends_at": "2027-07-15T22:00:00+03:00",
+          "stage": "Scena Principală"
+        },
+        {
+          "title": "DJ Pescăruș",
+          "starts_at": "2027-07-15T23:00:00+03:00",
+          "ends_at": "2027-07-16T03:00:00+03:00",
+          "stage": "Scena Plajei"
+        },
+        {
+          "title": "Sara Răsărit",
+          "starts_at": "2027-07-16T19:00:00+03:00",
+          "ends_at": "2027-07-16T20:00:00+03:00",
+          "stage": "Scena Principală"
+        },
+        {
+          "title": "Tudor Ancoră",
+          "starts_at": "2027-07-16T21:00:00+03:00",
+          "ends_at": "2027-07-16T22:30:00+03:00",
+          "stage": "Scena Principală"
+        },
+        {
+          "title": "Meduza",
+          "starts_at": "2027-07-16T23:30:00+03:00",
+          "ends_at": "2027-07-17T03:30:00+03:00",
+          "stage": "Scena Plajei"
+        },
+        {
+          "title": "Faruri",
+          "starts_at": "2027-07-17T19:30:00+03:00",
+          "ends_at": "2027-07-17T21:00:00+03:00",
+          "stage": "Scena Principală"
+        },
+        {
+          "title": "Echo Delta",
+          "starts_at": "2027-07-17T22:00:00+03:00",
+          "ends_at": "2027-07-18T04:00:00+03:00",
+          "stage": "Scena Principală"
+        }
+      ],
+      "products": [
+        {
+          "sku": "VF27-DAY",
+          "name": "Bilet o zi",
+          "kind": "ticket",
+          "base_price": 149,
+          "perks": [
+            "Acces o zi, la alegere",
+            "Toate scenele"
+          ],
+          "zones": [
+            "General"
+          ],
+          "stock": 500,
+          "needs_selection": "day",
+          "description": "Alegi ziua la adăugarea în coș.",
+          "wave": {
+            "current": "Valul 2",
+            "next_price": 179,
+            "next_starts_at": "2027-05-01T10:00:00+03:00"
+          }
+        },
+        {
+          "sku": "VF27-GA3",
+          "name": "Abonament 3 zile",
+          "kind": "pass",
+          "base_price": 349,
+          "perks": [
+            "Acces toate cele 3 zile",
+            "Toate scenele"
+          ],
+          "zones": [
+            "General"
+          ],
+          "stock": 2000,
+          "needs_selection": null,
+          "wave": {
+            "current": "Valul 2",
+            "next_price": 399,
+            "next_starts_at": "2027-05-01T10:00:00+03:00"
+          },
+          "installments": {
+            "max_count": 3,
+            "fee_percent": 3.0
+          }
+        },
+        {
+          "sku": "VF27-FL3",
+          "name": "Abonament 3 zile Fast Lane",
+          "kind": "pass",
+          "base_price": 419,
+          "perks": [
+            "Intrare prioritară",
+            "Acces toate cele 3 zile"
+          ],
+          "zones": [
+            "General",
+            "Fast Lane"
+          ],
+          "stock": 600,
+          "needs_selection": null,
+          "badge": "Fără coadă",
+          "highlight_color": "#0ea5e9",
+          "installments": {
+            "max_count": 3,
+            "fee_percent": 3.0
+          }
+        },
+        {
+          "sku": "VF27-GC3",
+          "name": "Golden Circle 3 zile",
+          "kind": "pass",
+          "base_price": 549,
+          "perks": [
+            "Zona din fața scenei",
+            "Intrare prioritară",
+            "Bar dedicat"
+          ],
+          "zones": [
+            "Golden Circle",
+            "Fast Lane"
+          ],
+          "stock": 300,
+          "needs_selection": null,
+          "badge": "Cel mai aproape de scenă",
+          "highlight_color": "#f59e0b",
+          "installments": {
+            "max_count": 4,
+            "fee_percent": 4.0
+          }
+        },
+        {
+          "sku": "VF27-VIP3",
+          "name": "VIP 3 zile",
+          "kind": "pass",
+          "base_price": 899,
+          "perks": [
+            "Lounge VIP cu vedere la scenă",
+            "Toalete dedicate",
+            "Parcare inclusă",
+            "Welcome drink"
+          ],
+          "zones": [
+            "VIP",
+            "Golden Circle",
+            "Fast Lane"
+          ],
+          "stock": 40,
+          "needs_selection": null,
+          "badge": "Locuri limitate",
+          "highlight_color": "#a855f7",
+          "installments": {
+            "max_count": 4,
+            "fee_percent": 4.0
+          }
+        }
+      ],
+      "faq_category": "bilete"
+    },
+    {
+      "slug": "luna-valcu-promenada-10-iul",
+      "title": "Luna Vâlcu: concert pe Promenadă",
+      "short_description": "Concert acustic la apus, cu marea în spate.",
+      "description": "<p>Un concert intim, cu trupă acustică, pe scena Promenadei. Locurile la masă sunt aproape de scenă.</p>",
+      "starts_at": "2027-07-10T21:00:00+03:00",
+      "ends_at": "2027-07-10T23:30:00+03:00",
+      "location_slug": "promenada",
+      "location_name": "Promenada",
+      "poster_url": null,
+      "tags": [
+        "pop",
+        "acustic"
+      ],
+      "is_featured": false,
+      "rules": [
+        "Minorii sub 14 ani au acces doar însoțiți de un adult.",
+        "Minorii între 14 și 18 ani au nevoie de acordul părinților, semnat.",
+        "Biletul e valabil împreună cu un act de identitate.",
+        "Nu sunt permise sticla, obiectele ascuțite și băuturile aduse din afară."
+      ],
+      "age_policy": "Acces de la 14 ani; sub 14 ani doar însoțiți.",
+      "artists": [
+        "luna-valcu"
+      ],
+      "happenings": [
+        {
+          "title": "Luna Vâlcu (acustic)",
+          "starts_at": "2027-07-10T21:00:00+03:00",
+          "ends_at": "2027-07-10T23:30:00+03:00",
+          "stage": "Promenada"
+        }
+      ],
+      "products": [
+        {
+          "sku": "LV0710-GA",
+          "name": "Acces general",
+          "kind": "ticket",
+          "base_price": 59,
+          "perks": [
+            "În picioare"
+          ],
+          "zones": [
+            "General"
+          ],
+          "stock": 800,
+          "needs_selection": null
+        },
+        {
+          "sku": "LV0710-SEAT",
+          "name": "Loc la masă",
+          "kind": "ticket",
+          "base_price": 89,
+          "perks": [
+            "Loc așezat, la masă",
+            "Aproape de scenă"
+          ],
+          "zones": [
+            "Mese"
+          ],
+          "stock": 120,
+          "needs_selection": null,
+          "badge": "Recomandat",
+          "highlight_color": "#0ea5e9"
+        }
+      ],
+      "faq_category": "bilete"
+    },
+    {
+      "slug": "seara-de-jazz-gradina-12-iul",
+      "title": "Seară de jazz în Grădina de Bere",
+      "short_description": "Iris Dunăr Quartet și bere la halbă.",
+      "description": "<p>Jazz modern în aer liber, cu mese lungi și bere de la producători locali.</p>",
+      "starts_at": "2027-07-12T20:00:00+03:00",
+      "ends_at": "2027-07-12T23:00:00+03:00",
+      "location_slug": "gradina-de-bere",
+      "location_name": "Grădina de Bere",
+      "poster_url": null,
+      "tags": [
+        "jazz"
+      ],
+      "is_featured": false,
+      "rules": [
+        "Minorii sub 14 ani au acces doar însoțiți de un adult.",
+        "Minorii între 14 și 18 ani au nevoie de acordul părinților, semnat.",
+        "Biletul e valabil împreună cu un act de identitate.",
+        "Nu sunt permise sticla, obiectele ascuțite și băuturile aduse din afară."
+      ],
+      "age_policy": "Acces de la 14 ani; sub 14 ani doar însoțiți.",
+      "artists": [
+        "iris-dunar"
+      ],
+      "happenings": [
+        {
+          "title": "Iris Dunăr Quartet",
+          "starts_at": "2027-07-12T20:00:00+03:00",
+          "ends_at": "2027-07-12T23:00:00+03:00",
+          "stage": "Grădina de Bere"
+        }
+      ],
+      "products": [
+        {
+          "sku": "JZ0712-GA",
+          "name": "Intrare",
+          "kind": "ticket",
+          "base_price": 39,
+          "perks": [
+            "Acces în grădină"
+          ],
+          "zones": [
+            "General"
+          ],
+          "stock": 300,
+          "needs_selection": null
+        },
+        {
+          "sku": "JZ0712-BEER",
+          "name": "Intrare + o bere",
+          "kind": "ticket",
+          "base_price": 55,
+          "perks": [
+            "Acces în grădină",
+            "O bere de 0,5 l"
+          ],
+          "zones": [
+            "General"
+          ],
+          "stock": 200,
+          "needs_selection": null,
+          "badge": "Popular",
+          "highlight_color": "#f59e0b"
+        }
+      ],
+      "faq_category": "bilete"
+    },
+    {
+      "slug": "sunset-briza-plaja-13-iul",
+      "title": "Sunset Session: Briza Collective",
+      "short_description": "Deep house de la apus până la miezul nopții.",
+      "description": "<p>Șezlonguri, nisip și deep house. Ideal după o zi la mare.</p>",
+      "starts_at": "2027-07-13T18:00:00+03:00",
+      "ends_at": "2027-07-13T23:59:00+03:00",
+      "location_slug": "scena-plajei",
+      "location_name": "Scena Plajei",
+      "poster_url": null,
+      "tags": [
+        "deep house",
+        "sunset"
+      ],
+      "is_featured": false,
+      "rules": [
+        "Minorii sub 14 ani au acces doar însoțiți de un adult.",
+        "Minorii între 14 și 18 ani au nevoie de acordul părinților, semnat.",
+        "Biletul e valabil împreună cu un act de identitate.",
+        "Nu sunt permise sticla, obiectele ascuțite și băuturile aduse din afară."
+      ],
+      "age_policy": "Acces de la 14 ani; sub 14 ani doar însoțiți.",
+      "artists": [
+        "briza-collective",
+        "scoica"
+      ],
+      "happenings": [
+        {
+          "title": "Scoica (lo-fi)",
+          "starts_at": "2027-07-13T18:00:00+03:00",
+          "ends_at": "2027-07-13T20:00:00+03:00",
+          "stage": "Scena Plajei"
+        },
+        {
+          "title": "Briza Collective",
+          "starts_at": "2027-07-13T20:00:00+03:00",
+          "ends_at": "2027-07-13T23:59:00+03:00",
+          "stage": "Scena Plajei"
+        }
+      ],
+      "products": [
+        {
+          "sku": "SB0713-GA",
+          "name": "Acces plajă",
+          "kind": "ticket",
+          "base_price": 29,
+          "perks": [
+            "Acces la scenă"
+          ],
+          "zones": [
+            "General"
+          ],
+          "stock": 1000,
+          "needs_selection": null
+        },
+        {
+          "sku": "SB0713-LOUNGE",
+          "name": "Șezlong rezervat",
+          "kind": "ticket",
+          "base_price": 69,
+          "perks": [
+            "Șezlong pentru o persoană",
+            "Un cocktail"
+          ],
+          "zones": [
+            "Lounge"
+          ],
+          "stock": 60,
+          "needs_selection": null,
+          "badge": "Locuri limitate",
+          "highlight_color": "#14b8a6"
+        }
+      ],
+      "faq_category": "bilete"
+    },
+    {
+      "slug": "balkan-night-gradina-19-iul",
+      "title": "Balkan Night cu Cei Trei Catarge",
+      "short_description": "Fanfară, dans și mese lungi.",
+      "description": "<p>O seară balkan cu fanfara Cei Trei Catarge. Se dansează pe mese (metaforic).</p>",
+      "starts_at": "2027-07-19T20:30:00+03:00",
+      "ends_at": "2027-07-20T00:30:00+03:00",
+      "location_slug": "gradina-de-bere",
+      "location_name": "Grădina de Bere",
+      "poster_url": null,
+      "tags": [
+        "balkan",
+        "brass"
+      ],
+      "is_featured": false,
+      "rules": [
+        "Minorii sub 14 ani au acces doar însoțiți de un adult.",
+        "Minorii între 14 și 18 ani au nevoie de acordul părinților, semnat.",
+        "Biletul e valabil împreună cu un act de identitate.",
+        "Nu sunt permise sticla, obiectele ascuțite și băuturile aduse din afară."
+      ],
+      "age_policy": "Acces de la 14 ani; sub 14 ani doar însoțiți.",
+      "artists": [
+        "cei-trei-catarge"
+      ],
+      "happenings": [
+        {
+          "title": "Cei Trei Catarge",
+          "starts_at": "2027-07-19T20:30:00+03:00",
+          "ends_at": "2027-07-20T00:30:00+03:00",
+          "stage": "Grădina de Bere"
+        }
+      ],
+      "products": [
+        {
+          "sku": "BN0719-GA",
+          "name": "Intrare",
+          "kind": "ticket",
+          "base_price": 45,
+          "perks": [
+            "Acces în grădină"
+          ],
+          "zones": [
+            "General"
+          ],
+          "stock": 400,
+          "needs_selection": null
+        }
+      ],
+      "faq_category": "bilete"
+    },
+    {
+      "slug": "stand-up-marin-stelian-20-iul",
+      "title": "Stand-up: Marin Stelian, „Vacanța la mare”",
+      "short_description": "90 de minute despre concediul românesc.",
+      "description": "<p>Show nou de stand-up despre cozi, cearșafuri pe nisip și prețuri de porumb fiert.</p>",
+      "starts_at": "2027-07-20T21:00:00+03:00",
+      "ends_at": "2027-07-20T22:30:00+03:00",
+      "location_slug": "promenada",
+      "location_name": "Promenada",
+      "poster_url": null,
+      "tags": [
+        "stand-up",
+        "comedie"
+      ],
+      "is_featured": false,
+      "rules": [
+        "Minorii sub 14 ani au acces doar însoțiți de un adult.",
+        "Minorii între 14 și 18 ani au nevoie de acordul părinților, semnat.",
+        "Biletul e valabil împreună cu un act de identitate.",
+        "Nu sunt permise sticla, obiectele ascuțite și băuturile aduse din afară."
+      ],
+      "age_policy": "Recomandat 16+ (limbaj licențios).",
+      "artists": [
+        "marin-stelian"
+      ],
+      "happenings": [
+        {
+          "title": "Marin Stelian",
+          "starts_at": "2027-07-20T21:00:00+03:00",
+          "ends_at": "2027-07-20T22:30:00+03:00",
+          "stage": "Promenada"
+        }
+      ],
+      "products": [
+        {
+          "sku": "MS0720-GA",
+          "name": "Loc standard",
+          "kind": "ticket",
+          "base_price": 69,
+          "perks": [
+            "Loc așezat"
+          ],
+          "zones": [
+            "Standard"
+          ],
+          "stock": 350,
+          "needs_selection": null
+        },
+        {
+          "sku": "MS0720-FRONT",
+          "name": "Primele 3 rânduri",
+          "kind": "ticket",
+          "base_price": 99,
+          "perks": [
+            "Primele rânduri",
+            "Risc mare de interacțiune cu artistul"
+          ],
+          "zones": [
+            "Față"
+          ],
+          "stock": 60,
+          "needs_selection": null,
+          "badge": "Pentru curajoși",
+          "highlight_color": "#ef4444"
+        }
+      ],
+      "faq_category": "bilete"
+    },
+    {
+      "slug": "meduza-drum-and-bass-21-iul",
+      "title": "Meduza: Drum & Bass pe plajă",
+      "short_description": "Bass greu, MC live, până dimineața.",
+      "description": "<p>Cea mai rapidă noapte a verii, pe Scena Plajei.</p>",
+      "starts_at": "2027-07-21T22:00:00+03:00",
+      "ends_at": "2027-07-22T04:00:00+03:00",
+      "location_slug": "scena-plajei",
+      "location_name": "Scena Plajei",
+      "poster_url": null,
+      "tags": [
+        "drum & bass"
+      ],
+      "is_featured": false,
+      "rules": [
+        "Minorii sub 14 ani au acces doar însoțiți de un adult.",
+        "Minorii între 14 și 18 ani au nevoie de acordul părinților, semnat.",
+        "Biletul e valabil împreună cu un act de identitate.",
+        "Nu sunt permise sticla, obiectele ascuțite și băuturile aduse din afară."
+      ],
+      "age_policy": "Acces doar 18+.",
+      "artists": [
+        "meduza"
+      ],
+      "happenings": [
+        {
+          "title": "Meduza feat. MC Live",
+          "starts_at": "2027-07-21T22:00:00+03:00",
+          "ends_at": "2027-07-22T04:00:00+03:00",
+          "stage": "Scena Plajei"
+        }
+      ],
+      "products": [
+        {
+          "sku": "MD0721-GA",
+          "name": "Acces general",
+          "kind": "ticket",
+          "base_price": 79,
+          "perks": [
+            "Acces la scenă"
+          ],
+          "zones": [
+            "General"
+          ],
+          "stock": 1200,
+          "needs_selection": null,
+          "old_price": 99,
+          "wave": {
+            "current": "Early bird",
+            "next_price": 99,
+            "next_starts_at": "2027-06-01T10:00:00+03:00"
+          }
+        }
+      ],
+      "faq_category": "bilete"
+    },
+    {
+      "slug": "echo-delta-noaptea-lunga-24-iul",
+      "title": "Echo Delta: Noaptea Lungă",
+      "short_description": "Un singur artist, șapte ore de techno.",
+      "description": "<p>Echo Delta revine cu un set extended, de la 22:00 până la răsărit.</p>",
+      "starts_at": "2027-07-24T22:00:00+03:00",
+      "ends_at": "2027-07-25T05:00:00+03:00",
+      "location_slug": "arena-valuri",
+      "location_name": "Arena VALURI",
+      "poster_url": null,
+      "tags": [
+        "techno"
+      ],
+      "is_featured": true,
+      "rules": [
+        "Minorii sub 14 ani au acces doar însoțiți de un adult.",
+        "Minorii între 14 și 18 ani au nevoie de acordul părinților, semnat.",
+        "Biletul e valabil împreună cu un act de identitate.",
+        "Nu sunt permise sticla, obiectele ascuțite și băuturile aduse din afară."
+      ],
+      "age_policy": "Acces doar 18+.",
+      "artists": [
+        "echo-delta"
+      ],
+      "happenings": [
+        {
+          "title": "Echo Delta (extended set)",
+          "starts_at": "2027-07-24T22:00:00+03:00",
+          "ends_at": "2027-07-25T05:00:00+03:00",
+          "stage": "Scena Principală"
+        }
+      ],
+      "products": [
+        {
+          "sku": "ED0724-GA",
+          "name": "General Access",
+          "kind": "ticket",
+          "base_price": 99,
+          "perks": [
+            "Acces în arenă"
+          ],
+          "zones": [
+            "General"
+          ],
+          "stock": 3000,
+          "needs_selection": null
+        },
+        {
+          "sku": "ED0724-PLUS",
+          "name": "General Access Plus",
+          "kind": "ticket",
+          "base_price": 119,
+          "perks": [
+            "Intrare prioritară"
+          ],
+          "zones": [
+            "General",
+            "Fast Lane"
+          ],
+          "stock": 800,
+          "needs_selection": null,
+          "badge": "Fără coadă",
+          "highlight_color": "#0ea5e9"
+        },
+        {
+          "sku": "ED0724-GC",
+          "name": "Golden Circle",
+          "kind": "ticket",
+          "base_price": 149,
+          "perks": [
+            "Zona din fața scenei",
+            "Intrare prioritară"
+          ],
+          "zones": [
+            "Golden Circle",
+            "Fast Lane"
+          ],
+          "stock": 400,
+          "needs_selection": null,
+          "highlight_color": "#f59e0b",
+          "installments": {
+            "max_count": 2,
+            "fee_percent": 2.5
+          }
+        }
+      ],
+      "faq_category": "bilete"
+    },
+    {
+      "slug": "faruri-si-orizont-31-iul",
+      "title": "Faruri & Orizont: Lumini pe mare",
+      "short_description": "Synth-pop și electronica, cu show de lumini.",
+      "description": "<p>Două proiecte, un singur show vizual sincronizat, în Arena VALURI.</p>",
+      "starts_at": "2027-07-31T21:00:00+03:00",
+      "ends_at": "2027-08-01T02:00:00+03:00",
+      "location_slug": "arena-valuri",
+      "location_name": "Arena VALURI",
+      "poster_url": null,
+      "tags": [
+        "synth-pop",
+        "electronica"
+      ],
+      "is_featured": false,
+      "rules": [
+        "Minorii sub 14 ani au acces doar însoțiți de un adult.",
+        "Minorii între 14 și 18 ani au nevoie de acordul părinților, semnat.",
+        "Biletul e valabil împreună cu un act de identitate.",
+        "Nu sunt permise sticla, obiectele ascuțite și băuturile aduse din afară."
+      ],
+      "age_policy": "Acces de la 14 ani; sub 14 ani doar însoțiți.",
+      "artists": [
+        "faruri",
+        "orizont",
+        "alize"
+      ],
+      "happenings": [
+        {
+          "title": "Alizé",
+          "starts_at": "2027-07-31T21:00:00+03:00",
+          "ends_at": "2027-07-31T22:00:00+03:00",
+          "stage": "Scena Principală"
+        },
+        {
+          "title": "Orizont",
+          "starts_at": "2027-07-31T22:15:00+03:00",
+          "ends_at": "2027-07-31T23:45:00+03:00",
+          "stage": "Scena Principală"
+        },
+        {
+          "title": "Faruri",
+          "starts_at": "2027-08-01T00:00:00+03:00",
+          "ends_at": "2027-08-01T02:00:00+03:00",
+          "stage": "Scena Principală"
+        }
+      ],
+      "products": [
+        {
+          "sku": "FO0731-GA",
+          "name": "General Access",
+          "kind": "ticket",
+          "base_price": 89,
+          "perks": [
+            "Acces în arenă"
+          ],
+          "zones": [
+            "General"
+          ],
+          "stock": 2500,
+          "needs_selection": null
+        },
+        {
+          "sku": "FO0731-GC",
+          "name": "Golden Circle",
+          "kind": "ticket",
+          "base_price": 129,
+          "perks": [
+            "Zona din fața scenei"
+          ],
+          "zones": [
+            "Golden Circle"
+          ],
+          "stock": 300,
+          "needs_selection": null,
+          "highlight_color": "#f59e0b"
+        }
+      ],
+      "faq_category": "bilete"
+    },
+    {
+      "slug": "rock-pe-nisip-1-aug",
+      "title": "Rock pe Nisip",
+      "short_description": "Trei trupe, o scenă, zero scaune.",
+      "description": "<p>Vânt de Larg, Delfin Roșu și Nisip & Sare, într-o seară de rock pe plajă.</p>",
+      "starts_at": "2027-08-01T19:00:00+03:00",
+      "ends_at": "2027-08-02T00:00:00+03:00",
+      "location_slug": "scena-plajei",
+      "location_name": "Scena Plajei",
+      "poster_url": null,
+      "tags": [
+        "rock",
+        "punk",
+        "folk-rock"
+      ],
+      "is_featured": false,
+      "rules": [
+        "Minorii sub 14 ani au acces doar însoțiți de un adult.",
+        "Minorii între 14 și 18 ani au nevoie de acordul părinților, semnat.",
+        "Biletul e valabil împreună cu un act de identitate.",
+        "Nu sunt permise sticla, obiectele ascuțite și băuturile aduse din afară."
+      ],
+      "age_policy": "Acces de la 14 ani; sub 14 ani doar însoțiți.",
+      "artists": [
+        "nisip-si-sare",
+        "delfin-rosu",
+        "vant-de-larg"
+      ],
+      "happenings": [
+        {
+          "title": "Nisip & Sare",
+          "starts_at": "2027-08-01T19:00:00+03:00",
+          "ends_at": "2027-08-01T20:00:00+03:00",
+          "stage": "Scena Plajei"
+        },
+        {
+          "title": "Delfin Roșu",
+          "starts_at": "2027-08-01T20:30:00+03:00",
+          "ends_at": "2027-08-01T21:30:00+03:00",
+          "stage": "Scena Plajei"
+        },
+        {
+          "title": "Vânt de Larg",
+          "starts_at": "2027-08-01T22:00:00+03:00",
+          "ends_at": "2027-08-02T00:00:00+03:00",
+          "stage": "Scena Plajei"
+        }
+      ],
+      "products": [
+        {
+          "sku": "RN0801-GA",
+          "name": "Acces general",
+          "kind": "ticket",
+          "base_price": 69,
+          "perks": [
+            "Acces la scenă"
+          ],
+          "zones": [
+            "General"
+          ],
+          "stock": 1500,
+          "needs_selection": null
+        }
+      ],
+      "faq_category": "bilete"
+    },
+    {
+      "slug": "ana-mares-soul-7-aug",
+      "title": "Ana Mareș: Soul Summer",
+      "short_description": "Soul cu trupă de opt muzicieni, pe Promenadă.",
+      "description": "<p>Un concert elegant de soul și R&B, cu mese la scenă.</p>",
+      "starts_at": "2027-08-07T21:00:00+03:00",
+      "ends_at": "2027-08-07T23:30:00+03:00",
+      "location_slug": "promenada",
+      "location_name": "Promenada",
+      "poster_url": null,
+      "tags": [
+        "soul",
+        "r&b"
+      ],
+      "is_featured": false,
+      "rules": [
+        "Minorii sub 14 ani au acces doar însoțiți de un adult.",
+        "Minorii între 14 și 18 ani au nevoie de acordul părinților, semnat.",
+        "Biletul e valabil împreună cu un act de identitate.",
+        "Nu sunt permise sticla, obiectele ascuțite și băuturile aduse din afară."
+      ],
+      "age_policy": "Acces de la 14 ani; sub 14 ani doar însoțiți.",
+      "artists": [
+        "ana-mares"
+      ],
+      "happenings": [
+        {
+          "title": "Ana Mareș & band",
+          "starts_at": "2027-08-07T21:00:00+03:00",
+          "ends_at": "2027-08-07T23:30:00+03:00",
+          "stage": "Promenada"
+        }
+      ],
+      "products": [
+        {
+          "sku": "AM0807-GA",
+          "name": "Acces general",
+          "kind": "ticket",
+          "base_price": 79,
+          "perks": [
+            "În picioare"
+          ],
+          "zones": [
+            "General"
+          ],
+          "stock": 700,
+          "needs_selection": null
+        },
+        {
+          "sku": "AM0807-SEAT",
+          "name": "Loc la masă",
+          "kind": "ticket",
+          "base_price": 119,
+          "perks": [
+            "Loc așezat, la masă"
+          ],
+          "zones": [
+            "Mese"
+          ],
+          "stock": 100,
+          "needs_selection": null,
+          "highlight_color": "#0ea5e9"
+        }
+      ],
+      "faq_category": "bilete"
+    },
+    {
+      "slug": "inchiderea-sezonului-28-aug",
+      "title": "Închiderea sezonului VALURI",
+      "short_description": "Ultima noapte a verii: techno, house și hip-hop până la 6.",
+      "description": "<p>Petrecerea care închide sezonul: Valul Nopții, DJ Pescăruș și Tudor Ancoră, pe scena mare.</p>",
+      "starts_at": "2027-08-28T21:00:00+03:00",
+      "ends_at": "2027-08-29T06:00:00+03:00",
+      "location_slug": "arena-valuri",
+      "location_name": "Arena VALURI",
+      "poster_url": null,
+      "tags": [
+        "techno",
+        "house",
+        "hip-hop"
+      ],
+      "is_featured": true,
+      "rules": [
+        "Minorii sub 14 ani au acces doar însoțiți de un adult.",
+        "Minorii între 14 și 18 ani au nevoie de acordul părinților, semnat.",
+        "Biletul e valabil împreună cu un act de identitate.",
+        "Nu sunt permise sticla, obiectele ascuțite și băuturile aduse din afară."
+      ],
+      "age_policy": "Acces doar 18+.",
+      "artists": [
+        "tudor-ancora",
+        "dj-pescarus",
+        "valul-noptii"
+      ],
+      "happenings": [
+        {
+          "title": "Tudor Ancoră",
+          "starts_at": "2027-08-28T21:00:00+03:00",
+          "ends_at": "2027-08-28T23:00:00+03:00",
+          "stage": "Scena Principală"
+        },
+        {
+          "title": "DJ Pescăruș",
+          "starts_at": "2027-08-28T23:00:00+03:00",
+          "ends_at": "2027-08-29T02:00:00+03:00",
+          "stage": "Scena Principală"
+        },
+        {
+          "title": "Valul Nopții",
+          "starts_at": "2027-08-29T02:00:00+03:00",
+          "ends_at": "2027-08-29T06:00:00+03:00",
+          "stage": "Scena Principală"
+        }
+      ],
+      "products": [
+        {
+          "sku": "IS0828-GA",
+          "name": "General Access",
+          "kind": "ticket",
+          "base_price": 99,
+          "perks": [
+            "Acces în arenă"
+          ],
+          "zones": [
+            "General"
+          ],
+          "stock": 3000,
+          "needs_selection": null,
+          "wave": {
+            "current": "Valul 1",
+            "next_price": 129,
+            "next_starts_at": "2027-07-01T10:00:00+03:00"
+          }
+        },
+        {
+          "sku": "IS0828-GC",
+          "name": "Golden Circle",
+          "kind": "ticket",
+          "base_price": 149,
+          "perks": [
+            "Zona din fața scenei",
+            "Intrare prioritară"
+          ],
+          "zones": [
+            "Golden Circle",
+            "Fast Lane"
+          ],
+          "stock": 400,
+          "needs_selection": null,
+          "highlight_color": "#f59e0b",
+          "installments": {
+            "max_count": 2,
+            "fee_percent": 2.5
+          }
+        },
+        {
+          "sku": "IS0828-VIP",
+          "name": "VIP",
+          "kind": "ticket",
+          "base_price": 249,
+          "perks": [
+            "Lounge VIP",
+            "Toalete dedicate",
+            "Welcome drink"
+          ],
+          "zones": [
+            "VIP",
+            "Golden Circle"
+          ],
+          "stock": 50,
+          "needs_selection": null,
+          "badge": "Locuri limitate",
+          "highlight_color": "#a855f7",
+          "installments": {
+            "max_count": 3,
+            "fee_percent": 3.0
+          }
+        }
+      ],
+      "faq_category": "bilete"
+    }
+  ]
+}
