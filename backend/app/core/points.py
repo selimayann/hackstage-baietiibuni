@@ -93,7 +93,8 @@ def award(user_id: int, reason: str, amount: int, description: str, once_key: st
             once_key=once_key))
         after = level_for(_totals(user_id, conn)[1])[0]
     if after != before:
-        notifications.notify(user_id, "points", f"Ai urcat la nivelul {after}",
+        # aplicația nu mai arată numele nivelurilor (#201): anunțul spune pragul de puncte trecut
+        notifications.notify(user_id, "points", f"Ai trecut de {dict(LEVELS)[after]} de puncte",
                              "Punctele tale deschid recompense noi.", link="/puncte")
 
 

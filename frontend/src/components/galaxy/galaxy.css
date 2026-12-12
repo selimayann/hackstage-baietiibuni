@@ -154,13 +154,9 @@
 @keyframes gx-arrive { from { transform: translateY(18%) scale(0.12); opacity: 0; } }
 
 .gx-arrow {
-  position: absolute;
-  top: 50%;
-  z-index: 20;
   display: grid;
   width: 44px;
   height: 44px;
-  margin-top: -22px;
   place-items: center;
   border: 1px solid rgb(255 255 255 / 0.25);
   border-radius: 50%;

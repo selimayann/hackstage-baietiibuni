@@ -73,16 +73,15 @@ export default function PlanetHero({ galaxyName, planets, favorites, current, on
                 </button>
               )
             })}
-            {shown.length > 1 && (
-              <>
-                <button type="button" className="gx-arrow left-0" onClick={() => go(index - 1)} disabled={index === 0} aria-label="Planeta dinainte"><ChevronLeft size={22} aria-hidden="true" /></button>
-                <button type="button" className="gx-arrow right-0" onClick={() => go(index + 1)} disabled={index === shown.length - 1} aria-label="Planeta următoare"><ChevronRight size={22} aria-hidden="true" /></button>
-              </>
-            )}
           </div>
+          {/* săgețile stau sub planete, lângă puncte: titlul mare nu le mai acoperă */}
           {shown.length > 1 && (
-            <div className="mt-1 flex justify-center gap-2.5" aria-hidden="true">
-              {shown.map((p, i) => <span key={p.slug} className={`gx-dot ${i === index ? 'is-on' : ''}`} />)}
+            <div className="relative z-20 mt-1 flex items-center justify-center gap-4">
+              <button type="button" className="gx-arrow" onClick={() => go(index - 1)} disabled={index === 0} aria-label="Planeta dinainte"><ChevronLeft size={22} aria-hidden="true" /></button>
+              <div className="flex gap-2.5" aria-hidden="true">
+                {shown.map((p, i) => <span key={p.slug} className={`gx-dot ${i === index ? 'is-on' : ''}`} />)}
+              </div>
+              <button type="button" className="gx-arrow" onClick={() => go(index + 1)} disabled={index === shown.length - 1} aria-label="Planeta următoare"><ChevronRight size={22} aria-hidden="true" /></button>
             </div>
           )}
         </div>
@@ -94,7 +93,7 @@ export default function PlanetHero({ galaxyName, planets, favorites, current, on
           </p>
           {planet ? (
             <div key={planet.slug}>
-              <h1 className="gx-name-wrap mt-3 text-6xl font-black uppercase leading-[0.9] tracking-tighter sm:text-8xl lg:text-9xl">
+              <h1 className={`gx-name-wrap mt-3 font-black uppercase leading-[0.9] tracking-tighter ${planet.name.length > 9 ? 'text-5xl sm:text-7xl lg:text-8xl' : 'text-6xl sm:text-8xl lg:text-9xl'}`}>
                 <span className="gx-name">{planet.name}</span>
               </h1>
               <p className="gx-fade mt-4 text-lg font-bold">

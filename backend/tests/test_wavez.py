@@ -384,7 +384,7 @@ def test_nivelul_urca_si_omul_e_anuntat():
     s = c.get("/api/me/points").json()
     assert (s["balance"], s["lifetime"], s["level"], s["next_level_at"]) == (510, 510, "Maree", 1500)
     assert s["history"][0]["reason"] == "vote" and s["history"][0]["amount"] == 30
-    assert c.get("/api/me/notifications").json()[0]["title"] == "Ai urcat la nivelul Maree"
+    assert c.get("/api/me/notifications").json()[0]["title"] == "Ai trecut de 500 de puncte"
     with pytest.raises(ValueError):
         points.award(u["id"], "noroc", 5, "x")
 

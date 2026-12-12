@@ -114,7 +114,7 @@ def test_presale_nivelul_maree_da_acces(in_presale):
     assert add(fan)[1].status_code == 403
     points.award(user["id"], "attendance", 500, "test")
     p = fan.get(f"/api/events/{EVENT}/presale").json()
-    assert p["eligible"] is True and "nivelul Maree" in p["reason"]
+    assert p["eligible"] is True and "500 de puncte" in p["reason"] and "nivel" not in p["reason"]
     assert add(fan)[1].status_code == 200
 
 
