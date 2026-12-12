@@ -178,6 +178,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `MapPage.tsx`, `RoutePanel.tsx`, `RouteLine.tsx`, `FestivalMap.tsx` | WAVEZ 2: drumul până la zona unui prieten, pe `/harta` | nu |
 | 2026-12-12 | `locations.json`, `LocationPage.tsx`, `MapScroller.tsx`, antetele paginilor mele | Locațiile ZENIT și BRUMAR (#144), titluri unitare și harta pe telefon (#147) | da |
 | 2026-12-12 | `Organizer.tsx` | `/organizator`: mesaj diferit pentru vizitator și pentru un cont fără rol de organizator (#162) | nu |
+| 2026-12-12 | `frontend/src/components/places/map3d/**`, `frontend/package.json` (`three`) | Prototipul hărții 3D: cinci planete construite din cod (Three.js), mulțimea pe zone, artiști pe scene, gard, camping și plajă, variantă mai ușoară pe telefon, ruta, zi și noapte, pagina de laborator. NIBIRU urmează planul oficial 2026: numele, categoriile, pozițiile standurilor și programul sunt luate de pe paginile publice nibiru.net, iar aleile au fost refăcute de mână după plan și comparate cu OpenStreetMap; codul și modelele 3D sunt scrise de la zero; siglele partenerilor (`nibiru/logos.webp`) sunt preluate din harta publică NIBIRU (acordul e de atașat în scris), iar planetele din muzeu vin din `/api/planets` | nu |
 | 2026-12-12 | `FestivalArt.tsx`, `FestivalMap.tsx`, `MapPin.tsx`, `Trees.tsx`, `map.css`, `categories.ts`, `MapPage.tsx` | Harta festivalului: pini noi, grupe de culori, desen de seară, etichete și ruta animată (#174, primele două părți) | da |
 
 ## Denis
