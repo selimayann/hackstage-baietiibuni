@@ -12,6 +12,11 @@ spune `verified: False`, iar pagina scrie asta lângă formular. De aceea limite
   nu se iau înapoi dacă numărul scade.
 
 Datele stau în `docstore`, colecția `core.clip_reach`, cu cheia = amprenta linkului.
+
+#272 (Denis): când pagina publică a clipului se poate citi (`viral.tiktok_video`), clipul trebuie să existe,
+vizualizările se iau de acolo (nu din formular, `verified: True`), iar cheia e id-ul real al clipului, așa că
+linkul scurt și cel lung sunt același clip. Un clip care a luat deja puncte în „Clipuri virale” (`core/viral.py`)
+nu mai ia și aici, și invers. Dacă TikTok nu răspunde, rămâne ca înainte: vizualizări declarate, cu limitele de mai sus.
 """
 from __future__ import annotations
 
@@ -108,7 +113,7 @@ def _out(d: dict) -> dict:
         "points": int(d["awarded"]),
         "next_tier": {"min_views": nxt[0], "points": nxt[1]} if nxt else None,
         "created_at": d["created_at"], "updated_at": d["updated_at"],
-        "verified": False,
+        "verified": bool(d.get("verified")),
     }
 
 
@@ -124,6 +129,15 @@ def submit(user: dict, url: str, views: int, label: str | None = None) -> dict:
     if views > MAX_VIEWS:
         raise Invalid(f"Numărul e prea mare. Cel mult {MAX_VIEWS:,} de vizualizări.".replace(",", " "))
     label = " ".join(str(label or "").split())[:80] or None
+    from app.core import viral  # #272: clipul de pe TikTok, citit de pe pagina lui publică
+
+    tt = viral.tiktok_video(link)
+    if tt is not None and not tt["exists"]:
+        raise Invalid("Clipul nu există pe TikTok sau nu e public. Verifică linkul.")
+    if tt:
+        identity, views = f"video:{tt['id']}", min(tt["views"], MAX_VIEWS)
+        if docstore.get(viral.CLIPS, tt["id"]):
+            raise Conflict("Clipul ăsta a primit deja puncte în „Clipuri virale”. Un clip aduce puncte o singură dată.")
     key = _key(identity)
     now = _now()
     today = now.date().isoformat()
@@ -146,20 +160,23 @@ def submit(user: dict, url: str, views: int, label: str | None = None) -> dict:
             try:
                 # cheia e unică în baza de date: aceeași treaptă a aceluiași link nu se plătește de două ori,
                 # nici dacă două cereri ajung deodată în procese diferite
-                points.award(user["id"], "clip", gain, _describe(tier), once_key=f"reach:{key}:{tier}")
+                points.award(user["id"], "clip", gain, _describe(tier, bool(tt)), once_key=f"reach:{key}:{tier}")
             except IntegrityError:
                 gain = 0
         doc.update(views=views, tier=tier, awarded=max(target, int(doc["awarded"])), updated_at=_iso(now),
-                   label=label or doc.get("label"), verified=False)
+                   label=label or doc.get("label"), verified=bool(tt))
+        if tt:
+            doc["video_id"] = tt["id"]
         docstore.put(COLLECTION, key, doc)
-    return {"submission": _out(doc), "awarded_now": gain, "balance": points.balance(user["id"]), "verified": False}
+    return {"submission": _out(doc), "awarded_now": gain, "balance": points.balance(user["id"]), "verified": bool(tt)}
 
 
-def _describe(tier: int) -> str:
+def _describe(tier: int, verified: bool = False) -> str:
     start = TIERS[tier][0]
+    how = "verificat pe TikTok" if verified else "reach declarat"
     if start == 0:
-        return "Edit urcat pe TikTok (reach declarat)"
-    return f"Edit pe TikTok: peste {start:,} vizualizări (reach declarat)".replace(",", " ")
+        return f"Edit urcat pe TikTok ({how})"
+    return f"Edit pe TikTok: peste {start:,} vizualizări ({how})".replace(",", " ")
 
 
 def mine(user_id: int) -> dict:
