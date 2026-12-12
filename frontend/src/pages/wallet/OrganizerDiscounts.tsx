@@ -1,6 +1,6 @@
-// Owner: Alex. Task: docs/team/alex.md, „WAVEZ 2” 3 (issue #125). Contract: docs/API_CONTRACT.md, „Reducerile de la Zirka”.
-// Organizatorul pune limitele în care Zirka poate da reduceri: pornit/oprit, procentul maxim, câte în total, câte ore.
-// Serverul hotărăște fiecare reducere; Zirka doar cere. Pagina e doar pentru rolul organizator.
+// Owner: Alex. Task: docs/team/alex.md, „WAVEZ 2” 3 (issue #125). Contract: docs/API_CONTRACT.md, „Reducerile de la Aphelios”.
+// Organizatorul pune limitele în care Aphelios poate da reduceri: pornit/oprit, procentul maxim, câte în total, câte ore.
+// Serverul hotărăște fiecare reducere; Aphelios doar cere. Pagina e doar pentru rolul organizator.
 import { CheckCircle2, Percent, RotateCcw, ShieldCheck } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Button, Card, Checkbox, EmptyState, ErrorState, Input, PageSpinner } from '../../components/ui'

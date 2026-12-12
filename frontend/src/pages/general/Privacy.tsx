@@ -86,14 +86,14 @@ export default function Privacy() {
           </Card>
           <Card padding="lg">
             <Mic aria-hidden="true" className="size-6 text-primary" />
-            <h2 className="mt-3 text-2xl font-bold">Microfonul și Zirka</h2>
+            <h2 className="mt-3 text-2xl font-bold">Microfonul și Aphelios</h2>
             <p className="mt-4 text-muted">
-              Zirka, asistentul cu voce, ascultă doar după ce i-ai dat voie și doar cât timp vorbești cu el. Microfonul se poate opri
-              oricând, iar Zirka îți răspunde și în scris.
+              Aphelios, asistentul cu voce, ascultă doar după ce i-ai dat voie și doar cât timp vorbești cu el. Microfonul se poate opri
+              oricând, iar Aphelios îți răspunde și în scris.
             </p>
             <h3 className="mt-6 text-lg">Reducerile</h3>
             <p className="mt-1 text-muted">
-              Zirka poate cere o reducere pentru tine, dar decide serverul, în limitele puse de organizator: cel mult una pe cont.
+              Aphelios poate cere o reducere pentru tine, dar decide serverul, în limitele puse de organizator: cel mult una pe cont.
             </p>
           </Card>
         </div>

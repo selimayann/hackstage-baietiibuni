@@ -1,5 +1,5 @@
-// Owner: Alex. Task: docs/team/alex.md, „WAVEZ 2” 1 (issue #125). Contract: docs/API_CONTRACT.md, „Reducerile de la Zirka”.
-// „Reducerile mele”: ce i-a dat Zirka omului, cu procent, cod, până când e valabilă și „Pune-o în coș”.
+// Owner: Alex. Task: docs/team/alex.md, „WAVEZ 2” 1 (issue #125). Contract: docs/API_CONTRACT.md, „Reducerile de la Aphelios”.
+// „Reducerile mele”: ce i-a dat Aphelios omului, cu procent, cod, până când e valabilă și „Pune-o în coș”.
 import { CheckCircle2, Clock, Copy, Sparkles, Tag } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'

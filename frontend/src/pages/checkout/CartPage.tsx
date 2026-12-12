@@ -79,7 +79,7 @@ function CartLine({ item }: { item: CartItem }) {
   )
 }
 
-/** WAVEZ 2 (issue #125): reducerea nefolosită de la Zirka, propusă cu un clic (cel mai mare procent, apoi cea care expiră prima). */
+/** WAVEZ 2 (issue #125): reducerea nefolosită de la Aphelios, propusă cu un clic (cel mai mare procent, apoi cea care expiră prima). */
 function useZirkaOffer(): Discount | undefined {
   const { user } = useAuth()
   const [offer, setOffer] = useState<Discount>()
