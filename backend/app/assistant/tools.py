@@ -11,6 +11,7 @@ Excepție: add_to_cart cu confirmed=true și cart_id primit adaugă direct în c
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Any, Callable
@@ -335,6 +336,35 @@ _HANDLERS: dict[str, Callable[..., Any]] = {
 }
 
 
+ZILE = ["luni", "marți", "miercuri", "joi", "vineri", "sâmbătă", "duminică"]
+_ISO_DATE = re.compile(r"^(\d{4}-\d{2}-\d{2})(?:[T ].*)?$")
+
+
+def weekday_ro(value: str) -> str | None:
+    """Ziua săptămânii în română pentru o dată ISO („2027-07-31” sau „2027-07-31T21:00:00+03:00”)."""
+    m = _ISO_DATE.match(value)
+    if not m:
+        return None
+    try:
+        return ZILE[date.fromisoformat(m.group(1)).weekday()]
+    except ValueError:
+        return None
+
+
+def _add_weekdays(obj: Any) -> Any:
+    """Pune lângă fiecare câmp cu dată ISO un câmp `<cheie>_zi` (#14, #39): modelul nu mai calculează ziua singur."""
+    if isinstance(obj, list):
+        return [_add_weekdays(x) for x in obj]
+    if not isinstance(obj, dict):
+        return obj
+    out: dict = {}
+    for k, v in obj.items():
+        out[k] = _add_weekdays(v)
+        if isinstance(v, str) and (zi := weekday_ro(v)):
+            out[f"{k}_zi"] = zi
+    return out
+
+
 def run_tool(ctx: ToolContext, name: str, tool_input: dict) -> tuple[str, bool]:
     """Execută un tool. Întoarce (conținut text pentru tool_result, is_error)."""
     handler = _HANDLERS.get(name)
@@ -342,7 +372,7 @@ def run_tool(ctx: ToolContext, name: str, tool_input: dict) -> tuple[str, bool]:
         return f"Tool necunoscut: {name}", True
     try:
         result = handler(ctx, **(tool_input or {}))
-        return (result if isinstance(result, str) else json.dumps(result, ensure_ascii=False)), False
+        return (result if isinstance(result, str) else json.dumps(_add_weekdays(result), ensure_ascii=False)), False
     except ToolError as e:
         return str(e), True
     except (CoreError, ValueError) as e:  # erorile din services/store ajung la model, nu opresc conversația

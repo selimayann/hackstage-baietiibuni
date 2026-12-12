@@ -41,7 +41,7 @@ X este unul dintre: **Ayan, Robert, Alex, Petru, Onete, Denis**.
 
 Dacă nu e clar cine e omul, întreabă: „Cine ești: Ayan, Robert, Alex, Petru, Onete sau Denis?”
 
-**La fiecare pull pe parcurs** (omul cere „dă pull” sau „vezi dacă e ceva nou”): după merge-ul din `main`, verifică din nou issue-urile deschise ale lui X și spune-i ce e nou.
+**La fiecare pull pe parcurs** (omul cere „dă pull” sau „vezi dacă e ceva nou”): după merge-ul din `main`, verifică din nou issue-urile deschise ale lui X și spune-i ce e nou. Recitește și secțiunea „Schimbări din core care te privesc” din `docs/team/<x>.md`: acolo stă, pe scurt, ce s-a schimbat în backend și în contract și ce are X de făcut, ca să poți răspunde când omul întreabă despre ce e vorba într-un issue.
 
 | Cine | GitHub |
 |---|---|
@@ -132,6 +132,8 @@ docker compose down -v                     # oprește și ȘTERGE datele de demo
 
 ### Deploy public
 
+**Site-ul public: https://valuri.onrender.com**
+
 - **Cum e făcut:** `Dockerfile` din rădăcină construiește un singur container: backend-ul servește și build-ul de frontend. `render.yaml` descrie aplicația și baza PostgreSQL pentru Render. Cu `autoDeploy`, fiecare merge pe `main` se publică singur.
 - **Deci `main` trebuie să meargă mereu.** Nu da merge cu verificările roșii.
 - **Secretele** de pe platformă (`ANTHROPIC_API_KEY`, `TICKET_SECRET`) se pun doar în pagina Render, niciodată în `render.yaml` sau în cod.
@@ -140,6 +142,7 @@ docker compose down -v                     # oprește și ȘTERGE datele de demo
 ### Conturi, bază de date și verificări automate
 
 - **Utilizatorul logat:** în frontend se ia DOAR din `useAuth()` (`src/state/AuthContext.tsx`), iar în backend din dependențele `auth.optional_user` și `auth.require_user` (`app/core/auth.py`). Nu scrie alt mecanism de login și nu ține tokenuri în `localStorage`.
+- **Comenzile și biletele** se deschid doar cu tokenul comenzii sau din contul cumpărătorului. `src/api/client.ts` ține minte tokenul și îl trimite singur, deci folosește funcțiile lui (`getOrder`, `getTicket`, `personalizeTicket`, `checkinTicket`) și nu scrie fetch-uri proprii. Pe bilet, `can_manage` spune dacă omul e cumpărătorul.
 - **Codul de confirmare e simulat** (apare pe ecran ca demo). Nu adăuga trimitere reală de emailuri sau SMS-uri.
 - **Baza de date:** tabelele sunt în `app/core/db.py` (al lui Ayan). Dacă partea ta are nevoie de date care se schimbă și trebuie păstrate, nu-ți face fișiere proprii: spune-i omului să-i ceară lui Ayan un tabel.
 - **GitHub Actions** (`.github/workflows/ci.yml`) rulează la fiecare PR testele de backend pe PostgreSQL, build-ul de frontend și build-ul Docker. Dacă verificările sunt roșii, repară înainte de merge. Local: `python -m pytest -q` în `backend/` și `npm run build` în `frontend/`.

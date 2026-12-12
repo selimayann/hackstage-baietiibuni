@@ -20,6 +20,15 @@ class CampingOption(BaseModel):
     availability: list[NightAvailability]
 
 
+class BookableSlot(BaseModel):
+    sku: str
+    date: str
+    time: str
+    qty_left: int
+    price: float
+    product: Product
+
+
 @router.get("/camping/availability", response_model=list[CampingOption])
 def camping(
     date_from: str = Query(alias="from", description="AAAA-LL-ZZ"),
@@ -29,11 +38,11 @@ def camping(
     return store.camping_availability(date_from, date_to, guests)
 
 
-@router.get("/tables/availability")
-def tables(date: str) -> list[dict]:
+@router.get("/tables/availability", response_model=list[BookableSlot])
+def tables(date: str):
     return store.slot_availability("table", date)
 
 
-@router.get("/padel/availability")
-def padel(date: str) -> list[dict]:
+@router.get("/padel/availability", response_model=list[BookableSlot])
+def padel(date: str):
     return store.slot_availability("padel", date)

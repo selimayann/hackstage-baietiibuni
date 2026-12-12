@@ -1,12 +1,12 @@
 // Owner: Robert. Task: docs/team/robert.md (3). Pagina evenimentului și selectorul de bilete.
 import { ArrowLeft, CalendarDays, Clock, MapPin, Share2, ShieldAlert, ShoppingCart, Tent, Ticket } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { EventDetail as EventDetailT, Product } from '../../api/types'
 import { PriceBreakdown } from '../../components/ui'
 import { eventDays, formatDate, formatDayLong, formatRon, formatTime, isMultiDay, toParagraphs } from '../../components/discovery/format'
 import { DemoNotice, ErrorView, Loading } from '../../components/discovery/StateViews'
-import PosterArt from '../../components/discovery/PosterArt'
+import { eventPhoto } from '../../components/discovery/photos'
 import TicketTierCard from '../../components/discovery/TicketTierCard'
 import { useEvent } from '../../components/discovery/useCatalog'
 import { useCart } from '../../state/CartContext'
@@ -55,12 +55,9 @@ function EventView({ event, demo }: { event: EventDetailT; demo: boolean }) {
   return (
     <div className="bg-canvas text-ink">
       <div className="relative isolate flex min-h-[70vh] items-end overflow-hidden">
-        {event.poster_url ? (
-          <img src={event.poster_url} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover" />
-        ) : (
-          <PosterArt seed={event.slug} className="absolute inset-0 -z-10 h-full w-full" />
-        )}
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-slate-950 via-slate-950/50 to-slate-950/10" />
+        <img src={event.poster_url || eventPhoto(event.slug, event.tags)} alt="" fetchPriority="high" className="v-kenburns absolute inset-0 -z-10 h-full w-full object-cover" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-canvas via-canvas/60 to-canvas/20" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-canvas/70 to-transparent" />
         <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pb-10 pt-6 text-ink sm:pt-10">
           <Link to="/evenimente" className="flex w-fit items-center gap-1 text-sm text-muted hover:text-ink">
             <ArrowLeft size={16} aria-hidden="true" /> Toate evenimentele
@@ -68,8 +65,8 @@ function EventView({ event, demo }: { event: EventDetailT; demo: boolean }) {
           <div className="mt-auto flex flex-wrap gap-2 pt-24">
             {event.tags.map((t) => <span key={t} className="rounded-full border border-line-strong px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide backdrop-blur">{t}</span>)}
           </div>
-          <h1 className="max-w-4xl text-5xl font-black uppercase leading-[0.9] tracking-tighter sm:text-7xl">{event.title}</h1>
-          <p className="max-w-2xl text-lg text-ink/85">{event.short_description}</p>
+          <h1 className="v-rise max-w-4xl text-5xl font-black uppercase leading-[0.9] tracking-tighter sm:text-7xl"><span>{event.title}</span></h1>
+          <p className="v-fade-in max-w-2xl text-lg text-ink/85">{event.short_description}</p>
           <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
             <span className="flex items-center gap-1.5"><CalendarDays size={16} aria-hidden="true" />{formatDate(event.starts_at, { weekday: 'long', day: 'numeric', month: 'long' })}{isMultiDay(event.starts_at, event.ends_at) && ` – ${formatDate(event.ends_at, { weekday: 'long', day: 'numeric', month: 'long' })}`}</span>
             <span className="flex items-center gap-1.5"><Clock size={16} aria-hidden="true" />{formatTime(event.starts_at)} – {formatTime(event.ends_at)}</span>
@@ -99,22 +96,21 @@ function EventView({ event, demo }: { event: EventDetailT; demo: boolean }) {
 
           {event.artists.length > 0 && (
             <section aria-labelledby="artisti">
-              <h2 id="artisti" className="mb-3 text-3xl font-black uppercase tracking-tight text-ink">Artiști</h2>
-              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {event.artists.map((a) => (
-                  <li key={a.slug}>
-                    <Link to={`/artist/${a.slug}`} className="group flex items-center gap-3 rounded-xl border border-line bg-surface p-3 hover:border-primary">
-                      <span className="relative grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-full text-lg font-black text-ink" aria-hidden="true">
-                        {a.image_url ? <img src={a.image_url} alt="" className="h-full w-full object-cover" /> : <><PosterArt seed={a.slug} className="absolute inset-0 h-full w-full" /><span className="relative">{a.name[0]}</span></>}
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block truncate font-medium text-ink group-hover:text-primary">{a.name}</span>
-                        {a.genres && <span className="block truncate text-xs text-muted">{a.genres.join(', ')}</span>}
-                      </span>
-                    </Link>
-                  </li>
+              <h2 id="artisti" className="mb-4 text-3xl font-black uppercase tracking-tight text-ink">Artiști</h2>
+              <p className="font-display text-4xl uppercase leading-[1.1] tracking-tight sm:text-5xl">
+                {event.artists.map((a, i) => (
+                  <Fragment key={a.slug}>
+                    {i > 0 && ' '}
+                    <span className="whitespace-nowrap">
+                      {i > 0 && <span aria-hidden="true" className="mr-2.5 inline-block align-middle text-[0.45em] text-price">✦</span>}
+                      <Link to={`/artist/${a.slug}`} className="group mr-2.5 inline-flex items-baseline gap-2 hover:text-price">
+                        {a.name}
+                        {a.genres?.[0] && <span className="font-sans text-xs font-bold tracking-widest text-muted group-hover:text-price">{a.genres[0]}</span>}
+                      </Link>
+                    </span>
+                  </Fragment>
                 ))}
-              </ul>
+              </p>
             </section>
           )}
 
@@ -170,16 +166,19 @@ function Program({ event }: { event: EventDetailT }) {
     return [...m]
   }, [event.happenings])
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
       {byDay.map(([day, list]) => (
         <div key={day}>
-          {byDay.length > 1 && <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{day}</h3>}
-          <ol className="divide-y divide-line rounded-xl border border-line bg-surface">
+          {byDay.length > 1 && <h3 className="mb-3 font-display text-2xl uppercase tracking-tight text-price">{day}</h3>}
+          <ol className="relative ml-2 border-l-2 border-line">
             {list.map((h) => (
-              <li key={h.title + h.starts_at} className="flex items-center gap-4 px-4 py-3">
-                <span className="w-28 shrink-0 font-mono text-sm tabular-nums text-muted">{formatTime(h.starts_at)}–{formatTime(h.ends_at)}</span>
-                <span className="font-medium text-ink">{h.title}</span>
-                {h.stage && <span className="ml-auto hidden text-xs text-muted sm:inline">{h.stage}</span>}
+              <li key={h.title + h.starts_at} className="group relative pb-5 pl-6 last:pb-0">
+                <span aria-hidden="true" className="absolute -left-[7px] top-1.5 size-3 rounded-full border-2 border-canvas bg-line-strong transition group-hover:scale-125 group-hover:bg-primary" />
+                <p className="font-mono text-sm tabular-nums text-muted">{formatTime(h.starts_at)} – {formatTime(h.ends_at)}</p>
+                <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="text-xl font-black uppercase tracking-tight text-ink">{h.title}</span>
+                  {h.stage && <span className="rounded-full border border-line-strong px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-muted">{h.stage}</span>}
+                </p>
               </li>
             ))}
           </ol>

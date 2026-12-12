@@ -13,7 +13,8 @@
 - Slug-urile sunt în kebab-case. Fiecare produs care se poate cumpăra are un `sku` unic.
 - Erorile au forma `{"detail": "mesaj pentru om, în română"}`. Statusuri:
   - 400: date greșite;
-  - 404: nu există;
+  - 403: nu ești cumpărătorul (personalizare sau check-in pe biletul altcuiva);
+  - 404: nu există, sau e o comandă la care nu ai acces;
   - 409: conflict, de exemplu stoc epuizat, rezervare deja prelungită sau bilet deja scanat;
   - 401: trebuie să fii logat (rutele `/api/me/*` și cele de profil), sau email/parolă greșite la login;
   - 429: prea multe cereri într-un timp scurt (login, coduri, asistent). Are antetul `Retry-After`, în secunde. Arată mesajul din `detail`;
@@ -87,10 +88,11 @@ Spre deosebire de original, cronometrul nu pornește cu coșul gol.
 | Metodă | Rută | Corp | Răspuns |
 |---|---|---|---|
 | POST | `/api/checkout/{cart_id}` | `CheckoutRequest` | `Order` (`status: "paid"`, plată simulată) |
-| GET | `/api/orders/{number}` | – | `Order` cu `tickets[]` |
-| GET | `/api/tickets/{code}` | – | `Ticket` |
-| POST | `/api/tickets/{code}/personalize` | `{holder_name}` | `Ticket` |
-| POST | `/api/tickets/{code}/checkin` | – | `Ticket` (`status: "checked_in"`) |
+| GET | `/api/orders/{number}` | – | `Order` cu `tickets[]`. Doar pentru cumpărător, altfel 404 |
+| GET | `/api/tickets/{code}` | – | `Ticket`. `can_manage` spune dacă ești cumpărătorul |
+| POST | `/api/tickets/{code}/personalize` | `{holder_name}` | `Ticket`. Doar pentru cumpărător, altfel 403 |
+| POST | `/api/tickets/{code}/checkin` | – | `Ticket` (`status: "checked_in"`). Doar pentru cumpărător, altfel 403 |
+| POST | `/api/me/orders/claim` | `{number, token}` | `Order`. Leagă de contul logat o comandă de vizitator |
 
 Checkout-ul **nu procesează plăți**. `payment_method` poate fi:
 - `mock_card`: plată simulată, comanda e marcată imediat ca plătită;
@@ -101,6 +103,14 @@ Checkout-ul **nu procesează plăți**. `payment_method` poate fi:
 - comenzile, biletele, stocul și coșurile se salvează în baza de date (PostgreSQL în Docker, SQLite local), deci rămân și după repornirea serverului. Ca să resetezi datele de demo: `docker compose down -v`, sau oprește serverul și șterge `backend/.state/valuri.db`;
 - dacă omul e logat la checkout, comanda se leagă de contul lui. Comanda ca vizitator rămâne posibilă;
 - numărul comenzii are forma `VAL-2027-000101`.
+
+**Cine are acces la o comandă și la biletele ei:**
+- **Numerele de comandă sunt la rând**, deci nu țin loc de secret. La checkout, comanda primește un token aleator (`Order.access_token`).
+- **Cumpărătorul** e cel care trimite tokenul în antetul `X-Order-Token`, sau contul logat de care e legată comanda.
+- **Frontend-ul nu are nimic de făcut:** `client.ts` ține minte tokenurile comenzilor făcute din browser și le trimite singur la `getOrder`, `getTicket`, `personalizeTicket` și `checkinTicket`.
+- **Biletul se vede cu codul lui** (codul e secretul din linkul de partajare), dar îl schimbă doar cumpărătorul. Cine a primit doar linkul are `can_manage: false` și `can_personalize: false`.
+- **Check-in-ul la poartă** îl face personalul: același `POST .../checkin`, cu `{qr_payload}` în corp și cheia în antetul `X-Staff-Key` (`STAFF_KEY` din `.env`; fără ea, e dezactivat). Semnătura QR-ului e verificată.
+- **După login**, `AuthContext` leagă singur de cont comenzile făcute ca vizitator din același browser (`/api/me/orders/claim`).
 
 **Biletele:**
 - se generează câte unul pe bucată, inclusiv pentru camping, mese și padel (ca voucher);
@@ -124,10 +134,10 @@ Checkout-ul **nu procesează plăți**. `payment_method` poate fi:
 
 **Cum merge:**
 - **Sesiunea** e un cookie `HttpOnly` pus de backend. Frontend-ul nu ține niciun token și nu pune nimic în `localStorage`. Folosește `useAuth()` din `src/state/AuthContext.tsx`.
-- **Codul de confirmare e SIMULAT.** Nu trimitem emailuri: codul din 6 cifre vine în răspuns, în `demo_code`, și pagina îl arată marcat clar ca demo. E valabil 10 minute și are cel mult 5 încercări.
+- **Codul de confirmare e SIMULAT.** Nu trimitem emailuri. Cu `OTP_DEMO=1` (pornit explicit; e pus în `docker-compose.yml`, `render.yaml` și `.env.example`), codul din 6 cifre vine în răspuns, în `demo_code`, și pagina îl arată marcat clar ca demo. Fără el, codul apare doar în logul serverului. E valabil 10 minute și are cel mult 5 încercări.
 - **Parola:** cel puțin 8 caractere, cu o literă și o cifră. În bază stă doar hash-ul ei (scrypt cu sare).
-- **Comenzile de vizitator** făcute cu același email se leagă de cont în momentul în care emailul e confirmat.
-- **Limite pe IP:** 10 login-uri pe minut, 5 înregistrări, 10 verificări de cod, 15 mesaje către asistent. Peste limită vine 429.
+- **Comenzile de vizitator** se leagă de cont cu tokenul lor, nu după email. În modul demo codul e pe ecran, deci emailul nu e dovedit: altfel oricine și-ar face cont cu emailul altcuiva și i-ar lua comenzile. Legarea automată după email merge doar cu `OTP_DEMO` oprit.
+- **Limite pe IP:** 10 login-uri pe minut, 5 înregistrări, 10 verificări de cod, 15 mesaje către asistent. Peste limită vine 429. IP-ul se ia dintr-un singur antet, cel suprascris de proxy-ul nostru (`TRUSTED_IP_HEADER`: `x-real-ip` în Docker, `cf-connecting-ip` pe Render), deci nu se poate falsifica din client.
 
 **Pentru ceilalți:**
 - **Alex:** dacă `useAuth().user` există, precompletează contactul din checkout cu datele lui, iar în „Biletele mele” ia comenzile din `getMyOrders()`. Pentru vizitatori rămâne varianta cu numerele de comandă din browser.
@@ -147,13 +157,15 @@ Checkout-ul **nu procesează plăți**. `payment_method` poate fi:
 | GET | `/api/tables/availability?date=` | `BookableSlot[]` |
 | GET | `/api/padel/availability?date=` | `BookableSlot[]` |
 
+**`BookableSlot.product`** (opțional): produsul întreg, în forma `Product`, cu nume, preț de bază și comisioane. Îl completează Onete, ca pagina să arate defalcarea prețului și la mese și padel, ca la camping.
+
 **Slug-urile locațiilor folosite în `events.json`** (Onete folosește aceleași în `locations.json`):
 
 | Slug | Nume |
 |---|---|
-| `arena-valuri` | Arena VALURI |
-| `promenada` | Promenada |
-| `gradina-de-bere` | Grădina de Bere |
+| `scena-dunelor` | Scena Dunelor |
+| `faleza-valurilor` | Faleza Valurilor |
+| `curtea-cu-nuci` | Curtea cu Nuci |
 | `scena-plajei` | Scena Plajei |
 
 **Formatul `bookables.json`** pe care îl citește store-ul lui Ayan: o listă de produse sau `{"products": [...]}`. Câmpurile:

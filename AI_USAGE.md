@@ -38,6 +38,9 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `backend/tests/*`, `.github/workflows/ci.yml` | Teste automate și verificări la fiecare PR (Claude Code) | da (15 teste trec) |
 | 2026-12-12 | `frontend/src/state/AuthContext.tsx`, `frontend/src/pages/account/*`, `frontend/src/components/account/*` | Paginile de intrare în cont, cont nou și contul meu (Claude Code) | da (testat în browser) |
 | 2026-12-12 | `Dockerfile` (rădăcină), `render.yaml`, `.dockerignore`, `backend/app/main.py` | Configurarea de deploy: un singur container care servește aplicația și API-ul, plus blueprint pentru Render (Claude Code) | da (imaginea testată local cu PostgreSQL) |
+| 2026-12-12 | `backend/app/data/events.json`, `docs/API_CONTRACT.md` | Nume și slug-uri noi pentru locații, ca să nu semene cu cele reale (Art. 9.1, issue #30) (Claude Code) | da (toate evenimentele își găsesc locația) |
+| 2026-12-12 | `backend/app/core/{services,auth,ratelimit,store}.py`, `backend/app/routers/{tickets,checkout,auth}.py`, `frontend/src/api/client.ts`, `backend/tests/test_security.py` | Fixurile de securitate din issue-urile #24–#27: token pe comandă, biletul îl schimbă doar cumpărătorul, fără preluare de comenzi în modul demo, IP dintr-un singur antet de încredere (Claude Code) | da (11 teste noi, verificat prin Docker și în browser) |
+| 2026-12-12 | `frontend/src/pages/account/*`, `frontend/src/components/account/*`, `frontend/index.html`, `frontend/src/api/types.ts` | Paginile de cont pe tema închisă (#32), tag-uri pentru previzualizarea linkului (#37), `BookableSlot.product` (#16) (Claude Code) | da (build, verificat în browser) |
 | 2026-12-12 | `backend/app/core/services.py` | Locurile pentru camping, mese și padel se verifică pe fiecare noapte sau slot (prin `check_availability` al lui Onete), nu din stocul global; stocul global nu mai scade pentru ele (Claude Code) | da (testat) |
 
 ## Robert
@@ -49,6 +52,8 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `frontend/src/pages/discovery/*` | Adaptare la API-ul real al lui Ayan (descriere HTML, calendar, „Urmează”), testat cu Playwright | da |
 | 2026-12-12 | `frontend/src/pages/discovery/*`, `components/discovery/*` | Stil de festival (temă închisă la culoare, postere SVG proprii `PosterArt`, bandă de date, carduri pe orizontală, calendar pe zile) | da |
 | 2026-12-12 | `frontend/src/pages/discovery/*`, `components/discovery/*` | Trecerea pe tokenii temei și pe componentele UI ale lui Denis, accesibilitate (combobox, ordinea titlurilor), reparații vizuale (#28) | da |
+| 2026-12-12 | `components/discovery/PosterArt.tsx`, `motion.css`, `Reveal.tsx`, `pages/discovery/Home.tsx`, `EventDetail.tsx` | Soare nou fără bare, valuri animate, sclipiri pe apă, titlu care urcă, bandă aurie care curge singură, apariție la scroll (toate oprite la prefers-reduced-motion) | da |
+| 2026-12-12 | `components/discovery/photos.ts`, `media/` (+ `CREDITS.md`), `EventCard.tsx`, `pages/discovery/Home.tsx`, `EventDetail.tsx` | Redesign „mai puțin template”: fotografii libere de pe Wikimedia Commons (autor și licență în CREDITS.md), line-up ca afiș, countdown, cifre mari, secțiune foto pe toată lățimea, asistent în negru/auriu cu exemplu de conversație, program ca linie de timp | da |
 
 ## Alex
 
@@ -59,6 +64,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `frontend/src/pages/checkout/{Confirmation,TicketView,MyTickets}.tsx` | Confirmarea cu graficul de rate, biletul tip portofel (QR, mod poartă, personalizare, check-in, partajare, calendar) și biletele mele (Claude Code) | da (testat în browser pe API-ul real) |
 | 2026-12-12 | `frontend/src/pages/checkout/{Checkout,MyTickets}.tsx` | Precompletarea checkout-ului din cont și biletele din contul utilizatorului, plus cele de vizitator din browser (Claude Code) | da (testat în browser cu cont nou) |
 | 2026-12-12 | `frontend/src/pages/checkout/*`, `frontend/src/components/checkout/*` | Refacerea stilului pe tema închisă a lui Denis: tokeni și componente din `components/ui` (Button, Card, Input, Checkbox, Dialog, QuantityStepper, EmptyState, ErrorState) (Claude Code) | da (testat în browser, desktop și mobil) |
+| 2026-12-12 | `frontend/src/pages/checkout/{TicketView,Confirmation}.tsx` | Biletul deschis din link (`can_manage: false`) ascunde check-in-ul și personalizarea, cu explicație; mesaj clar pentru comanda deschisă pe alt dispozitiv (#42) (Claude Code) | da (testat în browser: cumpărător și link primit) |
 
 ## Petru
 
@@ -70,6 +76,8 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `backend/app/assistant/agent.py` | Limită de timp și rundă finală fără tool-uri, ca răspunsul să încapă în timeout-ul nginx (120s) | da (testat cu client fals) |
 | 2026-12-12 | `backend/app/assistant/tools.py` | Erorile din servicii (ex. dată invalidă) ajung la model ca eroare de tool, nu opresc conversația | da |
 | 2026-12-12 | `backend/app/assistant/{tools.py,README.md}` | Scoaterea datelor de test (stubs) după livrarea lui Onete; scenariile de demo verificate cu Claude real | da |
+| 2026-12-12 | `frontend/src/components/assistant/AssistantWidget.tsx`, `backend/app/assistant/agent.py`, `docs/demo/asistent-pasii-7-8.md` | Widget pe tema de festival (tokenii lui Denis), deschidere din Acasă (`assistant:open`), sugestiile din pitch, prompt care caută și în descrierile locurilor, transcrierea pașilor 7–8 | da (testat cu Claude real) |
+| 2026-12-12 | `backend/app/assistant/{tools,agent}.py`, `docs/demo/asistent-pasii-7-8.md` | Ziua săptămânii calculată în Python (câmpuri `*_zi` și calendarul sezonului în prompt), regula de vârstă pentru tot planul (#14, #39), transcrierea refăcută | da (testat cu Claude real) |
 
 ## Onete
 
@@ -78,7 +86,8 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `backend/app/data/{places,locations,faq,bookables}.json`, `regulament.md` | Date fictive: 43 de pini, 6 locații, 22 de întrebări, 6 produse, regulamentul | da |
 | 2026-12-12 | `backend/app/content/store.py`, `backend/app/routers/{places,content,bookings}.py` | Citirea datelor, disponibilitatea pe nopți și pe ore, rutele API | da |
 | 2026-12-12 | `frontend/src/pages/places/*`, `frontend/src/components/places/*` | Harta (Leaflet, OpenStreetMap), pagina locației, rezervările de camping, mese și padel, FAQ și regulament | da |
-| 2026-12-12 | `frontend/src/pages/places/*`, `frontend/src/components/places/*` | Trecerea la tema închisă și la componentele lui Denis, pini mai mari pe hartă | nu |
+| 2026-12-12 | `frontend/src/pages/places/*`, `frontend/src/components/places/*` | Trecerea la tema închisă și la componentele lui Denis, pini mai mari pe hartă | da |
+| 2026-12-12 | `SlotBooking.tsx`, `PriceLines.tsx`, `content/store.py`, `routers/bookings.py` | Comisioanele defalcate la mese și padel (#44) | da |
 
 ## Denis
 

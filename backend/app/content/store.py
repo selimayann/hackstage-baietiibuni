@@ -86,17 +86,19 @@ def slot_availability(kind: str, day: str) -> list[dict]:
     """Sloturile (BookableSlot) dintr-o zi pentru `kind` = "table" sau "padel". Include și sloturile ocupate."""
     d = _parse_date(day)
     _check_season(d)
-    return [
-        {
-            "sku": p["sku"],
-            "date": d.isoformat(),
-            "time": t,
-            "qty_left": _qty_left(p, d, t),
-            "price": _product_view(p)["price_total"],
-        }
-        for p in _products(kind)
-        for t in p["times"]
-    ]
+    slots = []
+    for p in _products(kind):
+        view = _product_view(p)
+        for t in p["times"]:
+            slots.append({
+                "sku": p["sku"],
+                "date": d.isoformat(),
+                "time": t,
+                "qty_left": _qty_left(p, d, t),
+                "price": view["price_total"],
+                "product": view,
+            })
+    return slots
 
 
 def check_availability(sku: str, qty: int, selection: dict) -> None:

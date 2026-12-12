@@ -149,6 +149,8 @@ export interface Ticket {
   qr_payload: string
   can_personalize: boolean
   checked_in_at?: ISODate | null
+  /** true dacă cel care se uită e cumpărătorul: poate personaliza biletul și face check-in online */
+  can_manage?: boolean
 }
 
 export interface Order {
@@ -161,6 +163,8 @@ export interface Order {
   payment_method: PaymentMethod
   installments?: { count: number; schedule: { due_date: string; amount: number }[] }
   tickets: Ticket[]
+  /** Tokenul comenzii. Îl ține minte clientul (src/api/client.ts); paginile nu au nevoie de el. */
+  access_token?: string | null
 }
 
 export type PlaceCategory =
@@ -217,6 +221,8 @@ export interface BookableSlot {
   time: string
   qty_left: number
   price: number
+  /** Produsul întreg (nume, preț de bază, comisioane), ca pagina să arate defalcarea prețului. Îl completează Onete. */
+  product?: Product
 }
 
 export interface ChatMessage {

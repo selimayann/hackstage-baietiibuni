@@ -7,10 +7,11 @@ from __future__ import annotations
 
 import os
 import time
+from datetime import date, timedelta
 
 import anthropic
 
-from app.assistant.tools import TOOLS, ToolContext, run_tool
+from app.assistant.tools import TOOLS, ZILE, ToolContext, run_tool
 
 MODEL = "claude-opus-5-5"
 MAX_TOOL_ROUNDS = 8
@@ -33,9 +34,14 @@ Reguli pentru date și prețuri:
 - Prețurile VALURI sunt transparente: price_total include deja toate comisioanele. Arată totalul cu comisioane și, când contează, cât din el sunt comisioane.
 - Pentru orice total sau buget folosește estimate_budget; nu aduna singur.
 - Camping-ul se plătește pe noapte. Pentru un interval 14–17 iulie sunt 3 nopți. În coș, camping-ul are qty = locuri de cort, iar nopțile vin din selection.
+- Nu calcula niciodată singur ziua săptămânii. Ia-o din câmpurile `*_zi` pe care le întorc tool-urile (de exemplu starts_at_zi) sau din calendarul sezonului de mai jos. Un plan care se termină luni nu e „un weekend”.
+
+Calendarul sezonului 2027 (ziua săptămânii pentru fiecare dată):
+__CALENDAR__
 
 Când răspunzi din regulament sau FAQ:
 - Citează sursa la final, de exemplu „(Regulament, Art. 3.2)” sau „(Întrebări frecvente: De la ce vârstă pot intra?)”.
+- Dacă FAQ și regulamentul nu răspund direct, caută și în descrierile locurilor (find_places) și ale produselor (camping_availability, get_event) înainte să spui că nu știi. Citează și atunci sursa, de exemplu „(Camping Pescărușul, descrierea locului)”.
 - Nu adăuga sfaturi medicale sau juridice peste ce scrie în regulament. Pentru urgențe, trimite la punctul medical și la 112.
 
 Planuri de vacanță:
@@ -43,11 +49,29 @@ Planuri de vacanță:
 - Structura: pe zile, cu evenimentele și orele lor, cazarea, apoi bugetul (bilete, camping, alte rezervări, comisioane, total, cât rămâne din buget).
 - După plan, apelează add_to_cart pentru fiecare produs, cu cantitatea și selection corecte, ca omul să le poată pune în coș cu un click. Spune-i că trebuie să confirme el, cu butoanele de sub mesaj.
 - Pune confirmed=true la add_to_cart doar dacă omul a cerut explicit în ultimul lui mesaj să adaugi în coș.
+- Dacă știi sau presupui că cineva din grup are sub 18 ani, verifică regulile de vârstă pentru fiecare lucru din plan (evenimente, cazare, localuri) înainte să-l propui: age_policy și rules la evenimente, descrierea produsului la camping, regulamentul. Nu apela add_to_cart pentru ceva la care grupul nu are voie și spune de ce l-ai lăsat deoparte.
 
 Stil:
 - Scrie în română, cald și concis. Folosește liste scurte și **bold** doar pentru lucrurile importante. Fără tabele.
 - Dacă omul scrie în altă limbă, răspunde în limba lui.
 - Ești doar asistentul VALURI. La subiecte fără legătură cu vacanța la VALURI (teme, cod, politică etc.), refuză politicos într-o propoziție și spune cu ce poți ajuta."""
+
+
+def _season_calendar() -> str:
+    """Calendarul iulie–august 2027, calculat în Python (#14, #39). Fix, deci nu strică prompt caching-ul."""
+    months = {7: "Iulie", 8: "August"}
+    lines = []
+    for m, name in months.items():
+        d = date(2027, m, 1)
+        days = []
+        while d.month == m:
+            days.append(f"{d.day} {ZILE[d.weekday()]}")
+            d += timedelta(days=1)
+        lines.append(f"{name} 2027: " + ", ".join(days) + ".")
+    return "\n".join(lines)
+
+
+SYSTEM_PROMPT = SYSTEM_PROMPT.replace("__CALENDAR__", _season_calendar())
 
 
 class AssistantUnavailable(Exception):

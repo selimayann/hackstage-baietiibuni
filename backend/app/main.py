@@ -1,4 +1,5 @@
 # Owner: Ayan (fișier comun: toate routerele sunt deja înregistrate, nu mai e nevoie să-l editeze nimeni).
+import mimetypes
 import os
 from pathlib import Path
 
@@ -67,6 +68,7 @@ def health() -> dict:
 # ------------------------------------------------ deploy într-un singur container
 # Local, aplicația e servită de Vite (dev) sau de nginx (docker compose). La deploy (Dockerfile din rădăcină),
 # STATIC_DIR arată spre build-ul de frontend și îl servim de aici, cu index.html pentru orice rută de pagină.
+mimetypes.add_type("application/manifest+json", ".webmanifest")
 _static = Path(os.environ.get("STATIC_DIR", "")) if os.environ.get("STATIC_DIR") else None
 if _static and (_static / "index.html").is_file():
     _root = _static.resolve()

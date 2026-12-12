@@ -15,7 +15,7 @@ import uuid
 from datetime import date, datetime, time, timedelta, timezone
 
 from app.core import pricing
-from app.core.errors import Conflict, Invalid, NotFound
+from app.core.errors import Conflict, Forbidden, Invalid, NotFound
 from app.core.store import store
 
 HOLD_MINUTES = 10
@@ -528,7 +528,8 @@ def _valid_on(p: dict, sel: dict | None) -> str | None:
     return None
 
 
-def _ticket_view(t: dict) -> dict:
+def _ticket_view(t: dict, manage: bool = True) -> dict:
+    """`manage` spune dacă cel care cere e cumpărătorul (are tokenul comenzii sau e contul care deține comanda)."""
     p = store.products[t["sku"]]
     e = store.events.get(p.get("event_slug") or "")
     can_personalize = (
@@ -546,7 +547,8 @@ def _ticket_view(t: dict) -> dict:
         "holder_name": t["holder_name"],
         "status": t["status"],
         "qr_payload": _qr(t["code"]),
-        "can_personalize": can_personalize,
+        "can_personalize": can_personalize and manage,
+        "can_manage": manage,
         "checked_in_at": t["checked_in_at"],
     }
 
@@ -601,6 +603,8 @@ def checkout(
             "number": number, "status": "paid", "created_at": _iso(_now()), "contact": contact,
             "items": view["items"], "totals": tot, "payment_method": payment_method,
             "installments": inst, "ticket_codes": tickets, "user_id": user_id,
+            # Numerele de comandă sunt la rând, deci nu țin loc de secret: comanda se deschide doar cu acest token.
+            "access_token": secrets.token_urlsafe(24),
         }
         store.orders[number] = order
         del store.carts[cart_id]
@@ -608,17 +612,58 @@ def checkout(
 
 
 def get_order(number: str) -> dict:
+    """Intern, fără verificarea accesului. Rutele HTTP folosesc order_for()."""
     o = store.orders.get(number)
     if not o:
         raise NotFound("Comanda nu există.")
     return {**o, "tickets": [_ticket_view(store.tickets[c]) for c in o["ticket_codes"]]}
 
 
-def get_ticket(code: str) -> dict:
+def _owns(order: dict | None, token: str | None, user_id: int | None) -> bool:
+    """Cumpărătorul: are tokenul comenzii (primit la checkout) sau e contul de care e legată comanda."""
+    if not order:
+        return False
+    if user_id is not None and order.get("user_id") == user_id:
+        return True
+    return bool(token) and hmac.compare_digest(str(token).encode(), str(order.get("access_token") or "").encode())
+
+
+def order_for(number: str, token: str | None = None, user_id: int | None = None) -> dict:
+    """Comanda, doar pentru cumpărător. Fără acces răspundem la fel ca pentru o comandă care nu există."""
+    o = store.orders.get(number)
+    if not _owns(o, token, user_id):
+        raise NotFound("Comanda nu există sau nu ai acces la ea.")
+    return get_order(number)
+
+
+def owns_ticket(code: str, token: str | None = None, user_id: int | None = None) -> bool:
+    t = store.tickets.get(code.upper())
+    return bool(t) and _owns(store.orders.get(t["order"]), token, user_id)
+
+
+def require_ticket_owner(code: str, token: str | None = None, user_id: int | None = None) -> None:
+    if not store.tickets.get(code.upper()):
+        raise NotFound("Biletul nu există.")
+    if not owns_ticket(code, token, user_id):
+        raise Forbidden("Doar cumpărătorul poate face asta. Deschide biletul de pe dispozitivul cu care l-ai cumpărat sau intră în cont.")
+
+
+def get_ticket(code: str, manage: bool = True) -> dict:
+    """Biletul se vede cu codul lui (codul e secretul din linkul de partajare). `manage`: vezi _ticket_view."""
     t = store.tickets.get(code.upper())
     if not t:
         raise NotFound("Biletul nu există.")
-    return _ticket_view(t)
+    return _ticket_view(t, manage)
+
+
+def staff_checkin(qr_payload: str, staff_key: str | None) -> dict:
+    """Check-in la poartă: QR-ul scanat (cu semnătura verificată) plus cheia personalului (STAFF_KEY din .env)."""
+    expected = os.environ.get("STAFF_KEY", "").strip()
+    if not expected or not staff_key or not hmac.compare_digest(staff_key.encode(), expected.encode()):
+        raise Forbidden("Check-in-ul la poartă e doar pentru personal.")
+    if not verify_qr(qr_payload):
+        raise Invalid("Codul QR nu e valid.")
+    return {**checkin_ticket(qr_payload.split(".")[1]), "can_manage": False, "can_personalize": False}
 
 
 @_persist
@@ -651,8 +696,24 @@ def checkin_ticket(code: str) -> dict:
 
 
 @_persist
+def claim_order(user_id: int, number: str, token: str) -> dict:
+    """Leagă de cont o comandă făcută ca vizitator, pe baza tokenului ei (dovada că e a ta)."""
+    with store.lock:
+        o = store.orders.get(number)
+        if not _owns(o, token, None):
+            raise NotFound("Comanda nu există sau nu ai acces la ea.")
+        if o.get("user_id") not in (None, user_id):
+            raise Conflict("Comanda e deja legată de alt cont.")
+        o["user_id"] = user_id
+        return get_order(number)
+
+
+@_persist
 def claim_orders(user_id: int, email: str) -> int:
-    """Leagă de cont comenzile făcute ca vizitator cu același email (apelat după confirmarea emailului)."""
+    """Leagă de cont comenzile făcute ca vizitator cu același email.
+
+    Se apelează DOAR când emailul a fost confirmat cu adevărat (nu în modul demo, unde codul apare pe ecran).
+    """
     with store.lock:
         n = 0
         for o in store.orders.values():

@@ -1,22 +1,47 @@
-"""Owner: Ayan. Task: docs/team/ayan.md. Contract: docs/API_CONTRACT.md, secțiunea „Checkout mock și bilete”."""
-from fastapi import APIRouter
+"""Owner: Ayan. Task: docs/team/ayan.md. Contract: docs/API_CONTRACT.md, secțiunea „Checkout mock și bilete”.
 
-from app.core import services
-from app.core.models import PersonalizeBody, Ticket
+Biletul se VEDE cu codul lui (codul e secretul din linkul de partajare). Ca să-l SCHIMBI (personalizare,
+check-in online) trebuie să fii cumpărătorul: tokenul comenzii în antetul X-Order-Token, sau contul care
+deține comanda. Check-in-ul la poartă îl face personalul, cu QR-ul scanat și cheia STAFF_KEY.
+"""
+from fastapi import APIRouter, Depends, Header
+
+from app.core import auth, services
+from app.core.models import CheckinBody, PersonalizeBody, Ticket
 
 router = APIRouter(tags=["tickets"])
 
 
+def _uid(user: dict | None) -> int | None:
+    return user["id"] if user else None
+
+
 @router.get("/tickets/{code}", response_model=Ticket)
-def get_ticket(code: str):
-    return services.get_ticket(code)
+def get_ticket(code: str, user: dict | None = Depends(auth.optional_user), x_order_token: str | None = Header(default=None)):
+    return services.get_ticket(code, manage=services.owns_ticket(code, x_order_token, _uid(user)))
 
 
 @router.post("/tickets/{code}/personalize", response_model=Ticket)
-def personalize(code: str, body: PersonalizeBody):
+def personalize(
+    code: str, body: PersonalizeBody,
+    user: dict | None = Depends(auth.optional_user), x_order_token: str | None = Header(default=None),
+):
+    services.require_ticket_owner(code, x_order_token, _uid(user))
     return services.personalize_ticket(code, body.holder_name)
 
 
 @router.post("/tickets/{code}/checkin", response_model=Ticket)
-def checkin(code: str):
+def checkin(
+    code: str, body: CheckinBody | None = None,
+    user: dict | None = Depends(auth.optional_user),
+    x_order_token: str | None = Header(default=None), x_staff_key: str | None = Header(default=None),
+):
+    if x_staff_key:  # personalul de la poartă
+        payload = (body.qr_payload if body else None) or ""
+        if payload.split(".")[1:2] != [code.upper()]:
+            from app.core.errors import Invalid
+
+            raise Invalid("Codul QR nu e al acestui bilet.")
+        return services.staff_checkin(payload, x_staff_key)
+    services.require_ticket_owner(code, x_order_token, _uid(user))  # check-in online, făcut de cumpărător
     return services.checkin_ticket(code)

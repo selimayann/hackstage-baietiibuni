@@ -32,8 +32,8 @@ export class ApiError extends Error {
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
-    headers: { 'Content-Type': 'application/json' },
     ...init,
+    headers: { 'Content-Type': 'application/json', ...(init?.headers as Record<string, string> | undefined) },
   })
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))
@@ -72,12 +72,61 @@ export const removeCoupon = (id: string) => api<Cart>(`/cart/${id}/coupon`, { me
 export const extendHold = (id: string) => api<Cart>(`/cart/${id}/extend`, post())
 
 // Checkout mock și bilete (Ayan)
-export const checkout = (cartId: string, req: CheckoutRequest) => api<Order>(`/checkout/${cartId}`, post(req))
-export const getOrder = (number: string) => api<Order>(`/orders/${number}`)
-export const getTicket = (code: string) => api<Ticket>(`/tickets/${code}`)
+// Tokenurile comenzilor (Ayan). Numerele de comandă sunt la rând, deci nu țin loc de secret: comanda se deschide
+// doar cu tokenul primit la checkout sau din contul care a cumpărat. Clientul ține minte tokenurile comenzilor
+// făcute din acest browser și le trimite singur (antetul X-Order-Token). Paginile nu au nimic de făcut.
+const TOKENS_KEY = 'valuri_order_tokens'
+interface TokenStore {
+  orders: Record<string, string>
+  tickets: Record<string, string>
+  /** comenzile deja legate de cont, ca să nu repetăm cererea la fiecare încărcare */
+  claimed: Record<string, number>
+}
+
+function readTokens(): TokenStore {
+  try {
+    const v = JSON.parse(localStorage.getItem(TOKENS_KEY) ?? '{}') as Partial<TokenStore>
+    return { orders: v.orders ?? {}, tickets: v.tickets ?? {}, claimed: v.claimed ?? {} }
+  } catch {
+    return { orders: {}, tickets: {}, claimed: {} }
+  }
+}
+
+function writeTokens(s: TokenStore): void {
+  try {
+    localStorage.setItem(TOKENS_KEY, JSON.stringify(s))
+  } catch {
+    // fără localStorage (mod privat strict): comanda rămâne vizibilă doar din cont
+  }
+}
+
+function rememberOrder(o: Order): Order {
+  if (o.access_token) {
+    const s = readTokens()
+    s.orders[o.number] = o.access_token
+    for (const t of o.tickets) s.tickets[t.code] = o.access_token
+    writeTokens(s)
+  }
+  return o
+}
+
+const withToken = (token: string | undefined, init: RequestInit = {}): RequestInit =>
+  token ? { ...init, headers: { ...(init.headers as Record<string, string> | undefined), 'X-Order-Token': token } } : init
+
+export const checkout = (cartId: string, req: CheckoutRequest) => api<Order>(`/checkout/${cartId}`, post(req)).then(rememberOrder)
+/** `token` e necesar doar pentru o comandă deschisă dintr-un link primit; pentru comenzile din acest browser se pune singur. */
+export const getOrder = (number: string, token?: string) =>
+  api<Order>(`/orders/${number}`, withToken(token ?? readTokens().orders[number])).then(rememberOrder)
+/** Biletul se vede cu codul lui. `can_manage` spune dacă îl poți și schimba (ești cumpărătorul). */
+export const getTicket = (code: string) => api<Ticket>(`/tickets/${code}`, withToken(readTokens().tickets[code.toUpperCase()]))
 export const personalizeTicket = (code: string, holder_name: string) =>
-  api<Ticket>(`/tickets/${code}/personalize`, post({ holder_name }))
-export const checkinTicket = (code: string) => api<Ticket>(`/tickets/${code}/checkin`, post())
+  api<Ticket>(`/tickets/${code}/personalize`, withToken(readTokens().tickets[code.toUpperCase()], post({ holder_name })))
+/** Check-in online, făcut de cumpărător. */
+export const checkinTicket = (code: string) =>
+  api<Ticket>(`/tickets/${code}/checkin`, withToken(readTokens().tickets[code.toUpperCase()], post()))
+/** Check-in la poartă, făcut de personal: QR-ul scanat și cheia personalului. */
+export const staffCheckin = (code: string, qr_payload: string, staffKey: string) =>
+  api<Ticket>(`/tickets/${code}/checkin`, { ...post({ qr_payload }), headers: { 'X-Staff-Key': staffKey } })
 
 // Locuri, hartă, FAQ, rezervări (Onete)
 export const getPlaces = (category?: PlaceCategory) => api<Place[]>(`/places${qs({ category })}`)
@@ -106,4 +155,24 @@ export const updateProfile = (body: { first_name: string; last_name: string; pho
 export const changePassword = (current_password: string, new_password: string) =>
   api<{ ok: boolean }>('/auth/password', post({ current_password, new_password }))
 /** Comenzile contului, cele mai noi primele, cu tot cu bilete. 401 dacă nu ești logat. */
-export const getMyOrders = () => api<Order[]>('/me/orders')
+export const getMyOrders = () => api<Order[]>('/me/orders').then((list) => list.map(rememberOrder))
+/** Leagă de contul logat o comandă făcută ca vizitator; dovada e tokenul ei. */
+export const claimOrder = (number: string, token: string) => api<Order>('/me/orders/claim', post({ number, token }))
+/** După login: leagă de cont comenzile făcute ca vizitator din acest browser. Întoarce câte a legat. */
+export async function claimKnownOrders(userId: number): Promise<number> {
+  const s = readTokens()
+  let n = 0
+  for (const [number, token] of Object.entries(s.orders)) {
+    if (s.claimed[number] !== undefined) continue
+    try {
+      await claimOrder(number, token)
+      s.claimed[number] = userId
+      n += 1
+    } catch (e) {
+      // 409 = e deja a altui cont, 404 = nu mai există: nu mai încercăm. Alte erori (rețea): reîncercăm data viitoare.
+      if (e instanceof ApiError && (e.status === 409 || e.status === 404)) s.claimed[number] = -1
+    }
+  }
+  if (n || Object.keys(s.claimed).length) writeTokens(s)
+  return n
+}
