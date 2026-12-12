@@ -31,6 +31,7 @@ import NotificationBell from './NotificationBell'
 import { NotificationsProvider } from './notifications'
 import PageErrorBoundary from './PageErrorBoundary'
 import SearchDialog from './SearchDialog'
+import Sponsors from './Sponsors'
 
 interface NavItem {
   to: string
@@ -441,6 +442,13 @@ function Shell() {
           </Suspense>
         </PageErrorBoundary>
       </main>
+
+      {/* Reclamele fictive, filtrate pe vârstă. Nu le punem în coș, la plată sau la poartă. */}
+      {!/^\/(cos|checkout|poarta)/.test(location.pathname) && (
+        <div inert={menuOpen}>
+          <Sponsors />
+        </div>
+      )}
 
       <footer inert={menuOpen} className="mt-16 border-t border-line bg-canvas pb-[var(--bottom-nav-h)] lg:pb-0">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:grid-cols-3">
