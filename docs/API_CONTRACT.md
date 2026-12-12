@@ -481,7 +481,7 @@ notify_role(role, kind, title, body, link=None) -> int       # de ex. toți orga
 
 # points.py  (constante: ATTENDANCE, REFERRAL, CLIP, SUBSCRIPTION, VOTE, FOLLOW = 5, COMMENT = 2)
 award(user_id, reason, amount, description) -> None           # reason: attendance, referral, clip, purchase, subscription, vote, reward, follow, comment
-award_once_per_day(user_id, reason, amount, description) -> bool
+award_once_per_day(user_id, reason, amount, description) -> bool   # False dacă le-a primit deja azi; sigur și la cereri simultane (cheie unică în bază)
 
 # family.py
 parents_of(child_id) -> list[int]

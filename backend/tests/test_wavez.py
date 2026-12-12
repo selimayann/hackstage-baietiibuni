@@ -5,6 +5,7 @@ from datetime import date
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.pool import StaticPool
 
 from app.core import db, demo, docstore, notifications, points, subscriptions
@@ -126,6 +127,36 @@ def test_o_baza_veche_primeste_coloanele_noi():
     with engine.connect() as conn:
         assert conn.execute(text("SELECT role, language, birth_date FROM users")).one() == ("fan", "ro", None)
     assert db.migrate(engine) == []  # a doua oară nu mai are ce adăuga
+
+
+def test_o_baza_veche_primeste_si_indexul_unic_pentru_punctele_zilnice():
+    engine = create_engine("sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
+    with engine.begin() as conn:  # tabelul de puncte, așa cum era înainte de `once_key`
+        conn.execute(text(
+            "CREATE TABLE points_ledger (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, "
+            "reason VARCHAR(20) NOT NULL, amount INTEGER NOT NULL, description VARCHAR(200) NOT NULL, "
+            "created_at DATETIME NOT NULL)"))
+        conn.execute(text("INSERT INTO points_ledger (user_id, reason, amount, description, created_at) "
+                          "VALUES (1, 'clip', 50, 'vechi', '2026-12-12 10:00:00'), (1, 'clip', 50, 'vechi', '2026-12-12 10:00:01')"))
+    db.init_db(engine)
+    row = "INSERT INTO points_ledger (user_id, reason, amount, description, created_at, once_key) VALUES (1, 'clip', 50, 'nou', '2026-12-13 10:00:00', '1:clip:2026-12-13')"
+    with engine.begin() as conn:
+        conn.execute(text(row))
+    with pytest.raises(IntegrityError), engine.begin() as conn:
+        conn.execute(text(row))
+    assert db.migrate(engine) == []
+
+
+def test_punctele_zilnice_nu_se_dau_de_doua_ori_nici_la_cereri_simultane(monkeypatch):
+    _, user = account()
+    monkeypatch.setattr(points, "_awarded_recently", lambda *a: False)   # ca două cereri care au trecut deodată de verificare
+    assert points.award_once_per_day(user["id"], "clip", points.CLIP, "Clip") is True
+    assert points.award_once_per_day(user["id"], "clip", points.CLIP, "Clip") is False
+    assert points.award_once_per_day(user["id"], "comment", points.COMMENT, "Comentariu") is True   # alt motiv, altă cheie
+    assert points.balance(user["id"]) == points.CLIP + points.COMMENT
+    points.award(user["id"], "clip", 1, "fără cheie")    # punctele obișnuite nu sunt atinse
+    points.award(user["id"], "clip", 1, "fără cheie")
+    assert points.balance(user["id"]) == points.CLIP + points.COMMENT + 2
 
 
 # ------------------------------------------------ locul comun pentru date
@@ -486,7 +517,8 @@ def test_hubul_lui_robert_se_deschide_cu_abonamentul_si_votul_da_puncte():
     hub = c.get(f"/api/artists/{ARTIST}/hub").json()
     assert hub["subscribed"] is True and not any(p["locked"] for p in hub["posts"])
     assert next(p for p in hub["posts"] if p["id"] == locked[0]["id"])["body"]
-    assert c.get("/api/me/points").json()["balance"] == points.VOTE + points.SUBSCRIPTION
+    base = points.VOTE + points.SUBSCRIPTION
+    assert c.get("/api/me/points").json()["balance"] in (base, base + points.FOLLOW)   # cu sau fără punctele de urmărire (#145)
 
 
 def test_un_artist_fara_hub_nu_are_abonamente():

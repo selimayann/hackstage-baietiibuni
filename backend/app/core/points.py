@@ -19,6 +19,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from sqlalchemy import func, insert, select
+from sqlalchemy.exc import IntegrityError
 
 from app.core import db, docstore, notifications
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
@@ -73,8 +74,10 @@ def lifetime(user_id: int) -> int:
         return _totals(user_id, conn)[1]
 
 
-def award(user_id: int, reason: str, amount: int, description: str) -> None:
-    """Adaugă (sau, cu minus, scade) puncte. La trecerea într-un nivel nou, omul primește o notificare."""
+def award(user_id: int, reason: str, amount: int, description: str, once_key: str | None = None) -> None:
+    """Adaugă (sau, cu minus, scade) puncte. La trecerea într-un nivel nou, omul primește o notificare.
+
+    `once_key` e pentru `award_once_per_day`: o a doua scriere cu aceeași cheie ridică IntegrityError."""
     reason = _ALIASES.get(reason, reason)
     if reason not in REASONS:
         raise ValueError(f"points: motiv necunoscut „{reason}”. Valori: {', '.join(REASONS)}")
@@ -86,7 +89,8 @@ def award(user_id: int, reason: str, amount: int, description: str) -> None:
             return
         before = level_for(_totals(user_id, conn)[1])[0]
         conn.execute(insert(db.points_ledger).values(
-            user_id=user_id, reason=reason, amount=amount, description=str(description)[:200], created_at=_now()))
+            user_id=user_id, reason=reason, amount=amount, description=str(description)[:200], created_at=_now(),
+            once_key=once_key))
         after = level_for(_totals(user_id, conn)[1])[0]
     if after != before:
         notifications.notify(user_id, "points", f"Ai urcat la nivelul {after}",
@@ -94,15 +98,25 @@ def award(user_id: int, reason: str, amount: int, description: str) -> None:
 
 
 def award_once_per_day(user_id: int, reason: str, amount: int, description: str) -> bool:
-    """Ca `award`, dar cel mult o dată la 20 de ore pentru același motiv (de exemplu intrarea în festival)."""
+    """Ca `award`, dar cel mult o dată la 20 de ore pentru același motiv (de exemplu intrarea în festival).
+
+    Două cereri sosite deodată trec amândouă de verificarea de mai jos, așa că a doua e oprită de baza de date:
+    cheia `cont:motiv:zi` e unică (merge și cu mai multe procese)."""
+    reason = _ALIASES.get(reason, reason)
+    if _awarded_recently(user_id, reason):
+        return False
+    try:
+        award(user_id, reason, amount, description, once_key=f"{user_id}:{reason}:{_now().date().isoformat()}")
+    except IntegrityError:
+        return False
+    return True
+
+
+def _awarded_recently(user_id: int, reason: str) -> bool:
     p = db.points_ledger
     with store.engine.connect() as conn:
-        recent = conn.execute(select(p.c.id).where(
-            p.c.user_id == user_id, p.c.reason == reason, p.c.created_at > _now() - timedelta(hours=20))).first()
-    if recent:
-        return False
-    award(user_id, reason, amount, description)
-    return True
+        return conn.execute(select(p.c.id).where(
+            p.c.user_id == user_id, p.c.reason == reason, p.c.created_at > _now() - timedelta(hours=20))).first() is not None
 
 
 def referral_code(user_id: int) -> str:
