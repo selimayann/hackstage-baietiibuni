@@ -8,6 +8,7 @@ import type { SubscriptionTier } from '../../api/types'
 import { useAuth } from '../../state/AuthContext'
 import { formatRon } from '../discovery/format'
 import { Dialog } from '../ui'
+import { toast } from '../ui/Toast'
 import { isMissing, loginLink } from './useCommunity'
 
 export default function SubscribeDialog({ open, onClose, artistSlug, artistName, tiers, onDone }: {
@@ -30,6 +31,7 @@ export default function SubscribeDialog({ open, onClose, artistSlug, artistName,
     setMsg(null)
     try {
       await subscribe(artistSlug, tier)
+      toast({ title: `Te-ai abonat la ${artistName}`, body: 'Postările în premieră sunt acum ale tale. +200 de puncte.', action: { to: '/puncte', label: 'Vezi punctele' }, tone: 'success' })
       onDone()
       onClose()
     } catch (e) {

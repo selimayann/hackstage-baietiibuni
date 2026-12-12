@@ -75,3 +75,9 @@ export function eventPhoto(slug: string, tags: string[] = []): Photo {
 export function locationPhoto(slug: string): Photo {
   return LOCATIONS[slug] ?? [P.umbrellas, P.heroSunset, P.beachNight][hash(slug) % 3]
 }
+
+/** O poză stabilă pentru un id oarecare (postare, clip), din fotografiile noastre libere de drepturi. */
+export function photoFor(seed: string): Photo {
+  const all = Object.values(PHOTOS)
+  return all[[...seed].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 3) % all.length]
+}

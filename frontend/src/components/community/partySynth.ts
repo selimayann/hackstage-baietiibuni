@@ -137,8 +137,8 @@ export class PartySynth {
   }
 }
 
-/** Post cu piesele albumului (câmp în plus, doar la listening party). */
-export type PartyPost = Post & { tracks?: Track[] | null }
+/** Post cu piesele albumului (`tracks` e acum în contract, #103). */
+export type PartyPost = Post
 
 
 /** Starea camerei la momentul `now`. */

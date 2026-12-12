@@ -2,10 +2,11 @@
 // urmărire, postări (cu lacăt pe cele în premieră), abonare, turneu, „Vreau concert aici” și evenimentele de pe WAVEZ.
 import { ArrowLeft, BellRing, Check, ExternalLink, MapPin, Plus, Sparkles, Ticket, UserCheck, UserPlus } from 'lucide-react'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { followArtist, getArtistHub, getTour, unfollowArtist, voteCity } from '../../api/client'
 import type { ArtistHub, CityDemand, Post, TourDate } from '../../api/types'
 import Clips from '../../components/community/Clips'
+import { useHubs } from '../../components/community/hubs'
 import PostCard from '../../components/community/PostCard'
 import PostComposer from '../../components/community/PostComposer'
 import SubscribeDialog from '../../components/community/SubscribeDialog'
@@ -18,6 +19,7 @@ import { DemoNotice, Empty, ErrorView, Loading } from '../../components/discover
 import { useArtist } from '../../components/discovery/useCatalog'
 import { PageSpinner } from '../../components/ui'
 import { useAuth } from '../../state/AuthContext'
+import { toast } from '../../components/ui/Toast'
 
 const DemandMap = lazy(() => import('../../components/community/DemandMap'))
 
@@ -26,6 +28,16 @@ export default function ArtistPage() {
   const { data: artist, loading, error, demo } = useArtist(slug)
   const hub = useLoad<ArtistHub>(slug ? () => getArtistHub(slug) : null, [slug])
   const { user } = useAuth()
+  const [params] = useSearchParams()
+  const { hash } = useLocation()
+  // postarea spre care duce un link (?post=, din notificare) sau, după abonare (?abonat=1), cea abia deblocată
+  const focusId = params.get('post') ?? (params.get('abonat') ? hub.data?.posts.find((p) => p.early_access_until && !p.locked)?.id : undefined)
+
+  useEffect(() => {
+    if (!hub.data) return
+    const el = focusId ? document.getElementById(`postare-${focusId}`) : hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null
+    el?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: focusId ? 'center' : 'start' })
+  }, [hub.data, focusId, hash])
 
   if (loading) return <div className="min-h-[70vh] bg-canvas text-ink"><Loading /></div>
   if (error || !artist)
@@ -39,6 +51,8 @@ export default function ArtistPage() {
   const upcoming = [...artist.events].sort((a, b) => a.starts_at.localeCompare(b.starts_at))
   const h = hub.data
   const isOwner = user?.role === 'artist' && user.artist_slug === artist.slug
+  // 16 din 20 de artiști nu au încă hub: le spunem asta, ca pagina să nu pară stricată (#106)
+  const hubless = !!h && h.tiers.length === 0 && h.posts.length === 0 && !isOwner
 
   return (
     <div className="min-h-full bg-canvas text-ink">
@@ -91,7 +105,7 @@ export default function ArtistPage() {
               ) : (
                 <div className="space-y-4">
                   {h.posts.map((p) => (
-                    <PostCard key={p.id} post={p}
+                    <PostCard key={p.id} post={p} highlight={p.id === focusId}
                       onChange={(np: Post) => hub.set((d) => ({ ...d, posts: d.posts.map((x) => (x.id === np.id ? np : x)) }))}
                       onSubscribe={h.tiers.length ? () => window.dispatchEvent(new Event('hub:subscribe')) : undefined} />
                   ))}
@@ -105,7 +119,9 @@ export default function ArtistPage() {
           </div>
         )}
 
-        {h && <Clips artistSlug={artist.slug} artistName={artist.name} events={upcoming} />}
+        {hubless && <ComingSoon name={artist.name} />}
+
+        {h && !hubless && <Clips artistSlug={artist.slug} artistName={artist.name} events={upcoming} />}
 
         <h2 className="mb-6 text-4xl font-black uppercase tracking-tight text-ink">Pe WAVEZ</h2>
         {upcoming.length === 0 ? (
@@ -128,6 +144,7 @@ function HubActions({ hub, onChange, reload }: { hub: ArtistHub; onChange: (fn: 
   const [busy, setBusy] = useState(false)
   // linkul #abonamente (de pe lacătul din feed) deschide direct alegerea abonamentului
   const [subOpen, setSubOpen] = useState(() => hash === '#abonamente' && hub.tiers.length > 0 && !hub.subscribed)
+  const [, setParams] = useSearchParams()
   const slug = hub.artist.slug
 
   // lacătul de pe o postare deschide alegerea abonamentului
@@ -163,7 +180,8 @@ function HubActions({ hub, onChange, reload }: { hub: ArtistHub; onChange: (fn: 
       )}
       {hub.following && <span className="flex items-center gap-1.5 text-sm text-muted"><BellRing size={15} aria-hidden="true" /> Îi vezi postările în <Link to="/comunitate" className="text-link underline">Comunitate</Link></span>}
       {hub.tiers.length > 0 && (
-        <SubscribeDialog open={subOpen} onClose={() => setSubOpen(false)} artistSlug={slug} artistName={hub.artist.name} tiers={hub.tiers} onDone={reload} />
+        <SubscribeDialog open={subOpen} onClose={() => setSubOpen(false)} artistSlug={slug} artistName={hub.artist.name} tiers={hub.tiers}
+          onDone={() => { reload(); setParams({ abonat: '1' }, { replace: true }) }} />
       )}
     </div>
   )
@@ -225,7 +243,8 @@ function Demand({ hub, onChange }: { hub: ArtistHub; onChange: (d: CityDemand[])
     setMsg(null)
     try {
       onChange(await voteCity(hub.artist.slug, city))
-      setMsg(`Mulțumim! Votul tău pentru ${city} a fost numărat: +10 puncte.`)
+      setMsg(`Mulțumim! Votul tău pentru ${city} a fost numărat.`)
+      toast({ title: `Ai votat pentru ${city}`, body: `${hub.artist.name} vede cererea în studio. +10 puncte.`, action: { to: '/puncte', label: 'Vezi punctele' }, tone: 'success' })
     } catch (e) {
       setMsg(e instanceof Error ? e.message : 'Votul n-a mers.')
     } finally {
@@ -238,7 +257,7 @@ function Demand({ hub, onChange }: { hub: ArtistHub; onChange: (d: CityDemand[])
   const max = Math.max(1, ...hub.demand.map((x) => x.votes))
   return (
     <section aria-labelledby="vreau">
-      <h2 id="vreau" className="text-3xl font-black uppercase tracking-tight">Vreau concert aici</h2>
+      <h2 id="vreau" className="scroll-mt-24 text-3xl font-black uppercase tracking-tight">Vreau concert aici</h2>
       <p className="mb-4 mt-1 text-sm text-muted">Votează orașul tău. {hub.artist.name} vede harta și știe unde e așteptat.</p>
       <Suspense fallback={<PageSpinner label="Se încarcă harta…" />}>
         <DemandMap demand={hub.demand} tour={hub.tour.filter((t) => !t.event_slug)} />
@@ -286,6 +305,25 @@ function Demand({ hub, onChange }: { hub: ArtistHub; onChange: (d: CityDemand[])
         </div>
       )}
       {msg && <p role="status" className="mt-3 text-sm text-muted">{msg}</p>}
+    </section>
+  )
+}
+
+/** Artist fără hub încă: spunem clar și trimitem spre cei care au (#106). */
+function ComingSoon({ name }: { name: string }) {
+  const hubs = useHubs()
+  return (
+    <section aria-labelledby="in-curand" className="mb-16 rounded-2xl border border-dashed border-line-strong p-6">
+      <h2 id="in-curand" className="flex items-center gap-2 text-2xl font-black uppercase tracking-tight"><Sparkles size={20} aria-hidden="true" className="text-price" /> Comunitatea lui {name} se deschide în curând</h2>
+      <p className="mt-2 max-w-2xl text-muted">Aici vor apărea postările, sneak peek-urile, listening party-urile și abonamentele. Până atunci îl poți urmări, ca să afli primul când pornește.</p>
+      {(hubs.data?.length ?? 0) > 0 && (
+        <p className="mt-4 text-sm">
+          <span className="text-muted">Deja pe WAVEZ: </span>
+          {hubs.data!.map((x, i) => (
+            <span key={x.artist.slug}>{i > 0 && ', '}<Link to={`/artist/${x.artist.slug}`} className="font-bold text-link underline">{x.artist.name}</Link></span>
+          ))}
+        </p>
+      )}
     </section>
   )
 }

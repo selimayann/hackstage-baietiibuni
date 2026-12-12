@@ -6,6 +6,7 @@ import type { EventDetail, EventSummary } from '../../api/types'
 import { BRAND } from '../../brand'
 import RoleBand from '../../components/layout/RoleBand'
 import FromYourArtists from '../../components/community/FromYourArtists'
+import HubArtists from '../../components/community/HubArtists'
 import EventCard from '../../components/discovery/EventCard'
 import { eventDays, formatDate, formatRon, toDayKey } from '../../components/discovery/format'
 import HScroller from '../../components/discovery/HScroller'
@@ -98,6 +99,8 @@ export default function Home() {
       {/* „Pentru tine”, după rol (componenta lui Denis); fără cont nu apare nimic */}
       <RoleBand className="mt-10" />
       <FromYourArtists className="mt-10" />
+      <HubArtists className="mx-auto mt-14 max-w-7xl px-4" title="Artiștii tăi, mai aproape"
+        intro="Abonează-te și ascultă primul piesa nouă, înaintea tuturor. Urmărește-i ca să afli de concerte și listening party-uri." />
 
       <div className="mx-auto max-w-7xl px-4">
         <DemoNotice show={demo} />
