@@ -9,4 +9,4 @@ Ziua festivalului: aglomerația simulată, estimarea pe 30 de minute și avertiz
 
 **În demo:** la `/organizator`, apasă „Se umple fața scenei”. Avertizarea apare după 40–55 de secunde, iar zona devine periculoasă după vreo 2 minute și jumătate. „Înapoi la normal” șterge tot.
 
-Cât timp `auth.require_role` nu există, rutele `/organizer/*` sunt deschise. Când apare, se închid singure.
+Rutele `/organizer/*` cer rolul `organizer`. Avertizările critice ajung și ca notificare la toți organizatorii, o dată pe scenariu.

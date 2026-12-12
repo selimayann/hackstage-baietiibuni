@@ -15,6 +15,7 @@ from functools import lru_cache
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from app.core import notifications
 from app.core.errors import Invalid
 
 TZ = ZoneInfo("Europe/Bucharest")
@@ -194,10 +195,6 @@ def _status() -> dict:
 
 
 def _notify(alert: dict) -> None:
-    try:
-        from app.core import notifications
-    except ImportError:  # modulul lui Ayan nu e încă pe main; avertizarea se vede oricum în tablou
-        return
     notifications.notify_role("organizer", "safety", alert["title"], alert["body"], link="/organizator")
 
 
