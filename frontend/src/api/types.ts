@@ -10,7 +10,7 @@ export interface Fee {
   amount: number
 }
 
-export type ProductKind = 'ticket' | 'pass' | 'camping' | 'table' | 'padel' | 'package'
+export type ProductKind = 'ticket' | 'pass' | 'camping' | 'table' | 'padel' | 'package' | 'transport'
 
 export interface Product {
   sku: string
@@ -249,6 +249,16 @@ export interface User {
   last_name: string
   phone?: string | null
   created_at: string
+  /** WAVEZ: rolul contului. Implicit `fan`. */
+  role: Role
+  /** doar pentru `role: 'artist'`: artistul pe care îl administrează */
+  artist_slug?: string | null
+  /** true sub 18 ani: fără alcool în portofel, fără reclame la pariuri, alcool sau tutun */
+  is_minor: boolean
+  /** limba preferată (cod ISO: `ro`, `en`, `de`...). În ea răspunde asistentul și ajung mesajele artiștilor. */
+  language: string
+  /** țara (cod ISO: `RO`, `DE`...) */
+  country?: string | null
 }
 
 /** Răspunsul la register, login și verify. `demo_code` există doar pentru că emailul de confirmare e simulat. */
@@ -265,4 +275,378 @@ export interface RegisterRequest {
   first_name: string
   last_name: string
   phone?: string
+  /** WAVEZ: data nașterii (`AAAA-LL-ZZ`). Din ea rezultă `is_minor`. */
+  birth_date?: string
+  language?: string
+  country?: string
+}
+
+// =====================================================================================================
+// WAVEZ (docs/WAVEZ.md și docs/API_CONTRACT.md, partea „WAVEZ”). Ownerul fiecărei zone e trecut în titlu.
+// =====================================================================================================
+
+export type Role = 'fan' | 'artist' | 'organizer'
+
+// ---------- Notificări (Ayan)
+export type NotificationKind = 'gate' | 'family' | 'community' | 'wallet' | 'presale' | 'resale' | 'points' | 'safety' | 'system'
+
+export interface AppNotification {
+  id: string
+  kind: NotificationKind
+  title: string
+  body: string
+  /** cale din aplicație, de exemplu `/familie` */
+  link?: string | null
+  created_at: ISODate
+  read: boolean
+}
+
+// ---------- Familie și poartă (Ayan)
+/** Exact valorile trimise de ESP32 (hardware/README.md, secțiunea 7.1). */
+export type GateEventKind = 'intrat' | 'iesit' | 'trecere_fara_scanare'
+
+export interface GateEvent {
+  id: string
+  event: GateEventKind
+  /** numele porții, de exemplu „Poarta 1” */
+  gate: string
+  at: ISODate
+  /** numele de pe brățară; `necunoscut` la `trecere_fara_scanare` */
+  fan_name: string
+}
+
+/** Brățara: leagă numele din firmware de contul din aplicație. */
+export interface Wristband {
+  /** identic cu numele din `FANS` din firmware (fără diferență de majuscule) */
+  display_name: string
+  /** 0–255: octetul pe care telefonul îl emite prin Bluetooth, pentru ieșire */
+  ble_id: number
+  rfid_uid?: string | null
+}
+
+/** Ce vede organizatorul de la porți. */
+export interface GateOverview {
+  /** intrări minus ieșiri, pe fani unici */
+  inside: number
+  /** ultimele evenimente, cele mai noi primele */
+  events: GateEvent[]
+  /** treceri fără scanare */
+  alerts: GateEvent[]
+}
+
+export interface FamilyMember {
+  user_id: number
+  first_name: string
+  last_name: string
+  relation: 'child' | 'parent'
+  is_minor: boolean
+  /** true = e în festival acum; null = nu a trecut încă pe la poartă */
+  inside?: boolean | null
+  last_event?: GateEvent | null
+}
+
+export interface FamilyInvite {
+  /** codul pe care părintele i-l dă copilului (6 caractere) */
+  code: string
+  expires_at: ISODate
+}
+
+// ---------- Portofelul de festival (Ayan). Banii sunt SIMULAȚI.
+export interface WalletTx {
+  id: string
+  type: 'topup' | 'purchase' | 'refund'
+  /** pozitiv la alimentare, negativ la plată și la returnare */
+  amount: number
+  description: string
+  vendor?: string | null
+  at: ISODate
+}
+
+export interface Wallet {
+  balance: number
+  currency: 'RON'
+  /** false pentru minori */
+  can_buy_alcohol: boolean
+  transactions: WalletTx[]
+}
+
+export interface WalletMenuItem {
+  sku: string
+  name: string
+  price: number
+  category: 'drink' | 'food' | 'alcohol' | 'merch'
+  adults_only: boolean
+  vendor: string
+}
+
+// ---------- Puncte și recompense (Ayan ține punctele; Robert le arată)
+export type PointsReason = 'attendance' | 'referral' | 'clip' | 'purchase' | 'subscription' | 'vote' | 'reward'
+
+export interface PointsEntry {
+  id: string
+  reason: PointsReason
+  /** pozitiv când câștigi, negativ când cheltui pe o recompensă */
+  amount: number
+  description: string
+  at: ISODate
+}
+
+export interface PointsSummary {
+  balance: number
+  lifetime: number
+  level: string
+  /** punctele (lifetime) de la care începe nivelul următor; lipsă la ultimul nivel */
+  next_level_at?: number | null
+  /** codul pe care îl dai prietenilor */
+  referral_code: string
+  history: PointsEntry[]
+}
+
+export interface Reward {
+  id: string
+  title: string
+  description: string
+  /** costul în puncte */
+  cost: number
+  kind: 'merch' | 'meet_greet' | 'backstage' | 'discount'
+  artist_slug?: string | null
+  stock_left?: number | null
+  subscribers_only: boolean
+  /** false dacă nu ai destule puncte, nu ești abonat sau s-a epuizat */
+  available: boolean
+}
+
+// ---------- Abonamente la artiști (Ayan). Plata e SIMULATĂ.
+export interface SubscriptionTier {
+  id: string
+  artist_slug: string
+  name: string
+  price_month: number
+  perks: string[]
+}
+
+export interface Subscription {
+  artist_slug: string
+  tier_id: string
+  since: ISODate
+  active: boolean
+}
+
+// ---------- Presale și revânzare (Ayan face regulile; Alex paginile)
+export interface Presale {
+  event_slug: string
+  event_title: string
+  starts_at: ISODate
+  /** de când poate cumpăra oricine */
+  public_sale_at: ISODate
+  state: 'upcoming' | 'presale' | 'public'
+  eligible: boolean
+  /** de ce ai sau nu ai acces, pe înțelesul omului */
+  reason: string
+  max_per_account: number
+}
+
+export interface ResaleListing {
+  id: string
+  event_slug?: string | null
+  event_title?: string | null
+  product_name: string
+  valid_on?: string | null
+  price: number
+  /** cât a costat biletul la casă */
+  face_value: number
+  /** plafonul: nu se poate cere mai mult */
+  max_price: number
+  seller_first_name: string
+  status: 'active' | 'sold' | 'cancelled'
+  created_at: ISODate
+  /** true dacă e anunțul tău */
+  mine: boolean
+}
+
+// ---------- Comunitate (Robert)
+export type PostKind = 'news' | 'sneak_peek' | 'listening_party' | 'behind_scenes' | 'merch_drop'
+
+export interface Post {
+  id: string
+  artist_slug: string
+  artist_name: string
+  kind: PostKind
+  title: string
+  /** gol când `locked` e true */
+  body: string
+  media_url?: string | null
+  published_at: ISODate
+  /** până atunci îl văd doar abonații */
+  early_access_until?: ISODate | null
+  /** true = e în premieră pentru abonați și tu nu ești abonat */
+  locked: boolean
+  /** pentru listening party: când începe */
+  starts_at?: ISODate | null
+  likes: number
+  liked: boolean
+  comments_count: number
+}
+
+export interface Comment {
+  id: string
+  post_id: string
+  author_first_name: string
+  body: string
+  created_at: ISODate
+}
+
+export interface Clip {
+  id: string
+  artist_slug: string
+  event_slug?: string | null
+  author_first_name: string
+  title: string
+  url: string
+  status: 'pending' | 'approved' | 'rejected'
+  created_at: ISODate
+}
+
+/** Un concert din calendarul unic: pe WAVEZ (`event_slug`) sau în alt oraș (`ticket_url`, link fictiv). */
+export interface TourDate {
+  id: string
+  artist_slug: string
+  artist_name: string
+  city: string
+  country: string
+  venue: string
+  date: ISODate
+  lat: number
+  lng: number
+  event_slug?: string | null
+  ticket_url?: string | null
+}
+
+/** „Vreau concert aici”: câte voturi are un oraș pentru un artist. */
+export interface CityDemand {
+  city: string
+  country: string
+  lat: number
+  lng: number
+  votes: number
+  /** true dacă ai votat tu */
+  voted: boolean
+}
+
+export interface ArtistHub {
+  artist: Artist
+  followers: number
+  following: boolean
+  subscribed: boolean
+  tiers: SubscriptionTier[]
+  posts: Post[]
+  tour: TourDate[]
+  demand: CityDemand[]
+}
+
+// ---------- Ziua festivalului (Onete)
+export interface TransportTrip {
+  id: string
+  from: string
+  to: string
+  departs_at: ISODate
+  arrives_at: ISODate
+  seats_left: number
+  /** locul se cumpără prin coș, ca orice produs: `addItem(product.sku, qty, selection)` */
+  product: Product
+  selection: Selection
+}
+
+export interface Lodging {
+  slug: string
+  name: string
+  kind: string
+  distance_km: number
+  price_from: number
+  verified: boolean
+  /** ce am verificat, de exemplu „Act de proprietate”, „Vizită la fața locului” */
+  verified_checks: string[]
+  description?: string
+  image_url?: string
+}
+
+export type CrowdLevel = 'ok' | 'busy' | 'crowded' | 'danger'
+
+export interface CrowdZone {
+  slug: string
+  name: string
+  lat: number
+  lng: number
+  capacity: number
+  people: number
+  /** 0..1 */
+  density: number
+  level: CrowdLevel
+  trend: 'up' | 'down' | 'steady'
+  /** estimarea peste 30 de minute */
+  forecast_density?: number
+  forecast_level?: CrowdLevel
+}
+
+export interface SafetyAlert {
+  id: string
+  kind: 'crowd' | 'heat' | 'medical'
+  severity: 'info' | 'warning' | 'critical'
+  zone_slug?: string | null
+  title: string
+  body: string
+  /** pentru ce moment e estimarea */
+  predicted_for: ISODate
+  created_at: ISODate
+}
+
+/** Datele sunt SIMULATE (nu avem senzori reali). */
+export interface LiveStatus {
+  updated_at: ISODate
+  temperature_c: number
+  zones: CrowdZone[]
+  alerts: SafetyAlert[]
+}
+
+// ---------- AI (Petru)
+export interface ModerationResult {
+  allowed: boolean
+  category: 'ok' | 'toxic' | 'harassment' | 'spam' | 'adult'
+  /** explicația pentru om, când mesajul e oprit */
+  reason?: string | null
+}
+
+export interface StudioOverview {
+  artist_slug: string
+  followers: number
+  subscribers: number
+  fans_by_country: { country: string; fans: number }[]
+  fans_by_language: { language: string; fans: number }[]
+  /** 0..1: câți fani au revenit la încă un concert sau o lansare */
+  returning_rate: number
+  /** ce îi aduce înapoi */
+  return_reasons: { label: string; share: number }[]
+  demand: CityDemand[]
+}
+
+export interface StudioInsight {
+  id: string
+  kind: 'churn' | 'tour' | 'release'
+  title: string
+  summary: string
+  /** cifrele pe care se bazează */
+  evidence: string[]
+  /** ce poate face artistul */
+  action: string
+  confidence: 'low' | 'medium' | 'high'
+}
+
+export interface Broadcast {
+  id: string
+  artist_slug: string
+  text: string
+  sent_at: ISODate
+  recipients: number
+  /** textul tradus, pe limbă: `{ en: '…', de: '…' }` */
+  translations: Record<string, string>
 }

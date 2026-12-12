@@ -32,6 +32,39 @@
 - **Harta legată de evenimente:** din pin ajungi la evenimentele locației, iar asistentul lui Petru poate cere „arată-mi pe hartă”.
 - **FAQ cu căutare,** pe categorii.
 
+## WAVEZ: task-urile tale noi (12 dec)
+
+**Astea au prioritate față de tot ce e mai jos în fișier.** Aplicația devine WAVEZ, locul în care artiștii se întâlnesc cu fanii lor.
+
+**Citește întâi:**
+- `docs/WAVEZ.md`: povestea, rolurile, cine ce face și drumul de demo;
+- `docs/API_CONTRACT.md`, partea „WAVEZ”: „Ziua festivalului”;
+- `frontend/src/api/types.ts` și `client.ts`, partea „WAVEZ”: tipurile și funcțiile sunt deja scrise.
+
+**Reguli:** fă P1 cap-coadă înainte de P2. Banii sunt simulați, numele sunt fictive, iar paginile arată o stare goală cât timp un backend nu e gata (rutele răspund 404).
+
+**Partea ta: ziua festivalului.** Faci și backend-ul, și paginile.
+
+**Fișierele tale noi:** `backend/app/festival/**`, `backend/app/routers/festival.py` (deja înregistrat), `backend/app/data/{transport,lodging,zones}.json`, `frontend/src/pages/festival/**`, `frontend/src/components/festival/**`. Rămân ale tale și `content/**` și `pages/places/**`.
+
+**P1: intră în demo**
+1. **Zonele și simularea** (`backend/app/festival/`): 5–6 zone cu capacitate (din `zones.json`) și un simulator care schimbă numărul de oameni în timp. `GET /live` pentru vizitatori, `GET /organizer/live` cu estimarea pe 30 de minute.
+2. **Scenariile de demo:** `POST /organizer/simulate` cu `normal`, `surge` (zona din fața scenei se umple în câteva minute) și `heat` (caniculă). Trebuie să poată fi pornite din pagină, în timpul prezentării.
+3. **Avertizarea cu 30 de minute înainte:** când estimarea unei zone ajunge la `danger`, sau când căldura și aglomerația trec împreună de prag, apare un `SafetyAlert`. Cele `critical` ajung și ca notificare la organizatori: `notifications.notify_role("organizer", "safety", ...)`.
+4. **Harta live pentru vizitatori** (`MapPage.tsx`): un comutator „Aglomerație” care colorează zonele după `level`, cu legendă în cuvinte, nu doar culori. Scrie vizibil „date simulate”.
+5. **Apă și prim ajutor:** adaugă în `places.json` punctele de apă și de prim ajutor și pune pe hartă două butoane mari: „Unde e apă” și „Prim ajutor”.
+6. **Tabloul organizatorului** (`/organizator`, `Organizer.tsx`, doar rol `organizer`): zonele cu numărul de oameni și tendința, avertizările sus, temperatura, butoanele de scenariu. Adaugă și un card „La porți” din `getGateOverview()`: câți sunt înăuntru și trecerile fără scanare.
+
+**P2: întregește promisiunea**
+7. **Autobuzul** (`/transport`, `Transport.tsx`): curse din Constanța și Mangalia, dus și întors, cu locuri rămase. Locul se cumpără prin coș, ca la camping: `GET /transport/trips` întoarce `product` și `selection`, iar capacitatea pe cursă o verifici în `check_availability`. Produsele au `kind: 'transport'`.
+8. **Cazare verificată** (`GET /lodging` și o secțiune în `Stay.tsx`): 5–6 cazări fictive, cu insigna „Verificată” și lista a ce s-a verificat.
+9. **Funcțiile pentru Petru** din `app/festival/store.py`: `live_status()` și `list_trips()`, ca asistentul să răspundă la „unde e aglomerat?” și „când pleacă autobuzul?”.
+
+**P3**
+10. Ruta pe hartă până la cel mai apropiat punct de apă sau de prim ajutor.
+
+**Depinzi de:** Ayan (`require_role`, `notify_role`, `docstore`). Simularea poate sta în memorie. Până apare `require_role`, lasă ruta deschisă și pune verificarea la sfârșit.
+
 ## Schimbări din core care te privesc (de la Ayan, 12 dec)
 
 Citește-le înainte de task-uri.

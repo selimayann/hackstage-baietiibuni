@@ -22,7 +22,7 @@ Construim versiunea **noastră** a unei aplicații de stațiune sau festival pe 
 
 X este unul dintre: **Ayan, Robert, Alex, Petru, Onete, Denis**.
 
-1. Citește `docs/team/<x>.md` (numele cu litere mici), apoi `docs/API_CONTRACT.md` și secțiunile din `docs/RECON.md` indicate în task.
+1. Citește `docs/WAVEZ.md` (direcția de acum), apoi `docs/team/<x>.md` (numele cu litere mici; secțiunea „WAVEZ: task-urile tale noi” vine prima), apoi `docs/API_CONTRACT.md` și secțiunile din `docs/RECON.md` indicate în task.
 2. Pregătește branch-ul:
    - `git checkout main && git pull`
    - apoi `git checkout -b feat/<x>`, sau `git checkout feat/<x> && git merge main` dacă branch-ul există deja.
@@ -41,7 +41,7 @@ X este unul dintre: **Ayan, Robert, Alex, Petru, Onete, Denis**.
 
 Dacă nu e clar cine e omul, întreabă: „Cine ești: Ayan, Robert, Alex, Petru, Onete sau Denis?”
 
-**La fiecare pull pe parcurs** (omul cere „dă pull” sau „vezi dacă e ceva nou”): după merge-ul din `main`, verifică din nou issue-urile deschise ale lui X și spune-i ce e nou. Recitește și secțiunea „Schimbări din core care te privesc” din `docs/team/<x>.md`: acolo stă, pe scurt, ce s-a schimbat în backend și în contract și ce are X de făcut, ca să poți răspunde când omul întreabă despre ce e vorba într-un issue.
+**La fiecare pull pe parcurs** (omul cere „dă pull” sau „vezi dacă e ceva nou”): după merge-ul din `main`, verifică din nou issue-urile deschise ale lui X și spune-i ce e nou. Recitește și secțiunile „WAVEZ: task-urile tale noi” și „Schimbări din core care te privesc” din `docs/team/<x>.md`: acolo stă, pe scurt, ce s-a schimbat în backend și în contract și ce are X de făcut, ca să poți răspunde când omul întreabă despre ce e vorba într-un issue.
 
 | Cine | GitHub |
 |---|---|
@@ -52,16 +52,26 @@ Dacă nu e clar cine e omul, întreabă: „Cine ești: Ayan, Robert, Alex, Petr
 | Onete | `Axelu7` |
 | Denis | `Denis8480` |
 
+## WAVEZ: direcția de acum (12 dec)
+
+**Aplicația se numește WAVEZ** și nu mai e doar un site de bilete: e locul în care artiștii se întâlnesc cu fanii lor, cu roluri de fan, părinte, artist și organizator. Ce am construit până acum rămâne și devine partea de bilete și de ziua festivalului.
+
+- **Citește `docs/WAVEZ.md`** înainte de orice: povestea, cine ce face și drumul de demo.
+- **Task-urile noi ale fiecăruia** sunt în `docs/team/<x>.md`, în secțiunea „WAVEZ: task-urile tale noi”. Au prioritate față de task-urile vechi din același fișier.
+- **Treptele:** P1 intră în demo, P2 întregește promisiunea, P3 dacă rămâne timp. Nu trece la P2 până nu merge P1 cap-coadă.
+- **Contractul** e în `docs/API_CONTRACT.md`, partea „WAVEZ”. Tipurile și funcțiile din `types.ts` și `client.ts` sunt deja scrise, iar rutele și routerele noi sunt deja înregistrate.
+- **Numele vechi „FanWave” nu se mai folosește** în aplicație sau în documente.
+
 ## Echipa și cine ce deține
 
 | Cine | Partea | Fișierele lui |
 |---|---|---|
-| **Ayan** | Core backend: catalog, coș, prețuri transparente, rezervarea din coș, checkout simulat, comenzi, bilete. Plus contractul, Docker și infrastructura: bază de date, conturi, limite de request-uri, teste, CI. | `backend/app/core/**`, `backend/app/routers/{catalog,cart,checkout,tickets}.py`, `backend/app/data/events.json`, `backend/app/main.py`, `frontend/src/api/**`, `frontend/src/state/**`, `frontend/src/App.tsx`, `docs/API_CONTRACT.md`, `backend/app/routers/auth.py`, `backend/tests/**`, `frontend/src/pages/account/**`, `frontend/src/components/account/**`, `.github/workflows/**`, `Dockerfile` (deploy), `render.yaml`, `docker-compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf`, `**/.dockerignore` |
-| **Robert** | Descoperire: acasă, evenimente, calendar, pagina evenimentului cu alegerea biletelor, artist, căutare | `frontend/src/pages/discovery/**`, `frontend/src/components/discovery/**` |
-| **Alex** | Coș, checkout, confirmare, portofelul de bilete (QR, personalizare, check-in, partajare) | `frontend/src/pages/checkout/**`, `frontend/src/components/checkout/**` |
-| **Petru** | Asistentul AI (Claude): backend și widget de chat | `backend/app/assistant/**`, `backend/app/routers/assistant.py`, `frontend/src/components/assistant/**` |
-| **Onete** | Hartă, locații, FAQ, regulament, camping, mese, padel | `backend/app/content/**`, `backend/app/routers/{places,bookings,content}.py`, `backend/app/data/{bookables,places,locations,faq}.json`, `backend/app/data/regulament.md`, `frontend/src/pages/places/**`, `frontend/src/components/places/**` |
-| **Denis** | Design system, brand fictiv, layout, accesibilitate, performanță, pitch și demo | `frontend/src/components/layout/**`, `frontend/src/components/ui/**`, `frontend/src/brand.ts`, `frontend/src/index.css`, `frontend/src/pages/general/**`, `frontend/public/**`, `README.md`, `docs/PITCH.md` |
+| **Ayan** | Core backend: catalog, coș, prețuri transparente, rezervarea din coș, checkout simulat, comenzi, bilete. Plus contractul, Docker și infrastructura: bază de date, conturi, limite de request-uri, teste, CI. | `backend/app/core/**`, `backend/app/routers/{catalog,cart,checkout,tickets}.py`, `backend/app/data/events.json`, `backend/app/main.py`, `frontend/src/api/**`, `frontend/src/state/**`, `frontend/src/App.tsx`, `docs/API_CONTRACT.md`, `backend/app/routers/auth.py`, `backend/tests/**`, `frontend/src/pages/account/**`, `frontend/src/components/account/**`, `.github/workflows/**`, `Dockerfile` (deploy), `render.yaml`, `docker-compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf`, `**/.dockerignore`, **WAVEZ:** `backend/app/routers/{family,wallet,loyalty,market}.py`, `backend/app/data/{rewards,wallet_menu,tiers}.json`, `frontend/vite.config.ts`, `docs/WAVEZ.md` |
+| **Robert** | Descoperire: acasă, evenimente, calendar, pagina evenimentului cu alegerea biletelor, artist, căutare | `frontend/src/pages/discovery/**`, `frontend/src/components/discovery/**`, **WAVEZ:** `backend/app/community/**`, `backend/app/routers/community.py`, `backend/app/data/community.json`, `frontend/src/pages/community/**`, `frontend/src/components/community/**` |
+| **Alex** | Coș, checkout, confirmare, portofelul de bilete (QR, personalizare, check-in, partajare) | `frontend/src/pages/checkout/**`, `frontend/src/components/checkout/**`, **WAVEZ:** `frontend/src/pages/wallet/**`, `frontend/src/components/wallet/**` |
+| **Petru** | Asistentul AI (Claude): backend și widget de chat | `backend/app/assistant/**`, `backend/app/routers/assistant.py`, `frontend/src/components/assistant/**`, **WAVEZ:** `hardware/**`, `backend/app/ai/**`, `backend/app/studio/**`, `backend/app/routers/studio.py`, `frontend/src/pages/{studio,gate}/**`, `frontend/src/components/studio/**` |
+| **Onete** | Hartă, locații, FAQ, regulament, camping, mese, padel | `backend/app/content/**`, `backend/app/routers/{places,bookings,content}.py`, `backend/app/data/{bookables,places,locations,faq}.json`, `backend/app/data/regulament.md`, `frontend/src/pages/places/**`, `frontend/src/components/places/**`, **WAVEZ:** `backend/app/festival/**`, `backend/app/routers/festival.py`, `backend/app/data/{transport,lodging,zones}.json`, `frontend/src/pages/festival/**`, `frontend/src/components/festival/**` |
+| **Denis** | Design system, brand fictiv, layout, accesibilitate, performanță, pitch și demo | `frontend/src/components/layout/**`, `frontend/src/components/ui/**`, `frontend/src/brand.ts`, `frontend/src/index.css`, `frontend/src/pages/general/**`, `frontend/public/**`, `README.md`, `docs/PITCH.md`, **WAVEZ:** `frontend/src/pages/family/**`, `frontend/src/components/family/**` |
 
 **Fișierele comune** au un singur owner. Le schimbă doar el:
 - `API_CONTRACT.md`, `types.ts`, `client.ts`, `App.tsx`, `main.py`, `CartContext.tsx`, `AuthContext.tsx`: Ayan
@@ -157,8 +167,9 @@ docker compose down -v                     # oprește și ȘTERGE datele de demo
 - **Faceți merge din `main` des:** `git pull origin main`, apoi `git merge main` pe branch-ul vostru.
 - **Commit-urile** să fie mici, cu mesaje în română, de forma: „Robert: pagina evenimentului cu selectorul de bilete”.
 
-## Hardware FanWave (poarta de festival)
+## Hardware WAVEZ (poarta de festival)
 
+- **Aplicația nu folosește Supabase.** Backend-ul nostru (FastAPI, al lui Ayan) răspunde pe aceeași rută ca să nu se schimbe firmware-ul; accesul la date e verificat în backend, deci regulile de mai jos despre RLS și `service_role` se aplică doar dacă cineva repornește varianta veche cu Supabase. Contractul: `docs/API_CONTRACT.md`, „Familie, brățară, poartă și notificări”.
 - **Documentația:** `hardware/README.md` e sursa de adevăr pentru pini, protocol și formatul datelor. Citește-l **înainte** de orice modificare care atinge `gate_events`, notificările de intrare/ieșire sau firmware-ul din `hardware/firmware/`.
 - **Contractul fix cu ESP32:** `POST /rest/v1/gate_events` cu corpul `{"fan_name","event","gate"}`, unde `event` ∈ {`intrat`, `iesit`, `trecere_fara_scanare`}. Formatul nu se schimbă decât dacă se actualizează în același timp firmware-ul, `hardware/README.md` și `hardware/CHANGELOG.md`.
 - **Numele fanilor** trebuie să fie identice în 3 locuri: `FANS` din UNO, `FANS` din ESP32 și `fan_devices.display_name`. Comparația e case-insensitive.

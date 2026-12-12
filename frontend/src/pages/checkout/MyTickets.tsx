@@ -8,6 +8,7 @@ import type { Order, Ticket } from '../../api/types'
 import TicketCard from '../../components/checkout/TicketCard'
 import { forgetOrder, savedOrders } from '../../components/checkout/orders'
 import { Button, EmptyState, ErrorState, PageSpinner } from '../../components/ui'
+import WalletSummaryCard from '../../components/wallet/WalletSummaryCard'
 import { useAuth } from '../../state/AuthContext'
 
 function groupByEvent(orders: Order[]): { title: string; slug?: string; tickets: Ticket[] }[] {
@@ -88,6 +89,8 @@ export default function MyTickets() {
           </>
         )}
       </p>
+
+      <WalletSummaryCard />
 
       {failed > 0 && (
         <div className="mb-4">

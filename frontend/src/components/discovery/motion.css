@@ -56,7 +56,13 @@
 .v-marquee-wrap:hover .v-marquee,
 .v-marquee-wrap:focus-within .v-marquee { animation-play-state: paused; }
 
-.v-kenburns { animation: valuri-kenburns 20s ease-out both; }
+.v-kenburns { animation: valuri-kenburns 20s ease-out both; will-change: transform; }
+
+/* pe telefon: fără zoom pe poza mare și fără luminile estompate (costă mult procesor) */
+@media (max-width: 640px) {
+  .v-kenburns { animation: none; will-change: auto; }
+  .v-lights { display: none; }
+}
 
 /* lumini care curg pe marginea de jos a bannerului (auriu, turcoaz, coral) */
 @keyframes valuri-drift {
@@ -66,6 +72,7 @@
 }
 .v-lights { position: absolute; inset: auto 0 0 0; height: 45%; overflow: hidden; pointer-events: none; mix-blend-mode: screen; }
 .v-lights > span {
+  will-change: transform;
   position: absolute; bottom: -35%; width: 55%; height: 80%; border-radius: 50%;
   filter: blur(60px); opacity: 0.38; animation: valuri-drift 14s ease-in-out infinite;
 }
