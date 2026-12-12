@@ -253,6 +253,8 @@ function ShareToggle({ status, zoneName, onStart, onStop }: { status: LocationSt
         <p className="mt-2 text-sm text-muted">Te văd: {status!.visible_to.map((v) => v.first_name).join(', ')}</p>
       )}
       <p className="mt-2 text-xs text-muted">Fără GPS: apasă o zonă pe radar și „Sunt aici”.</p>
+      {/* #173: regulile, exact când omul pornește locația */}
+      <Link to="/confidentialitate" className="mt-1 inline-flex min-h-11 items-center text-sm text-[#67e8f9] underline underline-offset-2">Ce se întâmplă cu locul meu</Link>
     </div>
   )
 }

@@ -80,6 +80,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `components/hud/{PlanetSphere.tsx,planets.css}`, `pages/planets/Planets.tsx` | /planete refăcut: planete stilizate (sfere lucioase cu textură de marmură sau benzi, lumină caldă, inele, halou, plutire lentă), scenă de cer de seară cu orizont cald și stele; fără animații la reduced-motion | da |
 | 2026-12-12 | `components/discovery/type.css`, `pages/discovery/{Home,EventDetail}.tsx`, `components/discovery/{EventCard,TicketTierCard}.tsx`, `components/community/HubArtists.tsx`, `frontend/package.json` | Aspect mai profesionist pe Acasă și pe pagina evenimentului: fontul Inter (SIL OFL, găzduit de noi), titluri cu litere mari și mici, banner-card rotunjit cu lumină de seară, cuvânt evidențiat, butoane-pastilă, locații în grilă egală, fără banda de cifre; la eveniment biletele sus în dreapta (pe telefon după banner), artiștii ca grilă cu avatar, programul pe zile | da |
 | 2026-12-12 | `pages/discovery/{Events,Calendar,ArtistPage}.tsx`, `pages/community/Feed.tsx`, `pages/{friends,assistant,planets}/**`, `components/community/*`, `components/discovery/{VisitInfo,SeasonBar,PriceToast}.tsx` | Același aspect profesionist pe toate paginile mele: fontul Inter și titlurile cu litere mari și mici, butoane-pastilă cu text normal, fără majuscule peste tot (rămân doar la etichetele mici) | da |
+| 2026-12-12 | `pages/friends/Friends.tsx` | #173: link „Ce se întâmplă cu locul meu” spre /confidentialitate, lângă comutatorul de locație | da |
 
 ## Alex
 
