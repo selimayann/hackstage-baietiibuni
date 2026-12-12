@@ -9,7 +9,9 @@
     "scena-dunelor": "Scena Dunelor",
     "faleza-valurilor": "Faleza Valurilor",
     "curtea-cu-nuci": "Curtea cu Nuci",
-    "scena-plajei": "Scena Plajei"
+    "scena-plajei": "Scena Plajei",
+    "arena-zenit": "Arena Zenit, București",
+    "parcul-brumar": "Parcul Brumar, Cluj-Napoca"
   },
   "artists": [
     {
@@ -1268,6 +1270,169 @@
           "needs_selection": null,
           "badge": "Presale",
           "highlight_color": "#f59e0b"
+        }
+      ],
+      "faq_category": "bilete"
+    },
+    {
+      "slug": "echo-delta-zenit-18-sep",
+      "planet": "zenit",
+      "title": "ZENIT: Echo Delta și Luna Vâlcu",
+      "short_description": "O singură noapte, pe cea mai mare scenă din București.",
+      "description": "<p>Planeta ZENIT se aprinde o singură noapte pe an. Luna Vâlcu deschide seara, iar Echo Delta o închide cu un set de două ore.</p><p>Eveniment fictiv, făcut pentru demo.</p>",
+      "starts_at": "2027-09-18T19:30:00+03:00",
+      "ends_at": "2027-09-18T23:30:00+03:00",
+      "location_slug": "arena-zenit",
+      "location_name": "Arena Zenit, București",
+      "poster_url": null,
+      "tags": [
+        "concert",
+        "pop",
+        "electronic"
+      ],
+      "is_featured": true,
+      "rules": [
+        "Minorii sub 14 ani au acces doar însoțiți de un adult.",
+        "Minorii între 14 și 18 ani au nevoie de acordul părinților, semnat.",
+        "Biletul e valabil împreună cu un act de identitate.",
+        "Nu sunt permise sticla, obiectele ascuțite și băuturile aduse din afară."
+      ],
+      "age_policy": "Acces de la 14 ani; sub 14 ani doar însoțiți.",
+      "artists": [
+        "luna-valcu",
+        "echo-delta"
+      ],
+      "happenings": [
+        {
+          "title": "Luna Vâlcu",
+          "starts_at": "2027-09-18T20:00:00+03:00",
+          "ends_at": "2027-09-18T21:15:00+03:00",
+          "stage": "Scena Zenit"
+        },
+        {
+          "title": "Echo Delta",
+          "starts_at": "2027-09-18T21:30:00+03:00",
+          "ends_at": "2027-09-18T23:30:00+03:00",
+          "stage": "Scena Zenit"
+        }
+      ],
+      "products": [
+        {
+          "sku": "ZN0918-GA",
+          "name": "Acces general",
+          "kind": "ticket",
+          "base_price": 119,
+          "perks": [
+            "În picioare"
+          ],
+          "zones": [
+            "General"
+          ],
+          "stock": 4000,
+          "needs_selection": null
+        },
+        {
+          "sku": "ZN0918-GOLD",
+          "name": "Golden Circle",
+          "kind": "ticket",
+          "base_price": 199,
+          "perks": [
+            "Zona din fața scenei",
+            "Intrare separată"
+          ],
+          "zones": [
+            "Golden Circle"
+          ],
+          "stock": 600,
+          "needs_selection": null,
+          "badge": "Cel mai aproape de scenă",
+          "highlight_color": "#f59e0b"
+        }
+      ],
+      "faq_category": "bilete"
+    },
+    {
+      "slug": "brumar-festival-2027",
+      "planet": "brumar",
+      "title": "BRUMAR Festival 2027",
+      "short_description": "Trei zile de toamnă la Cluj-Napoca, între dealuri și lumini.",
+      "description": "<p>Planeta BRUMAR: trei zile de concerte în Parcul Brumar, cu Corali și Tudor Ancoră cap de afiș.</p><p>Eveniment fictiv, făcut pentru demo.</p>",
+      "starts_at": "2027-10-15T17:00:00+03:00",
+      "ends_at": "2027-10-17T23:30:00+03:00",
+      "location_slug": "parcul-brumar",
+      "location_name": "Parcul Brumar, Cluj-Napoca",
+      "poster_url": null,
+      "tags": [
+        "festival",
+        "indie",
+        "folk"
+      ],
+      "is_featured": false,
+      "rules": [
+        "Minorii sub 14 ani au acces doar însoțiți de un adult.",
+        "Minorii între 14 și 18 ani au nevoie de acordul părinților, semnat.",
+        "Biletul e valabil împreună cu un act de identitate.",
+        "Nu sunt permise sticla, obiectele ascuțite și băuturile aduse din afară."
+      ],
+      "age_policy": "Acces de la 14 ani; sub 14 ani doar însoțiți.",
+      "artists": [
+        "corali",
+        "tudor-ancora"
+      ],
+      "happenings": [
+        {
+          "title": "Corali",
+          "starts_at": "2027-10-15T20:30:00+03:00",
+          "ends_at": "2027-10-15T22:00:00+03:00",
+          "stage": "Scena Brumar"
+        },
+        {
+          "title": "Tudor Ancoră",
+          "starts_at": "2027-10-16T21:00:00+03:00",
+          "ends_at": "2027-10-16T22:30:00+03:00",
+          "stage": "Scena Brumar"
+        }
+      ],
+      "products": [
+        {
+          "sku": "BR27-GA3",
+          "name": "Abonament 3 zile",
+          "kind": "pass",
+          "base_price": 279,
+          "perks": [
+            "Acces în toate cele trei zile"
+          ],
+          "zones": [
+            "General"
+          ],
+          "stock": 3000,
+          "needs_selection": null,
+          "installments": {
+            "max_count": 3,
+            "fee_percent": 3.0
+          }
+        },
+        {
+          "sku": "BR27-VIP3",
+          "name": "VIP 3 zile",
+          "kind": "pass",
+          "base_price": 549,
+          "perks": [
+            "Zonă VIP",
+            "Intrare separată"
+          ],
+          "zones": [
+            "VIP",
+            "General"
+          ],
+          "stock": 200,
+          "needs_selection": null,
+          "badge": "VIP",
+          "highlight_color": "#a78bfa",
+          "installments": {
+            "max_count": 3,
+            "fee_percent": 3.0
+          }
         }
       ],
       "faq_category": "bilete"

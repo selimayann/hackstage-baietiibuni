@@ -167,6 +167,8 @@ Checkout-ul **nu procesează plăți**. `payment_method` poate fi:
 | `faleza-valurilor` | Faleza Valurilor |
 | `curtea-cu-nuci` | Curtea cu Nuci |
 | `scena-plajei` | Scena Plajei |
+| `arena-zenit` | Arena Zenit, București (planeta `zenit`) |
+| `parcul-brumar` | Parcul Brumar, Cluj-Napoca (planeta `brumar`) |
 
 **Formatul `bookables.json`** pe care îl citește store-ul lui Ayan: o listă de produse sau `{"products": [...]}`. Câmpurile:
 - obligatorii: `sku`, `name`, `kind` (`camping`, `table` sau `padel`), `base_price`, `stock`, `needs_selection`;
@@ -418,7 +420,7 @@ Toate întorc lista mea de grupuri (`FriendGroup[]`).
 | GET | `/zones?planet=` | (Onete) `Zone[]`: zonele unei planete, cu aglomerația de acum. Fără `planet`: `valuri`. O planetă fără zone întoarce `[]`. `slug` e unic pe toate planetele. |
 | GET | `/events?planet=` | Filtrul nou pe lista de evenimente. `EventSummary.planet` spune de ce planetă ține evenimentul. |
 
-- O planetă e un festival sau un concert mare: `valuri` (Constanța, `live`), `zenit` (București), `brumar` (Cluj-Napoca), `amurg` (Timișoara), `crivat` (Iași). Datele sunt în `backend/app/data/planets.json`.
+- O planetă e un festival sau un concert mare: `valuri` (Constanța), `zenit` (București) și `brumar` (Cluj-Napoca) sunt `live`, cu bilete; `amurg` (Timișoara) și `crivat` (Iași) sunt anunțate (`soon`). Datele sunt în `backend/app/data/planets.json`.
 - Un eveniment ține de o planetă prin câmpul `planet` din `events.json`. Fără câmp, e pe `valuri`.
 
 ### Acțiunile noi ale asistentului
