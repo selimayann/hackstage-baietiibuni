@@ -1,9 +1,10 @@
-// Owner: Robert. Task: docs/team/robert.md (4). Calendar pe săptămâni, cu evenimentele pe zile.
-import { ChevronLeft, ChevronRight, MapPin } from 'lucide-react'
+// Owner: Robert. Task: docs/team/robert.md (4). Calendar pe săptămâni, cu zilele una sub alta.
+import { ChevronLeft, ChevronRight, Clock, MapPin, Utensils } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { EventSummary } from '../../api/types'
 import { eventDays, formatDate, formatRon, formatTime, toDayKey } from '../../components/discovery/format'
+import PosterArt from '../../components/discovery/PosterArt'
 import { DemoNotice, ErrorView, Loading } from '../../components/discovery/StateViews'
 import { useEvents } from '../../components/discovery/useCatalog'
 
@@ -41,76 +42,93 @@ export default function Calendar() {
   const goWeek = (d: Date) => setParams(toDayKey(mondayOf(d)) === toDayKey(mondayOf(new Date())) ? {} : { saptamana: toDayKey(mondayOf(d)) })
   const nextEvent = upcoming.data?.[0]
   const empty = !loading && !error && (data?.length ?? 0) === 0
+  const navBtn = 'grid h-12 w-12 place-items-center rounded-full border border-white/25 hover:bg-white hover:text-slate-950'
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-8">
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900">Calendar</h1>
-          <p className="mt-1 text-slate-600" aria-live="polite">
-            {formatDate(`${from}T12:00:00`, { day: 'numeric', month: 'long' })} – {formatDate(`${to}T12:00:00`, { day: 'numeric', month: 'long', year: 'numeric' })}
-          </p>
-        </div>
-        <nav className="flex items-center gap-2" aria-label="Navigare între săptămâni">
-          <button type="button" onClick={() => goWeek(addDays(monday, -7))} className="grid h-10 w-10 place-items-center rounded-full border border-slate-300 hover:bg-slate-100" aria-label="Săptămâna anterioară">
-            <ChevronLeft size={18} />
-          </button>
-          <button type="button" onClick={() => goWeek(new Date())} className="rounded-full border border-slate-300 px-4 py-2 text-sm hover:bg-slate-100">Săptămâna asta</button>
-          <button type="button" onClick={() => goWeek(addDays(monday, 7))} className="grid h-10 w-10 place-items-center rounded-full border border-slate-300 hover:bg-slate-100" aria-label="Săptămâna următoare">
-            <ChevronRight size={18} />
-          </button>
-        </nav>
-      </header>
+    <div className="min-h-full bg-slate-950 text-white">
+      <section className="mx-auto max-w-5xl px-4 py-12">
+        <header className="mb-10 flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.3em] text-amber-300">Program</p>
+            <h1 className="mt-1 text-6xl font-black uppercase leading-none tracking-tighter sm:text-7xl">Calendar</h1>
+            <p className="mt-3 text-lg text-white/70" aria-live="polite">
+              {formatDate(`${from}T12:00:00`, { day: 'numeric', month: 'long' })} – {formatDate(`${to}T12:00:00`, { day: 'numeric', month: 'long', year: 'numeric' })}
+            </p>
+          </div>
+          <nav className="flex items-center gap-2" aria-label="Navigare între săptămâni">
+            <button type="button" onClick={() => goWeek(addDays(monday, -7))} className={navBtn} aria-label="Săptămâna anterioară"><ChevronLeft size={20} /></button>
+            <button type="button" onClick={() => goWeek(new Date())} className="rounded-full border border-white/25 px-5 py-3 text-sm font-bold uppercase tracking-wide hover:bg-white hover:text-slate-950">Azi</button>
+            <button type="button" onClick={() => goWeek(addDays(monday, 7))} className={navBtn} aria-label="Săptămâna următoare"><ChevronRight size={20} /></button>
+          </nav>
+        </header>
 
-      <DemoNotice show={demo} />
-      {error && <ErrorView message={error} />}
-      {loading && !data && <Loading />}
+        <DemoNotice show={demo} />
+        {error && <ErrorView message={error} />}
+        {loading && !data && <Loading />}
 
-      {empty && (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-sky-50 p-4 text-sky-900">
-          <span>Nu sunt evenimente în săptămâna asta.</span>
-          {nextEvent && (
-            <button type="button" onClick={() => goWeek(new Date(nextEvent.starts_at))} className="rounded-full bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700">
-              Mergi la următorul: {nextEvent.title}, {formatDate(nextEvent.starts_at)}
-            </button>
-          )}
-        </div>
-      )}
+        {empty && (
+          <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-white/10 bg-white/5 p-6">
+            <span className="text-lg text-white/80">Nu sunt evenimente în săptămâna asta.</span>
+            {nextEvent && (
+              <button type="button" onClick={() => goWeek(new Date(nextEvent.starts_at))} className="rounded-full bg-amber-400 px-5 py-3 text-sm font-black uppercase tracking-wide text-slate-950 hover:bg-amber-300">
+                Următorul: {nextEvent.title}, {formatDate(nextEvent.starts_at)}
+              </button>
+            )}
+          </div>
+        )}
 
-      {data && (
-        <ol className={`grid gap-3 md:grid-cols-7 ${loading ? 'opacity-60' : ''}`}>
-          {days.map((d) => {
-            const key = toDayKey(d)
-            const list = byDay.get(key) ?? []
-            const isToday = key === today
-            return (
-              <li key={key} className={`flex min-h-32 flex-col rounded-2xl border p-2 ${isToday ? 'border-sky-500 bg-sky-50/50' : 'border-slate-200 bg-white'} ${list.length === 0 ? 'max-md:hidden' : ''}`}>
-                <h2 className="mb-2 flex items-baseline justify-between px-1">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">{d.toLocaleDateString('ro-RO', { weekday: 'short' })}</span>
-                  <span className={`text-lg font-bold ${isToday ? 'text-sky-700' : 'text-slate-900'}`}>
-                    {d.getDate()}
-                    {isToday && <span className="sr-only"> (azi)</span>}
-                  </span>
-                </h2>
-                <ul className="flex flex-col gap-2">
-                  {list.map((e) => (
-                    <li key={e.slug} className="rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
-                      <p className="text-xs tabular-nums text-slate-500">{toDayKey(new Date(e.starts_at)) === key ? formatTime(e.starts_at) : 'continuă'}</p>
-                      <p className="text-sm font-semibold leading-snug text-slate-900">{e.title}</p>
-                      <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500"><MapPin size={12} aria-hidden="true" />{e.location_name}</p>
-                      <p className="mt-1 text-xs text-slate-600">de la <strong>{formatRon(e.min_price)}</strong></p>
-                      <div className="mt-2 flex flex-col gap-1.5 lg:flex-row">
-                        <Link to={`/eveniment/${e.slug}?bilete=1`} className="flex-1 rounded-full bg-sky-600 px-2 py-1 whitespace-nowrap text-center text-xs font-semibold text-white hover:bg-sky-700">Ia bilet</Link>
-                        <Link to={`/eveniment/${e.slug}`} className="flex-1 rounded-full border border-slate-300 px-2 py-1 whitespace-nowrap text-center text-xs text-slate-700 hover:bg-slate-100">Detalii</Link>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            )
-          })}
-        </ol>
-      )}
-    </section>
+        {data && !empty && (
+          <ol className={`space-y-10 ${loading ? 'opacity-60' : ''}`}>
+            {days.map((d) => {
+              const key = toDayKey(d)
+              const list = byDay.get(key) ?? []
+              if (list.length === 0) return null
+              const isToday = key === today
+              return (
+                <li key={key}>
+                  <h2 className="mb-4 flex items-baseline gap-4 border-b border-white/15 pb-3">
+                    <span className={`text-5xl font-black tabular-nums leading-none ${isToday ? 'text-amber-300' : ''}`}>{d.getDate()}</span>
+                    <span className="text-xl font-black uppercase tracking-tight">{d.toLocaleDateString('ro-RO', { weekday: 'long' })}</span>
+                    <span className="text-sm uppercase tracking-wider text-white/50">{d.toLocaleDateString('ro-RO', { month: 'long' })}</span>
+                    {isToday && <span className="rounded-full bg-amber-400 px-2 py-0.5 text-xs font-black uppercase text-slate-950">azi</span>}
+                  </h2>
+                  <ul className="space-y-3">
+                    {list.map((e) => <CalendarRow key={e.slug} event={e} day={key} />)}
+                  </ul>
+                </li>
+              )
+            })}
+          </ol>
+        )}
+      </section>
+    </div>
+  )
+}
+
+function CalendarRow({ event: e, day }: { event: EventSummary; day: string }) {
+  const continues = toDayKey(new Date(e.starts_at)) !== day
+  return (
+    <li className="group flex flex-col gap-4 rounded-3xl border border-white/10 bg-white/[0.04] p-3 transition hover:border-white/25 hover:bg-white/[0.07] sm:flex-row sm:items-center">
+      <Link to={`/eveniment/${e.slug}`} className="flex min-w-0 flex-1 items-center gap-4" aria-label={`${e.title}, detalii`}>
+        <span className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl">
+          {e.poster_url ? <img src={e.poster_url} alt="" className="h-full w-full object-cover" /> : <PosterArt seed={e.slug} className="h-full w-full" />}
+        </span>
+        <span className="min-w-0">
+          <span className="block text-xl font-black uppercase leading-tight tracking-tight group-hover:text-amber-300">{e.title}</span>
+          <span className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-white/70">
+            <span className="flex items-center gap-1"><Clock size={14} aria-hidden="true" />{continues ? 'continuă' : `${formatTime(e.starts_at)} – ${formatTime(e.ends_at)}`}</span>
+            <span className="flex items-center gap-1"><MapPin size={14} aria-hidden="true" />{e.location_name}</span>
+          </span>
+          <span className="mt-1 block text-sm">de la <strong className="text-amber-300">{formatRon(e.min_price)}</strong> <span className="text-white/50">cu comisioane</span></span>
+        </span>
+      </Link>
+      <div className="flex shrink-0 flex-wrap gap-2 sm:flex-col lg:flex-row">
+        <Link to={`/eveniment/${e.slug}?bilete=1`} className="whitespace-nowrap rounded-full bg-amber-400 px-5 py-2.5 text-center text-sm font-black uppercase tracking-wide text-slate-950 hover:bg-amber-300">Ia bilet</Link>
+        <Link to={`/eveniment/${e.slug}`} className="whitespace-nowrap rounded-full border border-white/30 px-5 py-2.5 text-center text-sm font-bold uppercase tracking-wide hover:bg-white hover:text-slate-950">Află mai multe</Link>
+        <Link to="/cazare?tip=mese" className="flex items-center justify-center gap-1 whitespace-nowrap rounded-full px-3 py-2.5 text-sm font-semibold text-white/70 hover:text-white">
+          <Utensils size={14} aria-hidden="true" /> Rezervă masă
+        </Link>
+      </div>
+    </li>
   )
 }

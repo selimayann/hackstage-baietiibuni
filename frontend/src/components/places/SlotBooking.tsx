@@ -2,11 +2,10 @@ import { useState } from 'react'
 import { getPadelSlots, getTableSlots } from '../../api/client'
 import type { BookableSlot } from '../../api/types'
 import { useCart } from '../../state/CartContext'
+import { Button, Card, cn, ErrorState, Input, PageSpinner, Price } from '../ui'
 import AddedNotice, { type BookingResult } from './AddedNotice'
 import { SEASON } from './season'
-import { LoadError, Loading } from './Status'
 import { errorMessage, useLoad } from './useLoad'
-import { formatPrice } from './utils'
 
 // BookableSlot nu conține numele produsului, deci îl ținem aici (aceleași sku-uri ca în bookables.json).
 const NAMES: Record<string, { name: string; note: string }> = {
@@ -26,24 +25,23 @@ export default function SlotBooking({ kind }: { kind: 'mese' | 'padel' }) {
 
   return (
     <div>
-      <label className="block max-w-xs font-medium">
-        Data
-        <input
+      <div className="max-w-xs">
+        <Input
+          label="Data"
           type="date"
           value={date}
           min={SEASON.start}
           max={SEASON.end}
           onChange={(e) => setDate(e.target.value)}
-          className="mt-1 block w-full rounded-lg border border-slate-400 bg-white px-3 py-2.5 text-slate-900"
         />
-      </label>
+      </div>
       {!valid && (
-        <p role="alert" className="mt-4 rounded-lg bg-amber-100 p-3 text-amber-950">
+        <p role="alert" className="mt-4 rounded-2xl bg-warning-soft p-3 text-warning">
           Alege o zi din sezonul 1 iulie – 31 august 2027.
         </p>
       )}
-      {error !== undefined && <LoadError error={error} onRetry={reload} />}
-      {loading && <Loading label="Se verifică orele libere…" />}
+      {error !== undefined && <ErrorState className="mt-4" error={error} onRetry={reload} />}
+      {loading && <PageSpinner label="Se verifică orele libere…" />}
       <ul className="mt-6 grid gap-4">
         {skus.map((sku) => (
           <SlotCard key={`${sku}|${date}`} slots={slots.filter((s) => s.sku === sku)} onAdded={reload} />
@@ -78,12 +76,12 @@ function SlotCard({ slots, onAdded }: { slots: BookableSlot[]; onAdded: () => Pr
   }
 
   return (
-    <li className="rounded-xl border border-slate-300 p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+    <Card as="li">
+      <div className="flex flex-wrap items-start justify-between gap-x-4">
         <h2 className="text-lg font-bold">{info.name}</h2>
-        <p><strong>{formatPrice(price)}</strong>, cu comisioane</p>
+        <Price amount={price} />
       </div>
-      <p className="mt-1 text-slate-700">{info.note}</p>
+      <p className="mt-1 text-muted">{info.note}</p>
       <div role="group" aria-label={`Ora pentru ${info.name}`} className="mt-4 flex flex-wrap gap-2">
         {slots.map((s) => (
           <button
@@ -95,22 +93,20 @@ function SlotCard({ slots, onAdded }: { slots: BookableSlot[]; onAdded: () => Pr
               setTime(s.time)
               setResult(null)
             }}
-            className="min-w-24 rounded-lg border border-slate-400 px-3 py-2 hover:border-sky-800 disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-500 aria-pressed:border-sky-800 aria-pressed:bg-sky-800 aria-pressed:text-white"
+            className={cn(
+              'min-h-11 min-w-24 rounded-2xl px-3 py-2 ring-1 ring-inset disabled:cursor-not-allowed disabled:text-muted disabled:ring-line',
+              chosen?.time === s.time ? 'bg-primary text-on-primary ring-primary' : 'bg-surface ring-line-strong enabled:hover:bg-subtle',
+            )}
           >
             <span className="block font-semibold">{s.time}</span>
             <span className="block text-xs">{s.qty_left === 0 ? 'ocupat' : s.qty_left === 1 ? '1 liber' : `${s.qty_left} libere`}</span>
           </button>
         ))}
       </div>
-      <button
-        type="button"
-        disabled={!chosen || busy}
-        onClick={book}
-        className="mt-4 rounded-lg bg-sky-800 px-5 py-3 font-semibold text-white hover:bg-sky-900 disabled:bg-slate-300 disabled:text-slate-600"
-      >
-        {busy ? 'Se adaugă…' : chosen ? `Rezervă la ${chosen.time}` : 'Alege o oră'}
-      </button>
+      <Button loading={busy} disabled={!chosen} onClick={book} className="mt-4">
+        {chosen ? `Rezervă la ${chosen.time}` : 'Alege o oră'}
+      </Button>
       <AddedNotice result={result} />
-    </li>
+    </Card>
   )
 }

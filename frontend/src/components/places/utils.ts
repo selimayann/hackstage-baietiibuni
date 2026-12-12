@@ -9,9 +9,6 @@ export const matches = (text: string, query: string) => {
   return normalize(query).split(/\s+/).every((w) => t.includes(w))
 }
 
-const money = new Intl.NumberFormat('ro-RO', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
-export const formatPrice = (n: number) => `${money.format(n)} RON`
-
 /** Formele românești: 1 noapte, 3 nopți, 20 de nopți. */
 export const plural = (n: number, one: string, many: string) =>
   n === 1 ? `1 ${one}` : `${n} ${n % 100 >= 20 || (n > 0 && n % 100 === 0) ? 'de ' : ''}${many}`

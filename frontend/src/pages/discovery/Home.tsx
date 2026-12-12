@@ -1,12 +1,14 @@
-// Owner: Robert. Task: docs/team/robert.md (5). Pagina de acasă.
+// Owner: Robert. Task: docs/team/robert.md (5). Pagina de acasă, în stil de festival (temă închisă la culoare).
 import { ArrowRight, CalendarDays, MapPin, Sparkles, Ticket } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { BRAND } from '../../brand'
 import EventCard from '../../components/discovery/EventCard'
-import { formatDate, formatTime, posterGradient, toDayKey } from '../../components/discovery/format'
+import { formatDate, formatRon, toDayKey } from '../../components/discovery/format'
+import HScroller from '../../components/discovery/HScroller'
+import PosterArt from '../../components/discovery/PosterArt'
 import SearchBar from '../../components/discovery/SearchBar'
-import { DemoNotice, Empty, ErrorView, Loading } from '../../components/discovery/StateViews'
+import { DemoNotice, ErrorView, Loading } from '../../components/discovery/StateViews'
 import { useEvents } from '../../components/discovery/useCatalog'
 
 /** Deschide asistentul lui Petru cu un mesaj pregătit. Widget-ul ascultă evenimentul `assistant:open`. */
@@ -17,9 +19,8 @@ const PROMPTS = ['Planifică-mi un weekend cu buget de 600 RON', 'Ce concerte su
 export default function Home() {
   const { data, loading, error, demo } = useEvents({ from: toDayKey(new Date()) })
 
-  const featured = useMemo(() => (data ?? []).filter((e) => e.is_featured).slice(0, 3), [data])
-  // următoarele evenimente din calendar (data vine deja filtrată de la azi și sortată)
-  const nextDays = useMemo(() => (data ?? []).slice(0, 6), [data])
+  const hero = useMemo(() => (data ?? []).find((e) => e.is_featured) ?? data?.[0], [data])
+  const upcoming = useMemo(() => (data ?? []).slice(0, 10), [data])
   const locations = useMemo(() => {
     const m = new Map<string, { name: string; count: number }>()
     for (const e of data ?? []) m.set(e.location_slug, { name: e.location_name, count: (m.get(e.location_slug)?.count ?? 0) + 1 })
@@ -27,85 +28,84 @@ export default function Home() {
   }, [data])
 
   return (
-    <div>
-      <section className="relative overflow-hidden bg-slate-950 text-white">
-        <div className="absolute inset-0 opacity-60" style={{ background: 'radial-gradient(60% 80% at 80% 10%, #0ea5e9 0%, transparent 60%), radial-gradient(50% 60% at 10% 90%, #f59e0b 0%, transparent 60%)' }} aria-hidden="true" />
-        <svg className="absolute bottom-0 left-0 w-full text-slate-50" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true">
-          <path fill="currentColor" d="M0 40c120 25 240 25 360 0s240-25 360 0 240 25 360 0 240-25 360 0v40H0z" />
-        </svg>
-        <div className="relative mx-auto max-w-6xl px-4 pb-24 pt-16 sm:pt-24">
-          <p className="mb-3 text-sm font-semibold uppercase tracking-[0.2em] text-sky-300">{BRAND.tagline}</p>
-          <h1 className="max-w-3xl text-5xl font-black leading-[1.05] tracking-tight sm:text-6xl">Vara ta pe litoral, într-un singur loc.</h1>
-          <p className="mt-4 max-w-xl text-lg text-white/80">Concerte, festival, camping și mese, într-un singur coș. Prețul afișat e prețul final, cu toate comisioanele.</p>
-          <SearchBar className="mt-8 max-w-xl" />
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link to="/evenimente" className="flex items-center gap-2 rounded-full bg-white px-5 py-3 font-semibold text-slate-900 hover:bg-sky-50">
-              <Ticket size={18} aria-hidden="true" /> Cumpără bilet
+    <div className="bg-slate-950 text-white">
+      {/* HERO pe tot ecranul */}
+      <section className="relative isolate flex min-h-[88vh] items-end overflow-hidden">
+        <PosterArt seed={hero?.slug ?? 'valuri'} className="absolute inset-0 -z-10 h-full w-full" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-slate-950 via-slate-950/40 to-slate-950/10" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-slate-950/80 via-slate-950/30 to-transparent" />
+        <div className="mx-auto w-full max-w-7xl px-4 pb-16 pt-32">
+          <p className="mb-4 text-sm font-bold uppercase tracking-[0.3em] text-amber-300">{BRAND.tagline}</p>
+          <h1 className="max-w-5xl text-6xl font-black uppercase leading-[0.88] tracking-tighter sm:text-8xl lg:text-9xl">
+            Vara începe<br />la {BRAND.name}
+          </h1>
+          {hero && (
+            <p className="mt-6 max-w-xl text-lg text-white/80">
+              Urmează <strong className="text-white">{hero.title}</strong>, {formatDate(hero.starts_at, { day: 'numeric', month: 'long' })}. Prețul afișat e prețul final, cu toate comisioanele.
+            </p>
+          )}
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <Link to={hero ? `/eveniment/${hero.slug}?bilete=1` : '/evenimente'}
+              className="flex items-center gap-2 rounded-full bg-amber-400 px-7 py-4 text-base font-black uppercase tracking-wide text-slate-950 hover:bg-amber-300">
+              <Ticket size={20} aria-hidden="true" /> Cumpără bilet
             </Link>
-            <Link to="/calendar" className="flex items-center gap-2 rounded-full border border-white/40 px-5 py-3 font-semibold hover:bg-white/10">
+            <Link to="/calendar" className="flex items-center gap-2 rounded-full border border-white/40 px-6 py-4 font-bold uppercase tracking-wide hover:bg-white hover:text-slate-950">
               <CalendarDays size={18} aria-hidden="true" /> Calendar
             </Link>
           </div>
+          <SearchBar className="mt-8 max-w-xl" />
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl space-y-14 px-4 py-10">
+      {/* BANDĂ cu date și prețuri */}
+      {upcoming.length > 0 && (
+        <section aria-label="Următoarele date" className="border-y border-white/10 bg-amber-400 text-slate-950">
+          <ol className="flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {upcoming.map((e) => (
+              <li key={e.slug} className="shrink-0 border-r border-slate-950/15">
+                <Link to={`/eveniment/${e.slug}`} className="flex items-center gap-4 px-6 py-4 hover:bg-amber-300">
+                  <span className="text-3xl font-black tabular-nums leading-none">{new Date(e.starts_at).getDate()}</span>
+                  <span className="leading-tight">
+                    <span className="block text-[11px] font-bold uppercase tracking-wider">{formatDate(e.starts_at, { weekday: 'short', month: 'short' })}</span>
+                    <span className="block max-w-48 truncate font-black uppercase">{e.title}</span>
+                    <span className="block text-xs">de la {formatRon(e.min_price)}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      <div className="mx-auto max-w-7xl space-y-24 px-4 py-20">
         <DemoNotice show={demo} />
         {error && <ErrorView message={error} />}
         {loading && !data && <Loading />}
 
-        {featured.length > 0 && (
-          <section aria-labelledby="recomandate">
-            <SectionHead id="recomandate" title="Recomandate" to="/evenimente" link="Toate evenimentele" />
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {featured.map((e) => <EventCard key={e.slug} event={e} />)}
-            </div>
-          </section>
-        )}
-
-        {data && (
-          <section aria-labelledby="urmatoarele">
-            <SectionHead id="urmatoarele" title="Urmează" to="/calendar" link="Vezi calendarul" />
-            {nextDays.length === 0 ? (
-              <Empty title="Nu sunt evenimente anunțate.">
-                <Link to="/calendar" className="text-sm text-sky-700 underline">Caută în calendar</Link>
-              </Empty>
-            ) : (
-              <ol className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">
-                {nextDays.map((e) => (
-                  <li key={e.slug}>
-                    <Link to={`/eveniment/${e.slug}`} className="flex items-center gap-4 px-4 py-3 hover:bg-slate-50">
-                      <span className="w-16 shrink-0 text-center">
-                        <span className="block text-xs uppercase text-slate-500">{formatDate(e.starts_at, { weekday: 'short' })}</span>
-                        <span className="block text-2xl font-bold text-slate-900">{new Date(e.starts_at).getDate()}</span>
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold text-slate-900">{e.title}</span>
-                        <span className="block truncate text-sm text-slate-500">{formatTime(e.starts_at)} · {e.location_name}</span>
-                      </span>
-                      <ArrowRight size={18} className="shrink-0 text-slate-400" aria-hidden="true" />
-                    </Link>
-                  </li>
-                ))}
-              </ol>
-            )}
+        {upcoming.length > 0 && (
+          <section aria-labelledby="bilete">
+            <SectionHead id="bilete" kicker="Bilete" title="Alege-ți seara" to="/evenimente" link="Toate evenimentele" />
+            <HScroller label="Evenimente">
+              {upcoming.map((e) => (
+                <EventCard key={e.slug} event={e} className="w-72 shrink-0 snap-start sm:w-80" />
+              ))}
+            </HScroller>
           </section>
         )}
 
         {locations.length > 0 && (
           <section aria-labelledby="locatii">
-            <SectionHead id="locatii" title="Locații" to="/harta" link="Deschide harta" />
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <SectionHead id="locatii" kicker="Locații" title="Unde se întâmplă" to="/harta" link="Deschide harta" />
+            <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {locations.map(([slug, l]) => (
                 <li key={slug}>
-                  <Link to={`/locatie/${slug}`} className="group block overflow-hidden rounded-2xl border border-slate-200 bg-white hover:border-sky-400">
-                    <span className="block h-24" style={{ background: posterGradient(slug) }} aria-hidden="true" />
-                    <span className="flex items-center justify-between p-3">
-                      <span>
-                        <span className="flex items-center gap-1 font-semibold text-slate-900 group-hover:text-sky-700"><MapPin size={15} aria-hidden="true" />{l.name}</span>
-                        <span className="text-xs text-slate-500">{l.count} {l.count === 1 ? 'eveniment' : 'evenimente'}</span>
-                      </span>
-                      <ArrowRight size={16} className="text-slate-400" aria-hidden="true" />
+                  <Link to={`/locatie/${slug}`} className="group relative block aspect-[3/4] overflow-hidden rounded-3xl ring-1 ring-white/10">
+                    <PosterArt seed={slug} className="absolute inset-0 h-full w-full transition duration-500 group-hover:scale-105" />
+                    <span className="absolute inset-0 bg-gradient-to-t from-slate-950/90 to-transparent" />
+                    <span className="absolute inset-x-0 bottom-0 p-5">
+                      <span className="flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-amber-300"><MapPin size={13} aria-hidden="true" />{l.count} {l.count === 1 ? 'eveniment' : 'evenimente'}</span>
+                      <span className="mt-1 block text-2xl font-black uppercase leading-none">{l.name}</span>
+                      <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-white/80 group-hover:text-white">Vezi mai mult <ArrowRight size={15} aria-hidden="true" /></span>
                     </span>
                   </Link>
                 </li>
@@ -114,12 +114,15 @@ export default function Home() {
           </section>
         )}
 
-        <section aria-labelledby="asistent" className="rounded-3xl bg-gradient-to-br from-sky-600 to-indigo-700 p-8 text-white">
-          <h2 id="asistent" className="flex items-center gap-2 text-2xl font-bold"><Sparkles size={22} aria-hidden="true" /> Nu știi de unde să începi?</h2>
-          <p className="mt-2 max-w-xl text-white/85">Asistentul îți face un plan pe zile, cu evenimente, camping și buget, și îl pune direct în coș. Tu doar confirmi.</p>
-          <div className="mt-5 flex flex-wrap gap-2">
+        <section aria-labelledby="asistent" className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-sky-500 via-indigo-600 to-fuchsia-700 p-8 sm:p-12">
+          <p className="text-xs font-bold uppercase tracking-[0.3em] text-white/80">Asistent AI</p>
+          <h2 id="asistent" className="mt-2 flex items-center gap-3 text-4xl font-black uppercase leading-none tracking-tight sm:text-5xl">
+            <Sparkles size={36} aria-hidden="true" /> Nu știi de unde să începi?
+          </h2>
+          <p className="mt-4 max-w-xl text-lg text-white/85">Îți face un plan pe zile, cu evenimente, camping și buget, și îl pune direct în coș. Tu doar confirmi.</p>
+          <div className="mt-6 flex flex-wrap gap-2">
             {PROMPTS.map((p) => (
-              <button key={p} type="button" onClick={() => askAssistant(p)} className="rounded-full bg-white/15 px-4 py-2 text-sm backdrop-blur hover:bg-white/25">
+              <button key={p} type="button" onClick={() => askAssistant(p)} className="rounded-full bg-white/15 px-5 py-2.5 text-sm font-semibold backdrop-blur hover:bg-white hover:text-slate-950">
                 {p}
               </button>
             ))}
@@ -130,11 +133,14 @@ export default function Home() {
   )
 }
 
-function SectionHead({ id, title, to, link }: { id: string; title: string; to: string; link: string }) {
+function SectionHead({ id, kicker, title, to, link }: { id: string; kicker: string; title: string; to: string; link: string }) {
   return (
-    <div className="mb-4 flex items-end justify-between gap-4">
-      <h2 id={id} className="text-2xl font-bold text-slate-900">{title}</h2>
-      <Link to={to} className="flex items-center gap-1 text-sm font-medium text-sky-700 hover:underline">{link} <ArrowRight size={15} aria-hidden="true" /></Link>
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <p className="text-xs font-bold uppercase tracking-[0.3em] text-amber-300">{kicker}</p>
+        <h2 id={id} className="mt-1 text-4xl font-black uppercase leading-none tracking-tight sm:text-5xl">{title}</h2>
+      </div>
+      <Link to={to} className="flex items-center gap-1 text-sm font-bold uppercase tracking-wide text-white/80 hover:text-amber-300">{link} <ArrowRight size={16} aria-hidden="true" /></Link>
     </div>
   )
 }
