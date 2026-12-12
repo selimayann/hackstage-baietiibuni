@@ -35,7 +35,7 @@ export class Kit {
   /** lumini adevărate, doar lângă scene: costă pe fiecare pixel */
   lamps: { at: THREE.Vector3; color: Hex; power: number; reach: number }[] = []
   /** planetele din Muzeul Planetelor */
-  planets: { at: THREE.Vector3; r: number; color: Hex; look: PlanetLook; ring: boolean; moons: number; seed: number }[] = []
+  planets: { at: THREE.Vector3; r: number; color: Hex; look: PlanetLook; ring: boolean; moons: number; seed: number; logo?: string | null }[] = []
   fireworks: THREE.Vector3[] = []
   /** același obiect de multe ori (copaci, mașini): se desenează dintr-o dată */
   copies = new Map<string, { draw: (k: Kit) => void; items: { matrix: THREE.Matrix4; color: Hex }[] }>()
@@ -156,7 +156,7 @@ export class Kit {
   firework(x: number, y: number, z: number) {
     this.fireworks.push(new THREE.Vector3(x, y, z).applyMatrix4(this.base))
   }
-  planet(r: number, x: number, y: number, z: number, p: { color: Hex; look: PlanetLook; ring: boolean; moons: number; seed: number }) {
+  planet(r: number, x: number, y: number, z: number, p: { color: Hex; look: PlanetLook; ring: boolean; moons: number; seed: number; logo?: string | null }) {
     this.planets.push({ ...p, at: new THREE.Vector3(x, y, z).applyMatrix4(this.base), r: r * this.base.getMaxScaleOnAxis() })
   }
   logo(slug: string, size: number, x: number, y: number, z: number, ry = 0) {

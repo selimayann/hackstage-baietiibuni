@@ -38,20 +38,14 @@ const GREENS: P[][] = [
   [[694, 438], [780, 436], [700, 502]], [[985, 388], [1072, 400], [1010, 438]], [[1106, 506], [1166, 502], [1150, 575], [1118, 545]],
   [[694, 838], [722, 838], [724, 890], [694, 920]], [[808, 838], [892, 840], [890, 1046], [872, 1060], [872, 905], [808, 892]],
 ]
-/** Platformele de lemn de sub standuri. */
-const DECKS: P[][] = [
-  [[382, 372], [672, 352], [672, 384], [400, 390]], [[700, 350], [920, 350], [920, 386], [700, 386]], [[418, 440], [546, 440], [546, 470], [470, 468]],
-  [[700, 570], [890, 566], [888, 616], [700, 612]], [[760, 500], [900, 486], [930, 520], [880, 552], [764, 550]], [[900, 478], [1000, 530], [1062, 610], [1066, 690], [1020, 760], [962, 740], [990, 650], [960, 560]],
-  [[597, 640], [672, 640], [672, 808], [612, 808], [604, 720]],
-]
 /** Drumurile de mașini: intrarea dinspre vest la parcări, drumul de pe lângă calea ferată, Strada Henri Coandă (reală, la sud) și accesul artiștilor, în spatele arenei. */
 const ROADS: P[][] = [[[-430, 305], [-250, 305], [-62, 305]], [[-62, -70], [-62, 300], [-62, 900], [-62, 1350]], [[-62, 1206], [84, 1206], [400, 1204], [800, 1208], [1180, 1214]], [[745, 1140], [745, 1206]]]
 /** Gardul festivalului: deschis la cele două porți, la camping și la accesul artiștilor. */
 const FENCE: P[][] = [
-  [[128, 236], [240, 232], [330, 226], [404, 226]],
-  [[448, 226], [540, 268], [610, 316], [930, 320], [1060, 292], [1170, 288], [1272, 322], [1294, 430], [1296, 556], [1262, 640], [1250, 760], [1252, 930], [1262, 1030], [1280, 1096]],
-  [[1140, 1096], [1150, 1166], [1040, 1172], [880, 1172], [774, 1172]],
-  [[716, 1172], [600, 1172], [420, 1172], [210, 1172], [116, 1150], [94, 1040], [90, 800], [90, 560], [104, 420], [128, 400]],
+  [[126, 250], [127, 240], [170, 235], [240, 232], [330, 226], [414, 226]],
+  [[441, 226], [470, 232], [540, 268], [610, 316], [930, 320], [1060, 292], [1170, 288], [1272, 322], [1294, 430], [1296, 556], [1262, 640], [1250, 760], [1252, 930], [1262, 1030], [1280, 1096]],
+  [[1149, 1098], [1152, 1166], [1040, 1172], [880, 1172], [774, 1172]],
+  [[716, 1172], [600, 1172], [420, 1172], [210, 1172], [116, 1150], [94, 1040], [90, 800], [90, 560], [104, 420], [122, 398], [127, 386]],
 ]
 /** Șirurile de copaci de pe margini. */
 const HEDGES: P[][] = [
@@ -84,7 +78,7 @@ const sunbather = (k: Kit) => { k.box(0.5, 0.22, 0.95, '#ffffff', 0, 0.56, -0.1)
 const swimmer = (k: Kit) => { k.geo(new THREE.TorusGeometry(0.75, 0.26, 6, 14).rotateX(Math.PI / 2), '#ffffff', 0, 0.2, 0); k.cyl(0.3, 0.3, 0.6, '#e8b890', 0, 0.1, 0, 6); k.ball(0.28, '#e8b890', 0, 0.95, 0, 0) }
 
 /** Clădiri mai lungi decât cercul lor din RADIUS: aici nu cresc copaci. */
-const BLOCKS: [number, number, number, number][] = [[884, 742, 1004, 818], [183, 386, 329, 516], [350, 484, 418, 528], [934, 838, 1076, 1036], [545, 1010, 940, 1146], [1186, 570, 1242, 632], [988, 340, 1024, 376], [1120, 928, 1160, 966]]
+const BLOCKS: [number, number, number, number][] = [[858, 626, 974, 734], [884, 742, 1004, 818], [183, 386, 329, 516], [350, 484, 418, 528], [934, 838, 1076, 1036], [545, 1010, 940, 1146], [1186, 570, 1242, 632], [988, 340, 1024, 376], [1120, 928, 1160, 966]]
 
 /** Acoperiș în patru ape. */
 const roof = (r: number) => { const g = new THREE.ConeGeometry(r, 2.2, 4).toNonIndexed(); g.deleteAttribute('normal'); return g }
@@ -116,7 +110,8 @@ function ground(k: Kit, spots: Spot3D[], few: boolean): Walk[] {
 
   const greens = GREENS.map((g) => smooth(g, true, 60).map((p) => new THREE.Vector2(THREE.MathUtils.clamp(p.x, -edgeX(p.y, plate), edgeX(p.y, plate)), THREE.MathUtils.clamp(p.y, plate.top + 0.5, plate.bottom - 0.5))))
   greens.forEach((g, i) => k.flat(g.map((p): P => [p.x, p.y]), '#6fb85f', 0.08 + i * 0.004, 0, { kind: 'grass' }))
-  DECKS.forEach((d, i) => k.flat(smooth(d, true, 40).map((p): P => [p.x, p.y]), '#b98a5e', 0.2 + i * 0.006, 0, { kind: 'wood' }))
+  // fiecare stand are podeaua lui de lemn; lipite, fac platforma întregului rând. Aleile se desenează peste ele
+  for (const p of spots) if (p.model === 'namedStand') k.at(X(p.x), 0, Z(p.y), p.ry ?? 0, 1, () => (p.category === 'shopping' ? k.strip(4.3, 4.2, '#b98a5e', 0, 0.2, 0.3, { kind: 'wood' }) : k.strip(5.6, 5.4, '#b98a5e', 0, 0.2, 0.65, { kind: 'wood' })))
 
   const grass = (x: number, z: number) => !within(x, z, plaza) || greens.some((g) => within(x, z, g))
   const rings = RINGS.map(([x, y, r]) => ({ at: new THREE.Vector2(wx(x), wz(y)), r }))
@@ -158,7 +153,7 @@ function ground(k: Kit, spots: Spot3D[], few: boolean): Walk[] {
   ]
   // piața arenei, cu spirala din planul oficial
   k.disc(17.5, '#e8cf9f', wx(745), 0.5, wz(900), { kind: 'paving' })
-  for (const a of [0, 2.1, 4.2]) k.geo(new THREE.RingGeometry(6, 14.5, 30, 1, a, 1.5).rotateX(-Math.PI / 2), '#f8ecd2', wx(745), 0.53, wz(900))
+  for (const a of [0, 2.1, 4.2]) k.geo(new THREE.RingGeometry(6, 14.5, 30, 1, a, 1.5).rotateX(-Math.PI / 2), '#fbf0d6', wx(745), 0.53, wz(900), { kind: 'paving' })
 
   // drumurile și calea ferată
   const roads = ROADS.map((r) => smooth(r, false, Math.round(Math.hypot(r[0][0] - r.at(-1)![0], r[0][1] - r.at(-1)![1]) / 14)).filter((p) => inside(p.x, p.y, plate, 0.6)))
@@ -191,6 +186,11 @@ function ground(k: Kit, spots: Spot3D[], few: boolean): Walk[] {
     const q = line[i + 1]
     if (q) k.at((p.x + q.x) / 2, 0.1, (p.y + q.y) / 2, -Math.atan2(q.y - p.y, q.x - p.x), p.distanceTo(q) / 4, () => k.copy('fence', i % 4 ? '#4b2f78' : '#ff4fa3', fencePanel))
   }); return line })
+
+  // poarta campingului și bariera de la accesul artiștilor
+  for (const x of [415, 440]) { k.box(0.7, 3.4, 0.7, '#ff4fa3', wx(x), 0, wz(226)); k.ball(0.4, '#ffe1a3', wx(x), 3.8, wz(226), 0, { glow: true }) }
+  for (const x of [716, 774]) k.box(0.9, 2.6, 0.9, '#2b2544', wx(x), 0, wz(1172))
+  for (let i = 0; i < 10; i++) k.box(1.4, 0.3, 0.2, i % 2 ? '#f6f3fa' : '#ff3b4e', wx(716) + 0.7 + i * 1.39, 1.5, wz(1172), { glow: i % 2 === 0 })
 
   // câmpurile din jur: rânduri de lavandă, floarea-soarelui și grâu, cum sunt și pe teren
   const fields = FIELDS.map(({ at }) => at.map(([x, y]) => new THREE.Vector2(wx(x), wz(y))))

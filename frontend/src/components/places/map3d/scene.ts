@@ -8,6 +8,7 @@ import { findPath } from './graph'
 import { Kit, seeded, type Role } from './kit'
 import { MODELS, RADIUS, type ModelName } from './models'
 import type { PlanetTheme, Spot3D } from './planets'
+import { seedOf } from '../../galaxy/PlanetOrb'
 import { S, X, Z, type Walk, type World } from './scenery'
 import { GRAIN, grainTexture, LAMPS, lampUniforms, MAX_LAMPS, NOISE, plainVertex, planetMaterial, screenFragment, surfaceMaterial } from './material'
 import { atlas, cellOf } from './nibiru/logos'
@@ -154,7 +155,7 @@ export class FestivalScene {
     const walks = (this.walks = o.world.ground(kit, o.spots, few))
     for (const s of o.spots) {
       kit.at(X(s.x), 0, Z(s.y), s.ry ?? 0, s.scale ?? 1, () => (s.model === 'namedStand' ? drawStand(kit, s.name, s.category, s.slug) : MODELS[s.model](kit, o.theme)))
-      if (s.planet) kit.planet(s.planet.r, X(s.x), s.planet.r + 1.1, Z(s.y), { ...s.planet, seed: [...s.slug].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 97, 7) })
+      if (s.planet) kit.planet(s.planet.r, X(s.x), s.planet.r + 1.1, Z(s.y), { ...s.planet, seed: seedOf(s.planet.slug) })
       const r = Math.max(3.5, (RADIUS[s.model] ?? 4.5) * (s.scale ?? 1) * 0.8)
       const target = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 9 * (s.scale ?? 1), 10))
       target.position.set(X(s.x), 4, Z(s.y))
@@ -739,6 +740,14 @@ export class FestivalScene {
         }))
         ring.rotation.set(-1.25, 0.25, 0)
         group.add(ring)
+      }
+      if (p.logo) { // sigla festivalului plutește în fața planetei, mereu spre cameră
+        const map = new THREE.TextureLoader().load(p.logo)
+        map.colorSpace = THREE.SRGBColorSpace
+        const logo = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false }))
+        logo.scale.setScalar(p.r * 1.5)
+        this.moving.push(() => logo.position.copy(this.camera.position).sub(p.at).setLength(p.r * 1.12))
+        group.add(logo)
       }
       for (let i = 0; i < p.moons; i++) {
         const orbit = new THREE.Group()

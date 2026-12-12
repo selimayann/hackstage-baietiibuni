@@ -114,24 +114,42 @@ void main() {
   gl_FragColor = vec4(c * uPower, 1.);
 }`
 
-/** Scoarța planetelor din muzeu: aceleași tipuri ca în galaxie (Planet.look). */
+/** Scoarța planetelor din muzeu: aceleași formule și aceeași sămânță ca în galaxia din aplicație (galaxy/planetGL.ts),
+ * ca o planetă să arate la fel pe hartă și pe Acasă. */
 const LOOKS = ['swirl', 'bands', 'rock', 'ice', 'lava']
 export function planetMaterial(p: { color: string; look: string; seed: number }, light: { value: number }) {
   return new THREE.ShaderMaterial({
-    uniforms: { uColor: { value: new THREE.Color(p.color) }, uLook: { value: Math.max(0, LOOKS.indexOf(p.look)) }, uSeed: { value: p.seed }, uLight: light },
+    // culoarea rămâne cea din date (sRGB); trecerea în spațiu liniar se face la final
+    uniforms: { uColor: { value: new THREE.Color().setStyle(p.color, THREE.LinearSRGBColorSpace) }, uLook: { value: Math.max(0, LOOKS.indexOf(p.look)) }, uSeed: { value: p.seed }, uLight: light },
     vertexShader: 'varying vec3 vAt; varying vec3 vN; varying vec3 vEye; void main() { vAt = normalize(position); vec4 w = modelMatrix * vec4(position, 1.); vN = normalize(mat3(modelMatrix) * normal); vEye = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `varying vec3 vAt; varying vec3 vN; varying vec3 vEye; uniform vec3 uColor; uniform float uLook; uniform float uSeed; uniform float uLight;\n${NOISE}
+    fragmentShader: `varying vec3 vAt; varying vec3 vN; varying vec3 vEye; uniform vec3 uColor; uniform float uLook; uniform float uSeed; uniform float uLight;
+    float hash(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+    float noise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
+      return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+    float fbm(vec3 p) { float a = .5, s = 0.; for (int i = 0; i < 5; i++) { s += a * noise(p); p = p * 2.03 + vec3(1.7, 9.2, 3.1); a *= .5; } return s; }
+    float fbm3(vec3 p) { float a = .5, s = 0.; for (int i = 0; i < 3; i++) { s += a * noise(p); p = p * 2.07 + vec3(4.1, 2.3, 7.7); a *= .5; } return s; }
+    float height(vec3 p) {
+      vec3 q = p + uSeed * vec3(.37, .11, .23);
+      if (uLook < .5) { float w = fbm3(q * 1.5); return fbm(vec3(q.x * 1.3, q.y * 3., q.z * 1.3) + w * 1.9) + (fbm3(q * 7. + w * 2.) - .45) * .06; }
+      if (uLook < 1.5) { float w = fbm3(vec3(q.x * 2., q.y * 5., q.z * 2.)); return mix(sin(p.y * 11. + w * 3.4 + uSeed) * .5 + .5, fbm3(vec3(q.x * 2.5, q.y * 20., q.z * 2.5)), .32); }
+      if (uLook < 2.5) { float c = noise(q * 4.5); return fbm(q * 2.4) * .7 + (1. - abs(2. * fbm3(q * 4.5) - 1.)) * .3 + (smoothstep(.62, .68, c) * .05 - smoothstep(.68, .74, c) * .14) * .8; }
+      if (uLook < 3.5) { float c = 1. - abs(2. * fbm3(q * 4.5 + 7.) - 1.); return fbm(q * 2.) - pow(c, 10.) * .22; }
+      return fbm(q * 2.6);
+    }
     void main() {
-      vec3 p = vAt; vec3 s = vec3(uSeed); vec3 c = uColor; float hot = 0.;
-      if (uLook < .5) { float warp = fbm(p * 2. + s); float n = fbm(vec3(p.x * 1.6, p.y * 4.5, p.z * 1.6) + warp * 2.4 + s); c = mix(c * .22, c * 1.15, smoothstep(.25, .62, n)); c = mix(c, vec3(1.), smoothstep(.6, .78, fbm(p * vec3(2., 6., 2.) - warp * 2. + s)) * .75); }
-      else if (uLook < 1.5) { float w = fbm(p * 3. + s) * .22; float b = sin((p.y + w) * 19. + s.x) * .5 + .5; float b2 = noise(vec3(1., (p.y + w * .6) * 14., uSeed)); c = mix(c * .45, mix(c, vec3(1., .95, .85), .35), b * .65 + b2 * .4); float spot = length(vec2(atan(p.z, p.x) * .55 - .5, (p.y + .28) * 1.9)); c = mix(uColor * vec3(.85, .35, .25), c, smoothstep(.16, .26, spot)); }
-      else if (uLook < 2.5) { float n = fbm(p * 3.4 + s); float cr = fbm(p * 8. + s); c *= .45 + n * 1.05; c *= .72 + smoothstep(.36, .52, cr) * .42; c = mix(c, c * 1.6, smoothstep(.6, .74, n) * .5); }
-      else if (uLook < 3.5) { float n = fbm(vec3(p.x * 2., p.y * 5., p.z * 2.) + s); c = mix(c * vec3(.35, .6, .95), c, n * 1.3); c = mix(c, vec3(.96, .99, 1.), max(smoothstep(.56, .7, fbm(p * 5. + s)), smoothstep(.62, .84, abs(p.y) + n * .16))); }
-      else { float n = fbm(p * 3.2 + s); c *= .12 + n * .35; hot = smoothstep(.06, .0, abs(n - .5)); }
-      vec3 N = normalize(vN); float sun = clamp(dot(N, normalize(vec3(-.5, .72, .42))) * .62 + .5, 0., 1.);
-      float rim = pow(1. - clamp(dot(N, normalize(vEye)), 0., 1.), 3.);
-      vec3 col = c * (.2 + sun * 1.05) * uLight + uColor * rim * 1.15 + vec3(1., .42, .08) * hot * 2.4;
-      gl_FragColor = vec4(col, 1.);
+      vec3 p = normalize(vAt); vec3 c = uColor; vec3 col; float h = height(p); float hot = 0.;
+      if (uLook < .5) { float v = smoothstep(.3, .68, h); col = mix(c * .2 + vec3(.02, 0., .04), c, smoothstep(0., .55, v)); col = mix(col, mix(c, vec3(1.), .5), smoothstep(.62, 1., v)); }
+      else if (uLook < 1.5) {
+        col = mix(c * .28 + vec3(.04, .01, 0.), c, smoothstep(.18, .5, h)); col = mix(col, mix(c, vec3(1., .95, .85), .68), smoothstep(.52, .85, h));
+        float sd = length((p - normalize(vec3(cos(uSeed), -.35, sin(uSeed)))) * vec3(1., 2.2, 1.)); col = mix(col, c * .55 + vec3(.25, .05, 0.), smoothstep(.3, .12, sd));
+      } else if (uLook < 2.5) { col = mix(c * .14, c * .75, smoothstep(.2, .5, h)); col = mix(col, mix(c, vec3(.9, .84, .78), .45), smoothstep(.5, .85, h)); }
+      else if (uLook < 3.5) { col = mix(mix(c * .45, vec3(.05, .2, .5), .4), mix(c, vec3(1.), .75), smoothstep(.3, .7, h)); col = mix(col, vec3(.97, .99, 1.), smoothstep(.55, .8, abs(p.y) + (h - .5) * .35)); }
+      else { hot = pow(1. - abs(2. * h - 1.), 7.); col = mix(vec3(.06, .04, .04), c * .3, smoothstep(.3, .8, h)) + mix(c, vec3(1., .85, .4), hot) * hot; }
+      vec3 N = normalize(vN); vec3 L = normalize(vec3(-.5, .72, .42));
+      float lit = .3 + .85 * smoothstep(-.35, .85, dot(N, L));
+      float rim = pow(1. - clamp(dot(N, normalize(vEye)), 0., 1.), 2.5);
+      col = clamp(col * lit + mix(c, vec3(1.), .35) * rim * .45, 0., 1.);
+      gl_FragColor = vec4(pow(col, vec3(2.)) * uLight, 1.);
     }`,
   })
 }
