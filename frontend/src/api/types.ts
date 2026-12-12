@@ -171,6 +171,8 @@ export type PlaceCategory =
   | 'toalete'
   | 'intrari'
   | 'medical'
+  /** puncte de apă potabilă (WAVEZ, ziua festivalului) */
+  | 'water'
   | 'mancare'
   | 'cafea'
   | 'shopping'
