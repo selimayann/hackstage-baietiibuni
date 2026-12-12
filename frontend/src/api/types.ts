@@ -155,6 +155,8 @@ export interface Ticket {
   can_manage?: boolean
   /** WAVEZ: id-ul copilului căruia cumpărătorul i-a dat biletul (numele lui e în `holder_name`) */
   assigned_to?: number | null
+  /** activat pe un telefon: la poartă intră doar QR-ul viu, semnat de telefon (VALURI2) */
+  device_bound?: boolean
 }
 
 export interface Order {
@@ -492,6 +494,10 @@ export interface ResaleListing {
   created_at: ISODate
   /** true dacă e anunțul tău */
   mine: boolean
+  /** taxa de transfer și schimbare de nume (10%, minimum 10 lei), reținută din preț; o plătește vânzătorul */
+  transfer_fee?: number
+  /** cât ajunge la vânzător după taxă */
+  seller_gets?: number
   /** codul biletului, doar la anunțurile tale */
   ticket_code?: string | null
 }
