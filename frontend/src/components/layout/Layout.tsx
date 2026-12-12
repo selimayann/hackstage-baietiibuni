@@ -90,20 +90,20 @@ function roleNav(user: User | null): NavItem | null {
 /** O propoziție pentru fiecare loc din meniu: la ce-ți folosește, spusă ca de la om la om. */
 /** Culoarea fiecărei secțiuni din meniu: punctul, conturul la hover și pastila paginii active. */
 const MENU_COLOR: Record<string, string> = {
-  '/evenimente': 'var(--color-pop-lime)',
-  '/calendar': 'var(--color-pop-sun)',
-  '/comunitate': 'var(--color-pop-pink)',
-  '/harta': 'var(--color-pop-cyan)',
+  '/evenimente': 'var(--color-pop-coral)',
+  '/calendar': 'var(--color-pop-coral)',
+  '/comunitate': 'var(--color-pop-coral)',
+  '/harta': 'var(--color-pop-coral)',
   '/planete': 'var(--color-pop-coral)',
-  '/biletele-mele': 'var(--color-pop-lime)',
-  '/presale': 'var(--color-pop-lime)',
-  '/revanzare': 'var(--color-pop-lime)',
-  '/portofel': 'var(--color-pop-sun)',
-  '/puncte': 'var(--color-pop-sun)',
-  '/reduceri': 'var(--color-pop-sun)',
-  '/prieteni': 'var(--color-pop-pink)',
-  '/familie': 'var(--color-pop-pink)',
-  '/zirka': 'var(--color-pop-cyan)',
+  '/biletele-mele': 'var(--color-pop-coral)',
+  '/presale': 'var(--color-pop-coral)',
+  '/revanzare': 'var(--color-pop-coral)',
+  '/portofel': 'var(--color-pop-coral)',
+  '/puncte': 'var(--color-pop-coral)',
+  '/reduceri': 'var(--color-pop-coral)',
+  '/prieteni': 'var(--color-pop-coral)',
+  '/familie': 'var(--color-pop-coral)',
+  '/zirka': 'var(--color-pop-coral)',
 }
 
 const HINTS: Record<string, string> = {
@@ -355,7 +355,7 @@ function Shell() {
   // Meniul de pe telefon: Esc închide, pagina din spate nu se mai derulează,
   // focusul merge pe primul link la deschidere și înapoi pe buton la închidere.
   const burgerRef = useRef<HTMLButtonElement>(null)
-  const firstMenuLinkRef = useRef<HTMLAnchorElement>(null)
+  const menuRef = useRef<HTMLElement>(null)
   const wasOpen = useRef(false)
   useEffect(() => {
     if (!menuOpen) {
@@ -368,8 +368,9 @@ function Shell() {
     window.addEventListener('keydown', onKey)
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    // După ce panoul a devenit vizibil (visibility se schimbă imediat la deschidere).
-    const t = window.setTimeout(() => firstMenuLinkRef.current?.focus(), 50)
+    // După ce panoul a devenit vizibil: focusul intră în meniu (Tab duce la prima secțiune),
+    // fără să încadreze „Evenimente” de fiecare dată când meniul se deschide.
+    const t = window.setTimeout(() => menuRef.current?.focus(), 50)
     return () => {
       window.removeEventListener('keydown', onKey)
       document.body.style.overflow = prevOverflow
@@ -447,13 +448,12 @@ function Shell() {
       </header>
 
       {/* Meniul: în stânga, locurile festivalului scrise mare; în dreapta, ale tale, ca o listă scurtă cu iconițe. */}
-      <nav id="meniu-mobil" aria-label="Navigare principală" data-open={menuOpen} className="mobile-menu">
+      <nav ref={menuRef} tabIndex={-1} id="meniu-mobil" aria-label="Navigare principală" data-open={menuOpen} className="mobile-menu outline-none">
         <div className="mx-auto grid min-h-full max-w-[1200px] gap-x-16 gap-y-10 px-[var(--m)] pt-6 pb-28 lg:grid-cols-[1.4fr_1fr] lg:pt-12">
           <ul className="flex flex-col">
             {nav.map((n, i) => (
               <li key={n.to} className="mm-item" style={{ '--i': i } as CSSProperties}>
                 <NavLink
-                  ref={i === 0 ? firstMenuLinkRef : undefined}
                   to={n.to}
                   style={{ '--c': MENU_COLOR[n.to] ?? 'var(--color-pop-coral)' } as CSSProperties}
                   className={({ isActive }) => cn('mm-big group', isActive && 'is-active')}
@@ -482,7 +482,7 @@ function Shell() {
                             className={({ isActive }) =>
                               cn(
                                 'group flex min-h-12 items-center gap-3 rounded-2xl px-3 text-[16px] transition-colors',
-                                isActive ? 'bg-[var(--c)] text-[#0a0c05] [&_svg]:text-[#0a0c05]' : 'text-ink hover:shadow-[inset_0_0_0_2px_var(--c)]',
+                                isActive ? 'bg-[var(--c)] text-[#0a0c05] [&_svg]:text-[#0a0c05]' : 'text-ink hover:bg-[var(--c)] hover:text-[#0a0c05] hover:[&_svg]:text-[#0a0c05]',
                               )
                             }
                           >
