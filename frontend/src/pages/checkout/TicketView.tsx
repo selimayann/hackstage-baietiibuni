@@ -12,6 +12,7 @@ import { Button, Card, Dialog, ErrorState, Input, PageSpinner } from '../../comp
 import ResaleTicket from '../../components/wallet/ResaleTicket'
 import { BRAND } from '../../brand'
 import { useAuth } from '../../state/AuthContext'
+import LiveTicketQR from '../../components/ticketkey/LiveTicketQR'
 
 /** Fișier .ics de o zi, generat local, fără backend. */
 function downloadIcs(t: Ticket) {
@@ -70,7 +71,9 @@ function GateMode({ ticket, onClose }: { ticket: Ticket; onClose: () => void }) 
         <X />
       </button>
       <p className="text-center text-lg font-semibold">{ticket.event_title ?? ticket.product_name}</p>
-      <QRCodeSVG value={ticket.qr_payload} size={320} level="M" marginSize={2} className="h-auto w-full max-w-[min(80vw,420px)]" />
+      <div className="w-full max-w-[min(80vw,420px)] [&_svg]:h-auto [&_svg]:w-full">
+        <LiveTicketQR ticket={ticket} size={320} fallback={<QRCodeSVG value={ticket.qr_payload} size={320} level="M" marginSize={2} />} />
+      </div>
       <p className="text-2xl ">{ticket.code}</p>
       {ticket.holder_name && <p className="text-lg">{ticket.holder_name}</p>}
       <p className="text-sm text-slate-500">Mărește luminozitatea ecranului pentru o scanare rapidă.</p>
@@ -185,14 +188,10 @@ export default function TicketView() {
 
         {/* QR-ul rămâne negru pe alb, ca să se poată scana. */}
         <div className="mx-5 flex flex-col items-center rounded-3xl bg-white p-5 text-slate-950">
-          <button
-            type="button"
-            onClick={() => setGate(true)}
-            className={used ? 'rounded-lg opacity-30' : 'rounded-lg'}
-            aria-label="Deschide biletul pe tot ecranul pentru scanare"
-          >
-            <QRCodeSVG value={ticket.qr_payload} size={232} level="M" />
-          </button>
+          {/* QR-ul viu are propriul buton „Activează pe telefonul ăsta”, deci nu-l punem într-un alt buton */}
+          <div className={used ? 'opacity-30' : undefined}>
+            <LiveTicketQR ticket={ticket} onChange={setTicket} size={232} fallback={<QRCodeSVG value={ticket.qr_payload} size={232} level="M" />} />
+          </div>
           <p className="mt-3 text-lg ">{ticket.code}</p>
           {used && ticket.checked_in_at && <p className="mt-1 text-sm text-slate-600">Scanat la {formatDateTime(ticket.checked_in_at)}</p>}
         </div>

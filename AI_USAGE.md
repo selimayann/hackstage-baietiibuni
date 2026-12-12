@@ -110,6 +110,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `frontend/src/pages/wallet/OrganizerDiscounts.tsx` | Issue #210: cardul „Oferte anti-aglomerație” pe `/organizator/reduceri`, cu comutator și câte oferte s-au trimis și folosit; stă oprit cu explicație până apar câmpurile pe server (Claude Code) | da (build; ca `organizator`, 390 px) |
 | 2026-12-12 | `frontend/src/components/wallet/marketDemo.ts` | Issue #217: în datele de probă pentru revânzare, „Curtea cu Nuci” devine „Berăria NIBIRU” (Claude Code) | da (build) |
 | 2026-12-12 | `frontend/src/components/checkout/CartExtras.tsx`, `frontend/src/pages/checkout/CartPage.tsx` | Issue #219: în coș, „Completează-ți ziua” cu autobuzul din ziua evenimentului (adăugat dintr-un tap) și cazarea; coșul gol arată evenimentele care urmează (Claude Code) | da (build; ca vizitator la 390 px, autobuzul ajunge în coș) |
+| 2026-12-12 | `frontend/src/pages/checkout/TicketView.tsx`, `frontend/src/components/checkout/TicketCard.tsx`, `frontend/src/components/wallet/ResaleTicket.tsx`, `frontend/src/pages/wallet/Resale.tsx` | Issue #224: QR-ul viu (`LiveTicketQR` de la Denis) pe bilet și în ecranul de scanare, scutul „Activat pe telefon” pe cardul biletului; taxa de transfer și „Primești” la revânzare (Claude Code) | da (build; ca `ioana` la 390 px: activare, cod viu, revânzare cu 80 de lei, taxă 10, primești 70) |
 
 ## Petru
 
