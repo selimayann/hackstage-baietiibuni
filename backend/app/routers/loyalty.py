@@ -5,8 +5,8 @@ Plată SIMULATĂ la abonamente.
 """
 from fastapi import APIRouter, Depends
 
-from app.core import auth, perks, points, subscriptions
-from app.core.models import ReferralBody, SubscribeBody
+from app.core import auth, perks, points, subscriptions, viral
+from app.core.models import ReferralBody, SubscribeBody, ViralClipBody, ViralDecisionBody, ViralRefreshBody
 
 router = APIRouter(tags=["loyalty"])
 
@@ -71,3 +71,34 @@ def my_vouchers(user: dict = Depends(auth.require_user)) -> list[dict]:
 def points_economy(user: dict = Depends(auth.require_role("organizer"))) -> dict:
     """Cât costă programul de puncte: puncte date și cheltuite, vouchere, cât s-a dat înapoi din încasările standurilor."""
     return perks.economy()
+
+
+# ------------------------------------------------ clipuri virale pe TikTok (core/viral.py)
+
+
+@router.get("/viral/me")
+def my_viral(user: dict = Depends(auth.require_user)) -> dict:
+    """Codul personal, regulile și clipurile mele."""
+    return viral.mine(user["id"])
+
+
+@router.post("/viral/clips")
+def submit_viral(body: ViralClipBody, user: dict = Depends(auth.require_user)) -> dict:
+    """Linkul clipului de pe TikTok și captura postării. Claude citește descrierea, codul și views-urile."""
+    return viral.submit(user, body.url, body.screenshot)
+
+
+@router.post("/viral/clips/{clip_id}/refresh")
+def refresh_viral(clip_id: str, body: ViralRefreshBody, user: dict = Depends(auth.require_user)) -> dict:
+    """Captură nouă: dacă views-urile au trecut de încă un prag de 100.000, dă punctele noi."""
+    return viral.refresh(user, clip_id, body.screenshot)
+
+
+@router.get("/organizer/viral")
+def viral_queue(user: dict = Depends(auth.require_role("organizer"))) -> dict:
+    return viral.queue()
+
+
+@router.post("/organizer/viral/{clip_id}")
+def viral_decide(clip_id: str, body: ViralDecisionBody, user: dict = Depends(auth.require_role("organizer"))) -> dict:
+    return viral.decide(clip_id, body.approve, body.views)

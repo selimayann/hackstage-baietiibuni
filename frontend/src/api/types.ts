@@ -1044,3 +1044,44 @@ export interface DemoAccounts {
   enabled: boolean
   accounts: DemoAccount[]
 }
+
+/** Un clip de pe TikTok trimis pentru puncte (core/viral.py). Views-urile le citește Claude din captura postării. */
+export interface ViralClip {
+  id: string
+  url: string
+  caption: string | null
+  /** approved: dă puncte; review: decide organizatorul; rejected: nu e de la festival */
+  status: 'approved' | 'review' | 'rejected'
+  ai_reason: string | null
+  ai_confidence: number | null
+  views: number | null
+  points_paid: number
+  /** pragul de views de la care vin următoarele puncte; null când clipul a atins plafonul */
+  next_points_at: number | null
+  created_at: ISODate
+  views_checked_at: ISODate | null
+  /** doar la trimitere, recitire și decizie: punctele date acum */
+  points_awarded?: number
+  /** doar pentru organizator */
+  first_name?: string
+}
+
+export interface ViralMe {
+  /** codul personal, de scris în descriere lângă `hashtag` */
+  tag: string
+  hashtag: string
+  points_per_step: number
+  views_per_step: number
+  max_points_per_clip: number
+  clips: ViralClip[]
+}
+
+export interface ViralQueue {
+  review: ViralClip[]
+  recent: ViralClip[]
+  approved: number
+  rejected: number
+  views: number
+  points_paid: number
+  cost_lei: number
+}
