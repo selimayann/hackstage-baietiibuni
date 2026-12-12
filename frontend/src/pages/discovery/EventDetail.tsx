@@ -55,7 +55,7 @@ function EventView({ event, demo }: { event: EventDetailT; demo: boolean }) {
   return (
     <div className="bg-canvas text-ink">
       <div className="relative isolate flex min-h-[70vh] items-end overflow-hidden">
-        <img src={event.poster_url || eventPhoto(event.slug, event.tags)} alt="" fetchPriority="high" className="v-kenburns absolute inset-0 -z-10 h-full w-full object-cover" />
+        <img src={event.poster_url || eventPhoto(event.slug, event.tags).lg} srcSet={event.poster_url ? undefined : eventPhoto(event.slug, event.tags).srcSet} sizes="100vw" alt="" fetchPriority="high" className="v-kenburns absolute inset-0 -z-10 h-full w-full object-cover" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-canvas via-canvas/60 to-canvas/20" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-canvas/70 to-transparent" />
         <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pb-10 pt-6 text-ink sm:pt-10">

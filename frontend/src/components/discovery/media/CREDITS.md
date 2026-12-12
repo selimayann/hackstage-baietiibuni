@@ -1,6 +1,6 @@
 # Fotografii folosite în paginile de descoperire
 
-Toate sunt de pe Wikimedia Commons, cu licență liberă. Au fost redimensionate și convertite în WebP; „umbrellas” e decupată jos (semnătura autorului e trecută aici). Nicio fotografie nu arată artiști, locații sau mărci VALURI: sunt imagini de atmosferă.
+Toate sunt de pe Wikimedia Commons, cu licență liberă. Au fost redimensionate și convertite în WebP (`crowd-lights-800.webp` e varianta pentru telefon a lui `crowd-lights.webp`); „umbrellas” e decupată jos (semnătura autorului e trecută aici). Sunt imagini de atmosferă: nicio fotografie nu arată sau nu numește artiști, festivaluri, locații ori mărci reale.
 
 | Fișier | Autor | Licență | Sursa |
 |---|---|---|---|
@@ -8,7 +8,7 @@ Toate sunt de pe Wikimedia Commons, cu licență liberă. Au fost redimensionate
 | `beach-stage.webp` | PattayaPatrol | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [DSC 6184 A large crowd gathers on the beachfront at night colorful stage lights and city high-rises glowing in the background as people enjoy an outdoor concert or festival.jpg](https://commons.wikimedia.org/wiki/File:DSC_6184_A_large_crowd_gathers_on_the_beachfront_at_night_colorful_stage_lights_and_city_high-rises_glowing_in_the_background_as_people_enjoy_an_outdoor_concert_or_festival.jpg) |
 | `sea-sunset.webp` | Alexkom000 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | [2025-05-11 Sunset over the Adriatic Sea seen from Šušanj Beach, Bar 1.jpg](https://commons.wikimedia.org/wiki/File:2025-05-11_Sunset_over_the_Adriatic_Sea_seen_from_%C5%A0u%C5%A1anj_Beach,_Bar_1.jpg) |
 | `hero-sunset.webp` | Joshua Fuller joshuafuller | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) | [Leigh-on-Sea beach sunset (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Leigh-on-Sea_beach_sunset_(Unsplash).jpg) |
-| `beach-party.webp` | Vyacheslav Argenberg | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | [Night beach party by DJ Martin Landers, Twilight, Popovka Beach, Crimea.jpg](https://commons.wikimedia.org/wiki/File:Night_beach_party_by_DJ_Martin_Landers,_Twilight,_Popovka_Beach,_Crimea.jpg) |
+| `beach-party.webp` | Vyacheslav Argenberg | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | [Gili Trawangan Island, Sunset party on the beach, Indonesia.jpg](https://commons.wikimedia.org/wiki/File:Gili_Trawangan_Island,_Sunset_party_on_the_beach,_Indonesia.jpg) |
 | `beach-night.webp` | Vyacheslav Argenberg | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | [Night party at the beach, lights and sounds, Koh Chang, Thailand.jpg](https://commons.wikimedia.org/wiki/File:Night_party_at_the_beach,_lights_and_sounds,_Koh_Chang,_Thailand.jpg) |
 | `dance-beach.webp` | Vyacheslav Argenberg | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | [People dancing on the beach, Night party, Gili Trawangan (island), Indonesia.jpg](https://commons.wikimedia.org/wiki/File:People_dancing_on_the_beach,_Night_party,_Gili_Trawangan_(island),_Indonesia.jpg) |
 | `umbrellas.webp` | Francesca Capochiani | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) | [Beach Umbrellas (75787661).jpeg](https://commons.wikimedia.org/wiki/File:Beach_Umbrellas_(75787661).jpeg) |
