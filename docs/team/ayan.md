@@ -40,7 +40,7 @@
 3. ✅ **Reducerile** (`app/core/discounts.py`): setările organizatorului, `discounts.grant` pentru Zirka, cuponul personal în coș și la plată.
 4. ✅ **Planetele** (`app/core/planets.py`, date în `planets.json`): `GET /planets`, `GET /planets/{slug}`.
 5. ✅ **`frontend/src/api/location.ts`:** `startLocationSharing()`, cu GPS și rezerva fără semnal.
-6. **Aplicația de Android** (`mobile/`): aplicația împachetată, apoi locația în fundal și Bluetooth între telefoane.
+6. ✅ **Aplicația de Android** (`mobile/`): aplicația împachetată, locația în fundal, Bluetooth între telefoane și vocea prin punte. APK-ul se construiește (`mobile/README.md`). **Rămâne de încercat pe două telefoane reale.**
 
 ## WAVEZ: task-urile tale noi (12 dec)
 

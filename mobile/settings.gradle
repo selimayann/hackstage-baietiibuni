@@ -1,0 +1,17 @@
+// Owner: Ayan. Aplicația de Android a WAVEZ (docs/WAVEZ2.md). Vezi mobile/README.md.
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = "wavez"
+include ':app'

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WAVEZ</string>
+    <string name="channel_name">Găsește-ți oamenii</string>
+    <string name="notif_title">Îți împarți locația cu prietenii</string>
+    <string name="notif_text">Telefonul poate fi găsit și fără internet. Apasă ca să deschizi WAVEZ.</string>
+    <string name="notif_stop">Oprește</string>
+    <string name="offline_title">Nu ai internet</string>
+    <string name="offline_text">WAVEZ se deschide singur când revine rețeaua. Dacă ți-ai pornit locația, prietenii te pot găsi în continuare prin Bluetooth.</string>
+    <string name="offline_retry">Încearcă din nou</string>
+</resources>
