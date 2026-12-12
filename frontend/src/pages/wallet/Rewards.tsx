@@ -1,5 +1,5 @@
 // Owner: Alex. Task: docs/team/alex.md, secțiunea „WAVEZ” (P1: 6, P2: 7, P3: 11). Contract: docs/API_CONTRACT.md, „Puncte, recompense și abonamente”.
-// Puncte și recompense: soldul, nivelul cu bara până la următorul, cum câștigi puncte, codul de recomandare.
+// Puncte și recompense: soldul de puncte, cum câștigi puncte, codul de recomandare. Fără niveluri afișate (cerut de Alex, 12 dec.).
 import { Check, Copy, DoorOpen, Film, Gift, Heart, MapPin, ShoppingBag, Sparkles, Users, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { claimReferral, getPoints, getRewards } from '../../api/client'
@@ -13,13 +13,6 @@ import { isNotReady, isUnauthorized, messageOf } from '../../components/wallet/b
 import { demoClaimReferral, demoPoints } from '../../components/wallet/demo'
 import { useAuth } from '../../state/AuthContext'
 
-/** Nivelurile din contract: Val (0), Maree (500), Furtună (1500). */
-const LEVELS = [
-  { name: 'Val', from: 0 },
-  { name: 'Maree', from: 500 },
-  { name: 'Furtună', from: 1500 },
-]
-
 const EARN: { icon: LucideIcon; label: string; points: string }[] = [
   { icon: DoorOpen, label: 'Intri la festival (scanare la poartă)', points: '+100' },
   { icon: Users, label: 'Aduci un prieten cu codul tău', points: '+150' },
@@ -30,41 +23,6 @@ const EARN: { icon: LucideIcon; label: string; points: string }[] = [
 ]
 
 const fmt = (n: number) => n.toLocaleString('ro-RO')
-
-function LevelBar({ p }: { p: PointsSummary }) {
-  const current = [...LEVELS].reverse().find((l) => p.lifetime >= l.from) ?? LEVELS[0]
-  const next = LEVELS.find((l) => l.from > p.lifetime)
-  const target = p.next_level_at ?? next?.from ?? null
-  const pct = target ? Math.min(100, Math.round(((p.lifetime - current.from) / (target - current.from)) * 100)) : 100
-  const nextName = next?.name
-  return (
-    <div>
-      <div className="mb-2 flex items-baseline justify-between gap-3">
-        <p className="text-sm text-muted">
-          Nivel <strong className="text-lg text-primary">{p.level}</strong>
-        </p>
-        <p className="text-xs text-muted">{target && nextName ? `${fmt(target - p.lifetime)} puncte până la ${nextName}` : 'Ai atins nivelul maxim'}</p>
-      </div>
-      <div
-        className="h-3 overflow-hidden rounded-full bg-subtle"
-        role="progressbar"
-        aria-label={nextName ? `Progres până la nivelul ${nextName}` : 'Nivel maxim'}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={pct}
-      >
-        <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${pct}%` }} />
-      </div>
-      <ol className="mt-2 flex justify-between text-xs text-muted">
-        {LEVELS.map((l) => (
-          <li key={l.name} className={l.name === p.level ? 'font-bold text-ink' : ''}>
-            {l.name} · {fmt(l.from)}
-          </li>
-        ))}
-      </ol>
-    </div>
-  )
-}
 
 export default function Rewards() {
   const { user, loading: authLoading } = useAuth()
@@ -154,11 +112,10 @@ export default function Rewards() {
 
       <div className="bg-waves mb-6 rounded-3xl p-6 ring-1 ring-inset ring-line-strong sm:p-8">
         <p className="text-sm font-semibold text-primary">Punctele tale</p>
-        <p className="mb-6 mt-1 flex items-baseline gap-2 text-ink">
+        <p className="mt-1 flex items-baseline gap-2 text-ink">
           <span className="text-5xl font-extrabold tabular-nums sm:text-6xl">{fmt(points.balance)}</span>
           <span className="text-muted">puncte</span>
         </p>
-        <LevelBar p={points} />
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">

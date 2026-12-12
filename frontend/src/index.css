@@ -526,26 +526,26 @@ h3 {
   display: flex;
   width: fit-content;
   align-items: baseline;
-  gap: 1.1rem;
-  margin-left: max(-1.1rem, calc(6px - var(--m)));
-  padding: 0.05rem 1.1rem 0.1rem;
+  gap: 18px;
+  margin: 1px 0 1px max(-18px, calc(6px - var(--m)));
+  padding: 2px 18px;
   border-radius: 22px;
   color: var(--color-ink);
-  transition: background-color 0.3s var(--ease-festival), color 0.3s var(--ease-festival);
+  transition: background-color 0.3s var(--ease-festival), box-shadow 0.3s var(--ease-festival);
 }
 .mm-dot {
-  width: 0.6rem;
-  height: 0.6rem;
+  width: 10px;
+  height: 10px;
   flex-shrink: 0;
   align-self: center;
   border-radius: 999px;
-  background: var(--color-pop-coral);
+  background: var(--c, var(--color-pop-coral));
   transition: transform 0.5s var(--ease-festival);
 }
 .mm-big-label {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: clamp(2.5rem, 6.5vw, 5rem);
+  font-size: clamp(2.5rem, 5vw, 4rem);
   line-height: 1.02;
   letter-spacing: -0.045em;
   transition:
@@ -562,30 +562,35 @@ h3 {
     opacity 0.3s var(--ease-festival),
     transform 0.5s var(--ease-festival);
 }
-.mm-big:hover .mm-big-label,
-.mm-big:focus-visible .mm-big-label {
-  color: var(--color-pop-coral);
-}
-.mm-big:hover .mm-dot,
-.mm-big:focus-visible .mm-dot {
-  transform: scale(1.35);
-}
+
 .mm-big:hover .mm-big-hint,
 .mm-big:focus-visible .mm-big-hint {
   opacity: 1;
   transform: none;
 }
-.mm-big.is-active {
-  background: var(--color-pop-coral);
+.mm-big:focus-visible {
+  outline: none;
 }
+.mm-big.is-active,
+.mm-big:hover,
+.mm-big:focus-visible {
+  /* hover și pagina activă: pastilă plină, text închis, fără punct */
+  background: var(--c, var(--color-pop-coral));
+}
+.mm-big:hover .mm-big-label,
+.mm-big:focus-visible .mm-big-label,
 .mm-big.is-active .mm-big-label {
-  color: #140805;
+  color: #0a0c05;
 }
+.mm-big:hover .mm-dot,
+.mm-big:focus-visible .mm-dot,
 .mm-big.is-active .mm-dot {
   display: none;
 }
+.mm-big:hover .mm-big-hint,
+.mm-big:focus-visible .mm-big-hint,
 .mm-big.is-active .mm-big-hint {
-  color: #140805;
+  color: #0a0c05;
   opacity: 0.75;
   transform: none;
 }
