@@ -54,6 +54,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `frontend/src/pages/discovery/*`, `components/discovery/*` | Trecerea pe tokenii temei și pe componentele UI ale lui Denis, accesibilitate (combobox, ordinea titlurilor), reparații vizuale (#28) | da |
 | 2026-12-12 | `components/discovery/PosterArt.tsx`, `motion.css`, `Reveal.tsx`, `pages/discovery/Home.tsx`, `EventDetail.tsx` | Soare nou fără bare, valuri animate, sclipiri pe apă, titlu care urcă, bandă aurie care curge singură, apariție la scroll (toate oprite la prefers-reduced-motion) | da |
 | 2026-12-12 | `components/discovery/photos.ts`, `media/` (+ `CREDITS.md`), `EventCard.tsx`, `pages/discovery/Home.tsx`, `EventDetail.tsx` | Redesign „mai puțin template”: fotografii libere de pe Wikimedia Commons (autor și licență în CREDITS.md), line-up ca afiș, countdown, cifre mari, secțiune foto pe toată lățimea, asistent în negru/auriu cu exemplu de conversație, program ca linie de timp | da |
+| 2026-12-12 | `components/discovery/SeasonBar.tsx`, `PriceToast.tsx`, `VisitInfo.tsx`, `motion.css`, `TicketTierCard.tsx`, `useCatalog.ts`, `pages/discovery/Home.tsx` | Idei de interacțiune reimplementate de la zero: lumini care curg pe banner, punct „în vânzare acum”, notificare cu creșterea reală de preț (o dată pe sesiune), bara sezonului „Tu ești aici”, prețul în rate (aceeași formulă ca backend-ul), „Cum ajungi” cu Google Maps/Waze și întrebări frecvente din API | da |
 
 ## Alex
 

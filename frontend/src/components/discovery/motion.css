@@ -58,7 +58,37 @@
 
 .v-kenburns { animation: valuri-kenburns 20s ease-out both; }
 
+/* lumini care curg pe marginea de jos a bannerului (auriu, turcoaz, coral) */
+@keyframes valuri-drift {
+  0% { transform: translateX(-30%) scaleY(1); }
+  50% { transform: translateX(30%) scaleY(1.35); }
+  100% { transform: translateX(-30%) scaleY(1); }
+}
+.v-lights { position: absolute; inset: auto 0 0 0; height: 45%; overflow: hidden; pointer-events: none; mix-blend-mode: screen; }
+.v-lights > span {
+  position: absolute; bottom: -35%; width: 55%; height: 80%; border-radius: 50%;
+  filter: blur(60px); opacity: 0.38; animation: valuri-drift 14s ease-in-out infinite;
+}
+.v-lights > span:nth-child(1) { left: -5%; background: #fbbf24; }
+.v-lights > span:nth-child(2) { left: 30%; background: #22d3ee; animation-duration: 19s; animation-delay: -6s; opacity: 0.28; }
+.v-lights > span:nth-child(3) { left: 60%; background: #fb7185; animation-duration: 23s; animation-delay: -11s; opacity: 0.25; }
+
+/* punct care pulsează: „în vânzare acum” */
+@keyframes valuri-ping { 75%, 100% { transform: scale(2.4); opacity: 0; } }
+.v-ping { position: relative; display: inline-flex; width: 0.55rem; height: 0.55rem; }
+.v-ping::before, .v-ping::after { content: ''; position: absolute; inset: 0; border-radius: 9999px; background: currentColor; }
+.v-ping::before { animation: valuri-ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite; opacity: 0.7; }
+
+/* notificarea din colț intră de jos */
+@keyframes valuri-toast { from { opacity: 0; transform: translateY(24px) scale(0.98); } to { opacity: 1; transform: none; } }
+.v-toast { animation: valuri-toast 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+/* bara sezonului se umple până la azi */
+@keyframes valuri-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.v-fill { transform-origin: left; animation: valuri-fill 1.4s 0.2s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
 @media (prefers-reduced-motion: reduce) {
-  .v-rise > *, .v-fade-in, .v-fade-in-late, .v-wave, .v-wave-slow, .v-glow, .v-shimmer, .v-marquee, .v-kenburns { animation: none !important; }
+  .v-rise > *, .v-fade-in, .v-fade-in-late, .v-wave, .v-wave-slow, .v-glow, .v-shimmer, .v-marquee, .v-kenburns,
+  .v-lights > span, .v-ping::before, .v-toast, .v-fill { animation: none !important; }
   .v-reveal { opacity: 1; transform: none; transition: none; }
 }

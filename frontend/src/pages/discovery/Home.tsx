@@ -2,11 +2,14 @@
 import { ArrowRight, ArrowUpRight, CalendarDays, Sparkles, Ticket } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import type { EventSummary } from '../../api/types'
+import type { EventDetail, EventSummary } from '../../api/types'
 import { BRAND } from '../../brand'
 import EventCard from '../../components/discovery/EventCard'
 import { eventDays, formatDate, formatRon, toDayKey } from '../../components/discovery/format'
 import HScroller from '../../components/discovery/HScroller'
+import PriceToast from '../../components/discovery/PriceToast'
+import SeasonBar from '../../components/discovery/SeasonBar'
+import VisitInfo from '../../components/discovery/VisitInfo'
 import { PHOTOS, locationPhoto } from '../../components/discovery/photos'
 import Reveal from '../../components/discovery/Reveal'
 import SearchBar from '../../components/discovery/SearchBar'
@@ -19,7 +22,8 @@ const askAssistant = (prompt: string) => window.dispatchEvent(new CustomEvent('a
 const PROMPTS = ['Planifică-mi un weekend cu buget de 600 RON', 'Ce concerte sunt sâmbătă seara?', 'Ce am voie să aduc la festival?']
 
 export default function Home() {
-  const [today] = useState(() => toDayKey(new Date()))
+  const [now] = useState(() => Date.now())
+  const today = toDayKey(new Date(now))
   const { data, loading, error, demo } = useEvents({ from: today })
 
   const hero = useMemo(() => (data ?? []).find((e) => e.is_featured) ?? data?.[0], [data])
@@ -41,6 +45,7 @@ export default function Home() {
         </div>
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-canvas via-canvas/55 via-35% to-canvas/20" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-canvas/80 via-canvas/25 via-50% to-transparent" />
+        <div className="v-lights -z-10" aria-hidden="true"><span /><span /><span /></div>
         <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 pb-14 pt-32 lg:grid-cols-[1fr_auto] lg:items-end">
           <div>
             <p className="v-fade-in mb-6 text-sm font-bold uppercase tracking-[0.3em] text-price">{BRAND.tagline}</p>
@@ -59,7 +64,7 @@ export default function Home() {
             </div>
             <SearchBar className="v-fade-in-late mt-6 max-w-xl" />
           </div>
-          {hero && <Countdown event={hero} />}
+          {hero && <Countdown event={hero} detail={heroDetail} />}
         </div>
       </section>
 
@@ -93,6 +98,8 @@ export default function Home() {
         {loading && !data && <Loading />}
       </div>
 
+      {data && <SeasonBar events={data} now={now} />}
+
       {/* LINE-UP ca pe un afiș */}
       {hero && heroDetail && heroDetail.artists.length > 0 && (
         <Reveal><section aria-labelledby="lineup" className="mx-auto max-w-7xl px-4 pt-24 text-center">
@@ -123,7 +130,7 @@ export default function Home() {
             [heroDetail?.artists.length ?? '—', 'artiști'],
             [data?.length ?? 0, 'evenimente în sezon'],
           ] as const).map(([n, label], i) => (
-            <div key={label} className={`px-4 py-10 sm:px-8 ${i % 2 ? 'border-l border-line' : ''} ${i === 2 ? 'max-lg:border-t lg:border-l' : ''} ${i === 3 ? 'max-lg:border-t' : ''}`}>
+            <div key={label} className={`border-line px-4 py-10 sm:px-8 ${i % 2 ? 'border-l border-line' : ''} ${i === 2 ? 'max-lg:border-t lg:border-l' : ''} ${i === 3 ? 'max-lg:border-t' : ''}`}>
               <p className="font-display text-7xl leading-none text-price sm:text-8xl">{n}</p>
               <p className="mt-2 text-sm font-bold uppercase tracking-widest text-muted">{label}</p>
             </div>
@@ -183,6 +190,8 @@ export default function Home() {
         </section></Reveal>
       )}
 
+      <Reveal><VisitInfo mainLocation={hero?.location_slug} /></Reveal>
+
       {/* ASISTENT: negru și auriu, cu o conversație de exemplu */}
       <Reveal><section aria-labelledby="asistent" className="mx-auto grid max-w-7xl gap-10 px-4 py-28 lg:grid-cols-2 lg:items-center">
         <div>
@@ -212,18 +221,23 @@ export default function Home() {
           </div>
         </div>
       </section></Reveal>
+      {heroDetail && <PriceToast event={heroDetail} />}
     </div>
   )
 }
 
 /** Numărătoare inversă până la evenimentul principal. */
-function Countdown({ event }: { event: EventSummary }) {
+function Countdown({ event, detail }: { event: EventSummary; detail: EventDetail | null }) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(id)
   }, [])
   const left = Math.max(0, new Date(event.starts_at).getTime() - now)
+  // rata lunară cea mai mică, din produsele care se pot plăti în rate
+  const monthly = Math.min(...(detail?.products ?? []).filter((p) => p.installments && !p.sold_out)
+    .map((p) => (p.price_total * (1 + p.installments!.fee_percent / 100)) / p.installments!.max_count))
+  const wave = detail?.products.find((p) => p.wave && !p.sold_out)?.wave
   if (left === 0) return null
   const parts: [number, string][] = [
     [Math.floor(left / 864e5), 'zile'],
@@ -234,6 +248,7 @@ function Countdown({ event }: { event: EventSummary }) {
   return (
     <Link to={`/eveniment/${event.slug}`} aria-label={`${event.title} începe în ${parts[0][0]} zile. Bilete de la ${formatRon(event.min_price)}`}
       className="v-fade-in-late group block w-fit rounded-2xl border border-ink/20 bg-canvas/40 p-5 backdrop-blur-md hover:border-primary">
+      {wave && <p className="mb-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-success"><span className="v-ping" aria-hidden="true" />{wave.current} · în vânzare acum</p>}
       <p className="text-xs font-bold uppercase tracking-[0.25em] text-price">{event.title} începe în</p>
       <p className="mt-3 flex gap-4">
         {parts.map(([n, l]) => (
@@ -246,6 +261,7 @@ function Countdown({ event }: { event: EventSummary }) {
       <p className="mt-4 flex items-center gap-1 text-sm font-bold uppercase tracking-wide group-hover:text-price">
         Bilete de la {formatRon(event.min_price)} <ArrowRight size={16} aria-hidden="true" />
       </p>
+      {Number.isFinite(monthly) && <p className="mt-1 text-xs text-muted">sau în rate, de la ≈ {formatRon(Math.ceil(monthly))}/lună</p>}
     </Link>
   )
 }
