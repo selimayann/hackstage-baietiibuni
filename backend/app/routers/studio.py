@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.core import auth, services
+from app.ai import moderation
 from app.studio import store
 
 router = APIRouter(tags=["studio"])
@@ -60,3 +61,13 @@ def broadcast(req: BroadcastRequest, user: dict = Depends(require_artist)) -> di
 @router.get("/studio/broadcasts")
 def broadcasts(slug: str = Depends(artist_or_demo)) -> list[dict]:
     return store.broadcasts(slug)
+
+
+class ModerationRequest(BaseModel):
+    text: str = Field(..., max_length=moderation.MAX_CHARS)
+
+
+@router.post("/moderation/check")
+def moderation_check(body: ModerationRequest, user: dict = Depends(auth.require_user)) -> dict:
+    """`ModerationResult`, pentru previzualizare în formulare. Doar cu cont (apel la AI), limită 30/min în ratelimit."""
+    return moderation.check(body.text)
