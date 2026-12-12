@@ -1,14 +1,16 @@
 // Owner: Robert. Task: docs/team/robert.md (5). Pagina de acasă, în stil de festival (temă închisă la culoare).
-import { ArrowRight, ArrowUpRight, CalendarDays, Sparkles, Ticket } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Sparkles } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import type { EventDetail, EventSummary } from '../../api/types'
-import { BRAND } from '../../brand'
 import RoleBand from '../../components/layout/RoleBand'
 import FromYourArtists from '../../components/community/FromYourArtists'
 import HubArtists from '../../components/community/HubArtists'
-import PlanetBanner from '../../components/hud/PlanetBanner'
-import { PLANET_EVENT, chosenPlanet } from '../../components/hud/people'
+import PlanetHero from '../../components/galaxy/PlanetHero'
+import SolarSystem from '../../components/galaxy/SolarSystem'
+import { MAIN_PLANET } from '../../components/galaxy/favorites'
+import { useGalaxy } from '../../components/galaxy/useGalaxy'
+import { useAuth } from '../../state/AuthContext'
 import EventCard from '../../components/discovery/EventCard'
 import { formatDate, formatRon, toDayKey } from '../../components/discovery/format'
 import HScroller from '../../components/discovery/HScroller'
@@ -34,15 +36,17 @@ export default function Home() {
 
   const hero = useMemo(() => (data ?? []).find((e) => e.is_featured) ?? data?.[0], [data])
   const { data: heroDetail } = useEvent(hero?.slug)
-  // WAVEZ 2: planeta aleasă hotărăște ce evenimente apar primele
-  const [planet, setPlanet] = useState(chosenPlanet)
+  // planeta aleasă hotărăște ce evenimente apar primele
+  const gx = useGalaxy()
+  const planet = gx.current
+  const { user } = useAuth()
+  const { hash } = useLocation()
   useEffect(() => {
-    const on = (e: Event) => setPlanet((e as CustomEvent<string>).detail)
-    window.addEventListener(PLANET_EVENT, on)
-    return () => window.removeEventListener(PLANET_EVENT, on)
-  }, [])
+    // „/planete” și linkurile vechi trimit aici, la #galaxie
+    if (hash === '#galaxie' && gx.planets.length) document.getElementById('galaxie')?.scrollIntoView()
+  }, [hash, gx.planets.length])
   const upcoming = useMemo(() => {
-    const mine = (e: { planet?: string }) => (e.planet ?? 'valuri') === planet
+    const mine = (e: { planet?: string }) => (e.planet ?? MAIN_PLANET) === planet
     return [...(data ?? [])].sort((a, b) => Number(mine(b)) - Number(mine(a))).slice(0, 10)
   }, [data, planet])
   const locations = useMemo(() => {
@@ -53,40 +57,11 @@ export default function Home() {
 
   return (
     <div className="wz bg-canvas text-ink">
-      {/* HERO: un card mare, rotunjit, cu fotografie și lumină de seară */}
-      <section className="relative z-10 px-2 pt-[4.5rem] sm:px-4">
-       <div className="relative isolate flex min-h-[86vh] items-end overflow-hidden rounded-[1.75rem] ring-1 ring-white/10 sm:rounded-[2.25rem]">
-        <div className="absolute inset-0 -z-10 overflow-hidden">
-          <img src={PHOTOS.crowdLights.lg} srcSet={PHOTOS.crowdLights.srcSet} sizes="100vw" width={1920} height={1280} alt="" fetchPriority="high" className="v-kenburns h-full w-full object-cover" />
-        </div>
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-canvas via-canvas/55 via-35% to-canvas/20" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-canvas/80 via-canvas/25 via-50% to-transparent" />
-        {/* lumina de seară: violet sus, roz-portocaliu jos */}
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_70%_60%_at_85%_0%,rgb(124_58_237/0.35),transparent_70%),radial-gradient(ellipse_80%_50%_at_20%_100%,rgb(236_72_153/0.28),transparent_70%)]" />
-        <div className="v-lights -z-10" aria-hidden="true"><span /><span /><span /></div>
-        <div className="mx-auto grid w-full max-w-7xl gap-10 px-5 pb-12 pt-28 sm:px-10 sm:pb-16 lg:grid-cols-[1fr_auto] lg:items-end">
-          <div>
-            <p className="wz-eyebrow v-fade-in mb-5">{BRAND.tagline}</p>
-            <h1 className="v-rise max-w-4xl text-5xl leading-[0.98] sm:text-7xl lg:text-[6.25rem]">
-              <span>Vara începe la</span>
-              <span><mark className="wz-mark">{BRAND.name}.</mark></span>
-            </h1>
-            <div className="v-fade-in-late mt-8 flex flex-wrap items-center gap-3">
-              <Link to={hero ? `/eveniment/${hero.slug}?bilete=1` : '/evenimente'}
-                className="flex min-h-12 items-center gap-2 rounded-full bg-primary px-7 text-base font-bold text-on-primary shadow-[0_10px_30px_-10px_var(--color-primary)] transition hover:-translate-y-0.5 hover:bg-primary-hover">
-                <Ticket size={20} aria-hidden="true" /> Cumpără bilet
-              </Link>
-              <Link to="/calendar" className="flex min-h-12 items-center gap-2 rounded-full border border-white/25 bg-white/5 px-6 font-semibold backdrop-blur transition hover:bg-white hover:text-canvas">
-                <CalendarDays size={18} aria-hidden="true" /> Calendar
-              </Link>
-            </div>
-            <SearchBar className="v-fade-in-late mt-6 max-w-xl" />
-          </div>
-          {/* locul casetei e rezervat de la început, ca titlul să nu sară când sosesc datele */}
-          <div className="min-h-[15.5rem] lg:min-h-0">{hero && <Countdown event={hero} detail={heroDetail} />}</div>
-        </div>
-       </div>
-      </section>
+      {/* SUS: planeta pe care ești, mare, cu favoritele lângă ea (glisare 3D). Componentele sunt în components/galaxy (Ayan). */}
+      <PlanetHero galaxyName={gx.galaxy?.name ?? null} planets={gx.planets} favorites={gx.favorites} current={gx.current} onChoose={gx.choose}
+        ticketHref={hero ? `/eveniment/${hero.slug}?bilete=1` : undefined}>
+        <SearchBar className="max-w-xl" />
+      </PlanetHero>
 
       {/* BANDĂ cu date și prețuri, care curge */}
       {upcoming.length > 0 && (
@@ -112,8 +87,13 @@ export default function Home() {
         </section>
       )}
 
-      {/* WAVEZ 2: pe ce planetă ești (nimic pe VALURI) */}
-      <PlanetBanner className="mt-8" />
+      {/* Galaxia întreagă: sistemul solar 3D, cu toate planetele */}
+      {gx.planets.length > 0 && (
+        <SolarSystem galaxyName={gx.galaxy?.name ?? null} planets={gx.planets} current={gx.current} favorites={gx.favorites}
+          onChoose={gx.choose} onToggleFavorite={gx.toggle} canCreate={user?.role === 'organizer'} />
+      )}
+      {/* numărătoarea până la evenimentul principal: doar pe planeta principală */}
+      {hero && planet === MAIN_PLANET && <div className="mx-auto mt-10 max-w-7xl px-4"><Countdown event={hero} detail={heroDetail} /></div>}
       {/* „Pentru tine”, după rol (componenta lui Denis); fără cont nu apare nimic */}
       <RoleBand className="mt-10" />
       <FromYourArtists className="mt-10" />
