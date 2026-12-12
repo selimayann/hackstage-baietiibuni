@@ -34,6 +34,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `backend/app/core/*`, `backend/app/routers/{catalog,cart,checkout,tickets}.py`, `backend/app/main.py` | Catalog, motorul de prețuri, coș cu rezervare și conflicte, checkout simulat, bilete QR (Claude Code) | da (testat cap-coadă) |
 | 2026-12-12 | `backend/app/core/{store,pricing,services}.py`, `backend/.env.example` | Salvarea stării pe disc, prețuri rotunde, `TICKET_SECRET` (Claude Code) | da (testat, inclusiv repornirea) |
 | 2026-12-12 | `docker-compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf`, secțiunea Docker din `CLAUDE.md` | Containerizarea aplicației (Claude Code) | da (testat flux complet prin nginx) |
+| 2026-12-12 | `backend/app/core/services.py` | Locurile pentru camping, mese și padel se verifică pe fiecare noapte sau slot (prin `check_availability` al lui Onete), nu din stocul global; stocul global nu mai scade pentru ele (Claude Code) | da (testat) |
 
 ## Robert
 
