@@ -199,13 +199,18 @@ Povestea, rolurile și prioritățile sunt în `docs/WAVEZ.md`. Aici e doar cont
 - **Bani simulați:** portofel, abonamente, revânzare. Nicio rută nu primește date de card.
 - **Rutele care nu sunt gata** răspund 404. Paginile arată o stare goală, nu o eroare.
 
+**Ce e gata în nucleu (Ayan, 12 dec):** roluri și profil; familie, brățară, poartă și notificări; portofel; puncte, recompense, coduri de recomandare și abonamente. **Încă nu:** presale, revânzare și `POST /tickets/{code}/assign`.
+
 ### Roluri și profil (Ayan)
 
 | Metodă | Rută | Ce face |
 |---|---|---|
 | POST | `/auth/register` | Primește în plus, opțional, `birth_date`, `language`, `country`. |
 | PATCH | `/auth/me` | Primește în plus `language`, `country`, `birth_date`. |
-| GET | `/auth/me` | `User` are acum `role`, `artist_slug`, `is_minor`, `language`, `country`. |
+| GET | `/auth/me` | `User` are acum `role`, `artist_slug`, `is_minor`, `language`, `country`, `birth_date`. |
+
+- **Data nașterii se pune o singură dată** (la înregistrare sau din cont). După aceea, `PATCH` cu altă dată răspunde 400: altfel un minor ar deveni „adult” din două clickuri.
+- **Conturile demo** (`…@wavez.demo`: `ioana`, `mama`, `andrei`, `lena`, `artist`, `organizator`) apar cu `DEMO_SEED=1` și cu parola din `DEMO_PASSWORD`. `andrei` are 15 ani și e legat de `mama`; `artist` administrează `luna-valcu`; `lena` are limba `de` și e abonată la `luna-valcu`.
 
 Rolurile `artist` și `organizer` nu se pot alege la înregistrare. Le au doar conturile demo (`DEMO_SEED=1`).
 
@@ -213,16 +218,16 @@ Rolurile `artist` și `organizer` nu se pot alege la înregistrare. Le au doar c
 
 | Metodă | Rută | Ce face |
 |---|---|---|
-| GET | `/family` | `FamilyMember[]`: copiii mei (cu `inside` și `last_event`) sau părinții mei. |
-| POST | `/family/invite` | Părintele primește un `FamilyInvite` (cod de 6 caractere, valabil 30 de minute). |
+| GET | `/family` | `FamilyMember[]`: copiii mei (cu `inside`, `last_event` și `wallet_balance`), apoi părinții mei (doar numele). |
+| POST | `/family/invite` | Părintele primește un `FamilyInvite` (cod de 6 caractere, valabil 30 de minute). 403 pentru un cont de minor. |
 | POST | `/family/join` `{code}` | Copilul introduce codul. Legătura se face doar așa, cu acordul amândurora. |
 | DELETE | `/family/{user_id}` | Rupe legătura. O poate face oricare dintre cei doi. |
 | GET | `/family/{child_id}/events` | `GateEvent[]`, cele mai noi primele. Doar pentru părintele legat (403 altfel). |
 | GET | `/me/wristband` | `Wristband` sau `null`. |
-| POST | `/me/wristband` `{display_name}` | Leagă numele de pe brățară de cont. 409 dacă numele e luat. |
+| POST | `/me/wristband` `{display_name}` | Leagă numele de pe brățară de cont. 409 dacă numele e luat. `ble_id` îl alege serverul (de la 10 în sus; 1–9 sunt ale numelor din firmware). |
 | GET | `/me/notifications` | `AppNotification[]`, cele mai noi primele (cel mult 50). |
 | POST | `/me/notifications/read` `{ids?}` | Le marchează citite. Fără `ids`: pe toate. |
-| GET | `/organizer/gate` | `GateOverview`: câți sunt înăuntru, ultimele evenimente, trecerile fără scanare. |
+| GET | `/organizer/gate` | `GateOverview`: câți sunt înăuntru, ultimele evenimente, trecerile fără scanare. Numele fanilor vin mascate (`A***`): organizatorul vede cifre și alerte, nu persoane. |
 | POST | `/tickets/{code}/assign` `{user_id}` | Cumpărătorul dă biletul unui copil legat de contul lui. |
 
 **Poarta (ruta apelată de ESP32).** Formatul e fix în firmware, deci nu se schimbă fără Petru. Sursa de adevăr: `hardware/README.md`, secțiunea 7.1.
@@ -237,7 +242,8 @@ Content-Type: application/json
 - `event` ∈ `intrat`, `iesit`, `trecere_fara_scanare` (atunci `fan_name` e `necunoscut`).
 - Răspuns: **201 fără corp**. 401 dacă cheia lipsește sau e greșită. Ruta e oprită (404) când `GATE_API_KEY` e gol. Poate doar să adauge, nu să citească.
 - Serverul caută contul după `fan_name` în brățări (fără diferență de majuscule). Un nume necunoscut se salvează, fără notificare.
-- `intrat` / `iesit`: fiecare părinte legat primește notificarea „Andrei a intrat în festival · Poarta 1 · 18:42”.
+- `intrat` / `iesit`: fiecare părinte legat primește notificarea „Andrei a intrat în festival” (`kind: gate`, corpul „Poarta 1 · 18:42”, linkul `/familie`). Prima intrare din zi dă și 100 de puncte.
+- Limită: 120 de cereri pe minut de pe același IP.
 - `trecere_fara_scanare`: primesc notificare conturile cu rol `organizer`.
 - Aplicația **nu folosește Supabase**. Backend-ul nostru răspunde pe aceeași rută, ca firmware-ul să rămână neschimbat: în `.ino`, `SUPABASE_URL` devine adresa site-ului, iar `SUPABASE_KEY` devine `GATE_API_KEY`.
 
@@ -248,7 +254,7 @@ Content-Type: application/json
 | Metodă | Rută | Ce face |
 |---|---|---|
 | GET | `/wallet` | `Wallet`: sold, `can_buy_alcohol`, tranzacții. |
-| POST | `/wallet/topup` `{amount, for_user_id?}` | Alimentare simulată, între 10 și 1000 lei. Cu `for_user_id`, părintele alimentează portofelul copilului. |
+| POST | `/wallet/topup` `{amount, for_user_id?}` | Alimentare simulată, între 10 și 1000 lei (soldul nu trece de 5000). Cu `for_user_id`, părintele alimentează portofelul copilului. Întoarce mereu portofelul TĂU; soldul copilului se vede în `GET /family`. |
 | GET | `/wallet/menu` | public. `WalletMenuItem[]`: ce se poate cumpăra la standuri. |
 | POST | `/wallet/pay` `{sku, qty}` | Plată din sold. 409 dacă nu ajung banii. **403 dacă produsul e `adults_only` și contul e de minor.** |
 | POST | `/wallet/refund` | Întoarce soldul rămas „pe card” (simulat) și îl aduce la zero. |
@@ -261,8 +267,8 @@ Content-Type: application/json
 | GET | `/rewards` | public. `Reward[]`. |
 | POST | `/rewards/{id}/redeem` | Cheltuie puncte. 409 dacă nu ajung sau stocul e zero; 403 dacă e doar pentru abonați. |
 | POST | `/referral/claim` `{code}` | Codul unui prieten: amândoi primesc puncte. O singură dată pe cont. |
-| GET | `/artists/{slug}/tiers` | public. `SubscriptionTier[]`. |
-| POST | `/artists/{slug}/subscribe` `{tier_id}` | Abonare cu plată simulată. Întoarce `Subscription`. |
+| GET | `/artists/{slug}/tiers` | public. `SubscriptionTier[]`, aceleași ca în hub-ul artistului (vin din `app/community`). Un artist fără hub nu are niveluri, deci nici abonamente. |
+| POST | `/artists/{slug}/subscribe` `{tier_id}` | Abonare cu plată simulată. Întoarce `Subscription`. Prima abonare la un artist dă 200 de puncte. |
 | DELETE | `/artists/{slug}/subscribe` | Renunță la abonament. |
 | GET | `/me/subscriptions` | `Subscription[]`. |
 
@@ -313,7 +319,7 @@ Content-Type: application/json
 
 - **Datele live sunt simulate** și pagina spune asta. `level`: `ok` sub 60% din capacitate, `busy` sub 80%, `crowded` sub 95%, `danger` peste.
 - **Avertizarea cu 30 de minute înainte:** apare când estimarea pentru o zonă ajunge la `danger`, sau când temperatura și aglomerația trec împreună de prag (`kind: 'heat'`). O avertizare `critical` creează și o notificare pentru organizatori.
-- Apa și primul ajutor sunt categorii din `Place` (`water`, `first_aid`), pe harta existentă.
+- Apa și primul ajutor sunt categorii din `Place` (`water` și `medical`), pe harta existentă.
 
 ### AI și studioul artistului (Petru)
 
@@ -355,19 +361,33 @@ Până când implementările reale sunt gata, funcțiile pot întoarce date fixe
 
 ### Pentru WAVEZ
 
-**`app/core/` (Ayan).** Astea apar primele, ca să nu blocheze pe nimeni. Până apar, lucrează cu date din JSON și ține-ți lucrurile în memorie.
+**`app/core/` (Ayan).** Sunt toate pe `main`.
 ```python
 # auth.py: dependențe FastAPI
 optional_user, require_user                        # ca până acum; user-ul are role, artist_slug, is_minor, language, country
 require_role("artist")                             # 401 fără cont, 403 cu alt rol
 get_user(user_id) -> dict | None
 
-# notifications.py
-notify(user_id, kind, title, body, link=None) -> None
-notify_role(role, kind, title, body, link=None) -> None      # de ex. toți organizatorii
+get_user(user_id) -> dict | None                   # User, cu role, is_minor, language, country
+users_with_role(role) -> list[int]
 
-# points.py
-award(user_id, reason, amount, description) -> None
+# notifications.py
+notify(user_id, kind, title, body, link=None) -> bool        # False dacă nu există contul
+notify_many(user_ids, kind, title, body, link=None) -> int
+notify_role(role, kind, title, body, link=None) -> int       # de ex. toți organizatorii
+
+# points.py  (constante: ATTENDANCE, REFERRAL, CLIP, SUBSCRIPTION, VOTE)
+award(user_id, reason, amount, description) -> None           # reason: attendance, referral, clip, purchase, subscription, vote, reward
+award_once_per_day(user_id, reason, amount, description) -> bool
+
+# family.py
+parents_of(child_id) -> list[int]
+children_of(parent_id) -> list[int]
+is_parent_of(parent_id, child_id) -> bool
+
+# wallet.py
+balance(user_id) -> float
+credit(user_id, amount, description) -> None                  # de ex. banii din revânzare
 
 # subscriptions.py
 is_subscribed(user_id, artist_slug) -> bool
@@ -376,7 +396,8 @@ subscribers(artist_slug) -> list[int]
 # docstore.py: loc generic în baza de date, pentru date care trebuie păstrate între reporniri
 put(collection, key, value: dict) -> None
 get(collection, key) -> dict | None
-find(collection, **equals) -> list[dict]           # find("follows", artist_slug="corali")
+find(collection, **equals) -> list[dict]           # find("community.follows", artist_slug="corali")
+keys(collection) -> list[str]
 delete(collection, key) -> None
 ```
 Numele colecțiilor încep cu modulul tău (`community.follows`, `festival.trips`, `studio.broadcasts`), ca să nu se calce.

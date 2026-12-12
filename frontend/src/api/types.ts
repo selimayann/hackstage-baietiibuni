@@ -171,6 +171,8 @@ export type PlaceCategory =
   | 'toalete'
   | 'intrari'
   | 'medical'
+  /** puncte de apă potabilă (WAVEZ, ziua festivalului) */
+  | 'water'
   | 'mancare'
   | 'cafea'
   | 'shopping'
@@ -259,6 +261,8 @@ export interface User {
   language: string
   /** țara (cod ISO: `RO`, `DE`...) */
   country?: string | null
+  /** `AAAA-LL-ZZ`. Se pune o singură dată: după aceea nu se mai poate schimba. */
+  birth_date?: string | null
 }
 
 /** Răspunsul la register, login și verify. `demo_code` există doar pentru că emailul de confirmare e simulat. */
@@ -343,6 +347,8 @@ export interface FamilyMember {
   /** true = e în festival acum; null = nu a trecut încă pe la poartă */
   inside?: boolean | null
   last_event?: GateEvent | null
+  /** doar la copii: soldul portofelului de festival (părintele vede soldul, nu și ce a cumpărat) */
+  wallet_balance?: number
 }
 
 export interface FamilyInvite {

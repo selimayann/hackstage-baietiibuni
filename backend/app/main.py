@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.responses import FileResponse, JSONResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 
-from app.core import ratelimit  # noqa: E402
+from app.core import demo, ratelimit  # noqa: E402
 from app.core.errors import CoreError  # noqa: E402
 from app.routers import assistant, auth, bookings, cart, catalog, checkout, content, places, tickets  # noqa: E402
 from app.routers import community, family, festival, loyalty, market, studio, wallet  # noqa: E402  (WAVEZ)
@@ -60,6 +60,14 @@ app.add_middleware(
 for module in (catalog, cart, checkout, tickets, auth, places, bookings, content, assistant,
                community, family, festival, loyalty, market, studio, wallet):
     app.include_router(module.router, prefix="/api")
+
+
+app.include_router(family.gate_router)  # poarta (ESP32): /rest/v1/gate_events, în afara /api
+
+try:  # conturile de demo (doar cu DEMO_SEED=1 și DEMO_PASSWORD); o problemă aici nu oprește pornirea
+    demo.seed()
+except Exception as exc:  # noqa: BLE001
+    print(f"[demo] conturile demo nu au putut fi pregatite: {type(exc).__name__}")
 
 
 @app.get("/api/health")
