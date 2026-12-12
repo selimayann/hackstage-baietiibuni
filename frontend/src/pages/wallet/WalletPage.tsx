@@ -1,9 +1,10 @@
 // Owner: Alex. Task: docs/team/alex.md, secțiunea „WAVEZ” (P1: 1–5, P2: 10). Contract: docs/API_CONTRACT.md, „Portofelul de festival”.
 // Portofelul de festival: sold, alimentare simulată, plata la stand, refuzul pentru minori și returnarea la final.
+import FanOnly from '../../components/wallet/FanOnly'
 import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Coffee, Lock, Plus, RotateCcw, Shirt, Ticket, UtensilsCrossed, Wine, type LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import type { WalletMenuItem, WalletTx } from '../../api/types'
+import type { Wallet, WalletMenuItem, WalletTx } from '../../api/types'
 import { formatDateTime, formatRon } from '../../components/checkout/format'
 import { Button, Card, Dialog, EmptyState, ErrorState, PageSpinner, Spinner, cn } from '../../components/ui'
 import DemoNotice from '../../components/wallet/DemoNotice'
@@ -140,14 +141,26 @@ function StandMenu({
   )
 }
 
-/** Textul după o plată la stand; cu o ofertă anti-aglomerație (#231) arată reducerea și cât s-a plătit. */
-function paidText(name: string, price: number, r: { discount_percent?: number; charged?: number }) {
+/**
+ * Textul după o plată la stand: cu o ofertă anti-aglomerație (#231) sau cu un voucher din puncte (#243) arată cât s-a economisit,
+ * apoi punctele primite.
+ */
+function paidText(name: string, price: number, r: Pick<Wallet, 'discount_percent' | 'charged' | 'voucher' | 'saved' | 'points_earned'>) {
   const pct = r.discount_percent ?? 0
-  if (pct > 0) return `Ai plătit ${name}: ${formatRon(r.charged ?? price)} în loc de ${formatRon(price)}, cu −${pct}% ofertă anti-aglomerație.`
-  return `Ai plătit ${name}: ${formatRon(r.charged ?? price)}.`
+  const charged = r.charged ?? price
+  let text =
+    pct > 0
+      ? `Ai plătit ${name}: ${formatRon(charged)} în loc de ${formatRon(price)}, cu −${pct}% ofertă anti-aglomerație.`
+      : r.voucher
+        ? `Ai plătit ${name}: ${formatRon(charged)}. Voucher: ${r.voucher}, ai economisit ${formatRon(r.saved ?? price - charged)}.`
+        : `Ai plătit ${name}: ${formatRon(charged)}.`
+  // „mai multe puncte în zonă liberă” apare când serverul spune asta în răspunsul plății (cerut în #243); nu-l ghicim din sumă
+  const pts = r.points_earned ?? 0
+  if (pts > 0) text += ` +${pts} ${pts === 1 ? 'punct' : 'puncte'}.`
+  return text
 }
 
-export default function WalletPage() {
+function WalletPageContent() {
   const w = useWallet()
   const [busy, setBusy] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<Feedback>(null)
@@ -359,5 +372,14 @@ export default function WalletPage() {
         }
       />
     </>,
+  )
+}
+
+/** Organizatorul și artistul nu cumpără și nu au portofel: văd în loc drumul spre uneltele lor. */
+export default function WalletPage() {
+  return (
+    <FanOnly>
+      <WalletPageContent />
+    </FanOnly>
   )
 }
