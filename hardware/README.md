@@ -199,6 +199,7 @@ Pentru testare fără UNO, aceleași mesaje se pot tasta în Serial Monitor-ul E
 - Stări: `IDLE` („WAVEZ Poarta 1 / Apropie-te...”), apoi `WAITING` („Scanează brățara / Ai N secunde”), apoi `RESULT` (3 s), apoi înapoi la `IDLE`.
 - `BEAM_BROKEN_LEVEL = HIGH`: lumina pe senzor = LOW, raza întreruptă = HIGH.
 - `SCAN_TIMEOUT_MS = 8000`, `RESULT_SHOW_MS = 3000`.
+- `PASS_GRACE_MS = 10000`: după un „Acces permis” scanat înainte de laser, trecerea prin rază în următoarele 10 s e a celui care a scanat (fără `WAIT`, fără `ALERT`).
 - Lista locală `FANS[] = { {UID, nume}, ... }`. UID-ul e în hexa, cu majuscule, fără spații (ex. `A1B2C3D4`), și se vede în Serial Monitor la scanare.
 - Un card scanat și fără laser (în `IDLE`) este acceptat la fel.
 
@@ -244,7 +245,7 @@ Body:
 ### 7.1b Punct de zonă (WAVEZ 2)
 Un ESP32 pus într-o zonă a festivalului (nu la ieșire) anunță că a văzut brățara cuiva acolo, ca prietenii și familia care îi pot vedea locul să afle unde e.
 - **Cum se pornește:** în `FanWave_ESP32_Manager.ino`, `ZONA` = id-ul zonei din `backend/app/data/zones.json` (de exemplu `"scena-plajei"`). Cu `ZONA` gol, placa rămâne ieșirea, ca până acum.
-- **Ce trimite**, când brățara e aproape (același prag `EXIT_RSSI` și aceeași confirmare de 1,5 s), cel mult o dată pe minut pentru același fan (`ZONE_REPEAT_MS`):
+- **Ce trimite**, când brățara e aproape (același prag `EXIT_RSSI` și aceeași confirmare de 1,5 s), cel mult o dată pe minut pentru același fan (`ZONE_REPEAT_MS`; dacă serverul nu răspunde cu 201, reîncearcă după 10 s, `ZONE_RETRY_MS`):
 ```
 POST {SUPABASE_URL}/rest/v1/zone_sightings
 apikey: {SUPABASE_KEY}                     (aceeași cheie ca la poartă)
@@ -323,3 +324,7 @@ Testul cu hardware real:
   - QR pe brățară ca rezervă la poartă.
 - **Harta aglomerației:** numărători laser sau BLE pe zone, pentru tabloul live al organizatorilor.
 - **Plăți cashless:** al doilea RC522 la bar (cu atingerea brățării), cu soldul în aplicație.
+
+### Serverul gratuit și poarta
+
+Pe Render (plan gratuit) serverul adoarme după 15 minute fără cereri, iar trezirea durează zeci de secunde. ESP32 face `GET /api/health` la pornire și la fiecare 10 minute (`KEEPALIVE_MS`), iar cererile au timeout de 12 s (`HTTP_TIMEOUT_MS`) și încă o încercare dacă nu vine niciun răspuns. Înainte de demo: deschide o dată https://valuri.onrender.com/api/health.

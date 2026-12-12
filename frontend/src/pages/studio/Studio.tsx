@@ -67,12 +67,18 @@ export default function Studio() {
     let alive = true;
     setOverview({ status: "loading" });
     setInsights({ status: "loading" });
+    // Întâi studioul; recomandările AI (care costă) doar dacă serverul ne-a lăsat să-l vedem.
+    // Cu STUDIO_DEMO=1, serverul arată studioul demo și fanilor: decide el, nu rolul din pagină.
     getStudioOverview()
-      .then((data) => alive && setOverview({ status: "ready", data }))
+      .then((data) => {
+        if (!alive) return;
+        setOverview({ status: "ready", data });
+        return getStudioInsights().then(
+          (ins) => alive && setInsights({ status: "ready", data: ins }),
+          (error) => alive && setInsights({ status: "error", error }),
+        );
+      })
       .catch((error) => alive && setOverview({ status: "error", error }));
-    getStudioInsights()
-      .then((data) => alive && setInsights({ status: "ready", data }))
-      .catch((error) => alive && setInsights({ status: "error", error }));
     return () => {
       alive = false;
     };
@@ -97,20 +103,15 @@ export default function Studio() {
       />,
     );
 
-  if (user.role && user.role !== "artist")
-    return shell(
-      <EmptyState
-        title="Studioul e doar pentru conturile de artist"
-        description="Contul tău e de fan sau de organizator."
-      />,
-    );
-
   if (overview.status === "error") {
     const forbidden =
       overview.error instanceof ApiError && overview.error.status === 403;
     return shell(
       forbidden ? (
-        <EmptyState title="Studioul e doar pentru conturile de artist" />
+        <EmptyState
+          title="Studioul e doar pentru conturile de artist"
+          description="Contul tău e de fan sau de organizator."
+        />
       ) : (
         <ErrorState
           error={overview.error}
