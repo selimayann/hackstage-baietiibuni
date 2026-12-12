@@ -6,7 +6,7 @@ import { CATEGORIES, type MapPlace } from './categories'
 import FestivalArt from './FestivalArt'
 import type { Route } from './route'
 import RouteLine from './RouteLine'
-import { startsAbove } from './routeLabels'
+import { routeFocus, startsAbove } from './routeLabels'
 
 /** Locurile desenate mari pe hartă: rămân mereu pe ea, ca repere. */
 const LANDMARKS = ['scena-dunelor', 'scena-plajei', 'faleza-valurilor', 'curtea-cu-nuci', 'camping-pescarusul', 'terenuri-padel']
@@ -29,7 +29,7 @@ interface Props {
   selectedSlug?: string
   onSelect: (slug: string) => void
   zones?: CrowdZone[]
-  /** ruta până la cel mai apropiat punct de apă sau de prim ajutor */
+  /** ruta până la un punct de apă, de prim ajutor sau până la zona unui prieten */
   route?: Route
 }
 
@@ -40,8 +40,8 @@ export default function FestivalMap({ all, places, selectedSlug, onSelect, zones
   const pins = places.filter((p) => !LANDMARKS.includes(p.slug))
   const target = all.find((p) => p.slug === selectedSlug)
 
-  // Locul ales din listă sau mijlocul rutei ajunge în centru; fără ele, harta pornește centrată
-  const x = route ? (route.line[0][0] + route.line[route.line.length - 1][0]) / 20 : (target?.map_xy?.[0] ?? 50)
+  // Locul ales din listă sau ruta ajunge în centru; fără ele, harta pornește centrată
+  const x = route ? routeFocus(route) : (target?.map_xy?.[0] ?? 50)
   useEffect(() => {
     const el = box.current
     if (el) el.scrollLeft = (el.scrollWidth * x) / 100 - el.clientWidth / 2
@@ -66,7 +66,7 @@ export default function FestivalMap({ all, places, selectedSlug, onSelect, zones
           </svg>
         )}
 
-        {route && <RouteLine route={route} />}
+        {route && <RouteLine route={route} end={selectedSlug === route.to.slug ? undefined : `${route.to.name} · ${route.minutes} min`} />}
 
         {landmarks.map((p) => p.map_xy && (
           <button

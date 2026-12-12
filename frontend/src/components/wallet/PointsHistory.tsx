@@ -1,11 +1,14 @@
 // Owner: Alex. Task: docs/team/alex.md, „WAVEZ” P3: 11. Istoricul punctelor, cu filtre după tip și după sens (câștigate sau cheltuite).
-import { DoorOpen, Film, Gift, Heart, History, MapPin, ShoppingBag, Users, type LucideIcon } from 'lucide-react'
+import { DoorOpen, Film, Gift, Heart, History, MapPin, MessageCircle, ShoppingBag, Star, Users, type LucideIcon } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import type { PointsEntry, PointsReason } from '../../api/types'
 import { formatDateTime } from '../checkout/format'
 import { Card, cn } from '../ui'
 
-const REASONS: Record<PointsReason, { label: string; icon: LucideIcon }> = {
+/** `follow` și `comment` vin din #116 (Ayan); până intră în PointsReason (types.ts) le adăugăm aici. */
+type Reason = PointsReason | 'follow' | 'comment'
+
+const REASONS: Record<Reason, { label: string; icon: LucideIcon }> = {
   attendance: { label: 'Intrări', icon: DoorOpen },
   referral: { label: 'Prieteni', icon: Users },
   subscription: { label: 'Abonamente', icon: Heart },
@@ -13,6 +16,8 @@ const REASONS: Record<PointsReason, { label: string; icon: LucideIcon }> = {
   vote: { label: 'Voturi', icon: MapPin },
   purchase: { label: 'Cumpărături', icon: ShoppingBag },
   reward: { label: 'Recompense', icon: Gift },
+  follow: { label: 'Urmăriri', icon: Star },
+  comment: { label: 'Comentarii', icon: MessageCircle },
 }
 
 type Direction = 'all' | 'earned' | 'spent'
@@ -42,10 +47,10 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
 
 export default function PointsHistory({ history }: { history: PointsEntry[] }) {
   const [dir, setDir] = useState<Direction>('all')
-  const [reason, setReason] = useState<PointsReason | null>(null)
+  const [reason, setReason] = useState<Reason | null>(null)
 
   /** Doar tipurile care apar în istoric, ca filtrele să nu ducă la liste goale. */
-  const present = useMemo(() => (Object.keys(REASONS) as PointsReason[]).filter((r) => history.some((h) => h.reason === r)), [history])
+  const present = useMemo(() => (Object.keys(REASONS) as Reason[]).filter((r) => history.some((h) => h.reason === r)), [history])
 
   const shown = useMemo(
     () =>
@@ -101,7 +106,7 @@ export default function PointsHistory({ history }: { history: PointsEntry[] }) {
           ) : (
             <ul className="divide-y divide-line">
               {shown.map((h) => {
-                const Icon = REASONS[h.reason]?.icon ?? Gift
+                const Icon = REASONS[h.reason as Reason]?.icon ?? Gift
                 const plus = h.amount > 0
                 return (
                   <li key={h.id} className="flex items-center gap-3 py-3">
@@ -111,7 +116,7 @@ export default function PointsHistory({ history }: { history: PointsEntry[] }) {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium text-ink">{h.description}</span>
                       <span className="block text-xs text-muted">
-                        {REASONS[h.reason]?.label ?? h.reason} · {formatDateTime(h.at)}
+                        {REASONS[h.reason as Reason]?.label ?? h.reason} · {formatDateTime(h.at)}
                       </span>
                     </span>
                     <span className={cn('shrink-0 font-semibold tabular-nums', plus ? 'text-success' : 'text-ink')}>

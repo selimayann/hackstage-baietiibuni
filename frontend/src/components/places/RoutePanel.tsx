@@ -1,19 +1,24 @@
 import type { Place, PlaceCategory } from '../../api/types'
-import { Select } from '../ui'
-import type { Route } from './route'
+import { Button, Select } from '../ui'
+import type { Route, Spot } from './route'
 import { plural } from './utils'
 
 interface Props {
-  goal: PlaceCategory
+  /** cel mai apropiat loc dintr-o categorie sau zona unui prieten */
+  goal: PlaceCategory | Spot
   places: Place[]
   /** slug-ul locului de plecare, gol dacă nu e ales */
   from: string
+  /** plecarea vine din locul pe care omul îl împarte deja */
+  fromMe?: boolean
   route?: Route
   onFrom: (slug: string) => void
+  onClose?: () => void
 }
 
 /** Omul spune unde e, alegând un loc din listă. Nu cerem localizarea telefonului. */
-export default function RoutePanel({ goal, places, from, route, onFrom }: Props) {
+export default function RoutePanel({ goal, places, from, fromMe, route, onFrom, onClose }: Props) {
+  const zone = typeof goal === 'string' ? undefined : goal
   const options = places
     .filter((p) => p.category !== goal)
     .map((p) => ({ value: p.slug, label: p.name }))
@@ -24,12 +29,16 @@ export default function RoutePanel({ goal, places, from, route, onFrom }: Props)
       <div aria-live="polite">
         {route ? (
           <p>
-            Cel mai aproape: <strong>{route.to.name}</strong>, cam {plural(route.minutes, 'minut', 'minute')} pe jos.
+            {zone ? 'Până la' : 'Cel mai aproape:'} <strong>{route.to.name}</strong>, cam {plural(route.minutes, 'minut', 'minute')} pe jos{fromMe && `, de la ${route.from.name}, ultimul tău loc`}.
           </p>
         ) : (
-          <p className="text-muted">Îți arătăm pe hartă drumul până la cel mai apropiat punct. Nu folosim localizarea telefonului.</p>
+          <p className="text-muted">
+            {!zone ? 'Îți arătăm pe hartă drumul până la cel mai apropiat punct. Nu folosim localizarea telefonului.'
+              : fromMe ? `Ești deja în zona ${zone.name}.` : `Alege lângă ce loc ești și îți arătăm drumul până la ${zone.name}.`}
+          </p>
         )}
         {goal === 'medical' && <p className="mt-1 text-sm text-muted">Dacă viața cuiva e în pericol, sună întâi la 112.</p>}
+        {onClose && <Button variant="ghost" size="sm" className="mt-1" onClick={onClose}>Închide ruta</Button>}
       </div>
     </div>
   )
