@@ -14,7 +14,6 @@ import {
   Star,
   Gauge,
   HeartHandshake,
-  Home,
   MessagesSquare,
   Orbit,
   Radar,
