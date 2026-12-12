@@ -51,22 +51,45 @@ def _settings() -> dict:
     return {**DEFAULTS, **(docstore.get("core.discounts", "settings") or {})}
 
 
-def _stats(conn, rnd: int) -> tuple[int, int]:
+def _stats(conn, rnd: int, low: int | None = None) -> tuple[int, int]:
+    """Câte coduri s-au dat și câte s-au folosit în runda `rnd` (sau în toate rundele dintre `low` și `rnd`)."""
     d = db.discounts
-    given = conn.execute(select(func.count()).select_from(d).where(d.c.round == rnd)).scalar() or 0
-    used = conn.execute(select(func.count()).select_from(d).where(d.c.round == rnd, d.c.used_at.is_not(None))).scalar() or 0
+    which = d.c.round == rnd if low is None else d.c.round.between(low, rnd)
+    given = conn.execute(select(func.count()).select_from(d).where(which)).scalar() or 0
+    used = conn.execute(select(func.count()).select_from(d).where(which, d.c.used_at.is_not(None))).scalar() or 0
     return given, used
 
 
-def _crowd_round(s: dict) -> int:
-    return -s["round"]
+# Ofertele anti-aglomerație au câte o rundă pe fiecare fereastră de 30 de minute: un fan primește cel mult o
+# ofertă pe fereastră, dar poate primi alta mai târziu, după ce prima a expirat (înainte, una pe toată runda
+# organizatorului, deci a doua aglomerație din aceeași seară nu mai ajungea la nimeni). Intervalul nu se
+# atinge cu rundele obișnuite (pozitive) și nici cu ale campaniilor (-100000 - nr).
+CROWD_WINDOW_SECONDS = 1800
+_CROWD_SPAN = 1_000_000
+_CROWD_BUCKETS = 100_000
+
+
+def _crowd_base(s: dict) -> int:
+    return -(s["round"] * _CROWD_SPAN + 200_000)
+
+
+def _crowd_round(s: dict, now: datetime | None = None) -> int:
+    t = (now or datetime.now(timezone.utc)).timestamp()
+    return _crowd_base(s) - int(t // CROWD_WINDOW_SECONDS) % _CROWD_BUCKETS
+
+
+def _crowd_stats(conn, s: dict) -> tuple[int, int]:
+    base = _crowd_base(s)
+    a = _stats(conn, base, base - _CROWD_BUCKETS + 1)
+    old = _stats(conn, -s["round"])  # ofertele date înainte de ferestre
+    return a[0] + old[0], a[1] + old[1]
 
 
 def settings() -> dict:
     s = _settings()
     with store.engine.connect() as conn:
         given, used = _stats(conn, s["round"])
-        crowd_sent, crowd_used = _stats(conn, _crowd_round(s))
+        crowd_sent, crowd_used = _crowd_stats(conn, s)
     from app.core import crowdflow
 
     rev = crowdflow.revenue()
