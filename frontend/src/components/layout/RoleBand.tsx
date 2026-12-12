@@ -49,19 +49,19 @@ export default function RoleBand({ className }: { className?: string }) {
     <section aria-label="Pentru tine" className={cn('mx-auto max-w-7xl px-4', className)}>
       <Link
         to={band.to}
-        className="group flex flex-wrap items-center gap-4 rounded-3xl bg-surface p-5 ring-1 ring-line transition-colors hover:ring-primary sm:flex-nowrap sm:p-6"
+        className="group flex flex-wrap items-center gap-4 rounded-2xl bg-surface p-5 ring-1 ring-line transition-colors hover:ring-primary sm:flex-nowrap sm:p-6"
       >
         <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-on-primary">
           <band.icon className="size-6" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2 text-xs font-bold tracking-[0.2em] text-price uppercase">
+          <span className="flex items-center gap-2 text-sm font-semibold text-price">
             {band.live && <span aria-hidden="true" className="size-2 rounded-full bg-success" />}
             {band.eyebrow}
           </span>
           <span className="mt-1 block text-lg font-bold text-ink">{band.title}</span>
         </span>
-        <span className="inline-flex items-center gap-1 text-sm font-bold text-link uppercase">
+        <span className="inline-flex items-center gap-1 text-sm font-semibold text-link">
           {band.cta}
           <ArrowRight aria-hidden="true" className="size-4 transition-transform group-hover:translate-x-1" />
         </span>
