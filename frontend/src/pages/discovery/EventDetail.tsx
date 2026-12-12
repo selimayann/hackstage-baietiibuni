@@ -2,7 +2,12 @@
 import { ArrowLeft, CalendarDays, Clock, MapPin, Share2, ShieldAlert, ShoppingCart, Tent, Ticket } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import type { EventDetail as EventDetailT, Product } from '../../api/types'
+import { getPresale } from '../../api/client'
+import type { EventDetail as EventDetailT, Presale, Product } from '../../api/types'
+import { useLoad } from '../../components/community/useCommunity'
+import PresaleBand from '../../components/discovery/PresaleBand'
+import { presaleActive } from '../../components/discovery/presale'
+import { useAuth } from '../../state/AuthContext'
 import { PriceBreakdown } from '../../components/ui'
 import { eventDays, formatDate, formatDayLong, formatRon, formatTime, isMultiDay, toParagraphs } from '../../components/discovery/format'
 import { DemoNotice, ErrorView, Loading } from '../../components/discovery/StateViews'
@@ -193,6 +198,10 @@ type Tab = 'day' | 'pass' | 'camping'
 function TicketSelector({ event }: { event: EventDetailT }) {
   const { addItem } = useCart()
   const nav = useNavigate()
+  const { user } = useAuth()
+  // `eligible` depinde de cont: cerem din nou după login/logout. 404 = evenimentul nu are presale.
+  const presale = useLoad<Presale>(() => getPresale(event.slug), [event.slug, user?.id])
+  const blocked = presaleActive(presale.data) && !presale.data.eligible
   const [qty, setQty] = useState<Record<string, number>>({})
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
@@ -234,6 +243,7 @@ function TicketSelector({ event }: { event: EventDetailT }) {
 
   return (
     <div>
+      <PresaleBand presale={presale.data} />
       <div role="tablist" aria-label="Tip de bilet" className="mb-4 flex gap-1 rounded-full bg-subtle p-1">
         {tabs.map((t) => (
           <button key={t.id} role="tab" type="button" aria-selected={tab === t.id} aria-controls={`panel-${t.id}`} id={`tab-${t.id}`}
@@ -295,11 +305,16 @@ function TicketSelector({ event }: { event: EventDetailT }) {
               <p className="text-2xl font-bold text-ink">{formatRon(total)}</p>
               <p className="text-xs text-success">total final, fără taxe surpriză în coș</p>
             </div>
-            <button type="button" onClick={add} disabled={busy}
-              className="flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-black uppercase tracking-wide text-on-primary shadow hover:bg-primary-hover disabled:opacity-60">
+            <button type="button" onClick={add} disabled={busy || blocked} aria-describedby={blocked ? 'presale-motiv' : undefined}
+              className="flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-black uppercase tracking-wide text-on-primary shadow hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60">
               <ShoppingCart size={18} aria-hidden="true" /> {busy ? 'Se adaugă…' : 'Adaugă în coș'}
             </button>
           </div>
+          {blocked && (
+            <p id="presale-motiv" className="mt-2 text-sm text-warning">
+              {presale.data?.reason} <Link to="/presale" className="font-bold text-link underline">Cum intri în presale</Link>
+            </p>
+          )}
           {err && <p className="mt-2 text-sm text-danger" role="alert">{err}</p>}
         </div>
       )}

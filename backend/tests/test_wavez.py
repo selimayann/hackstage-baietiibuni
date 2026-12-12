@@ -439,6 +439,29 @@ def test_conturile_de_demo(monkeypatch):
 # ------------------------------------------------ nucleul împreună cu modulele colegilor
 
 
+def test_conturile_de_demo_au_bilete_si_un_anunt_de_revanzare(monkeypatch):
+    monkeypatch.setenv("DEMO_SEED", "1")
+    monkeypatch.setenv("DEMO_PASSWORD", "parola-de-test-demo")
+    demo.seed()
+    demo.seed()  # a doua pornire nu mai cumpără nimic
+
+    mama = TestClient(app)
+    assert mama.post("/api/auth/login", json={"email": "mama@wavez.demo", "password": "parola-de-test-demo"}).status_code == 200
+    orders = mama.get("/api/me/orders").json()
+    assert len(orders) == 1 and len(orders[0]["tickets"]) == 2
+
+    lena = TestClient(app)
+    assert lena.post("/api/auth/login", json={"email": "lena@wavez.demo", "password": "parola-de-test-demo"}).status_code == 200
+    active = [l for l in lena.get("/api/me/resale").json() if l["status"] == "active"]
+    assert len(active) == 1 and active[0]["price"] == 45 and active[0]["price"] < active[0]["max_price"]
+
+    # mama cumpără biletul Lenei: la următoarea pornire Lena are alt anunț
+    assert mama.post(f"/api/resale/{active[0]['id']}/buy").status_code == 200
+    demo.seed()
+    again = [l for l in lena.get("/api/me/resale").json() if l["status"] == "active"]
+    assert len(again) == 1 and again[0]["id"] != active[0]["id"]
+
+
 def test_hubul_lui_robert_se_deschide_cu_abonamentul_si_votul_da_puncte():
     c, u = account()
     hub = c.get(f"/api/artists/{ARTIST}/hub").json()

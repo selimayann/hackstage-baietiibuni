@@ -1198,6 +1198,79 @@
         }
       ],
       "faq_category": "bilete"
+    },
+    {
+      "slug": "luna-valcu-lansare-14-aug",
+      "title": "Luna Vâlcu: concertul de lansare",
+      "short_description": "Albumul nou, cântat pentru prima dată în fața publicului.",
+      "description": "<p>Luna Vâlcu își lansează albumul „Ape adânci” pe Scena Plajei, cu trupa completă. Fanii din aplicație cumpără primii: biletele sunt întâi în presale, apoi pentru toată lumea.</p>",
+      "starts_at": "2027-08-14T21:00:00+03:00",
+      "ends_at": "2027-08-14T23:30:00+03:00",
+      "location_slug": "scena-plajei",
+      "location_name": "Scena Plajei",
+      "poster_url": null,
+      "tags": [
+        "pop",
+        "lansare"
+      ],
+      "is_featured": false,
+      "rules": [
+        "Minorii sub 14 ani au acces doar însoțiți de un adult.",
+        "Minorii între 14 și 18 ani au nevoie de acordul părinților, semnat.",
+        "Biletul e valabil împreună cu un act de identitate.",
+        "Nu sunt permise sticla, obiectele ascuțite și băuturile aduse din afară."
+      ],
+      "age_policy": "Acces de la 14 ani; sub 14 ani doar însoțiți.",
+      "artists": [
+        "luna-valcu"
+      ],
+      "happenings": [
+        {
+          "title": "Luna Vâlcu: „Ape adânci”",
+          "starts_at": "2027-08-14T21:00:00+03:00",
+          "ends_at": "2027-08-14T23:30:00+03:00",
+          "stage": "Scena Plajei"
+        }
+      ],
+      "presale": {
+        "starts_at": "2026-12-01T10:00:00+02:00",
+        "public_sale_at": "2026-12-20T10:00:00+02:00",
+        "max_per_account": 2
+      },
+      "products": [
+        {
+          "sku": "LV0814-GA",
+          "name": "Acces general",
+          "kind": "ticket",
+          "base_price": 79,
+          "perks": [
+            "În picioare"
+          ],
+          "zones": [
+            "General"
+          ],
+          "stock": 600,
+          "needs_selection": null
+        },
+        {
+          "sku": "LV0814-FRONT",
+          "name": "Primele rânduri",
+          "kind": "ticket",
+          "base_price": 129,
+          "perks": [
+            "Zona din fața scenei",
+            "Intrare separată"
+          ],
+          "zones": [
+            "Față"
+          ],
+          "stock": 100,
+          "needs_selection": null,
+          "badge": "Presale",
+          "highlight_color": "#f59e0b"
+        }
+      ],
+      "faq_category": "bilete"
     }
   ]
 }

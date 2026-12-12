@@ -26,6 +26,7 @@ RULES: list[tuple[str, tuple[str, ...], int, int]] = [
     ("/api/moderation/check", ("POST",), 30, 60),
     ("/api/family/join", ("POST",), 10, 60),      # codul de familie are 6 caractere: nu-l lăsăm ghicit
     ("/api/referral/claim", ("POST",), 10, 60),
+    ("/api/resale", ("POST", "DELETE"), 20, 60),   # anunțuri și cumpărări din revânzare
     ("/rest/v1/gate_events", ("POST",), 120, 60),  # poarta (ESP32) trimite de pe un singur IP
     ("/api/checkout", ("POST",), 20, 60),
     ("/api/", ("GET", "POST", "PATCH", "PUT", "DELETE"), 600, 60),

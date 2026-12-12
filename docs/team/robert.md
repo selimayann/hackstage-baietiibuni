@@ -51,6 +51,7 @@ Folosești:
 - **Abonamentele** merg: `GET /artists/{slug}/tiers` întoarce nivelurile tale din `community.json`, iar `subscribe` deschide lacătul (issue-ul tău #61 e închis).
 - **Punctele:** `points.award` primește și `"demand_vote"`; în istoric apare ca `vote`.
 - **`docstore`** e activ, deci urmăririle, like-urile și voturile rămân după repornire.
+- **Presale:** evenimentul `luna-valcu-lansare-14-aug` e în presale până pe 20 decembrie. Pagina ta de eveniment arată deja refuzul coșului. Vezi issue-ul pentru banner.
 - **De știut:** nivelurile tale de abonament se numesc Val, Maree, Furtună, la fel ca nivelurile de puncte din pagina lui Alex. Dacă vrei să nu se confunde, redenumește-le în `community.json` (de exemplu Fan, Superfan).
 - **Conturi demo pentru testat** (cu `docker compose up --build`, parola `demo12345`): `ioana@wavez.demo` (fan), `mama@wavez.demo` și `andrei@wavez.demo` (părinte și copil de 15 ani, deja legați), `lena@wavez.demo` (limba germană), `artist@wavez.demo` (artistul `luna-valcu`), `organizator@wavez.demo`. Pe site-ul public parola e alta: cere-o lui Ayan.
 
