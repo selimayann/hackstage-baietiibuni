@@ -8,6 +8,7 @@ import { useLive } from '../../components/festival/useLive'
 import { errorMessage } from '../../components/places/useLoad'
 import { plural } from '../../components/places/utils'
 import { Badge, Button, Card, cn, EmptyState, ErrorState, PageHeader, PageSpinner } from '../../components/ui'
+import { useAuth } from '../../state/AuthContext'
 
 type Scenario = Parameters<typeof simulateScenario>[0]
 
@@ -27,19 +28,25 @@ const number = (n: number) => n.toLocaleString('ro-RO')
 const time = (iso: string) => new Date(iso).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })
 
 export default function Organizer() {
-  const { data, error, reload, setData } = useLive(getOrganizerLive, 3)
+  const { user, loading } = useAuth()
+  const isOrganizer = user?.role === 'organizer'
+  const { data, error, reload, setData } = useLive(getOrganizerLive, 3, isOrganizer)
   const [busy, setBusy] = useState<Scenario | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
 
-  if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+  if (loading) return <PageSpinner label="Se verifică contul…" />
+  // 401: sesiunea a expirat cât pagina era deschisă
+  const expired = error instanceof ApiError && error.status === 401
+  if (!isOrganizer || expired) {
+    const guest = !user || expired
     return (
       <section className="mx-auto max-w-3xl p-4 sm:p-6">
         <EmptyState
           icon={<ShieldCheck className="size-7" />}
           level={1}
           title="Pagina e doar pentru organizatori"
-          description="Intră cu un cont de organizator ca să vezi tabloul live."
-          action={<Button to="/autentificare?next=/organizator">Intră în cont</Button>}
+          description={guest ? 'Intră cu un cont de organizator ca să vezi tabloul live.' : 'Contul tău nu e de organizator. Aglomerația o vezi pe hartă.'}
+          action={guest ? <Button to="/autentificare?next=/organizator">Intră în cont</Button> : <Button to="/harta">Deschide harta</Button>}
         />
       </section>
     )
