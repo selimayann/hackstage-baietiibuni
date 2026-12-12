@@ -1,6 +1,7 @@
 // Ruta pe planul NIBIRU: pe aleile reale (map3d/nibiru/lanes.ts), până la cel mai apropiat loc cerut. Totul se calculează în browser.
 import { LANES, RINGS } from './map3d/nibiru/lanes'
-import { onPlan, planLength } from './plan'
+import { planTrip, type RouteMode, type RouteZone, type Trip } from './crowdRoute'
+import { onPlan, planDistance } from './plan'
 
 export type Point = [number, number]
 /** Orice are un loc pe desen: un loc de pe hartă sau o zonă. `map_xy` e în procente. */
@@ -66,8 +67,8 @@ const link = (a: number, b: number) => {
 
 const toPoint = (p: Spot): Point | null => (p.map_xy ? [p.map_xy[0] * 10, p.map_xy[1] * 6.4] : null)
 
-/** Drumul cel mai scurt între două puncte din desen, pe alei. */
-function walk(from: Point, to: Point): Point[] {
+/** Drumul cel mai ieftin între două puncte din desen, pe alei. `factor` scumpește bucățile aglomerate. */
+function walk(from: Point, to: Point, factor: (a: Point, b: Point) => number): Point[] {
   const cost = NODES.map((n) => dist(from, n) * OFF_PATH)
   const prev = NODES.map(() => -1)
   const open = new Set(NODES.keys())
@@ -76,8 +77,9 @@ function walk(from: Point, to: Point): Point[] {
     for (const n of open) if (at < 0 || cost[n] < cost[at]) at = n
     open.delete(at)
     for (const [next, d] of EDGES[at]) {
-      if (cost[at] + d < cost[next]) {
-        cost[next] = cost[at] + d
+      const total = cost[at] + d * factor(NODES[at], NODES[next])
+      if (total < cost[next]) {
+        cost[next] = total
         prev[next] = at
       }
     }
@@ -99,29 +101,30 @@ function walk(from: Point, to: Point): Point[] {
   return best.line
 }
 
-export interface Route {
+export interface Route extends Trip<Point> {
   from: Spot
   to: Spot
-  line: Point[]
-  minutes: number
 }
 
-/** 75 m pe minut, la 2 m pe unitate: aceeași măsură ca pe harta 3D. */
-const UNITS_PER_MINUTE = 36
+interface Options {
+  /** aleile sunt doar pe planul NIBIRU; pe celelalte planete mergem drept */
+  alleys?: boolean
+  zones?: RouteZone[]
+  mode?: RouteMode
+}
 
-/** Ruta între două locuri. Aleile sunt doar pe planul NIBIRU; pe celelalte planete (`alleys: false`) mergem drept. */
-export function routeBetween(from: Spot, to: Spot, alleys = true): Route | undefined {
+/** Ruta între două locuri, pe lângă zonele aglomerate. */
+export function routeBetween(from: Spot, to: Spot, { alleys = true, zones = [], mode = 'calm' }: Options = {}): Route | undefined {
   const start = toPoint(from)
   const end = toPoint(to)
   if (!start || !end || dist(start, end) < 1) return undefined
-  const line = alleys ? walk(start, end) : [start, end]
-  return { from, to, line, minutes: Math.max(1, Math.round(planLength(line) / UNITS_PER_MINUTE)) }
+  return { from, to, ...planTrip(zones, mode, (cost) => (alleys ? walk(start, end, cost) : [start, end]), (p) => p, planDistance) }
 }
 
-/** Ruta până la cel mai apropiat loc din `targets`, măsurată pe alei, ca omul să vadă că punctul ales e chiar cel mai aproape. */
-export function nearestRoute(from: Spot, targets: Spot[]): Route | undefined {
+/** Ruta până la locul din `targets` la care ajungi cel mai repede, cu tot cu aglomerația de pe drum. */
+export function nearestRoute(from: Spot, targets: Spot[], options?: Options): Route | undefined {
   return targets
-    .map((to) => routeBetween(from, to))
+    .map((to) => routeBetween(from, to, options))
     .filter((r) => r !== undefined)
-    .sort((a, b) => planLength(a.line) - planLength(b.line))[0]
+    .sort((a, b) => a.time - b.time)[0]
 }
