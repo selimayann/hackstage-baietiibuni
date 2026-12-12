@@ -1,16 +1,15 @@
 // Owner: Denis. Task: docs/team/denis.md, „WAVEZ” P1.4 și P1.5. Contract: docs/API_CONTRACT.md,
 // „Familie, brățară, poartă și notificări”. Zona părinților: momentul central din demo.
 import { useState } from 'react'
-import { EyeOff, HeartHandshake, Info, Plus, ShieldCheck } from 'lucide-react'
+import { EyeOff, HeartHandshake, Plus, ShieldCheck } from 'lucide-react'
 import { getFamily, removeFamilyMember } from '../../api/client'
 import type { FamilyMember } from '../../api/types'
 import ChildCard from '../../components/family/ChildCard'
-import { DEMO_CHILDREN, DEMO_PARENTS } from '../../components/family/demo'
 import InviteDialog from '../../components/family/InviteDialog'
 import JoinFamily from '../../components/family/JoinFamily'
 import { usePoll } from '../../components/family/usePoll'
 import WristbandCard from '../../components/family/WristbandCard'
-import { Badge, Button, Card, Dialog, EmptyState, ErrorState, PageSpinner } from '../../components/ui'
+import { Button, Card, Dialog, EmptyState, ErrorState, PageSpinner } from '../../components/ui'
 import { toast } from '../../components/ui/Toast'
 import { useAuth } from '../../state/AuthContext'
 
@@ -29,20 +28,6 @@ function PrivacyNote({ minor }: { minor: boolean }) {
         </p>
       </div>
     </aside>
-  )
-}
-
-function DemoNotice() {
-  return (
-    <p className="flex items-center gap-2 rounded-2xl bg-warning-soft px-4 py-3 text-sm text-ink">
-      <Info aria-hidden="true" className="size-4 shrink-0 text-warning" />
-      <span>
-        <Badge tone="warning" className="mr-1">
-          Date de probă
-        </Badge>
-        Legătura cu familia pornește în curând. Până atunci vezi cum va arăta.
-      </span>
-    </p>
   )
 }
 
@@ -69,8 +54,7 @@ export default function Family() {
     )
   }
 
-  const demo = family.unavailable
-  const members = demo ? [...(user.is_minor ? DEMO_PARENTS : DEMO_CHILDREN)] : (family.data ?? [])
+  const members = family.data ?? []
   const children = members.filter((m) => m.relation === 'child')
   const parents = members.filter((m) => m.relation === 'parent')
   const minor = user.is_minor
@@ -108,14 +92,13 @@ export default function Family() {
           </p>
         </div>
         {!minor && (
-          <Button onClick={openInvite} disabled={demo} icon={<Plus aria-hidden="true" className="size-4" />}>
+          <Button onClick={openInvite} icon={<Plus aria-hidden="true" className="size-4" />}>
             Adaugă copilul
           </Button>
         )}
       </header>
 
       <div className="mt-8 flex flex-col gap-6">
-        {demo && <DemoNotice />}
         {family.loading ? (
           <PageSpinner />
         ) : family.error && !family.data ? (
@@ -132,11 +115,9 @@ export default function Family() {
                       <span className="flex-1 font-semibold text-ink">
                         {p.first_name} {p.last_name}
                       </span>
-                      {!demo && (
-                        <Button variant="ghost" size="sm" onClick={() => setRemoving(p)}>
-                          Rupe legătura
-                        </Button>
-                      )}
+                      <Button variant="ghost" size="sm" onClick={() => setRemoving(p)}>
+                        Rupe legătura
+                      </Button>
                     </li>
                   ))}
                 </ul>
@@ -145,7 +126,7 @@ export default function Family() {
             <Card padding="lg">
               <h2 className="text-2xl">{parents.length ? 'Adaugă încă un părinte' : 'Ai primit un cod de la părinte?'}</h2>
               <div className="mt-4">
-                <JoinFamily onJoined={family.reload} disabled={demo} />
+                <JoinFamily onJoined={family.reload} />
               </div>
             </Card>
             <WristbandCard defaultName={user.first_name} />
@@ -160,14 +141,14 @@ export default function Family() {
         ) : (
           <section aria-label="Copiii legați de contul tău" className="flex flex-col gap-4">
             {children.map((c) => (
-              <ChildCard key={c.user_id} child={c} demo={demo} onRemove={demo ? undefined : () => setRemoving(c)} />
+              <ChildCard key={c.user_id} child={c} onRemove={() => setRemoving(c)} />
             ))}
           </section>
         )}
 
         <PrivacyNote minor={minor} />
 
-        {!minor && !demo && (
+        {!minor && (
           <details className="rounded-3xl bg-surface p-5 ring-1 ring-line">
             <summary className="cursor-pointer font-semibold text-ink">Ai sub 18 ani și ai primit un cod de la un părinte?</summary>
             <div className="mt-4">
