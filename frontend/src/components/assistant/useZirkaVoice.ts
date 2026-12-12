@@ -1,4 +1,4 @@
-// Owner: Petru. Vocea lui Aphelios (WAVEZ 2; fișierul și hook-ul păstrează numele vechi, #195), doar cu ce are telefonul sau browserul: fără servicii plătite.
+// Owner: Petru. Vocea lui Helios (WAVEZ 2; fișierul și hook-ul păstrează numele vechi, #195), doar cu ce are telefonul sau browserul: fără servicii plătite.
 // - ascultare: SpeechRecognition (Chrome, Edge, Safari; Firefox nu are) -> textul spus;
 // - rostire: speechSynthesis, în limba omului, frază cu frază (Chrome taie o rostire lungă după ~15 s);
 // - în aplicația de Android (WebView, fără Web Speech): puntea `window.WavezNative` a lui Ayan,
@@ -9,7 +9,7 @@
 //   voice.state       'idle' | 'listening' | 'thinking' | 'speaking'
 //   voice.transcript  ce aude acum (provizoriu, apoi final)
 //   voice.listen() / voice.stop() / voice.speak(text) / voice.setThinking(true)
-//   voice.wake        „Hei, Aphelios”: ascultare continuă cât timp ecranul e deschis (startWake / stopWake)
+//   voice.wake        „Hei, Helios”: ascultare continuă cât timp ecranul e deschis (startWake / stopWake)
 //   Forma cerută de ecranul /zirka (#136): listening, speaking, interim, level (0..1 cât vorbește), listen(): boolean
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { nativeApp } from '../../api/location'
@@ -112,8 +112,8 @@ export function sentences(text: string, max = 220): string[] {
   return out
 }
 
-// Recunoașterea în română scrie numele în mai multe feluri: „Aphelios”, „Afelios”, „a felios”, „Apelios”, „Afelius”.
-const WAKE = /\b(hei|hey|hai)[\s,]+a\s?(ph|f|p)\s?eli[ou]s\b[\s,.!?]*/i
+// Recunoașterea în română scrie numele în mai multe feluri: „Helios”, „Elios”, „Hellios”, „Helius”, „he lios”.
+const WAKE = /\b(hei|hey|hai)[\s,]+h?e\s?l{1,2}i[ou]s\b[\s,.!?]*/i
 
 /** Textul de citit: fără markdown, emoji și linkuri, ca vocea să nu spună „asterisc”. */
 export function speakable(text: string): string {
@@ -128,7 +128,7 @@ export function speakable(text: string): string {
 
 const ERRORS: Record<string, string> = {
   'not-allowed': 'Microfonul e blocat. Dă-i voie din bara browserului și încearcă din nou.',
-  'service-not-allowed': 'Browserul nu permite recunoașterea vocală aici. Scrie-i lui Aphelios.',
+  'service-not-allowed': 'Browserul nu permite recunoașterea vocală aici. Scrie-i lui Helios.',
   'no-speech': 'N-am auzit nimic. Apasă din nou și vorbește.',
   'audio-capture': 'Nu găsesc niciun microfon.',
   network: 'Recunoașterea vocală are nevoie de internet.',
@@ -206,10 +206,10 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
   const start = useCallback(
     (continuous: boolean): boolean => {
       if (!Ctor) {
-        setError('Browserul tău nu are recunoaștere vocală. Scrie-i lui Aphelios (merge în Chrome, Edge și Safari).')
+        setError('Browserul tău nu are recunoaștere vocală. Scrie-i lui Helios (merge în Chrome, Edge și Safari).')
         return false
       }
-      const delay = wasSpeaking() ? 200 : 0 // Aphelios vorbea: o oprim și ascultăm după ce s-a stins
+      const delay = wasSpeaking() ? 200 : 0 // Helios vorbea: o oprim și ascultăm după ce s-a stins
       cancelSpeech()
       rec.current?.abort()
       const r = new Ctor()
@@ -226,7 +226,7 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
             continue
           }
           if (continuous) {
-            // „Hei, Aphelios, ...”: doar ce vine după cuvântul de trezire ajunge la el
+            // „Hei, Helios, ...”: doar ce vine după cuvântul de trezire ajunge la el
             const m = said.match(WAKE)
             if (!m) continue
             const command = said.slice((m.index ?? 0) + m[0].length).trim()
@@ -255,7 +255,7 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
       r.onend = () => {
         if (wakeRef.current && rec.current === r) {
           try {
-            r.start() // browserul oprește singur după o vreme: repornim cât timp „Hei, Aphelios” e pornit
+            r.start() // browserul oprește singur după o vreme: repornim cât timp „Hei, Helios” e pornit
             return
           } catch {
             /* repornit prea repede; următorul onend încearcă iar */

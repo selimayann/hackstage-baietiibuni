@@ -80,7 +80,7 @@ function CartLine({ item }: { item: CartItem }) {
   )
 }
 
-/** WAVEZ 2 (issue #125): reducerea nefolosită de la Aphelios, propusă cu un clic (cel mai mare procent, apoi cea care expiră prima). */
+/** WAVEZ 2 (issue #125): reducerea nefolosită de la Helios, propusă cu un clic (cel mai mare procent, apoi cea care expiră prima). */
 function useZirkaOffer(): Discount | undefined {
   const { user } = useAuth()
   const [offer, setOffer] = useState<Discount>()
@@ -147,7 +147,7 @@ function CouponBox() {
         <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-primary/10 px-4 py-3 text-sm text-ink ring-1 ring-inset ring-primary/30">
           <Sparkles className="size-4 shrink-0 text-primary" aria-hidden />
           <span className="min-w-0 flex-1">
-            Ai de la Aphelios <strong>−{offer.percent}%</strong> (<code className="font-mono">{offer.code}</code>).
+            Ai de la Helios <strong>−{offer.percent}%</strong> (<code className="font-mono">{offer.code}</code>).
           </span>
           <Button size="sm" onClick={() => void apply(offer.code)} disabled={loading}>
             Folosește-o

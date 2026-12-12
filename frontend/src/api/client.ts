@@ -427,14 +427,14 @@ export const setMeetingPoint = (id: string, p: { zone?: string; lat?: number; ln
   api<FriendGroup[]>(`/groups/${id}/meeting-point`, put(p))
 export const clearMeetingPoint = (id: string) => api<FriendGroup[]>(`/groups/${id}/meeting-point`, del())
 
-// Reducerile de la Aphelios. Codul se pune în coș cu `applyCoupon(cartId, code)`.
+// Reducerile de la Helios. Codul se pune în coș cu `applyCoupon(cartId, code)`.
 export const getMyDiscounts = () => api<Discount[]>('/me/discounts')
-/** același lucru pe care îl face Aphelios; un refuz vine cu `granted: false`, nu ca eroare */
+/** același lucru pe care îl face Helios; un refuz vine cu `granted: false`, nu ca eroare */
 export const askDiscount = (reason = '') => api<DiscountGrant>('/me/discounts/ask', post({ reason }))
 /** rol `organizer` */
 export const getDiscountSettings = () => api<DiscountSettings>('/organizer/discounts')
 export const setDiscountSettings = (
-  p: Partial<Pick<DiscountSettings, 'enabled' | 'max_percent' | 'total' | 'valid_hours'>> & { new_round?: boolean },
+  p: Partial<Pick<DiscountSettings, 'enabled' | 'max_percent' | 'total' | 'valid_hours' | 'crowd_enabled'>> & { new_round?: boolean },
 ) => api<DiscountSettings>('/organizer/discounts', put(p))
 
 // Planete și zone (public)

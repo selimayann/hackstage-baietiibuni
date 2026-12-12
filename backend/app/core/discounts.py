@@ -1,11 +1,11 @@
-"""Owner: Ayan. WAVEZ 2: reducerile pe care le poate da Aphelios. Regulile le ține serverul, nu asistentul.
+"""Owner: Ayan. WAVEZ 2: reducerile pe care le poate da Helios. Regulile le ține serverul, nu asistentul.
 
 - Organizatorul pune limitele: pornit sau oprit, procentul maxim, câte se dau în total și cât sunt valabile.
 - Cel mult una pe cont într-o rundă. Organizatorul poate porni o rundă nouă.
 - Procentul îl alege serverul (din 5 în 5, până la maxim). Fanii de la nivelul Maree în sus primesc maximul.
 - Codul e personal: merge doar în coșul contului care l-a primit, o singură dată, până expiră.
 
-Pentru Aphelios (Petru): `grant(user, reason)` întoarce mereu un dict, și la refuz. Vezi docs/API_CONTRACT.md.
+Pentru Helios (Petru): `grant(user, reason)` întoarce mereu un dict, și la refuz. Vezi docs/API_CONTRACT.md.
 """
 from __future__ import annotations
 
@@ -19,11 +19,14 @@ from app.core import db, docstore, notifications
 from app.core.errors import Invalid
 from app.core.store import store
 
-PREFIX = "APHELIOS-"
+PREFIX = "HELIOS-"
 # codurile date înainte de redenumirea asistentului rămân valabile
-OLD_PREFIXES = ("ZIRKA-",)
+OLD_PREFIXES = ("ZIRKA-", "APHELIOS-")
 STEP = 5
-DEFAULTS = {"enabled": True, "max_percent": 15, "total": 200, "valid_hours": 24, "round": 1}
+DEFAULTS = {"enabled": True, "max_percent": 15, "total": 200, "valid_hours": 24, "round": 1, "crowd_enabled": True}
+# #210: ofertele anti-aglomerație stau pe o rundă separată (negativă), ca să nu consume reducerea obișnuită de la Helios
+CROWD_FRESH_MINUTES = 30   # cine a fost văzut în zona plină în ultimele 30 de minute primește oferta
+GATE_REPEAT_MINUTES = 10   # aceeași avertizare de poartă nu se trimite mai des de atât
 LIMITS = {"max_percent": (5, 50), "total": (0, 100000), "valid_hours": (1, 168)}
 LOYAL_POINTS = 500  # nivelul Maree
 _ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -55,15 +58,21 @@ def _stats(conn, rnd: int) -> tuple[int, int]:
     return given, used
 
 
+def _crowd_round(s: dict) -> int:
+    return -s["round"]
+
+
 def settings() -> dict:
     s = _settings()
     with store.engine.connect() as conn:
         given, used = _stats(conn, s["round"])
-    return {**s, "given": given, "used": used, "left": max(0, s["total"] - given)}
+        crowd_sent, crowd_used = _stats(conn, _crowd_round(s))
+    return {**s, "given": given, "used": used, "left": max(0, s["total"] - given),
+            "crowd_sent": crowd_sent, "crowd_used": crowd_used}
 
 
 def set_settings(enabled: bool | None = None, max_percent: int | None = None, total: int | None = None,
-                 valid_hours: int | None = None, new_round: bool = False) -> dict:
+                 valid_hours: int | None = None, new_round: bool = False, crowd_enabled: bool | None = None) -> dict:
     s = _settings()
     for key, value in (("max_percent", max_percent), ("total", total), ("valid_hours", valid_hours)):
         if value is None:
@@ -75,6 +84,8 @@ def set_settings(enabled: bool | None = None, max_percent: int | None = None, to
     s["max_percent"] -= s["max_percent"] % STEP
     if enabled is not None:
         s["enabled"] = bool(enabled)
+    if crowd_enabled is not None:
+        s["crowd_enabled"] = bool(crowd_enabled)
     if new_round:
         s["round"] += 1
     docstore.put("core.discounts", "settings", s)
@@ -111,7 +122,7 @@ def _pick_percent(user_id: int, max_percent: int) -> int:
 
 
 def grant(user: dict, reason: str = "") -> dict:
-    """Aphelios cere o reducere pentru om. Întoarce {granted, message, discount}; un refuz nu e o eroare."""
+    """Helios cere o reducere pentru om. Întoarce {granted, message, discount}; un refuz nu e o eroare."""
     uid = user["id"]
     s = _settings()
     d = db.discounts
@@ -169,7 +180,7 @@ def check(code: str, user_id: int | None, owner_required: bool = True) -> str:
         raise Invalid("Codul de reducere nu există.")
     if owner_required:
         if user_id is None:
-            raise Invalid("Intră în cont ca să folosești reducerea primită de la Aphelios.")
+            raise Invalid("Intră în cont ca să folosești reducerea primită de la Helios.")
         if r["user_id"] != user_id:
             raise Invalid("Reducerea asta e a altui cont.")
     if r["used_at"] is not None:
@@ -188,3 +199,82 @@ def claim(code: str, user_id: int | None, order_number: str) -> None:
                             .values(used_at=_now(), used_order=order_number)).rowcount
     if not done:
         raise Invalid("Reducerea a fost deja folosită.")
+
+
+# ------------------------------------------------ #210: împrăștierea mulțimii
+
+
+def _code() -> str:
+    return PREFIX + "".join(secrets.choice(_ALPHABET) for _ in range(6))
+
+
+def crowd_offer(from_zone: str, to_zone: str, percent: int, minutes: int,
+                from_name: str | None = None, to_name: str | None = None) -> dict:
+    """O zonă se umple: cei văzuți în ea în ultimele 30 de minute primesc o reducere pentru o zonă liberă din apropiere.
+
+    O apelează prognoza de aglomerație (festival/store.py). Respectă limitele organizatorului: oferte pornite,
+    procentul maxim. Cel mult o ofertă pe cont într-o rundă (runda anti-aglomerație e separată de cea a lui Helios).
+    Întoarce {sent, percent, minutes}; sent = 0 dacă ofertele sunt oprite sau nu e nimeni în zonă.
+    """
+    s = _settings()
+    if not (s["enabled"] and s.get("crowd_enabled", True)):
+        return {"sent": 0, "percent": 0, "minutes": minutes}
+    pct = max(STEP, min(int(percent), s["max_percent"]))
+    pct -= pct % STEP
+    minutes = max(5, min(int(minutes), 120))
+    now = _now()
+    loc, d = db.locations, db.discounts
+    rnd = _crowd_round(s)
+    with store.engine.connect() as conn:
+        people = conn.execute(select(loc.c.user_id).where(
+            loc.c.zone == from_zone, loc.c.sharing.is_(True),
+            loc.c.seen_at >= now - timedelta(minutes=CROWD_FRESH_MINUTES))).scalars().all()
+        have = set(conn.execute(select(d.c.user_id).where(d.c.round == rnd)).scalars().all())
+    targets = [u for u in people if u not in have]
+    where_from, where_to = from_name or from_zone, to_name or to_zone
+    sent = 0
+    for uid in targets:
+        row = {"code": _code(), "user_id": uid, "round": rnd, "percent": pct,
+               "reason": f"anti-aglomerație: {where_from} → {where_to}"[:200],
+               "created_at": now, "expires_at": now + timedelta(minutes=minutes), "used_at": None, "used_order": None}
+        try:
+            with store.engine.begin() as conn:
+                conn.execute(insert(d).values(**row))
+        except IntegrityError:  # are deja oferta din runda asta
+            continue
+        notifications.notify(uid, "safety", f"E plin la {where_from}",
+                             f"În {where_to} ai −{pct}% în următoarele {minutes} minute. Codul {row['code']} e doar al tău.",
+                             link=f"/harta?place={to_zone}")
+        sent += 1
+    return {"sent": sent, "percent": pct, "minutes": minutes}
+
+
+def _not_inside_ticket_holders() -> list[int]:
+    """Conturile cu bilet valid care nu sunt acum în festival (ultima trecere nu e „intrat”).
+    Biletul dat unui copil contează pentru copil."""
+    o, t, g = db.orders, db.tickets, db.gate_events
+    with store.engine.connect() as conn:
+        rows = conn.execute(select(o.c.user_id, t.c.assigned_to).select_from(t.join(o, t.c.order_number == o.c.number))
+                            .where(t.c.status.notin_(("cancelled", "refunded", "transferred"))))
+        holders = {(a or u) for u, a in rows if (a or u)}
+        last: dict[int, str] = {}
+        for uid, ev in conn.execute(select(g.c.user_id, g.c.event).where(g.c.user_id.in_(holders)).order_by(g.c.id)):
+            last[uid] = ev
+    return sorted(u for u in holders if last.get(u) != "intrat")
+
+
+def notify_gate_queue(gate: str, better: str, gate_slug: str | None = None, better_slug: str | None = None,
+                      minutes: int | None = None) -> int:
+    """La o poartă se face coadă: cei cu bilet care n-au intrat încă află ce poartă e liberă.
+    Aceeași avertizare nu se trimite mai des de 10 minute. Întoarce câți au fost anunțați."""
+    key = f"gate:{gate_slug or gate}"
+    sent_at = (docstore.get("core.crowd", key) or {}).get("at")
+    now = _now()
+    if sent_at and now - datetime.fromisoformat(sent_at) < timedelta(minutes=GATE_REPEAT_MINUTES):
+        return 0
+    when = f" în {minutes} minute" if minutes else ""
+    n = notifications.notify_many(_not_inside_ticket_holders(), "gate", f"La {gate} se face coadă{when}",
+                                  f"Mergi la {better}: e liberă.",
+                                  link=f"/harta?place={better_slug}" if better_slug else "/harta")
+    docstore.put("core.crowd", key, {"at": now.isoformat(), "sent": n})
+    return n
