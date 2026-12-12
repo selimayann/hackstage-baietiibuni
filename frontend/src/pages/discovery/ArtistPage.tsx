@@ -213,7 +213,7 @@ function Demand({ hub, onChange }: { hub: ArtistHub; onChange: (d: CityDemand[])
     setMsg(null)
     try {
       onChange(await voteCity(hub.artist.slug, city))
-      setMsg(`Mulțumim! Votul tău pentru ${city} a fost numărat.`)
+      setMsg(`Mulțumim! Votul tău pentru ${city} a fost numărat: +10 puncte.`)
     } catch (e) {
       setMsg(e instanceof Error ? e.message : 'Votul n-a mers.')
     } finally {
