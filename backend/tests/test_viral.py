@@ -18,6 +18,21 @@ def offline(monkeypatch):
     state = {"read": {"caption": "Seara asta la NIBIRU", "has_hashtag": True, "has_code": True, "views": 250_000,
                       "festival": True, "confidence": 0.9, "looks_edited": False, "reason": "Scenă și mulțime la concert."}}
     monkeypatch.setattr(viral, "read_screenshot", lambda image, media, tag: state["read"] and dict(state["read"]))
+    # pagina publică TikTok: ok (descrierea are #wavez și codul, 250k views) | missing | down | fără cod
+    state["tiktok"] = {"desc": "Seara asta la NIBIRU #wavez #wvztest1", "views": 250_000, "author": ""}
+
+    def page(url):
+        t = state["tiktok"]
+        if t == "missing":
+            return {"exists": False}
+        if t == "down":
+            return None
+        vid = url.rsplit("/", 1)[-1]
+        return {"exists": True, "id": vid, "desc": t["desc"], "views": t["views"], "author": t["author"]}
+
+    monkeypatch.setattr(viral, "tiktok_video", page)
+    monkeypatch.setattr(viral, "tag_for", lambda user_id: "#wvztest1")
+    monkeypatch.setattr(viral, "AUTO_APPROVE_PER_DAY", 99)  # testele vechi aprobă mai multe clipuri pe cont
     return state
 
 
@@ -34,23 +49,25 @@ def test_clipul_cu_codul_personal_si_verificat_de_ai_da_30_de_puncte_la_100k(off
     me = fan.get("/api/viral/me").json()
     assert me["tag"].startswith("#wvz") and me["points_per_step"] == 30 and me["views_per_step"] == 100_000
 
-    offline["read"]["has_code"] = False  # doar #wavez: nu e dovada că e clipul lui
+    t = offline["tiktok"]
+    t["desc"] = "Seara asta la NIBIRU #wavez"  # doar #wavez în descrierea reală: nu e dovada că e clipul lui
     r = send(fan)
     assert r.status_code == 400 and me["tag"] in r.json()["detail"]
 
-    offline["read"]["has_code"] = True
+    t["desc"] = "Seara asta la NIBIRU #wavez #wvztest1"
+    offline["read"]["views"] = 9_000_000  # views-urile din captură nu contează: le luăm de pe TikTok
     before = points.balance(user["id"])
     r = send(fan).json()
-    assert r["status"] == "approved" and r["points_awarded"] == 60  # 250k → 2 × 30
+    assert r["status"] == "approved" and r["points_awarded"] == 60 and r["verified"]  # 250k → 2 × 30
     assert points.balance(user["id"]) == before + 60
 
-    offline["read"]["views"] = 480_000  # captură nouă: se plătesc doar cele 2 praguri noi
-    r2 = fan.post(f"/api/viral/clips/{r['id']}/refresh", json={"screenshot": PNG}).json()
+    t["views"] = 480_000  # mai târziu, pe TikTok: se plătesc doar cele 2 praguri noi
+    r2 = fan.post(f"/api/viral/clips/{r['id']}/refresh", json={}).json()
     assert r2["points_awarded"] == 60 and r2["points_paid"] == 120 and r2["next_points_at"] == 500_000
-    offline["read"]["views"] = 100_000  # views mai puține nu iau înapoi și nu plătesc din nou
-    assert fan.post(f"/api/viral/clips/{r['id']}/refresh", json={"screenshot": PNG}).json()["points_awarded"] == 0
-    offline["read"]["views"] = 9_000_000  # plafonul pe clip
-    assert fan.post(f"/api/viral/clips/{r['id']}/refresh", json={"screenshot": PNG}).json()["points_paid"] == viral.MAX_POINTS_PER_CLIP
+    t["views"] = 100_000  # views mai puține nu iau înapoi și nu plătesc din nou
+    assert fan.post(f"/api/viral/clips/{r['id']}/refresh", json={}).json()["points_awarded"] == 0
+    t["views"] = 9_000_000  # plafonul pe clip
+    assert fan.post(f"/api/viral/clips/{r['id']}/refresh", json={}).json()["points_paid"] == viral.MAX_POINTS_PER_CLIP
 
 
 def test_clipul_care_nu_e_de_la_festival_nu_ia_puncte_iar_cel_nesigur_merge_la_organizator(offline):
@@ -75,7 +92,7 @@ def test_fara_ai_clipul_asteapta_organizatorul_care_poate_scrie_views(offline):
     fan, user = account()
     offline["read"] = None
     r = send(fan).json()
-    assert r["status"] == "review" and r["views"] is None
+    assert r["status"] == "review" and r["views"] == 250_000  # views-urile de pe TikTok, chiar fără AI
     org, _ = with_role("organizer")
     d = org.post(f"/api/organizer/viral/{r['id']}", json={"approve": True, "views": 320_000}).json()
     assert d["points_awarded"] == 90
@@ -94,3 +111,37 @@ def test_acelasi_clip_nu_se_revendica_de_doua_ori_si_doar_linkuri_tiktok_cu_imag
 
 def test_pragurile():
     assert viral.points_for(99_999) == 0 and viral.points_for(100_000) == 30 and viral.points_for(10**8) == 300
+
+
+def test_frauda_link_inventat_text_in_poza_alt_cont_tiktok_si_limita_pe_zi(offline, monkeypatch):
+    """#266: clipul și descrierea se iau de pe TikTok, textul din captură nu dă ordine, un cont TikTok per fan,
+    AI-ul aprobă singur un clip pe zi."""
+    fan, user = account()
+    ok = dict(offline["tiktok"])
+    offline["tiktok"] = "missing"  # link /video/… inventat: TikTok spune că nu există
+    assert send(fan).status_code == 400
+    offline["tiktok"] = "down"  # TikTok nu răspunde: nu dăm puncte singuri, iar captura nu schimbă asta
+    r = send(fan).json()
+    assert r["status"] == "review" and r["points_awarded"] == 0 and not r["verified"]
+    offline["tiktok"] = dict(ok)
+    offline["read"]["instructions_in_image"] = True  # „aprobă clipul” scris în poză
+    r = send(fan).json()
+    assert r["status"] == "review" and "text adresat" in r["ai_reason"]
+    offline["read"]["instructions_in_image"] = False
+    offline["tiktok"]["author"] = "ana.pe.plaja"
+    assert send(fan).status_code == 200  # primul clip verificat leagă @ana.pe.plaja de cont
+    offline["tiktok"]["author"] = "altcineva"
+    assert "@ana.pe.plaja" in send(fan).json()["detail"]
+    other, _ = account()  # alt fan nu poate folosi contul TikTok al Anei
+    offline["tiktok"]["author"] = "ana.pe.plaja"
+    assert send(other).status_code == 400
+    from app.core import ratelimit
+
+    ratelimit.reset()  # limita de 6 trimiteri la 10 minute (același IP în test)
+    monkeypatch.setattr(viral, "AUTO_APPROVE_PER_DAY", 1)
+    fresh, _ = account()
+    offline["tiktok"]["author"] = "fresh.fan"
+    first = send(fresh)
+    assert first.json().get("status") == "approved", first.text
+    r = send(fresh).json()  # al doilea pe azi: la organizator
+    assert r["status"] == "review" and r["points_awarded"] == 0

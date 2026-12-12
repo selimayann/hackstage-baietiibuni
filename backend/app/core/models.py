@@ -651,7 +651,9 @@ class ViralClipBody(BaseModel):
 
 
 class ViralRefreshBody(BaseModel):
-    screenshot: str = Field(min_length=100, max_length=7_000_000)
+    """Views-urile le ia serverul de pe TikTok; captura nu mai e nevoie (rămâne opțională pentru clienții vechi)."""
+
+    screenshot: str | None = Field(default=None, max_length=7_000_000)
 
 
 class ViralDecisionBody(BaseModel):
