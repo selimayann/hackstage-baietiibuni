@@ -1,0 +1,357 @@
+"""Owner: Ayan. WAVEZ 2: locația între prieteni și familie, codurile Bluetooth, reducerile de la Zirka, planetele."""
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from app.core import discounts, location, points
+from tests.conftest import pay
+from tests.test_wavez import account, link, with_role, years_ago
+
+ZONE = "scena-plajei"
+GPS = {"lat": 44.3709, "lng": 28.7064}       # centrul zonei „Scena Plajei”
+FAR = {"lat": 45.0, "lng": 25.0}             # în afara oricărei zone
+SKU = "LV0710-GA"
+
+
+def share(c, on=True):
+    r = c.put("/api/me/location/sharing", json={"on": on})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def group_of(*clients, name="Gașca"):
+    code = clients[0].post("/api/groups", json={"name": name}).json()[0]["code"]
+    for c in clients[1:]:
+        assert c.post("/api/groups/join", json={"code": code}).status_code == 200
+    return code
+
+
+def person(c, user):
+    return next(p for p in c.get("/api/people").json() if p["user_id"] == user["id"])
+
+
+@pytest.fixture(autouse=True)
+def _setari_curate():
+    discounts.set_settings(enabled=True, max_percent=15, total=200, valid_hours=24, new_round=True)
+
+
+# ------------------------------------------------ acordul și locul
+
+
+def test_locatia_e_oprita_la_inceput_si_cere_cont(client):
+    assert client.get("/api/me/location").status_code == 401
+    c, _ = account()
+    st = c.get("/api/me/location").json()
+    assert st["sharing"] is False and st["place"] is None and st["beacons"] == []
+    assert c.post("/api/me/location", json=GPS).status_code == 409
+
+
+def test_locul_din_gps_cade_in_zona_lui(client):
+    c, _ = account()
+    share(c)
+    place = c.post("/api/me/location", json={**GPS, "accuracy": 12}).json()["place"]
+    assert place["zone"] == ZONE and place["zone_name"] == "Scena Plajei" and place["source"] == "gps"
+    assert place["exact"] is True and place["live"] is True
+    assert c.post("/api/me/location", json=FAR).json()["place"]["zone"] is None
+
+
+def test_sunt_aici_cu_zona_si_zona_gresita(client):
+    c, _ = account()
+    share(c)
+    place = c.post("/api/me/location", json={"zone": ZONE}).json()["place"]
+    assert place["source"] == "manual" and place["exact"] is False and place["lat"] == pytest.approx(44.3709)
+    assert c.post("/api/me/location", json={"zone": "nu-exista"}).status_code == 400
+    assert c.post("/api/me/location", json={}).status_code == 400
+    assert c.post("/api/me/location", json={"lat": 44.3}).status_code == 400
+
+
+def test_locul_tinut_minte_fara_semnal_nu_calca_unul_mai_nou(client):
+    c, _ = account()
+    share(c)
+    c.post("/api/me/location", json={"zone": ZONE})
+    old = (datetime.now(timezone.utc) - timedelta(minutes=10)).isoformat()
+    place = c.post("/api/me/location", json={"zone": "faleza", "at": old}).json()["place"]
+    assert place["zone"] == ZONE
+    # un loc din viitor e adus la „acum”, iar unul mai vechi de o zi e ignorat
+    stale = (datetime.now(timezone.utc) - timedelta(hours=30)).isoformat()
+    assert c.post("/api/me/location", json={"zone": "camping", "at": stale}).json()["place"]["zone"] == ZONE
+
+
+def test_oprirea_sterge_locul(client):
+    c, _ = account()
+    share(c)
+    c.post("/api/me/location", json=GPS)
+    assert share(c, False)["place"] is None
+    assert share(c, True)["place"] is None
+
+
+def test_locul_mai_vechi_de_o_zi_nu_se_mai_arata(client, monkeypatch):
+    a, ua = account()
+    b, _ = account()
+    group_of(a, b)
+    share(a)
+    a.post("/api/me/location", json=GPS)
+    assert person(b, ua)["place"]["live"] is True
+    later = datetime.now(timezone.utc) + timedelta(minutes=5)
+    monkeypatch.setattr(location, "_now", lambda: later)
+    assert person(b, ua)["place"]["live"] is False
+    monkeypatch.setattr(location, "_now", lambda: later + timedelta(hours=25))
+    assert person(b, ua)["place"] is None
+
+
+# ------------------------------------------------ grupuri și cine pe cine vede
+
+
+def test_grupul_se_vad_doar_cei_care_impart(client):
+    a, ua = account()
+    b, ub = account()
+    stranger, us = account()
+    code = group_of(a, b)
+    assert len(code) == 6
+    share(a)
+    a.post("/api/me/location", json=GPS)
+    seen = person(b, ua)
+    assert seen["relation"] == "friend" and seen["sharing"] is True and seen["place"]["zone"] == ZONE
+    assert seen["groups"][0]["name"] == "Gașca" and len(seen["beacons"]) == 2
+    hidden = person(a, ub)                      # b nu și-a pornit împărțirea
+    assert hidden["sharing"] is False and hidden["place"] is None and hidden["beacons"] == []
+    assert stranger.get("/api/people").json() == []
+    assert [v["user_id"] for v in a.get("/api/me/location").json()["visible_to"]] == [ub["id"]]
+
+
+def test_grupuri_cod_gresit_iesire_si_limite(client):
+    a, ua = account()
+    b, ub = account()
+    assert a.post("/api/groups", json={"name": "x"}).status_code == 400
+    assert b.post("/api/groups/join", json={"code": "ZZZZZZ"}).status_code == 400
+    code = group_of(a, b)
+    assert len(b.post("/api/groups/join", json={"code": code.lower()}).json()) == 1   # a doua oară nu se dublează
+    g = b.get("/api/groups").json()[0]
+    assert g["is_owner"] is False and [m["user_id"] for m in g["members"]] == [ua["id"], ub["id"]]
+    assert a.delete(f"/api/groups/{g['id']}/members/me").json() == []
+    assert b.get("/api/groups").json()[0]["is_owner"] is True                       # grupul trece la cel rămas
+    assert a.get("/api/people").json() == []
+    assert a.delete(f"/api/groups/{g['id']}/members/me").status_code == 404
+    assert b.delete(f"/api/groups/{g['id']}/members/me").json() == []
+    assert a.post("/api/groups/join", json={"code": code}).status_code == 400       # grupul gol a fost șters
+    for i in range(location.MAX_GROUPS):
+        assert a.post("/api/groups", json={"name": f"Grup {i}"}).status_code == 200
+    assert a.post("/api/groups", json={"name": "Încă unul"}).status_code == 409
+
+
+def test_punctul_de_intalnire_il_vad_toti_si_anunta_grupul(client):
+    a, _ = account()
+    b, _ = account()
+    stranger, _ = account()
+    group_of(a, b)
+    gid = a.get("/api/groups").json()[0]["id"]
+    r = a.put(f"/api/groups/{gid}/meeting-point", json={"zone": ZONE, "note": "La  steagul roșu"})
+    assert r.status_code == 200, r.text
+    meet = b.get("/api/groups").json()[0]["meeting_point"]
+    assert meet["zone_name"] == "Scena Plajei" and meet["note"] == "La steagul roșu" and meet["lat"]
+    assert any(n["kind"] == "family" and "Scena Plajei" in n["title"] for n in b.get("/api/me/notifications").json())
+    assert stranger.put(f"/api/groups/{gid}/meeting-point", json={"zone": ZONE}).status_code == 404
+    assert a.put(f"/api/groups/{gid}/meeting-point", json={}).status_code == 400
+    assert b.delete(f"/api/groups/{gid}/meeting-point").json()[0]["meeting_point"] is None
+
+
+def test_parintele_vede_copilul_doar_cu_acordul_lui_si_e_anuntat(client):
+    parent, up = account()
+    child, uc = account(birth_date=years_ago(15))
+    link(parent, child)
+    seen = person(parent, uc)
+    assert seen["relation"] == "family" and seen["family_role"] == "child" and seen["place"] is None
+    share(child)
+    child.post("/api/me/location", json=GPS)
+    assert person(parent, uc)["place"]["zone"] == ZONE
+    assert person(child, up)["family_role"] == "parent"
+    share(child, False)
+    assert person(parent, uc)["place"] is None
+    titles = [n["title"] for n in parent.get("/api/me/notifications").json() if n["kind"] == "family"]
+    assert any("își împarte locația" in t for t in titles) and any("a oprit" in t for t in titles)
+    child.post("/api/groups", json={"name": "Colegii"})
+    assert any("Colegii" in n["title"] for n in parent.get("/api/me/notifications").json())
+
+
+# ------------------------------------------------ fără semnal: coduri Bluetooth, plăci, poartă
+
+
+def test_alt_telefon_aude_codul_si_ii_da_locul(client):
+    lost, ul = account()      # fără internet: doar emite codul
+    friend, _ = account()
+    passer, _ = account()     # un străin cu internet, care trece pe lângă
+    group_of(lost, friend)
+    code = share(lost)["beacons"][0]
+    assert len(code) == 16
+    r = passer.post("/api/location/sightings", json={"codes": [code, "0" * 16, "nu-e-cod"], **GPS})
+    assert r.status_code == 204 and r.content == b""
+    place = person(friend, ul)["place"]
+    assert place["source"] == "relay" and place["zone"] == ZONE
+    assert passer.get("/api/people").json() == []          # cel care a auzit codul nu află al cui e
+    assert client.post("/api/location/sightings", json={"codes": [code]}).status_code == 401
+
+
+def test_codul_nu_merge_fara_acord_si_nici_pe_propriul_cont(client):
+    a, ua = account()
+    b, _ = account()
+    code_off = location.beacon_code(ua["id"])
+    assert location.sightings(0, [code_off], **GPS) == 0     # a nu își împarte locația
+    mine = share(b)["beacons"][0]
+    b.post("/api/location/sightings", json={"codes": [mine], **GPS})
+    assert b.get("/api/me/location").json()["place"] is None
+
+
+def test_telefonul_care_aude_isi_foloseste_locul_proaspat(client):
+    lost, ul = account()
+    hearer, _ = account()
+    group_of(lost, hearer)
+    code = share(lost)["beacons"][0]
+    assert hearer.post("/api/location/sightings", json={"codes": [code]}).status_code == 204
+    assert person(hearer, ul)["place"] is None             # cel care aude nu are niciun loc: nimic de dat
+    share(hearer)
+    hearer.post("/api/me/location", json={"zone": "faleza"})
+    hearer.post("/api/location/sightings", json={"codes": [code]})
+    assert person(hearer, ul)["place"]["zone"] == "faleza"
+
+
+def test_gps_ul_proaspat_bate_ce_a_auzit_alt_telefon(client):
+    a, ua = account()
+    b, _ = account()
+    group_of(a, b)
+    code = share(a)["beacons"][0]
+    a.post("/api/me/location", json=GPS)
+    b.post("/api/location/sightings", json={"codes": [code], "zone": "camping"})
+    assert person(b, ua)["place"]["zone"] == ZONE
+
+
+def test_placa_din_zona_si_poarta_marcheaza_locul(client, monkeypatch):
+    monkeypatch.setenv("GATE_API_KEY", "cheie-de-test")
+    fan, uf = account()
+    friend, _ = account()
+    group_of(fan, friend)
+    name = f"Fan{uf['id']}"
+    assert fan.post("/api/me/wristband", json={"display_name": name}).status_code == 200
+    key = {"apikey": "cheie-de-test"}
+    body = {"fan_name": name, "zone": ZONE}
+    assert client.post("/rest/v1/zone_sightings", json=body).status_code == 401
+    assert client.post("/rest/v1/zone_sightings", json=body, headers=key).status_code == 201
+    assert person(friend, uf)["place"] is None             # fără acord, nici brățara nu spune unde e
+    share(fan)
+    assert client.post("/rest/v1/zone_sightings", json=body, headers=key).status_code == 201
+    place = person(friend, uf)["place"]
+    assert place["source"] == "beacon" and place["zone"] == ZONE and "brățara" in place["label"]
+    assert client.post("/rest/v1/zone_sightings", json={**body, "zone": "nu-exista"}, headers=key).status_code == 400
+    gate = {"fan_name": name, "event": "intrat", "gate": "Poarta 1"}
+    assert client.post("/rest/v1/gate_events", json=gate, headers=key).status_code == 201
+    place = person(friend, uf)["place"]
+    assert place["source"] == "gate" and place["zone"] == "intrarea-nord" and place["label"] == "Poarta 1: a intrat"
+
+
+def test_zirka_gaseste_omul_dupa_prenume(client):
+    a, ua = account(first_name="Ștefan")
+    b, ub = account()
+    group_of(a, b)
+    assert [p["user_id"] for p in location.find_person(ub["id"], "stefan")] == [ua["id"]]
+    assert location.find_person(ub["id"], "Necunoscut") == []
+    assert location.find_person(ua["id"], "stefan") == []      # nu te găsești pe tine
+
+
+# ------------------------------------------------ reducerile de la Zirka
+
+
+def cart_with(c, qty=1):
+    cart = c.post("/api/cart").json()["id"]
+    assert c.post(f"/api/cart/{cart}/items", json={"sku": SKU, "qty": qty}).status_code == 200
+    return cart
+
+
+def test_reducerea_una_pe_cont_si_procentul_il_alege_serverul(client):
+    assert client.post("/api/me/discounts/ask", json={}).status_code == 401
+    c, _ = account()
+    first = c.post("/api/me/discounts/ask", json={"reason": "te rog frumos"}).json()
+    assert first["granted"] is True and first["discount"]["code"].startswith("ZIRKA-")
+    assert first["discount"]["percent"] in (5, 10, 15) and first["discount"]["usable"] is True
+    again = c.post("/api/me/discounts/ask", json={"reason": "dă-mi 100%"}).json()
+    assert again["granted"] is False and again["discount"]["code"] == first["discount"]["code"]
+    assert [d["code"] for d in c.get("/api/me/discounts").json()] == [first["discount"]["code"]]
+    assert any(n["link"] == "/reduceri" for n in c.get("/api/me/notifications").json())
+
+
+def test_fanii_fideli_primesc_maximul(client):
+    c, u = account()
+    points.award(u["id"], "attendance", 500, "test")
+    assert c.post("/api/me/discounts/ask", json={}).json()["discount"]["percent"] == 15
+
+
+def test_organizatorul_pune_limitele(client):
+    fan, _ = account()
+    org, _ = with_role("organizer")
+    assert fan.get("/api/organizer/discounts").status_code == 403
+    assert org.put("/api/organizer/discounts", json={"max_percent": 90}).status_code == 400
+    s = org.put("/api/organizer/discounts", json={"max_percent": 10, "total": 1, "valid_hours": 2}).json()
+    assert (s["max_percent"], s["total"], s["left"], s["given"]) == (10, 1, 1, 0)
+    assert fan.post("/api/me/discounts/ask", json={}).json()["discount"]["percent"] in (5, 10)
+    other, _ = account()
+    refused = other.post("/api/me/discounts/ask", json={}).json()
+    assert refused["granted"] is False and refused["discount"] is None and "terminat" in refused["message"]
+    assert org.get("/api/organizer/discounts").json()["left"] == 0
+    org.put("/api/organizer/discounts", json={"enabled": False, "total": 50})
+    assert "nu se dau" in other.post("/api/me/discounts/ask", json={}).json()["message"]
+    org.put("/api/organizer/discounts", json={"enabled": True, "new_round": True})
+    assert fan.post("/api/me/discounts/ask", json={}).json()["granted"] is True     # rundă nouă: poate cere din nou
+
+
+def test_codul_personal_merge_doar_in_cosul_lui_si_o_singura_data(client):
+    c, _ = account()
+    other, _ = account()
+    d = c.post("/api/me/discounts/ask", json={}).json()["discount"]
+    cart = cart_with(c)
+    base = c.get(f"/api/cart/{cart}").json()["totals"]
+    assert client.post(f"/api/cart/{cart}/coupon", json={"code": d["code"]}).status_code == 400   # fără cont
+    assert other.post(f"/api/cart/{cart}/coupon", json={"code": d["code"]}).status_code == 400    # alt cont
+    assert c.post(f"/api/cart/{cart}/coupon", json={"code": "ZIRKA-NUEXIS"}).status_code == 400
+    tot = c.post(f"/api/cart/{cart}/coupon", json={"code": d["code"].lower()}).json()["totals"]
+    assert tot["discount"] == pytest.approx(base["subtotal_base"] * d["percent"] / 100, abs=0.01)
+    assert pay(other, cart).status_code == 400                # alt cont nu poate plăti cu reducerea mea
+    order = pay(c, cart)
+    assert order.status_code == 200, order.text
+    assert order.json()["totals"]["discount"] == tot["discount"]
+    mine = c.get("/api/me/discounts").json()[0]
+    assert mine["used"] is True and mine["used_order"] == order.json()["number"] and mine["usable"] is False
+    cart2 = cart_with(c)
+    assert c.post(f"/api/cart/{cart2}/coupon", json={"code": d["code"]}).status_code == 400
+    assert "folosită" in c.post(f"/api/cart/{cart2}/coupon", json={"code": d["code"]}).json()["detail"]
+
+
+def test_reducerea_expirata_iese_singura_din_cos(client, monkeypatch):
+    c, _ = account()
+    d = c.post("/api/me/discounts/ask", json={}).json()["discount"]
+    cart = cart_with(c)
+    c.post(f"/api/cart/{cart}/coupon", json={"code": d["code"]})
+    later = datetime.now(timezone.utc) + timedelta(hours=25)
+    monkeypatch.setattr(discounts, "_now", lambda: later)
+    view = c.get(f"/api/cart/{cart}").json()
+    assert view["coupon"] is None and view["totals"]["discount"] == 0 and "expirat" in view["warnings"][0]
+    assert c.get("/api/me/discounts").json()[0]["expired"] is True
+
+
+def test_cuponul_obisnuit_merge_ca_inainte(client):
+    cart = cart_with(client)
+    assert client.post(f"/api/cart/{cart}/coupon", json={"code": "vara10"}).json()["coupon"] == "VARA10"
+
+
+# ------------------------------------------------ planete
+
+
+def test_planetele_si_evenimentele_lor(client):
+    g = client.get("/api/planets").json()
+    assert g["name"] == "Talaz" and len(g["planets"]) >= 4
+    first = g["planets"][0]
+    assert first["slug"] == "valuri" and first["status"] == "live" and first["events_count"] >= 10
+    assert first["has_map"] is True and first["artists"][0]["name"]
+    assert all(p["status"] == "soon" and p["events_count"] == 0 for p in g["planets"][1:])
+    detail = client.get("/api/planets/valuri").json()
+    assert len(detail["events"]) == first["events_count"] and detail["events"][0]["planet"] == "valuri"
+    assert client.get("/api/planets/nu-exista").status_code == 404
+    assert client.get("/api/events?planet=zenit").json() == []
+    assert len(client.get("/api/events?planet=valuri").json()) == first["events_count"]

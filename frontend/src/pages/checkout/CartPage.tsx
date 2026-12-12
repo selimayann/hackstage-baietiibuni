@@ -3,14 +3,14 @@
 import { AlertTriangle, ArrowRight, ShoppingBag, Sparkles, Tag, Trash2, X } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import type { CartItem } from '../../api/types'
+import { getMyDiscounts } from '../../api/client'
+import type { CartItem, Discount } from '../../api/types'
 import HoldTimer from '../../components/checkout/HoldTimer'
 import Steps from '../../components/checkout/Steps'
 import TotalsBreakdown from '../../components/checkout/TotalsBreakdown'
 import { formatRon, formatSelection } from '../../components/checkout/format'
 import { useCartReady } from '../../components/checkout/useCartReady'
 import { Button, Card, EmptyState, Input, PageSpinner, QuantityStepper } from '../../components/ui'
-import { bestUsable, loadMyDiscounts, type MyDiscount } from '../../components/wallet/discounts'
 import { useAuth } from '../../state/AuthContext'
 import { useCart } from '../../state/CartContext'
 
@@ -79,15 +79,15 @@ function CartLine({ item }: { item: CartItem }) {
   )
 }
 
-/** WAVEZ 2 (issue #125): reducerea nefolosită de la Zirka, propusă cu un clic. Doar cu date reale de la server. */
-function useZirkaOffer(): MyDiscount | undefined {
+/** WAVEZ 2 (issue #125): reducerea nefolosită de la Zirka, propusă cu un clic (cel mai mare procent, apoi cea care expiră prima). */
+function useZirkaOffer(): Discount | undefined {
   const { user } = useAuth()
-  const [offer, setOffer] = useState<MyDiscount>()
+  const [offer, setOffer] = useState<Discount>()
   useEffect(() => {
     if (!user) return setOffer(undefined)
     let alive = true
-    loadMyDiscounts()
-      .then((r) => alive && setOffer(r.demo ? undefined : bestUsable(r.data)))
+    getMyDiscounts()
+      .then((list) => alive && setOffer(list.filter((d) => d.usable).sort((a, b) => b.percent - a.percent || a.expires_at.localeCompare(b.expires_at))[0]))
       .catch(() => alive && setOffer(undefined))
     return () => {
       alive = false
@@ -142,7 +142,7 @@ function CouponBox() {
 
   return (
     <div className="space-y-3">
-      {offer && (
+      {offer && offer.code.toUpperCase() !== cart.coupon?.toUpperCase() && (
         <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-primary/10 px-4 py-3 text-sm text-ink ring-1 ring-inset ring-primary/30">
           <Sparkles className="size-4 shrink-0 text-primary" aria-hidden />
           <span className="min-w-0 flex-1">

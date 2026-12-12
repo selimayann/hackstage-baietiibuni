@@ -37,9 +37,17 @@ _phases: list[dict] = []
 _active: dict[str, str] = {}  # id-ul avertizării -> created_at
 
 
+PLANET = "valuri"  # planeta pe care rulează simulatorul, estimarea și avertizările
+
+
 @lru_cache
-def _zones() -> list[dict]:
+def _all_zones() -> list[dict]:
     return _load("zones.json")
+
+
+def _zones() -> list[dict]:
+    """Zonele cu senzori simulați: doar cele ale festivalului VALURI."""
+    return [z for z in _all_zones() if z["planet"] == PLANET]
 
 
 def _load(name: str) -> list[dict]:
@@ -223,6 +231,20 @@ def live_status() -> dict:
             alerts.append({**a, "title": f"Aglomerat: {name[a['zone_slug']]}", "body": "Alege altă zonă sau revino mai târziu."})
     zones = [{k: v for k, v in z.items() if not k.startswith("forecast_")} for z in status["zones"]]
     return {**status, "zones": zones, "alerts": alerts}
+
+
+def list_zones(planet: str = PLANET) -> list[dict]:
+    """Zonele unei planete (Zone): centrul și raza pentru GPS, locul de pe desen și cât de aglomerat e acum.
+
+    Pe VALURI nivelul e cel din `/live`. Celelalte planete nu au simulator, deci arată nivelul obișnuit al zonei.
+    O planetă fără zone întoarce o listă goală.
+    """
+    live = {z["slug"]: z["level"] for z in _status()["zones"]} if planet == PLANET else {}
+    return [
+        {k: z[k] for k in ("slug", "planet", "name", "lat", "lng", "radius_m", "x", "y", "size")}
+        | {"level": live.get(z["slug"]) or _level(z["usual"])}
+        for z in _all_zones() if z["planet"] == planet
+    ]
 
 
 # ---------------------------------------------------------------- autobuzul și cazarea

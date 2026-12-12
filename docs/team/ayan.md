@@ -35,11 +35,11 @@
 
 **Tu faci serverul și aplicația de Android.**
 
-1. **Locația și grupurile** (`app/core/location.py`, `routers/location.py`): acordul, ultimul loc, zona din GPS, grupurile cu cod, punctul de întâlnire, cine pe cine vede.
-2. **Codurile Bluetooth și „am văzut codul X”** (`POST /location/sightings`), plus punctul de zonă al plăcii (`POST /rest/v1/zone_sightings`) și locul marcat de poartă.
-3. **Reducerile** (`app/core/discounts.py`): setările organizatorului, `discounts.grant` pentru Zirka, cuponul personal în coș și la plată.
-4. **Planetele** (`app/core/planets.py`, date în `events.json`): `GET /planets`, `GET /planets/{slug}`.
-5. **`frontend/src/api/location.ts`:** `startLocationSharing()`, cu GPS și rezerva fără semnal.
+1. ✅ **Locația și grupurile** (`app/core/location.py`, `routers/location.py`): acordul, ultimul loc, zona din GPS, grupurile cu cod, punctul de întâlnire, cine pe cine vede.
+2. ✅ **Codurile Bluetooth și „am văzut codul X”** (`POST /location/sightings`), plus punctul de zonă al plăcii (`POST /rest/v1/zone_sightings`) și locul marcat de poartă.
+3. ✅ **Reducerile** (`app/core/discounts.py`): setările organizatorului, `discounts.grant` pentru Zirka, cuponul personal în coș și la plată.
+4. ✅ **Planetele** (`app/core/planets.py`, date în `planets.json`): `GET /planets`, `GET /planets/{slug}`.
+5. ✅ **`frontend/src/api/location.ts`:** `startLocationSharing()`, cu GPS și rezerva fără semnal.
 6. **Aplicația de Android** (`mobile/`): aplicația împachetată, apoi locația în fundal și Bluetooth între telefoane.
 
 ## WAVEZ: task-urile tale noi (12 dec)

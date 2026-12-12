@@ -33,6 +33,9 @@ const char* SUPABASE_URL      = "";   // optional
 const char* SUPABASE_KEY      = "";
 const char* POARTA_INTRARE    = "Poarta 1";
 const char* POARTA_IESIRE     = "Iesirea principala";
+// Gol = placa e iesirea (ca pana acum). Cu id-ul unei zone (din backend/app/data/zones.json, ex. "scena-plajei"),
+// placa devine punct de zona: cand vede bratara trimite /rest/v1/zone_sightings, nu "iesit" (WAVEZ 2).
+const char* ZONA              = "";
 
 // Numele TREBUIE sa fie identice cu cele din codul UNO.
 // bleId = ID-ul din nRF Connect (Manufacturer data: 0xFFFF + ID)
@@ -47,12 +50,13 @@ Fan FANS[] = {
 const int      EXIT_RSSI       = -65;    // mai mare (ex. -55) = trebuie sa vina mai aproape
 const uint32_t EXIT_CONFIRM_MS = 1500;
 const uint32_t MIN_INSIDE_MS   = 10000;
+const uint32_t ZONE_REPEAT_MS  = 60000;  // punct de zona: acelasi fan cel mult o data pe minut
 const uint16_t COMPANY_ID      = 0xFFFF;
 const int      LED_PIN         = 2;
 
 const int N_FANS = sizeof(FANS) / sizeof(FANS[0]);
 enum State : uint8_t { S_UNKNOWN, S_INSIDE, S_OUTSIDE };
-struct Track { State state; uint32_t enteredAt; float rssi; uint32_t lastSeen; uint32_t strongSince; };
+struct Track { State state; uint32_t enteredAt; float rssi; uint32_t lastSeen; uint32_t strongSince; uint32_t zoneSentAt; };
 Track tracks[sizeof(FANS) / sizeof(FANS[0])];
 
 int8_t bestRssi[256];
@@ -109,6 +113,22 @@ void supabase(const String& fanName, const char* ev, const char* gate) {
   int code = http.POST(body);
   http.end();
   Serial.printf("   supabase -> %d\n", code);
+}
+
+// Punct de zona (WAVEZ 2): POST /rest/v1/zone_sightings {"fan_name","zone"}, aceeasi cheie ca la poarta. Raspuns 201.
+bool zoneSighting(const String& fanName) {
+  if (strlen(SUPABASE_URL) == 0 || WiFi.status() != WL_CONNECTED) return false;
+  WiFiClientSecure client;
+  client.setInsecure();
+  HTTPClient http;
+  http.begin(client, String(SUPABASE_URL) + "/rest/v1/zone_sightings");
+  http.addHeader("apikey", SUPABASE_KEY);
+  http.addHeader("Content-Type", "application/json");
+  String body = String("{\"fan_name\":\"") + fanName + "\",\"zone\":\"" + ZONA + "\"}";
+  int code = http.POST(body);
+  http.end();
+  Serial.printf("   zona %s -> %d\n", ZONA, code);
+  return code == 201;
 }
 
 void handleLine(String line) {
@@ -189,6 +209,16 @@ void processBluetooth() {
     if (!strong) { t.strongSince = 0; continue; }
     if (t.strongSince == 0) { t.strongSince = now; continue; }
     if (now - t.strongSince < EXIT_CONFIRM_MS) continue;
+    if (strlen(ZONA) > 0) {  // punct de zona: fara iesire, doar „vazut aici”
+      if (t.zoneSentAt == 0 || now - t.zoneSentAt > ZONE_REPEAT_MS) {
+        Serial.printf(">> %s vazut in zona %s\n", FANS[f].name, ZONA);
+        digitalWrite(LED_PIN, HIGH);
+        zoneSighting(FANS[f].name);
+        digitalWrite(LED_PIN, LOW);
+        t.zoneSentAt = now;
+      }
+      continue;
+    }
     if (t.state == S_INSIDE && now - t.enteredAt > MIN_INSIDE_MS) fanExited(f);
   }
 }
@@ -214,6 +244,7 @@ void setup() {
   for (int i = 0; i < 256; i++) bestRssi[i] = -128;
   delay(500);
   Serial.println("\n=== WAVEZ ESP32 - Manager ===");
+  if (strlen(ZONA) > 0) Serial.printf("Mod: punct de zona \"%s\" (fara iesire)\n", ZONA);
 
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASS);

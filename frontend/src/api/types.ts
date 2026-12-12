@@ -54,6 +54,8 @@ export interface EventSummary {
   tags: string[]
   min_price: number
   is_featured: boolean
+  /** WAVEZ 2: planeta de care ține evenimentul (`valuri` dacă lipsește) */
+  planet?: string
 }
 
 export interface Happening {
@@ -238,6 +240,10 @@ export type AssistantAction =
   | { type: 'add_to_cart'; sku: string; qty: number; selection?: Selection; label: string }
   | { type: 'open_event'; slug: string; label: string }
   | { type: 'show_place'; slug: string; label: string }
+  // WAVEZ 2 (Zirka): du-mă la o pagină, arată-mi un om pe hartă, reducerea primită
+  | { type: 'navigate'; path: string; label: string }
+  | { type: 'locate'; user_id: number; zone?: string | null; label: string }
+  | { type: 'discount'; code: string; percent: number; expires_at: ISODate; label: string }
 
 export interface ChatResponse {
   reply: string
@@ -663,4 +669,156 @@ export interface Broadcast {
   recipients: number
   /** textul tradus, pe limbă: `{ en: '…', de: '…' }` */
   translations: Record<string, string>
+}
+
+/** Rezumatul zilei pentru artist (Petru). Se generează o dată pe zi. */
+export interface StudioSummary {
+  title: string
+  text: string
+  /** AAAA-LL-ZZ, ziua din România */
+  date: string
+  /** false = text din reguli, fără Claude */
+  ai: boolean
+  /** cifrele din care pornește textul */
+  facts: Record<string, unknown>
+}
+
+// =====================================================================================================
+// WAVEZ 2 (Ayan): „găsește-ți oamenii”, reducerile de la Zirka și planetele. Contract: docs/API_CONTRACT.md.
+// =====================================================================================================
+
+/** de unde știm locul: GPS-ul omului, ales cu mâna, auzit de alt telefon, văzut de o placă, scanat la poartă */
+export type PlaceSource = 'gps' | 'manual' | 'relay' | 'beacon' | 'gate'
+
+/** Ultimul loc cunoscut al cuiva. Nu există istoric; după 24 de ore nu mai e trimis. */
+export interface LastPlace {
+  /** slug-ul zonei (`GET /zones`), sau null dacă punctul e în afara zonelor */
+  zone: string | null
+  zone_name: string | null
+  /** gata de pus într-o propoziție: „de la Scena Plajei” */
+  where: string | null
+  /** fără coordonate exacte, sunt cele ale centrului zonei */
+  lat: number | null
+  lng: number | null
+  /** true = coordonate din GPS; false = știm doar zona */
+  exact: boolean
+  /** metri */
+  accuracy: number | null
+  source: PlaceSource
+  /** de exemplu „Poarta 1: a intrat” sau „văzut de un telefon din apropiere” */
+  label: string | null
+  seen_at: ISODate
+  /** văzut în ultimele 2 minute */
+  live: boolean
+}
+
+export interface Person {
+  user_id: number
+  first_name: string
+  relation: 'family' | 'friend'
+  family_role: 'child' | 'parent' | null
+  /** grupurile pe care le aveți în comun */
+  groups: { id: string; name: string }[]
+  /** false = nu își împarte locația: `place` e mereu null */
+  sharing: boolean
+  place: LastPlace | null
+  /** codurile Bluetooth de azi și de mâine, ca telefonul să-l recunoască și fără internet */
+  beacons: string[]
+}
+
+export interface LocationStatus {
+  sharing: boolean
+  place: LastPlace | null
+  /** codul meu Bluetooth de azi și cel de mâine; gol dacă nu împart locația */
+  beacons: string[]
+  /** cine îmi vede locul când e pornită împărțirea */
+  visible_to: { user_id: number; first_name: string; relation: 'family' | 'friend' }[]
+}
+
+export interface MeetingPoint {
+  zone: string | null
+  zone_name: string | null
+  lat: number | null
+  lng: number | null
+  note: string | null
+  /** prenumele celui care l-a pus */
+  set_by: string | null
+  at: ISODate
+}
+
+export interface FriendGroup {
+  id: string
+  name: string
+  /** 6 caractere; îl dai prietenilor ca să intre */
+  code: string
+  is_owner: boolean
+  members: { user_id: number; first_name: string; sharing: boolean; me: boolean }[]
+  meeting_point: MeetingPoint | null
+}
+
+/** Reducere personală primită de la Zirka. Codul se pune în coș cu `applyCoupon`. */
+export interface Discount {
+  code: string
+  percent: number
+  created_at: ISODate
+  expires_at: ISODate
+  used: boolean
+  used_order: string | null
+  expired: boolean
+  /** nefolosită și neexpirată */
+  usable: boolean
+}
+
+export interface DiscountGrant {
+  granted: boolean
+  /** gata de afișat, și la refuz */
+  message: string
+  /** la refuz: reducerea pe care o are deja, dacă are una */
+  discount: Discount | null
+}
+
+export interface DiscountSettings {
+  enabled: boolean
+  /** din 5 în 5, între 5 și 50 */
+  max_percent: number
+  /** câte se dau în runda curentă */
+  total: number
+  valid_hours: number
+  round: number
+  given: number
+  used: number
+  left: number
+}
+
+export interface Planet {
+  slug: string
+  name: string
+  kind: 'festival' | 'concert'
+  city: string
+  venue: string
+  /** coordonatele orașului, pentru harta țării */
+  lat: number
+  lng: number
+  /** AAAA-LL-ZZ */
+  starts_at: string
+  ends_at: string
+  /** culoarea planetei, hexa */
+  color: string
+  tagline: string
+  artists: { slug: string; name: string }[]
+  /** live = are evenimente și bilete; soon = anunțată */
+  status: 'live' | 'soon'
+  events_count: number
+  /** are zone desenate (harta pe zone) */
+  has_map: boolean
+}
+
+export interface Galaxy {
+  name: string
+  tagline: string
+  planets: Planet[]
+}
+
+export interface PlanetDetail extends Planet {
+  events: EventSummary[]
 }

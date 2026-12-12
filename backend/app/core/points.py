@@ -24,13 +24,15 @@ from app.core import db, docstore, notifications
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
 from app.core.store import store
 
-REASONS = ("attendance", "referral", "clip", "purchase", "subscription", "vote", "reward")
+REASONS = ("attendance", "referral", "clip", "purchase", "subscription", "vote", "reward", "follow", "comment")
 _ALIASES = {"demand_vote": "vote", "city_vote": "vote", "order": "purchase"}  # nume folosite de celelalte module
 ATTENDANCE = 100
 REFERRAL = 150
 CLIP = 50
 SUBSCRIPTION = 200
 VOTE = 10
+FOLLOW = 5    # prima urmărire a unui artist (Robert cheamă `award` o singură dată pe artist)
+COMMENT = 2   # cu `award_once_per_day`, ca să nu se strângă puncte din spam
 LEI_PER_POINT = 10  # o comandă plătită dă 1 punct la 10 lei
 LEVELS = (("Val", 0), ("Maree", 500), ("Furtună", 1500))
 

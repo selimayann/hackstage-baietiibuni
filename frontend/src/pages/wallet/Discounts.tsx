@@ -1,32 +1,32 @@
-// Owner: Alex. Task: docs/team/alex.md, „WAVEZ 2” 1 (issue #125). Contract: docs/API_CONTRACT.md, „WAVEZ 2” (reducerile).
+// Owner: Alex. Task: docs/team/alex.md, „WAVEZ 2” 1 (issue #125). Contract: docs/API_CONTRACT.md, „Reducerile de la Zirka”.
 // „Reducerile mele”: ce i-a dat Zirka omului, cu procent, cod, până când e valabilă și „Pune-o în coș”.
 import { CheckCircle2, Clock, Copy, Sparkles, Tag } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { formatDateTime } from '../../components/checkout/format'
 import { Badge, Button, Card, EmptyState, ErrorState, PageSpinner, cn } from '../../components/ui'
-import DemoNotice from '../../components/wallet/DemoNotice'
 import LoginPrompt from '../../components/wallet/LoginPrompt'
 import { isUnauthorized, messageOf } from '../../components/wallet/backend'
-import { isUsable, loadMyDiscounts, type MyDiscount } from '../../components/wallet/discounts'
+import { getMyDiscounts } from '../../api/client'
+import type { Discount } from '../../api/types'
 import { useAuth } from '../../state/AuthContext'
 import { useCart } from '../../state/CartContext'
 
 /** Deschide asistentul cu o întrebare gata scrisă (AssistantWidget ascultă evenimentul `assistant:open`). */
 export const askZirka = (prompt = 'Zirka, îmi dai și mie o reducere?') => window.dispatchEvent(new CustomEvent('assistant:open', { detail: { prompt } }))
 
-function Status({ d }: { d: MyDiscount }) {
+function Status({ d }: { d: Discount }) {
   if (d.used) return <Badge tone="neutral">Folosită</Badge>
-  if (!isUsable(d)) return <Badge tone="neutral">Expirată</Badge>
+  if (!d.usable) return <Badge tone="neutral">Expirată</Badge>
   return <Badge tone="success">Valabilă</Badge>
 }
 
-function DiscountCard({ d }: { d: MyDiscount }) {
+function DiscountCard({ d }: { d: Discount }) {
   const { cart, applyCoupon, loading } = useCart()
   const navigate = useNavigate()
   const [err, setErr] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
-  const usable = isUsable(d)
+  const usable = d.usable
   const inCart = cart?.coupon?.toUpperCase() === d.code.toUpperCase()
 
   const putInCart = async () => {
@@ -74,7 +74,6 @@ function DiscountCard({ d }: { d: MyDiscount }) {
               <Copy className="size-3.5" aria-hidden /> {copied ? 'Copiat' : 'Copiază'}
             </button>
           </p>
-          {d.reason && <p className="mt-2 text-sm text-muted">„{d.reason}”, Zirka</p>}
         </div>
         <Status d={d} />
       </div>
@@ -82,7 +81,7 @@ function DiscountCard({ d }: { d: MyDiscount }) {
       <p className="flex items-center gap-1.5 text-sm text-muted">
         <Clock className="size-4 shrink-0" aria-hidden />
         {d.used
-          ? `Folosită${d.used_at ? ` pe ${formatDateTime(d.used_at)}` : ''}${d.order_number ? `, la comanda ${d.order_number}` : ''}.`
+          ? `Folosită${d.used_order ? ` la comanda ${d.used_order}` : ''}.`
           : usable
             ? `Valabilă până pe ${formatDateTime(d.expires_at)}. Merge o singură dată, doar pe contul tău.`
             : `A expirat pe ${formatDateTime(d.expires_at)}.`}
@@ -112,16 +111,13 @@ function DiscountCard({ d }: { d: MyDiscount }) {
 
 export default function Discounts() {
   const { user, loading: authLoading } = useAuth()
-  const [list, setList] = useState<MyDiscount[] | null>(null)
-  const [demo, setDemo] = useState(false)
+  const [list, setList] = useState<Discount[] | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [needsLogin, setNeedsLogin] = useState(false)
 
   const load = useCallback(async () => {
     try {
-      const r = await loadMyDiscounts()
-      setList(r.data)
-      setDemo(r.demo)
+      setList(await getMyDiscounts())
     } catch (e) {
       if (isUnauthorized(e)) setNeedsLogin(true)
       else setError(e)
@@ -143,7 +139,7 @@ export default function Discounts() {
   if (!list) return <PageSpinner label="Încărcăm reducerile…" />
 
   // valabilele primele, apoi cele folosite sau expirate, cele noi sus
-  const sorted = [...list].sort((a, b) => Number(isUsable(b)) - Number(isUsable(a)) || b.granted_at.localeCompare(a.granted_at))
+  const sorted = [...list].sort((a, b) => Number(b.usable) - Number(a.usable) || b.created_at.localeCompare(a.created_at))
 
   return (
     <section className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
@@ -151,8 +147,6 @@ export default function Discounts() {
       <p className="mb-6 mt-2 max-w-2xl text-muted">
         Reducerile primite de la Zirka. Fiecare cod e doar al tău, merge la o singură comandă și se pune în coș ca orice cupon. Plățile sunt simulate.
       </p>
-
-      {demo && <DemoNotice />}
 
       {sorted.length === 0 ? (
         <EmptyState

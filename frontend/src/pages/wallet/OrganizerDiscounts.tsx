@@ -1,47 +1,49 @@
-// Owner: Alex. Task: docs/team/alex.md, „WAVEZ 2” 3 (issue #125). Contract: docs/API_CONTRACT.md, „WAVEZ 2” (reducerile).
+// Owner: Alex. Task: docs/team/alex.md, „WAVEZ 2” 3 (issue #125). Contract: docs/API_CONTRACT.md, „Reducerile de la Zirka”.
 // Organizatorul pune limitele în care Zirka poate da reduceri: pornit/oprit, procentul maxim, câte în total, câte ore.
 // Serverul hotărăște fiecare reducere; Zirka doar cere. Pagina e doar pentru rolul organizator.
 import { CheckCircle2, Percent, RotateCcw, ShieldCheck } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Button, Card, Checkbox, EmptyState, ErrorState, Input, PageSpinner } from '../../components/ui'
-import DemoNotice from '../../components/wallet/DemoNotice'
+import { getDiscountSettings, setDiscountSettings } from '../../api/client'
+import type { DiscountSettings } from '../../api/types'
 import LoginPrompt from '../../components/wallet/LoginPrompt'
 import { messageOf } from '../../components/wallet/backend'
-import { loadDiscountSettings, saveDiscountSettings, type DiscountSettings, type DiscountSettingsInput } from '../../components/wallet/discounts'
 import { useAuth } from '../../state/AuthContext'
 
 interface Form {
   enabled: boolean
   max_percent: string
-  total_limit: string
+  total: string
   valid_hours: string
 }
 
 const toForm = (s: DiscountSettings): Form => ({
   enabled: s.enabled,
   max_percent: String(s.max_percent),
-  total_limit: String(s.total_limit),
+  total: String(s.total),
   valid_hours: String(s.valid_hours),
 })
 
-type Errors = Partial<Record<'max_percent' | 'total_limit' | 'valid_hours', string>>
+type Input = Pick<DiscountSettings, 'enabled' | 'max_percent' | 'total' | 'valid_hours'>
 
-function validate(f: Form): { errors: Errors; input?: DiscountSettingsInput } {
+type Errors = Partial<Record<'max_percent' | 'total' | 'valid_hours', string>>
+
+function validate(f: Form): { errors: Errors; input?: Input } {
   const errors: Errors = {}
   const int = (v: string) => (/^\d+$/.test(v.trim()) ? Number(v) : NaN)
   const max = int(f.max_percent)
-  const total = int(f.total_limit)
+  const total = int(f.total)
   const hours = int(f.valid_hours)
-  if (!(max >= 1 && max <= 50)) errors.max_percent = 'Un număr întreg între 1 și 50.'
-  if (!(total >= 0 && total <= 100_000)) errors.total_limit = 'Un număr întreg între 0 și 100.000.'
-  if (!(hours >= 1 && hours <= 720)) errors.valid_hours = 'Un număr întreg între 1 și 720 (30 de zile).'
+  if (!(max >= 5 && max <= 50 && max % 5 === 0)) errors.max_percent = 'Din 5 în 5, între 5 și 50.'
+  if (!(total >= 0 && total <= 100_000)) errors.total = 'Un număr întreg între 0 și 100.000.'
+  if (!(hours >= 1 && hours <= 168)) errors.valid_hours = 'Un număr întreg între 1 și 168 (o săptămână).'
   if (Object.keys(errors).length) return { errors }
   return {
     errors,
     input: {
       enabled: f.enabled,
       max_percent: max,
-      total_limit: total,
+      total: total,
       valid_hours: hours,
     },
   }
@@ -53,7 +55,6 @@ export default function OrganizerDiscounts() {
   const { user, loading: authLoading } = useAuth()
   const [settings, setSettings] = useState<DiscountSettings | null>(null)
   const [form, setForm] = useState<Form | null>(null)
-  const [demo, setDemo] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const [errors, setErrors] = useState<Errors>({})
   const [saveErr, setSaveErr] = useState<string | null>(null)
@@ -62,15 +63,14 @@ export default function OrganizerDiscounts() {
 
   const isOrganizer = user?.role === 'organizer'
 
-  const apply = (r: { data: DiscountSettings; demo: boolean }) => {
-    setSettings(r.data)
-    setForm(toForm(r.data))
-    setDemo(r.demo)
+  const apply = (d: DiscountSettings) => {
+    setSettings(d)
+    setForm(toForm(d))
   }
 
   const load = useCallback(async () => {
     try {
-      apply(await loadDiscountSettings())
+      apply(await getDiscountSettings())
     } catch (e) {
       setError(e)
     }
@@ -115,7 +115,7 @@ export default function OrganizerDiscounts() {
     setBusy(true)
     try {
       apply(
-        await saveDiscountSettings({
+        await setDiscountSettings({
           ...input,
           ...(newRound ? { new_round: true } : {}),
         }),
@@ -135,8 +135,8 @@ export default function OrganizerDiscounts() {
     void save()
   }
 
-  const left = Math.max(0, settings.total_limit - settings.granted)
-  const pct = settings.total_limit > 0 ? Math.min(100, Math.round((settings.granted / settings.total_limit) * 100)) : 100
+  const left = settings.left
+  const pct = settings.total > 0 ? Math.min(100, Math.round((settings.given / settings.total) * 100)) : 100
 
   return (
     <section className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
@@ -145,15 +145,13 @@ export default function OrganizerDiscounts() {
         Tu pui limitele, serverul hotărăște fiecare reducere, iar Zirka doar cere. Un cont primește cel mult una. Banii sunt simulați.
       </p>
 
-      {demo && <DemoNotice />}
-
       <Card as="section" aria-labelledby="stat-h" className="mb-6">
         <h2 id="stat-h" className="mb-3 flex items-center gap-2 text-2xl text-ink">
-          <Percent className="size-5 text-primary" aria-hidden /> Runda curentă
+          <Percent className="size-5 text-primary" aria-hidden /> Runda {settings.round}
         </h2>
         <p className="text-sm text-muted">
-          <strong className="text-2xl text-ink tabular-nums">{fmt(settings.granted)}</strong> din {fmt(settings.total_limit)} reduceri date
-          {settings.used !== undefined && <> · {fmt(settings.used)} folosite la plată</>} · mai sunt {fmt(left)}
+          <strong className="text-2xl text-ink tabular-nums">{fmt(settings.given)}</strong> din {fmt(settings.total)} reduceri date
+          · {fmt(settings.used)} folosite la plată · mai sunt {fmt(left)}
         </p>
         <div
           className="mt-3 h-3 overflow-hidden rounded-full bg-subtle"
@@ -183,7 +181,7 @@ export default function OrganizerDiscounts() {
           <div className="grid gap-4 sm:grid-cols-3">
             <Input
               label="Procent maxim"
-              hint="1–50%"
+              hint="din 5 în 5, până la 50%"
               inputMode="numeric"
               value={form.max_percent}
               onChange={(e) => set('max_percent', e.target.value)}
@@ -194,9 +192,9 @@ export default function OrganizerDiscounts() {
               label="Câte în total"
               hint="în runda asta"
               inputMode="numeric"
-              value={form.total_limit}
-              onChange={(e) => set('total_limit', e.target.value)}
-              error={errors.total_limit}
+              value={form.total}
+              onChange={(e) => set('total', e.target.value)}
+              error={errors.total}
               required
             />
             <Input
