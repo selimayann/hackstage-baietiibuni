@@ -92,7 +92,7 @@ export default function PlanetHero({ galaxyName, planets, favorites, current, on
 
         {/* textul planetei din față */}
         <div className="relative z-10 min-w-0 lg:order-1" aria-live="polite">
-          <p className="text-xs font-extrabold uppercase tracking-[0.3em] text-white/70">
+          <p className="text-sm font-semibold text-white/70">
             {galaxyName ? `Galaxia ${galaxyName}` : 'Galaxia'} · <span style={{ color: 'var(--gc)' }}>planeta ta</span>
           </p>
           {planet ? (
@@ -108,15 +108,15 @@ export default function PlanetHero({ galaxyName, planets, favorites, current, on
               <div className="gx-fade mt-7 flex flex-wrap items-center gap-3">
                 {live ? (
                   <Link to={ticketHref ? ticketHref : `/evenimente?planet=${planet.slug}`}
-                    className="flex items-center gap-2 rounded-full px-7 py-4 text-base font-black uppercase tracking-wide text-[#04030d]" style={{ background: 'var(--gc)' }}>
+                    className="flex items-center gap-2 rounded-full px-7 py-4 text-base font-semibold text-[#04030d]" style={{ background: 'var(--gc)' }}>
                     <Ticket size={20} aria-hidden="true" /> {ticketHref ? ticketLabel ?? 'Cumpără bilet' : 'Vezi programul'}
                   </Link>
                 ) : (
-                  <Link to="/evenimente" className="flex items-center gap-2 rounded-full px-7 py-4 text-base font-black uppercase tracking-wide text-[#04030d]" style={{ background: 'var(--gc)' }}>
+                  <Link to="/evenimente" className="flex items-center gap-2 rounded-full px-7 py-4 text-base font-semibold text-[#04030d]" style={{ background: 'var(--gc)' }}>
                     <Ticket size={20} aria-hidden="true" /> Cumpără bilete
                   </Link>
                 )}
-                <button type="button" onClick={onOpenGalaxy} aria-haspopup="dialog" className="flex items-center gap-2 rounded-full border border-white/35 px-6 py-4 font-bold uppercase tracking-wide hover:bg-white hover:text-[#04030d]">
+                <button type="button" onClick={onOpenGalaxy} aria-haspopup="dialog" className="flex items-center gap-2 rounded-full border border-white/35 px-6 py-4 font-semibold hover:bg-white hover:text-[#04030d]">
                   <Orbit size={18} aria-hidden="true" /> Toată galaxia
                 </button>
                 {live && ticketHref && (
