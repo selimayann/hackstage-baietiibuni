@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { CrowdZone } from '../../api/types'
-import { LEVELS } from '../festival/levels'
+import { EMPHASIS, LEVELS } from '../festival/levels'
 import { cn } from '../ui'
 import { CATEGORIES, MINOR, type MapPlace } from './categories'
 import { hasLogo, logoStyle } from './map3d/nibiru/logos'
@@ -45,7 +45,14 @@ export default function FestivalMap({ places, filtered = false, selectedSlug, on
         <svg viewBox="0 0 1000 640" aria-hidden className="absolute inset-0 size-full">
           {zones.map((z) => {
             const { color } = LEVELS[z.level]
-            return z.x && z.y && z.size && <ellipse key={z.slug} cx={z.x * 10} cy={z.y * 6.4} rx={z.size * 10} ry={z.size * 8} fill={color} fillOpacity=".5" stroke={color} strokeWidth="4" />
+            const e = EMPHASIS[z.level]
+            return z.x && z.y && z.size && (
+              <ellipse
+                key={z.slug} cx={z.x * 10} cy={z.y * 6.4} rx={z.size * 10} ry={z.size * 8}
+                fill={color} fillOpacity={e.fill} stroke={color} strokeOpacity={z.level === 'ok' ? 0.6 : 1} strokeWidth={e.stroke}
+                className={e.pulse ? (z.level === 'danger' ? 'crowd-pulse crowd-pulse-fast' : 'crowd-pulse') : undefined}
+              />
+            )
           })}
         </svg>
       )}
