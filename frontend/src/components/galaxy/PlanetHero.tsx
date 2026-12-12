@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom'
 import type { Planet } from '../../api/types'
 import { planetDates } from '../hud/people'
 import './galaxy.css'
+import { MAIN_PLANET } from './favorites'
 import PlanetOrb, { seedOf } from './PlanetOrb'
 
 export default function PlanetHero({ galaxyName, planets, favorites, current, onChoose, ticketHref, children }: {
@@ -57,8 +58,10 @@ export default function PlanetHero({ galaxyName, planets, favorites, current, on
               const far = Math.abs(d)
               const style = {
                 '--i': i,
-                transform: `translate3d(${d * 68}%, ${far ? 5 : 0}%, ${-far * 230}px) rotateY(${d * -38}deg) scale(${far ? 0.8 : 1})`,
-                opacity: far > 2 ? 0 : far === 2 ? 0.3 : far === 1 ? 0.78 : 1,
+                // planetele stau pe un arc care se depărtează de privitor: cea din față e mare, vecinele mai mici și mai în spate
+                transform: `translate3d(${d * 66}%, ${far ? -4 * far : 0}%, ${-far * 320}px) scale(${far ? 0.74 : 1})`,
+                opacity: far > 2 ? 0 : far === 2 ? 0.35 : 1,
+                filter: far ? 'brightness(0.6)' : undefined,
                 zIndex: 10 - far,
                 pointerEvents: far > 2 ? 'none' : undefined,
               } as CSSProperties
@@ -67,7 +70,7 @@ export default function PlanetHero({ galaxyName, planets, favorites, current, on
                   aria-current={far ? undefined : 'true'} tabIndex={far > 1 ? -1 : 0}
                   aria-label={far ? `Mergi pe planeta ${p.name}, ${p.city}` : `Ești pe planeta ${p.name}, ${p.city}`}>
                   <span className="gx-arrive" style={{ '--i': i } as CSSProperties}>
-                    <PlanetOrb color={p.color} look={p.look} ring={p.ring} moons={p.moons} seed={seedOf(p.slug)} spin={far ? 70 : 38} />
+                    <PlanetOrb color={p.color} look={p.look} ring={p.ring} moons={far ? 0 : p.moons} aura={p.slug === MAIN_PLANET} seed={seedOf(p.slug)} spin={far ? 90 : 55} paused={far > 2} />
                   </span>
                 </button>
               )
@@ -87,7 +90,7 @@ export default function PlanetHero({ galaxyName, planets, favorites, current, on
         </div>
 
         {/* textul planetei din față */}
-        <div className="min-w-0 lg:order-1" aria-live="polite">
+        <div className="relative z-10 min-w-0 lg:order-1" aria-live="polite">
           <p className="text-xs font-extrabold uppercase tracking-[0.3em] text-white/70">
             {galaxyName ? `Galaxia ${galaxyName}` : 'Galaxia'} · <span style={{ color: 'var(--gc)' }}>planeta ta</span>
           </p>

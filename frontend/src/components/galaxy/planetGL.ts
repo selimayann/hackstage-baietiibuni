@@ -1,0 +1,346 @@
+// Owner: Ayan. Desenează planetele ca sfere adevărate, în WebGL: suprafață din zgomot 3D (fără cusături),
+// relief, lumină dintr-o direcție (în sistemul solar: dinspre soare), atmosferă, inel cu umbră, sateliți și
+// soarele cu coroană. Tot desenul e calculat, fără nicio imagine.
+// Un singur context WebGL pentru toată pagina: fiecare planetă e desenată pe rând în el și copiată pe
+// canvasul ei 2D (browserul permite puține contexte WebGL pe pagină, iar noi avem peste zece planete).
+
+export type OrbParams = {
+  rgb: [number, number, number]
+  /** 0 nori, 1 benzi, 2 stâncă, 3 gheață, 4 lavă */
+  look: number
+  ring: boolean
+  /** aripi de lumină în jur (planeta principală) */
+  aura: boolean
+  moons: number
+  seed: number
+  sun: boolean
+  /** de câte ori e canvasul mai lat decât sfera */
+  k: number
+  /** secunde pentru o rotație */
+  spin: number
+  /** direcția luminii (x dreapta, y sus, z spre privitor); se poate schimba la fiecare cadru */
+  light: ArrayLike<number> | null
+  off: boolean
+}
+
+type Item = { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; get: () => OrbParams; visible: boolean; n: number }
+
+const VERT = 'attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }'
+
+const FRAG = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform vec2 uRes;
+uniform float uTime, uSpin, uSeed, uLook, uRing, uAura, uMoons, uR, uSun;
+uniform vec3 uColor, uLight;
+
+float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float noise(vec3 x) {
+  vec3 i = floor(x), f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+float fbm(vec3 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a * noise(p); p = p * 2.03 + vec3(1.7, 9.2, 3.1); a *= 0.5; } return s; }
+float fbm3(vec3 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 3; i++) { s += a * noise(p); p = p * 2.07 + vec3(4.1, 2.3, 7.7); a *= 0.5; } return s; }
+mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+
+// din spațiul privitorului în cel al planetei (axă înclinată + rotația în jurul ei)
+vec3 toObj(vec3 v) { v.xy = rot(0.32) * v.xy; v.xz = rot(uSpin) * v.xz; return v; }
+
+float height(vec3 p) {
+  vec3 q = p + vec3(uSeed * 0.37, uSeed * 0.11, uSeed * 0.23);
+  if (uLook < 0.5) { // nori groși, cu furtuni
+    float w = fbm3(q * 1.6 + vec3(0.0, uTime * 0.012, 0.0));
+    return fbm(vec3(q.x * 1.3, q.y * 3.2, q.z * 1.3) + w * 1.9);
+  }
+  if (uLook < 1.5) { // benzi de gaz
+    float w = fbm3(vec3(q.x * 2.0, q.y * 5.0, q.z * 2.0));
+    float b = sin(p.y * 11.0 + w * 3.6 + uSeed) * 0.5 + 0.5;
+    return mix(b, fbm3(vec3(q.x * 2.5, q.y * 22.0, q.z * 2.5)), 0.35);
+  }
+  if (uLook < 2.5) { // stâncă: munți și creste
+    return fbm(q * 2.4) * 0.65 + (1.0 - abs(2.0 * fbm3(q * 5.0) - 1.0)) * 0.35;
+  }
+  if (uLook < 3.5) { // gheață cu crăpături
+    float c = 1.0 - abs(2.0 * fbm3(q * 4.5 + 7.0) - 1.0);
+    return fbm(q * 2.0) - pow(c, 10.0) * 0.25;
+  }
+  return fbm(q * 2.6); // lavă
+}
+
+float ringAlpha(float r) {
+  float a = smoothstep(1.3, 1.38, r) * smoothstep(2.2, 2.1, r);
+  a *= 0.62 + 0.38 * sin(r * 41.0 + uSeed) * sin(r * 13.0 + 1.0);
+  a *= 1.0 - 0.9 * smoothstep(0.035, 0.0, abs(r - 1.8));
+  a *= 0.65 + 0.35 * noise(vec3(r * 32.0, uSeed, 0.0));
+  return clamp(a, 0.0, 1.0) * 0.9;
+}
+
+void over(inout vec4 acc, vec3 c, float a) { acc = vec4(c * a, a) + acc * (1.0 - a); }
+
+void main() {
+  vec2 uv = (gl_FragCoord.xy / uRes * 2.0 - 1.0) / uR; // sfera are raza 1
+  float d = length(uv);
+  float px = 2.0 / (uRes.x * uR);
+  float edge = 1.0 / uR;
+
+  if (uSun > 0.5) {
+    vec4 acc = vec4(0.0);
+    float ang = atan(uv.y, uv.x);
+    float rays = fbm3(vec3(cos(ang) * 2.6, sin(ang) * 2.6, uTime * 0.12 + d * 0.7));
+    float co = exp(-max(d - 1.0, 0.0) * 2.7) * (0.5 + 0.95 * rays) * smoothstep(edge, edge * 0.72, d);
+    vec3 cc = mix(vec3(1.0, 0.42, 0.06), vec3(1.0, 0.9, 0.62), exp(-max(d - 1.0, 0.0) * 5.0));
+    acc = vec4(cc * co, clamp(co * 0.75, 0.0, 1.0));
+    if (d < 1.0) {
+      vec3 n = vec3(uv, sqrt(1.0 - d * d));
+      vec3 p = n; p.xz = rot(uTime * 0.03) * p.xz;
+      float g = fbm(p * 5.0 + vec3(0.0, uTime * 0.05, 0.0));
+      float g2 = fbm3(p * 15.0 - vec3(uTime * 0.09));
+      vec3 c = mix(vec3(1.0, 0.33, 0.02), vec3(1.0, 0.76, 0.22), smoothstep(0.3, 0.68, g));
+      c = mix(c, vec3(1.0, 0.97, 0.82), smoothstep(0.5, 0.82, g * 0.6 + g2 * 0.4));
+      c *= 0.5 + 0.75 * pow(n.z, 0.45);
+      c += vec3(1.0, 0.45, 0.08) * pow(1.0 - n.z, 3.0) * 0.7;
+      over(acc, c, smoothstep(1.0, 1.0 - 1.5 * px, d));
+    }
+    gl_FragColor = acc;
+    return;
+  }
+
+  vec3 L = normalize(uLight);
+  vec3 atm = mix(uColor, vec3(1.0), 0.35);
+  vec4 back = vec4(0.0);
+  vec4 front = vec4(0.0);
+
+  // atmosfera din afara discului, mai puternică spre lumină
+  if (d >= 1.0 - 2.0 * px) {
+    float wide = uAura > 0.5 ? 0.5 : 0.3;
+    float g = clamp(1.0 - (d - 1.0) / wide, 0.0, 1.0);
+    g = g * g * g;
+    float side = 0.22 + 0.78 * smoothstep(-0.7, 0.7, dot(uv / max(d, 0.001), L.xy));
+    back = vec4(atm * g * side * 0.6, g * side * 0.45);
+  }
+
+  // aripile de lumină ale planetei principale
+  if (uAura > 0.5) {
+    vec2 a = rot(0.33) * uv;
+    float ax = abs(a.x);
+    float wing = exp(-abs(a.y) * (4.5 + 2.4 * ax)) * smoothstep(2.25, 0.9, ax);
+    wing *= 0.55 + 0.75 * fbm3(vec3(a.x * 2.2 - uTime * 0.16 * sign(a.x), a.y * 7.0, uTime * 0.05));
+    vec3 wc = mix(uColor, vec3(1.0, 0.92, 0.96), wing * wing);
+    back.rgb += wc * wing * 0.85;
+    back.a = clamp(back.a + wing * 0.6, 0.0, 1.0);
+  }
+
+  // inelul: un plan înclinat prin centrul planetei
+  vec3 Nr = vec3(0.0, cos(0.34), sin(0.34));
+  Nr.xy = rot(-0.3) * Nr.xy;
+  if (uRing > 0.5) {
+    float z = -(Nr.x * uv.x + Nr.y * uv.y) / Nr.z;
+    vec3 P = vec3(uv, z);
+    float rr = length(P);
+    float a = ringAlpha(rr);
+    if (a > 0.003) {
+      float b = dot(P, L);
+      float sh = b < 0.0 ? smoothstep(0.0, 0.1, b * b - (rr * rr - 1.0)) : 0.0; // umbra planetei pe inel
+      vec3 rc = mix(uColor, vec3(1.0, 0.96, 0.88), 0.45) * (0.5 + 0.5 * abs(dot(Nr, L))) * (1.0 - 0.82 * sh);
+      if (z > 0.0) over(front, rc, a); else if (d > 1.0 - px) over(back, rc, a);
+    }
+  }
+
+  // sateliții
+  for (int i = 0; i < 3; i++) {
+    float fi = float(i);
+    if (fi < uMoons) {
+      float a = uTime * (0.42 - fi * 0.11) + fi * 2.1 + uSeed;
+      float R = 1.36 + fi * 0.22;
+      vec3 mp = vec3(cos(a) * R, 0.0, sin(a) * R);
+      mp.yz = rot(0.3 + fi * 0.1) * mp.yz;
+      mp.xy = rot(-0.22 + fi * 0.27) * mp.xy;
+      float mr = 0.1 - fi * 0.022;
+      vec2 dm = (uv - mp.xy) / mr;
+      float dd = length(dm);
+      if (dd < 1.0) {
+        vec3 mn = vec3(dm, sqrt(1.0 - dd * dd));
+        float ml = smoothstep(-0.1, 0.9, dot(mn, L));
+        float bq = dot(mp, L);
+        float msh = bq < 0.0 ? smoothstep(0.0, 0.12, bq * bq - (dot(mp, mp) - 1.0)) : 0.0;
+        vec3 mc = vec3(0.8, 0.78, 0.76) * (0.7 + 0.3 * noise(mn * 4.0 + fi * 9.0)) * (0.05 + 1.1 * ml * (1.0 - 0.9 * msh));
+        float ma = smoothstep(1.0, 1.0 - 2.0 * px / mr, dd) * (1.0 - 0.9 * msh); // în umbra planetei, satelitul se pierde în întuneric
+        if (mp.z > 0.0) over(front, mc, ma); else if (d > 1.0 - px) over(back, mc, ma);
+      }
+    }
+  }
+
+  vec4 acc = back;
+  if (d < 1.0) {
+    vec3 n = vec3(uv, sqrt(1.0 - d * d));
+    vec3 p = toObj(n);
+    vec3 Lo = toObj(L);
+    vec3 Vo = toObj(vec3(0.0, 0.0, 1.0));
+    float h = height(p);
+    vec3 t1 = normalize(cross(p, vec3(0.0, 1.0, 0.001)));
+    vec3 t2 = cross(p, t1);
+    float e = 0.012;
+    float h1 = height(normalize(p + t1 * e));
+    float h2 = height(normalize(p + t2 * e));
+    float bump = uLook < 0.5 ? 0.035 : uLook < 1.5 ? 0.02 : uLook < 2.5 ? 0.26 : uLook < 3.5 ? 0.12 : 0.2;
+    vec3 nb = normalize(p - bump * ((h1 - h) / e * t1 + (h2 - h) / e * t2));
+
+    vec3 c = uColor;
+    vec3 col;
+    vec3 emi = vec3(0.0);
+    float spec = 0.1;
+    if (uLook < 0.5) {
+      float v = smoothstep(0.25, 0.75, h);
+      col = mix(c * 0.26 + vec3(0.02, 0.0, 0.05), c, smoothstep(0.0, 0.55, v));
+      col = mix(col, mix(c, vec3(1.0), 0.5), smoothstep(0.6, 1.0, v));
+      spec = 0.16;
+    } else if (uLook < 1.5) {
+      col = mix(c * 0.38, mix(c, vec3(1.0, 0.95, 0.85), 0.6), smoothstep(0.2, 0.8, h));
+      vec3 sp = normalize(vec3(cos(uSeed), -0.35, sin(uSeed)));
+      float sd = length((p - sp) * vec3(1.0, 2.2, 1.0));
+      col = mix(col, c * 0.55 + vec3(0.25, 0.05, 0.0), smoothstep(0.3, 0.12, sd)); // furtuna ovală
+    } else if (uLook < 2.5) {
+      col = mix(c * 0.22, mix(c, vec3(0.78, 0.72, 0.66), 0.35), smoothstep(0.25, 0.8, h));
+      spec = 0.03;
+    } else if (uLook < 3.5) {
+      col = mix(mix(c * 0.45, vec3(0.05, 0.2, 0.5), 0.4), mix(c, vec3(1.0), 0.75), smoothstep(0.3, 0.7, h));
+      col = mix(col, vec3(0.97, 0.99, 1.0), smoothstep(0.55, 0.8, abs(p.y) + (h - 0.5) * 0.35)); // calotele
+      spec = 0.65;
+    } else {
+      float crack = pow(1.0 - abs(2.0 * h - 1.0), 7.0);
+      col = mix(vec3(0.06, 0.04, 0.04), c * 0.3, smoothstep(0.3, 0.8, h));
+      emi = mix(c, vec3(1.0, 0.85, 0.4), crack) * crack * (1.1 + 0.3 * sin(uTime * 1.3 + h * 20.0));
+      spec = 0.05;
+    }
+
+    float gdl = dot(p, Lo);
+    float lit = smoothstep(-0.1, 0.9, dot(nb, Lo)) * smoothstep(-0.28, 0.25, gdl);
+    if (uRing > 0.5) { // umbra inelului pe planetă
+      float dn = dot(L, Nr);
+      float t = -dot(n, Nr) / (abs(dn) < 0.001 ? 0.001 : dn);
+      if (t > 0.0) lit *= 1.0 - 0.6 * ringAlpha(length(n + t * L));
+    }
+    col = col * (0.035 + 1.2 * lit) + emi;
+    col += spec * pow(max(dot(nb, normalize(Lo + Vo)), 0.0), 42.0) * smoothstep(0.0, 0.2, gdl);
+    col += atm * pow(1.0 - n.z, 2.5) * (0.1 + 0.8 * smoothstep(-0.3, 0.6, gdl)); // marginea atmosferei
+    over(acc, col, smoothstep(1.0, 1.0 - 1.5 * px, d));
+  }
+  acc = front + acc * (1.0 - front.a);
+  gl_FragColor = acc;
+}
+`
+
+const UNIFORMS = ['uRes', 'uTime', 'uSpin', 'uSeed', 'uLook', 'uRing', 'uAura', 'uMoons', 'uR', 'uSun', 'uColor', 'uLight'] as const
+const DEFAULT_LIGHT = [-0.55, 0.5, 0.67]
+
+let state: null | false | { cv: HTMLCanvasElement; gl: WebGLRenderingContext; u: Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null> } = null
+const items = new Set<Item>()
+let raf = 0
+let frame = 0
+let counter = 0
+
+function init() {
+  if (state !== null) return state
+  state = false
+  try {
+    const cv = document.createElement('canvas')
+    cv.width = cv.height = 256
+    const gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' })
+    if (!gl) return state
+    const make = (type: number, src: string) => {
+      const s = gl.createShader(type)!
+      gl.shaderSource(s, src)
+      gl.compileShader(s)
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? 'shader')
+      return s
+    }
+    const prog = gl.createProgram()!
+    gl.attachShader(prog, make(gl.VERTEX_SHADER, VERT))
+    gl.attachShader(prog, make(gl.FRAGMENT_SHADER, FRAG))
+    gl.linkProgram(prog)
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) ?? 'link')
+    gl.useProgram(prog)
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
+    const loc = gl.getAttribLocation(prog, 'p')
+    gl.enableVertexAttribArray(loc)
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
+    gl.disable(gl.BLEND)
+    const u = Object.fromEntries(UNIFORMS.map((n) => [n, gl.getUniformLocation(prog, n)])) as Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>
+    cv.addEventListener('webglcontextlost', () => { state = false; cancelAnimationFrame(raf); raf = 0 })
+    state = { cv, gl, u }
+  } catch (err) {
+    console.warn('Planetele se desenează simplu, fără WebGL:', err)
+    state = false
+  }
+  return state
+}
+
+/** Merge WebGL pe dispozitivul ăsta? Dacă nu, PlanetOrb desenează o sferă simplă din CSS. */
+export function planetsSupported(): boolean {
+  return typeof document !== 'undefined' && !!init()
+}
+
+function tick(now: number) {
+  raf = items.size ? requestAnimationFrame(tick) : 0
+  const s = state
+  if (!s || document.hidden) return
+  frame++
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const t = still ? 20 : now / 1000
+  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  const cap = window.innerWidth < 700 ? 720 : 1024
+  const { gl, u, cv } = s
+  for (const it of items) {
+    if (!it.visible) continue
+    const o = it.get()
+    if (o.off) continue
+    const css = it.canvas.clientWidth
+    if (css < 2) continue
+    if (css < 170 && (frame + it.n) % 2) continue // cele mici se redesenează la fiecare al doilea cadru
+    const size = Math.max(16, Math.min(cap, Math.round(css * dpr)))
+    if (it.canvas.width !== size) it.canvas.width = it.canvas.height = size
+    if (cv.width < size) cv.width = cv.height = Math.min(1024, Math.ceil(size / 128) * 128)
+    gl.viewport(0, 0, size, size)
+    gl.uniform2f(u.uRes, size, size)
+    gl.uniform1f(u.uTime, t % 3600)
+    gl.uniform1f(u.uSpin, ((t / Math.max(4, o.spin)) * Math.PI * 2 + o.seed) % (Math.PI * 2))
+    gl.uniform1f(u.uSeed, o.seed % 97)
+    gl.uniform1f(u.uLook, o.look)
+    gl.uniform1f(u.uRing, o.ring ? 1 : 0)
+    gl.uniform1f(u.uAura, o.aura ? 1 : 0)
+    gl.uniform1f(u.uMoons, o.moons)
+    gl.uniform1f(u.uR, 1 / o.k)
+    gl.uniform1f(u.uSun, o.sun ? 1 : 0)
+    gl.uniform3f(u.uColor, o.rgb[0], o.rgb[1], o.rgb[2])
+    const l = o.light ?? DEFAULT_LIGHT
+    gl.uniform3f(u.uLight, l[0], l[1], l[2])
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+    it.ctx.clearRect(0, 0, size, size)
+    it.ctx.drawImage(cv, 0, cv.height - size, size, size, 0, 0, size, size)
+  }
+}
+
+/** Leagă un canvas 2D de desenul unei planete. Întoarce funcția de dezlegare. */
+export function mountPlanet(canvas: HTMLCanvasElement, get: () => OrbParams): () => void {
+  const ctx = canvas.getContext('2d')
+  if (!ctx || !init()) return () => {}
+  const it: Item = { canvas, ctx, get, visible: true, n: counter++ }
+  const io = new IntersectionObserver(([e]) => { it.visible = e.isIntersecting }, { rootMargin: '80px' })
+  io.observe(canvas)
+  items.add(it)
+  if (!raf) raf = requestAnimationFrame(tick)
+  return () => { io.disconnect(); items.delete(it) }
+}
+
+export function hexToRgb(hex: string): [number, number, number] {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim())
+  if (!m) return [0.13, 0.83, 0.93]
+  const n = parseInt(m[1], 16)
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]
+}

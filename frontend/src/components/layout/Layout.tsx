@@ -15,7 +15,6 @@ import {
   Gauge,
   HeartHandshake,
   MessagesSquare,
-  Orbit,
   Radar,
   Mic2,
   Search,
@@ -58,8 +57,6 @@ const PUBLIC_NAV: NavItem[] = [
   { to: '/calendar', label: 'Calendar', icon: CalendarDays },
   { to: '/comunitate', label: 'Comunitate', icon: MessagesSquare },
   { to: '/harta', label: 'Hartă', icon: MapIcon },
-  // WAVEZ 2: fiecare festival e o planetă (publice, ca evenimentele).
-  { to: '/planete', label: 'Planete', icon: Orbit },
 ]
 
 /** Pentru omul logat. */

@@ -1,5 +1,5 @@
 // Owner: Ayan. Galaxia întreagă, ca un sistem solar 3D: toate planetele se rotesc în jurul soarelui, cele din
-// față sunt mai mari. Apeși o planetă ca să-i vezi detaliile, o pui la favorite (apare în selectorul de sus)
+// față sunt mai mari, iar fiecare e luminată dinspre soare. Apeși o planetă ca să-i vezi detaliile, o pui la favorite (apare în selectorul de sus)
 // sau te muți pe ea. Tragi cu degetul stânga-dreapta ca să rotești tot sistemul.
 // Pozițiile se calculează într-un singur requestAnimationFrame și se scriu direct în stil (fără re-randări).
 import { ArrowRight, CalendarDays, Check, Orbit, Plus, Star, Users } from 'lucide-react'
@@ -13,21 +13,29 @@ import { MAIN_PLANET } from './favorites'
 import './galaxy.css'
 import PlanetOrb, { seedOf } from './PlanetOrb'
 
-type Slot = { slug: string; ring: number; phase: number; speed: number; size: number }
+type Slot = { slug: string; ring: number; phase: number; size: number }
+
+const GOLDEN = 2.399963 // unghiul de aur
+/** Cât de turtite se văd orbitele: mai rotunde pe un ecran înalt (telefon). */
+const tiltOf = (w: number, h: number) => Math.min(0.9, Math.max(0.3, (h / w) * 0.8))
+const SPEED = 0.05 // toate planetele se rotesc la fel de repede: distanțele dintre ele rămân aceleași
+
+// Fiecare planetă are orbita ei (ca într-un sistem solar), iar de la o orbită la următoarea unghiul crește cu
+// unghiul de aur. Așa planetele de pe orbite apropiate sunt mereu departe una de alta și nu se suprapun.
 
 function place(planets: Planet[]): { slots: Slot[]; rings: number[] } {
-  const count = Math.min(6, Math.max(3, Math.ceil(planets.length / 2)))
-  const rings = Array.from({ length: count }, (_, i) => 0.2 + (i / Math.max(1, count - 1)) * 0.27) // din lățime
-  const slots = planets.map((p, i) => {
-    const ring = i % count
-    const onRing = Math.ceil((planets.length - ring) / count) // câte planete împart orbita asta
-    return {
-      // planetele de pe aceeași orbită stau la distanțe egale; planeta principală pornește din față
-      slug: p.slug, ring, phase: Math.PI / 2 + ring * 1.15 + Math.floor(i / count) * ((Math.PI * 2) / onRing),
-      speed: 0.17 - (ring / Math.max(1, count - 1)) * 0.11, // cele apropiate de soare merg mai repede
-      size: p.slug === MAIN_PLANET ? 13 : p.status === 'live' ? 10.5 : 8.5, // % din lățime
-    }
-  })
+  const order = [...planets]
+  const count = Math.max(1, Math.min(order.length, 9))
+  const at = order.findIndex((p) => p.slug === MAIN_PLANET)
+  const mid = Math.floor((count - 1) / 2)
+  if (at >= 0) order.splice(mid, 0, ...order.splice(at, 1)) // planeta principală stă pe orbita din mijloc
+  const rings = Array.from({ length: count }, (_, i) => 0.23 + (count > 1 ? i / (count - 1) : 0.5) * 0.23) // din lățime
+  const shrink = Math.min(1, 0.25 + 9 / Math.max(9, order.length)) // cu multe planete, toate sunt puțin mai mici
+  const slots = order.map((p, i) => ({
+    slug: p.slug, ring: i % count,
+    phase: Math.PI / 2 + (i - (at >= 0 ? mid : 0)) * GOLDEN, // planeta principală pornește din față
+    size: (p.slug === MAIN_PLANET ? 11.5 : p.status === 'live' ? 9.5 : 8) * shrink, // % din lățime
+  }))
   return { slots, rings }
 }
 
@@ -47,8 +55,10 @@ export default function SolarSystem({ galaxyName, planets, current, favorites, o
   const [detail, setDetail] = useState<PlanetDetail | null>(null)
   const [dims, setDims] = useState({ w: 0, h: 0 })
   const { slots, rings } = useMemo(() => place(planets), [planets])
-  const live = useRef({ slots, rings, focus, spin: 0, vel: 0, drag: null as null | { x: number; spin: number; last: number; at: number; moved: boolean } })
-  useEffect(() => { live.current.slots = slots; live.current.rings = rings; live.current.focus = focus })
+  // direcția luminii pentru fiecare planetă: se rescrie la fiecare cadru, iar desenul o citește direct
+  const lights = useMemo(() => new Map(slots.map((s) => [s.slug, new Float32Array([-0.55, 0.5, 0.67])])), [slots])
+  const live = useRef({ slots, rings, lights, focus, spin: 0, vel: 0, drag: null as null | { x: number; spin: number; last: number; at: number; moved: boolean } })
+  useEffect(() => { live.current.slots = slots; live.current.rings = rings; live.current.lights = lights; live.current.focus = focus })
 
   const sel = planets.find((p) => p.slug === focus) ?? planets[0]
   useEffect(() => {
@@ -79,18 +89,31 @@ export default function SolarSystem({ galaxyName, planets, current, favorites, o
       if (!still) t += dt
       if (!s.drag) { s.spin += s.vel * dt; s.vel *= Math.pow(0.04, dt) }
       const w = el.clientWidth, h = el.clientHeight
-      const tilt = Math.min(0.7, Math.max(0.3, (h / w) * 0.8)) // orbitele sunt mai rotunde pe un ecran înalt
+      const tilt = tiltOf(w, h)
+      const big = w < 520 ? 1.3 : 1 // pe telefon planetele sunt puțin mai mari față de orbite
+      const pos: { node: HTMLElement; x: number; y: number; r: number; depth: number }[] = []
       for (const slot of s.slots) {
         const node = nodes.current.get(slot.slug)
         if (!node) continue
-        const a = slot.phase + t * slot.speed + s.spin
+        const a = slot.phase + t * SPEED + s.spin
         const rx = w * s.rings[slot.ring]
-        const sin = Math.sin(a)
+        const sin = Math.sin(a), cos = Math.cos(a)
         const depth = (sin + 1) / 2 // 0 = în spate, 1 = în față
-        const scale = (0.66 + 0.5 * depth) * (slot.slug === s.focus ? 1.2 : 1)
-        node.style.transform = `translate3d(${(w / 2 + rx * Math.cos(a)).toFixed(1)}px, ${(h / 2 + rx * tilt * sin).toFixed(1)}px, 0) translate(-50%, -42%) scale(${scale.toFixed(3)})`
+        const scale = (0.78 + 0.34 * depth) * (slot.slug === s.focus ? 1.1 : 1) * big
+        // lumina vine dinspre soare: planetele din lateral sunt luminate dintr-o parte, cele din față de sus
+        const l = s.lights.get(slot.slug)
+        if (l) { l[0] = -cos; l[1] = sin * tilt * 1.2; l[2] = 0.9 - sin * 0.1 }
+        const x = w / 2 + rx * cos, y = h / 2 + rx * tilt * sin
+        node.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -42%) scale(${scale.toFixed(3)})`
         node.style.zIndex = String(10 + Math.round(depth * 80))
-        node.style.opacity = (0.5 + 0.5 * depth).toFixed(2)
+        pos.push({ node, x, y, r: (w * slot.size * scale) / 200, depth })
+      }
+      // numele unei planete dispare cât timp îl acoperă o planetă din fața ei
+      for (const a of pos) {
+        const ly = a.y + a.r * 1.75
+        const covered = pos.some((b) => b !== a && b.depth > a.depth && Math.abs(a.x - b.x) < b.r + 30 && Math.abs(ly - b.y) < b.r + 8)
+        const label = a.node.lastElementChild as HTMLElement | null
+        if (label) label.style.opacity = covered ? '0' : '1'
       }
     }
     raf = requestAnimationFrame(frame)
@@ -114,7 +137,7 @@ export default function SolarSystem({ galaxyName, planets, current, favorites, o
   const onUp = () => { dragged.current = !!live.current.drag?.moved; live.current.drag = null }
   const pick = (slug: string) => { if (!dragged.current) setFocus(slug); dragged.current = false }
 
-  const tilt = dims.w ? Math.min(0.7, Math.max(0.3, (dims.h / dims.w) * 0.8)) : 0.45
+  const tilt = dims.w ? tiltOf(dims.w, dims.h) : 0.45
   const isFav = sel ? favorites.includes(sel.slug) : false
   const go = (slug: string) => { onChoose(slug); window.scrollTo({ top: 0, behavior: 'smooth' }) }
 
@@ -139,10 +162,10 @@ export default function SolarSystem({ galaxyName, planets, current, favorites, o
           <div ref={box} className="gx-system" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerLeave={onUp} onPointerCancel={onUp}>
             <svg className="gx-orbits" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
               {dims.w > 0 && rings.map((r, i) => (
-                <ellipse key={i} cx="50" cy="50" rx={r * 100} ry={((r * dims.w * tilt) / dims.h) * 100} fill="none" stroke="rgb(255 255 255 / 0.26)" strokeWidth="1" strokeDasharray="2 5" vectorEffect="non-scaling-stroke" />
+                <ellipse key={i} cx="50" cy="50" rx={r * 100} ry={((r * dims.w * tilt) / dims.h) * 100} fill="none" stroke="rgb(255 255 255 / 0.2)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
               ))}
             </svg>
-            <div className="gx-sun" aria-hidden="true" />
+            <div className="gx-sun" aria-hidden="true"><PlanetOrb color="#fbbf24" sun float={false} /></div>
             {planets.map((p) => {
               const slot = slots.find((s) => s.slug === p.slug)
               return (
@@ -150,7 +173,7 @@ export default function SolarSystem({ galaxyName, planets, current, favorites, o
                   className={`gx-body ${focus === p.slug ? 'is-focus' : ''} ${current === p.slug ? 'is-here' : ''}`} style={{ width: `${slot?.size ?? 9}%` } as CSSProperties}
                   onClick={() => pick(p.slug)} aria-pressed={focus === p.slug}
                   aria-label={`${p.name}, ${p.city}, ${planetDates(p)}${p.status === 'live' ? ', cu bilete' : ', anunțată'}${current === p.slug ? ', ești aici' : ''}`}>
-                  <PlanetOrb color={p.color} look={p.look} ring={p.ring} moons={Math.min(1, p.moons)} seed={seedOf(p.slug)} float={false} spin={60} />
+                  <PlanetOrb color={p.color} look={p.look} ring={p.ring} aura={p.slug === MAIN_PLANET} seed={seedOf(p.slug)} float={false} spin={70} light={lights.get(p.slug)} />
                   <span className="gx-body-name text-white/80">{p.name}</span>
                 </button>
               )
