@@ -1,7 +1,7 @@
 // Owner: Petru. Simulatorul de poartă: aceeași cerere ca ESP32 (hardware/README.md, 7.1), prin sendGateEvent.
 // Cheia porții stă doar în sessionStorage (se pierde la închiderea filei) și nu ajunge niciodată în cod.
 import { useState } from 'react'
-import { DoorClosed, DoorOpen, KeyRound, Siren } from 'lucide-react'
+import { DoorClosed, DoorOpen, KeyRound, Radar, Siren } from 'lucide-react'
 import { ApiError, sendGateEvent } from '../../api/client'
 import type { GateEventKind } from '../../api/types'
 import { Badge, Button, Card, Input } from '../../components/ui'
@@ -10,12 +10,37 @@ const KEY_STORAGE = 'gate_api_key'
 const ENTRY_GATE = 'Poarta 1'
 const EXIT_GATE = 'Iesirea principala'
 
-type Sent = { id: number; at: string; event: GateEventKind; fan_name: string; gate: string; ok: boolean; message: string }
+type SentKind = GateEventKind | 'zona'
+type Sent = { id: number; at: string; event: SentKind; fan_name: string; gate: string; ok: boolean; message: string }
 
-const LABELS: Record<GateEventKind, string> = {
+const LABELS: Record<SentKind, string> = {
   intrat: 'A intrat',
   iesit: 'A ieșit',
   trecere_fara_scanare: 'Trecere fără scanare',
+  zona: 'Văzut în zonă',
+}
+
+// Zonele din backend/app/data/zones.json (Onete). Placa pusă într-o zonă trimite id-ul ei.
+const ZONES = [
+  { id: 'scena-plajei', name: 'Scena Plajei' },
+  { id: 'fata-scenei', name: 'Fața scenei' },
+  { id: 'faleza', name: 'Faleza Valurilor' },
+  { id: 'curtea-cu-nuci', name: 'Curtea cu Nuci' },
+  { id: 'camping', name: 'Camping Pescărușul' },
+  { id: 'intrarea-nord', name: 'Intrarea Nord' },
+]
+
+// Punctul de zonă (WAVEZ 2): aceeași cerere ca ESP32 (hardware/README.md). Fallback local până apare în api/client.ts.
+async function sendZoneSighting(apiKey: string, body: { fan_name: string; zone: string }): Promise<void> {
+  const res = await fetch('/rest/v1/zone_sightings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: apiKey },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}))
+    throw new ApiError(res.status, data.detail ?? 'Ceva n-a mers. Încearcă din nou.')
+  }
 }
 
 function readKey(): string {
@@ -39,7 +64,8 @@ function errorMessage(e: unknown): string {
 export default function GateSimulator() {
   const [apiKey, setApiKey] = useState(readKey)
   const [fanName, setFanName] = useState('Andrei')
-  const [busy, setBusy] = useState<GateEventKind | null>(null)
+  const [busy, setBusy] = useState<SentKind | null>(null)
+  const [zone, setZone] = useState(ZONES[0].id)
   const [sent, setSent] = useState<Sent[]>([])
 
   function updateKey(value: string) {
@@ -71,6 +97,24 @@ export default function GateSimulator() {
     }
     const at = new Date().toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
     setSent((list) => [{ id: Date.now(), at, ok, message, ...body }, ...list].slice(0, 10))
+  }
+
+  async function sendZone() {
+    const body = { fan_name: fanName.trim(), zone }
+    setBusy('zona')
+    let ok = true
+    let message = 'Trimis'
+    try {
+      await sendZoneSighting(apiKey.trim(), body)
+    } catch (e) {
+      ok = false
+      message = errorMessage(e)
+    } finally {
+      setBusy(null)
+    }
+    const at = new Date().toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    const gate = ZONES.find((z) => z.id === zone)?.name ?? zone
+    setSent((list) => [{ id: Date.now(), at, ok, message, event: 'zona' as const, fan_name: body.fan_name, gate }, ...list].slice(0, 10))
   }
 
   const noKey = apiKey.trim() === ''
@@ -141,6 +185,36 @@ export default function GateSimulator() {
           {LABELS.trecere_fara_scanare}
         </Button>
       </div>
+
+      <div className="flex flex-col gap-3 border-t border-line pt-5 sm:flex-row sm:items-end">
+        <label className="flex flex-1 flex-col gap-1.5 text-sm font-medium text-ink">
+          Punct de zonă
+          <select
+            value={zone}
+            onChange={(e) => setZone(e.target.value)}
+            className="rounded-xl border border-line-strong bg-surface px-3 py-2.5 text-ink"
+          >
+            {ZONES.map((z) => (
+              <option key={z.id} value={z.id}>
+                {z.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Button
+          size="lg"
+          variant="secondary"
+          icon={<Radar aria-hidden="true" className="size-5" />}
+          loading={busy === 'zona'}
+          disabled={noKey || noName || busy !== null}
+          onClick={() => void sendZone()}
+        >
+          Văzut aici
+        </Button>
+      </div>
+      <p className="-mt-3 text-xs text-muted">
+        Ca o placă pusă în zonă: prietenii și familia care îi pot vedea locul află că {fanName.trim() || 'fanul'} e acolo.
+      </p>
 
       <div aria-live="polite">
         {sent.length > 0 && (
