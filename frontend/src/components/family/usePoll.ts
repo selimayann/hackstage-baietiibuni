@@ -4,8 +4,8 @@ import { ApiError } from '../../api/client'
 import type { AppNotification } from '../../api/types'
 import { NOTIFICATION_EVENT } from '../layout/notifications'
 
-/** pentru /familie: o trecere pe la poartă sau o schimbare în familie */
-export const REFRESH_ON = ['gate', 'family', 'location'] as const
+/** pentru /familie: o trecere pe la poartă, o schimbare în familie, o cerere de ajutor sau bani pe brățară */
+export const REFRESH_ON = ['gate', 'family', 'location', 'safety', 'wallet'] as const
 
 export interface PollState<T> {
   data?: T

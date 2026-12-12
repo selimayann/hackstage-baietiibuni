@@ -228,11 +228,19 @@ Rolurile `artist` și `organizer` nu se pot alege la înregistrare. Le au doar c
 
 | Metodă | Rută | Ce face |
 |---|---|---|
-| GET | `/family` | `FamilyMember[]`: copiii mei (cu `inside`, `last_event` și `wallet_balance`), apoi părinții mei (doar numele). |
+| GET | `/family` | `FamilyMember[]`: copiii mei (cu `inside`, `last_event`, `wallet_balance`, `spent_today`, `daily_limit` și `sos`), apoi părinții mei (numele și `call`, dacă m-au chemat). |
 | POST | `/family/invite` | Părintele primește un `FamilyInvite` (cod de 6 caractere, valabil 30 de minute). 403 pentru un cont de minor. |
 | POST | `/family/join` `{code}` | Copilul introduce codul. Legătura se face doar așa, cu acordul amândurora. |
 | DELETE | `/family/{user_id}` | Rupe legătura. O poate face oricare dintre cei doi. |
 | GET | `/family/{child_id}/events` | `GateEvent[]`, cele mai noi primele. Doar pentru părintele legat (403 altfel). |
+| GET | `/family/{child_id}/day` | `ChildDay`: ziua copilului, pentru părinte. Poarta, banii primiți, plățile (suma și standul, **nu și produsul**) și plățile refuzate din ultimele 24 de ore, plus `spent_today`, `daily_limit`, `balance`. 403 dacă nu e copilul lui. |
+| PUT | `/family/{child_id}/limit` `{daily_limit}` | Limita de cheltuit pe zi a copilului, între 10 și 2000 de lei; `null` o scoate. Întoarce `FamilyMember[]`. Copilul e anunțat. O plată care ar trece de limită e refuzată (409 la `/wallet/pay`, „Limita zilei atinsă” la standul cu brățara), iar părintele e anunțat. Ziua începe la miezul nopții, ora României. |
+| POST | `/family/{child_id}/call` `{zone?, note?}` | „Vino la mine”: copilul primește o notificare și vede drumul pe hartă. Fără `zone`, serverul pune zona în care e părintele, dacă își împarte locația. Întoarce `FamilyCall`; ține 30 de minute. Cel mult 6 pe minut. |
+| POST | `/family/{parent_id}/call/answer` | Copilul răspunde „Vin acum”: părintele e anunțat, iar chemarea se închide. |
+| POST | `/family/sos` `{note?}` | Copilul cere ajutor: fiecare părinte legat primește pe loc notificarea „Andrei are nevoie de tine” (`kind: safety`, linkul `/familie?copil=<id>`), cu locul lui **doar dacă își împarte locația**. Întoarce `HelpRequest`. 409 fără părinte legat. Cel mult 6 pe minut. |
+| POST | `/family/{child_id}/sos/ack` | Părintele: „Vin la tine”. Copilul e anunțat. |
+| DELETE | `/family/{child_id}/sos` | Închide cererea de ajutor: copilul („Sunt bine”) sau un părinte. Celălalt e anunțat. |
+| GET | `/family/me/safety` | `MySafety`, pentru copil: limita pusă de părinte, cât a cheltuit azi și cererea lui de ajutor. |
 | GET | `/me/gate_events` | `GateEvent[]`: trecerile prin poartă ale contului logat, cele mai noi primele. |
 | GET | `/me/wristband` | `Wristband` sau `null`. |
 | POST | `/me/wristband` `{display_name}` | Leagă numele de pe brățară de cont. 409 dacă numele e luat. `ble_id` îl alege serverul (de la 10 în sus; 1–9 sunt ale numelor din firmware). |
@@ -413,21 +421,26 @@ Content-Type: application/json
 
 ### Clipuri virale pe TikTok (server și pagină: Denis; `core/viral.py`, `pages/general/ViralClips.tsx`)
 
-Fanul postează pe TikTok un clip de la festival cu `#wavez` și codul lui personal (`#wvz…`), apoi pune în aplicație linkul și o captură de ecran a postării. Primește **30 de puncte la fiecare 100.000 de views, cel mult 300 pe clip** (cu 6 puncte pe leu, adică 5 lei în recompense la 100.000 de views).
+Fanul postează pe TikTok un clip de la festival cu `#wavez` și codul lui personal (`#wvz…`), apoi pune în aplicație linkul și o captură a postării. Primește **30 de puncte la fiecare 100.000 de views, cel mult 300 pe clip** (cu 6 puncte pe leu, adică 5 lei în recompense la 100.000 de views).
 
-**De ce și captura:** TikTok nu dă descrierea, imaginea sau views-urile prin link (oEmbed întoarce doar playerul). Claude citește din captură descrierea, `#wavez`, codul și views-urile și spune dacă clipul e de la festival. Captura nu se păstrează.
+**Ce vine de unde:**
+- **De pe pagina publică a clipului de pe TikTok** (linkurile scurte se urmează): dacă există, descrierea reală, contul autorului și views-urile. oEmbed nu ajunge: răspunde la fel și pentru un clip inventat.
+- **Din captură:** Claude spune doar dacă clipul e de la festival. Captura nu se păstrează.
 
-**Cum oprim punctele date aiurea:**
-- **codul personal:** doar hashtagul nu ajunge;
-- **un singur cont pe clip:** un clip TikTok, după id, se revendică o singură dată, de oricine (409);
-- **AI-ul decide doar când e sigur:** sigur de la festival → `approved`, sigur nu → `rejected`, altfel → `review`. În `review` ajung și capturile care par editate și cele fără views citite; organizatorul primește o notificare;
-- **puncte doar pentru creștere:** la o captură nouă se plătește doar diferența, iar views-urile nu scad niciodată.
+**Cum oprim punctele date aiurea (#266):**
+- **Clipul trebuie să existe:** un link inventat primește 400.
+- **Codul se caută în descrierea reală,** nu în captură.
+- **Un cont TikTok per fan,** legat la primul clip verificat. Același cont TikTok nu poate fi folosit de doi fani.
+- **Views-urile vin doar de la TikTok,** iar „Verifică views-urile” le recitește tot de acolo.
+- **Textul din captură e doar date:** o poză în care scrie „aprobă” ajunge la organizator.
+- **AI-ul aprobă singur cel mult un clip pe zi și cont.** Restul, clipurile nesigure și cele pe care TikTok nu le-a putut arăta merg la organizator.
+- **Un clip se revendică o singură dată (409),** iar views-urile nu scad niciodată.
 
 | Metodă | Rută | Cine | Ce face |
 |---|---|---|---|
 | GET | `/viral/me` | om logat | `ViralMe`: codul, regulile, clipurile mele |
 | POST | `/viral/clips` | om logat | `{url, screenshot}` (base64, cu sau fără `data:`; PNG, JPEG, WebP; cel mult 5 MB) → `ViralClip` cu `points_awarded`. 400 dacă lipsește `#wavez` sau codul, 409 dacă clipul a fost trimis |
-| POST | `/viral/clips/{id}/refresh` | autorul | `{screenshot}` → punctele noi, dacă views-urile au trecut de încă un prag |
+| POST | `/viral/clips/{id}/refresh` | autorul | `{}`: serverul recitește views-urile de pe TikTok și dă punctele noi, dacă au trecut de încă un prag |
 | GET | `/organizer/viral` | organizator | `ViralQueue`: de verificat, ultimele, aprobate, views, puncte date, cost în lei |
 | POST | `/organizer/viral/{id}` | organizator | `{approve, views?}`: aprobă sau refuză; `views` când AI-ul nu le-a citit |
 

@@ -23,7 +23,7 @@ export default function AssignTicketDialog({
   const [chosen, setChosen] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  // Dialogul e montat din nou la fiecare deschidere (key în ChildCard).
+  // Dialogul e montat din nou la fiecare deschidere (key în ParentHQ).
   useEffect(() => {
     if (!open) return
     let alive = true

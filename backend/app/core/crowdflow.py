@@ -76,6 +76,7 @@ def tick(status: dict | None = None) -> list[dict]:
         from app.festival import store as festival
 
         status = festival.organizer_status()
+    gate_queues(status.get("gates") or [])
     s = discounts.settings()
     if not (s["enabled"] and s.get("crowd_enabled", True)):
         return []
@@ -92,6 +93,25 @@ def tick(status: dict | None = None) -> list[dict]:
             from_name=p["from"]["name"], to_name=f"{p['to']['name']}, la {p['stand']}",
             stand=p["stand"])
         sent.append({**r, "from": key, "to": p["to"]["slug"], "stand": p["stand"]})
+    return sent
+
+
+def gate_queues(doors: list[dict]) -> list[str]:
+    """#210: la o poartă se face coadă (sau se va face în 15 minute): cei cu bilet care n-au intrat află ce poartă
+    e liberă („La Poarta de acces 1 se face coadă. Mergi la Poarta de acces 2: e liberă.”). E o anunțare de
+    siguranță, nu o reducere, deci pleacă și cu ofertele oprite. Nu se repetă mai des de 10 minute pe poartă
+    (discounts.notify_gate_queue). Întoarce porțile pentru care s-a trimis."""
+    from app.festival import gates
+
+    names = {g["slug"]: g["name"] for g in doors}
+    sent = []
+    for g in doors:
+        better = g.get("better")
+        if not better or better not in names:
+            continue
+        minutes = None if gates.queued_now(g) else gates.AHEAD
+        if discounts.notify_gate_queue(g["name"], names[better], g["slug"], better, minutes):
+            sent.append(g["slug"])
     return sent
 
 

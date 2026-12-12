@@ -1,5 +1,5 @@
 // Owner: Ayan. Culoarea de accent a aplicației e culoarea planetei pe care ești: butoanele, meniul (pastila și punctele),
-// linkurile și conturul de focus.
+// etichetele, bifele, linkurile și conturul de focus.
 // Se schimbă pe toate paginile când alegi altă planetă. Fără planete de la server rămâne culoarea din temă.
 import { useEffect } from 'react'
 import { getPlanets } from '../../api/client'
@@ -8,7 +8,7 @@ import { PLANET_EVENT, chosenPlanet } from '../hud/people'
 import { hexToRgb } from './planetGL'
 
 const VARS = ['--color-primary', '--color-primary-hover', '--color-on-primary', '--color-accent', '--color-accent-hover', '--color-on-accent',
-  '--color-pop-coral', '--color-link', '--color-link-hover', '--color-focus'] as const
+  '--color-pop-coral', '--color-pop-lime', '--color-success', '--color-success-soft', '--color-wave', '--color-link', '--color-link-hover', '--color-focus'] as const
 
 function apply(color: string | undefined) {
   const root = document.documentElement.style
@@ -26,7 +26,9 @@ function apply(color: string | undefined) {
     '--color-primary': color, '--color-primary-hover': hover, '--color-on-primary': on,
     '--color-accent': color, '--color-accent-hover': hover, '--color-on-accent': on,
     '--color-pop-coral': color, // meniul folosește coral pentru pastila paginii active și puncte
-    '--color-link': link, '--color-link-hover': hover, '--color-focus': link,
+    // fostul verde-lime al temei (etichete, puncte „live”, bife) merge și el pe culoarea planetei
+    '--color-pop-lime': color, '--color-success': color, '--color-success-soft': `color-mix(in oklab, ${color} 14%, #07080a)`,
+    '--color-wave': link, '--color-link': link, '--color-link-hover': hover, '--color-focus': link,
   }
   for (const v of VARS) root.setProperty(v, set[v])
 }

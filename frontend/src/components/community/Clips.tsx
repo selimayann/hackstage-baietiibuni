@@ -1,6 +1,6 @@
 // Owner: Robert. Clipurile fanilor de la show-uri: doar linkuri (nu urcăm fișiere). Fiecare trece prin moderare;
 // cele aprobate apar aici și aduc puncte celui care le-a trimis.
-import { Check, ExternalLink, Play, Plus } from 'lucide-react'
+import { Check, ExternalLink, Play, Plus, Wand2 } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { addClip, getClips } from '../../api/client'
@@ -60,14 +60,20 @@ export default function Clips({ artistSlug, artistName, events }: { artistSlug: 
           <h2 id={`${id}-h`} className="text-4xl font-black tracking-tight">Clipuri de la show</h2>
           <p className="mt-1 text-sm text-muted">Filmate de fani la concertele lui {artistName}.</p>
         </div>
-        {user ? (
-          <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
-            className="flex items-center gap-2 rounded-full border border-line-strong px-5 py-2.5 text-sm font-bold hover:border-primary hover:text-price">
-            <Plus size={16} aria-hidden="true" /> Trimite un clip
-          </button>
-        ) : (
-          <Link to={loginLink()} className="text-sm font-bold text-link underline">Intră în cont ca să trimiți un clip</Link>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Studioul de clipuri (Ayan): montaj pe verticală din clipul fanului, apoi puncte după reach */}
+          <Link to="/studio-clip" className="flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-on-primary hover:bg-primary-hover">
+            <Wand2 size={16} aria-hidden="true" /> Fă un edit
+          </Link>
+          {user ? (
+            <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
+              className="flex items-center gap-2 rounded-full border border-line-strong px-5 py-2.5 text-sm font-bold hover:border-primary hover:text-price">
+              <Plus size={16} aria-hidden="true" /> Trimite un clip
+            </button>
+          ) : (
+            <Link to={loginLink()} className="text-sm font-bold text-link underline">Intră în cont ca să trimiți un clip</Link>
+          )}
+        </div>
       </div>
 
       {open && user && (

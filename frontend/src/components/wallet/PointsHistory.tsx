@@ -1,12 +1,13 @@
 // Owner: Alex. Task: docs/team/alex.md, „WAVEZ” P3: 11. Istoricul punctelor, cu filtre după tip și după sens (câștigate sau cheltuite).
-import { DoorOpen, Film, Gift, Heart, History, MapPin, MessageCircle, ShoppingBag, Star, Users, type LucideIcon } from 'lucide-react'
+import { DoorOpen, Film, Gift, Heart, History, MapPin, MessageCircle, Shirt, ShoppingBag, Star, Users, type LucideIcon } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import type { PointsEntry, PointsReason } from '../../api/types'
 import { formatDateTime } from '../checkout/format'
 import { Card, cn } from '../ui'
 
-/** `follow` și `comment` vin din #116 (Ayan); până intră în PointsReason (types.ts) le adăugăm aici. */
-type Reason = PointsReason | 'follow' | 'comment'
+/** `follow` și `comment` vin din #116 (Ayan), `merch` din #270 (punctele designerului pentru fiecare tricou vândut);
+ * până intră în PointsReason (types.ts) le adăugăm aici. */
+type Reason = PointsReason | 'follow' | 'comment' | 'merch'
 
 const REASONS: Record<Reason, { label: string; icon: LucideIcon }> = {
   attendance: { label: 'Intrări', icon: DoorOpen },
@@ -18,6 +19,7 @@ const REASONS: Record<Reason, { label: string; icon: LucideIcon }> = {
   reward: { label: 'Recompense', icon: Gift },
   follow: { label: 'Urmăriri', icon: Star },
   comment: { label: 'Comentarii', icon: MessageCircle },
+  merch: { label: 'Merch vândut', icon: Shirt },
 }
 
 type Direction = 'all' | 'earned' | 'spent'
