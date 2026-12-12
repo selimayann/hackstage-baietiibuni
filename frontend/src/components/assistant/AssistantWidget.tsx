@@ -93,7 +93,6 @@ export default function AssistantWidget() {
       return
     }
     const id = window.setTimeout(() => setReveal({ idx: reveal.idx, n: reveal.n + Math.max(3, Math.ceil(len / 120)) }), 16)
-    listRef.current?.scrollTo({ top: listRef.current.scrollHeight })
     return () => window.clearTimeout(id)
   }, [reveal, turns])
 
@@ -111,29 +110,44 @@ export default function AssistantWidget() {
     sessionStorage.setItem(storageKey(user?.id), JSON.stringify(turns.filter((t) => !t.error)))
   }, [turns, user?.id])
 
-  useEffect(() => {
-    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' })
-  }, [turns, busy, open])
-
-  // Butoanele și cartelele apar după text (iar pozele lor se încarcă și mai târziu): cât timp omul e jos
-  // în conversație, panoul rămâne lipit de ultimul mesaj. Dacă a urcat să citească, nu-l tragem în jos.
+  // Chatul rămâne lipit de ultimul mesaj: textul, butoanele și cartelele (care apar după text, iar pozele lor
+  // se încarcă și mai târziu). Se dezlipește DOAR când omul derulează el în sus (rotiță, deget, tastatură),
+  // nu la derulările noastre; se lipește la loc când trimite un mesaj sau coboară singur până jos.
+  const pinned = useRef(true)
   useEffect(() => {
     const list = listRef.current
     if (!open || !list) return
-    let atBottom = true
-    const onScroll = () => {
-      atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 140
+    const toBottom = () => {
+      if (pinned.current) list.scrollTop = list.scrollHeight
     }
     const stick = () => {
-      if (atBottom) list.scrollTop = list.scrollHeight
+      toBottom()
+      requestAnimationFrame(toBottom) // după ce s-a așezat pagina
     }
+    const userScrolled = () =>
+      requestAnimationFrame(() => {
+        pinned.current = list.scrollHeight - list.scrollTop - list.clientHeight < 60
+      })
     const mo = new MutationObserver(stick)
-    mo.observe(list, { childList: true, subtree: true, characterData: true })
-    list.addEventListener('scroll', onScroll, { passive: true })
+    mo.observe(list, { childList: true, subtree: true, characterData: true, attributes: true })
+    const ro = new ResizeObserver(stick)
+    ro.observe(list)
+    for (const el of Array.from(list.children)) ro.observe(el)
+    const watchNew = new MutationObserver(() => Array.from(list.children).forEach((el) => ro.observe(el)))
+    watchNew.observe(list, { childList: true })
+    list.addEventListener('wheel', userScrolled, { passive: true })
+    list.addEventListener('touchmove', userScrolled, { passive: true })
+    list.addEventListener('keyup', userScrolled)
     list.addEventListener('load', stick, true) // pozele cartelelor (load nu urcă, deci pe captură)
+    pinned.current = true
+    stick()
     return () => {
       mo.disconnect()
-      list.removeEventListener('scroll', onScroll)
+      ro.disconnect()
+      watchNew.disconnect()
+      list.removeEventListener('wheel', userScrolled)
+      list.removeEventListener('touchmove', userScrolled)
+      list.removeEventListener('keyup', userScrolled)
       list.removeEventListener('load', stick, true)
     }
   }, [open])
@@ -235,6 +249,7 @@ export default function AssistantWidget() {
       return
     }
     const next: Turn[] = [...turns.filter((t) => !t.error), { role: 'user', content }]
+    pinned.current = true // a întrebat ceva: îi arătăm răspunsul, oricât ar fi urcat înainte
     setTurns(next)
     setInput('')
     setBusy(true)
