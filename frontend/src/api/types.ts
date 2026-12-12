@@ -821,6 +821,55 @@ export interface DiscountGrant {
   discount: Discount | null
 }
 
+/** #210: cine primește oferta: cei dintr-o zonă, toți cei din festival sau cei cu bilet care n-au intrat încă */
+export type CrowdAudience = 'zone' | 'inside' | 'outside'
+
+export interface CrowdCampaignInput {
+  audience: CrowdAudience
+  /** doar la `zone` */
+  from_zone?: string
+  /** zona cu stand în care trimiți oamenii (vezi CrowdOverview.zones[].stand) */
+  to_zone: string
+  /** 5–50, plafonat la max_percent */
+  percent: number
+  /** cât e valabilă, 5–240; implicit 30 */
+  minutes?: number
+  /** fără = acum; ora fără fus e ora României */
+  send_at?: string
+  /** pus în fața textului notificării, max 140 */
+  message?: string
+}
+
+export interface CrowdCampaign extends Required<Omit<CrowdCampaignInput, 'from_zone' | 'send_at' | 'message'>> {
+  id: string
+  from_zone: string | null
+  send_at: string | null
+  message: string | null
+  stand: string
+  status: 'scheduled' | 'sent' | 'cancelled' | 'sending'
+  /** câți au primit-o */
+  sent: number
+  /** câți au folosit-o la stand */
+  used: number
+  created_at: ISODate
+  sent_at: ISODate | null
+}
+
+export interface CrowdOverview {
+  zones: { slug: string; name: string; level: CrowdLevel; forecast_level: CrowdLevel; density: number; audience: number; stand: string | null }[]
+  /** ce ar trimite prognoza acum */
+  suggestions: { from_zone: string; to_zone: string; stand: string; percent: number }[]
+  campaigns: CrowdCampaign[]
+  revenue: { total: number; sales: number }
+  /** cu bilet, încă neintrați */
+  outside: number
+  /** în festival, cu locul partajat */
+  inside: number
+  /** ofertele automate pornite */
+  auto: boolean
+  max_percent: number
+}
+
 export interface DiscountSettings {
   enabled: boolean
   /** din 5 în 5, între 5 și 50 */

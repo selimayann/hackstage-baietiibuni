@@ -321,6 +321,26 @@ Content-Type: application/json
 - **Organizatorul:** `GET /organizer/discounts` are în plus `crowd_revenue` (lei încasați la standuri prin oferte) și `crowd_sales`.
 - **Fanul:** oferta apare în `GET /me/discounts`, cu `reason` = „anti-aglomerație: <zona plină> → <zona liberă>, la <stand>”. Banda din antet (`CrowdOffer`) o arată.
 
+**Campaniile organizatorului (manual sau programat):**
+
+| Metodă | Rută | Ce face |
+|---|---|---|
+| GET | `/organizer/crowd` | `CrowdOverview`: zonele (cu `audience`, adică câți ar primi oferta, și `stand`), sugestiile din prognoză, campaniile, încasările, `outside` și `inside` |
+| GET | `/organizer/crowd/preview?audience=&from_zone=` | `{count}`: câți primesc, înainte de trimitere |
+| POST | `/organizer/crowd/campaigns` | `CrowdCampaignInput` → `CrowdCampaign`. Fără `send_at` se trimite acum; cu `send_at` se programează (ora fără fus e ora României) |
+| DELETE | `/organizer/crowd/campaigns/{id}` | Anulează o campanie programată (409 dacă a plecat) |
+
+- **`audience`:**
+  - `zone`: cei văzuți în `from_zone`;
+  - `inside`: toți cei din festival care își partajează locul;
+  - `outside`: cei cu bilet care n-au intrat încă, chemați mai devreme sau pe altă poartă.
+- **`to_zone`:** trebuie să aibă stand.
+- **Limite:**
+  - procentul e plafonat la `max_percent`;
+  - fiecare campanie are runda ei, deci un om primește cel mult o ofertă din aceeași campanie;
+  - campaniile programate pleacă singure, la ora lor (verificarea rulează la 15 secunde).
+- **Unde se vede:** încasările de la standuri se adună în `revenue`, la fel ca la ofertele automate.
+
 ### Comunitate (Robert)
 
 | Metodă | Rută | Ce face |

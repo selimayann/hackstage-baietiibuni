@@ -216,50 +216,73 @@ def crowd_offer(from_zone: str, to_zone: str, percent: int, minutes: int,
                 from_name: str | None = None, to_name: str | None = None, stand: str | None = None) -> dict:
     """O zonă se umple: cei văzuți în ea în ultimele 30 de minute primesc o reducere pentru o zonă liberă din apropiere.
 
-    O apelează prognoza de aglomerație (festival/store.py). Respectă limitele organizatorului: oferte pornite,
-    procentul maxim. Cel mult o ofertă pe cont într-o rundă (runda anti-aglomerație e separată de cea a lui Helios).
+    O apelează prognoza (core/crowdflow.py). Respectă limitele organizatorului: oferte pornite, procentul maxim.
+    Cel mult o ofertă automată pe cont într-o rundă (runda anti-aglomerație e separată de cea a lui Helios).
     Întoarce {sent, percent, minutes}; sent = 0 dacă ofertele sunt oprite sau nu e nimeni în zonă.
     """
     s = _settings()
     if not (s["enabled"] and s.get("crowd_enabled", True)):
         return {"sent": 0, "percent": 0, "minutes": minutes}
+    where_from = from_name or from_zone
+    return send_offers(people_in_zone(from_zone), _crowd_round(s), percent, minutes,
+                       title=f"E plin la {where_from}", where_from=where_from, to_zone=to_zone,
+                       to_name=to_name or to_zone, stand=stand)
+
+
+def people_in_zone(zone: str | None = None) -> list[int]:
+    """Conturile care își partajează locul, văzute în ultimele 30 de minute (într-o zonă anume sau oriunde)."""
+    loc = db.locations
+    q = select(loc.c.user_id).where(loc.c.sharing.is_(True), loc.c.zone.is_not(None),
+                                    loc.c.seen_at >= _now() - timedelta(minutes=CROWD_FRESH_MINUTES))
+    if zone:
+        q = q.where(loc.c.zone == zone)
+    with store.engine.connect() as conn:
+        return sorted(set(conn.execute(q).scalars().all()))
+
+
+def send_offers(user_ids: list[int], rnd: int, percent: int, minutes: int, *, title: str, where_from: str,
+                to_zone: str, to_name: str, stand: str | None = None, message: str | None = None) -> dict:
+    """Trimite câte o ofertă fiecărui cont (cel mult una pe cont în runda `rnd`). Procentul e plafonat la maximul
+    organizatorului. Cu `stand`, reducerea se aplică singură la plata cu portofelul sau brățara (core/crowdflow.py)."""
+    s = _settings()
     pct = max(STEP, min(int(percent), s["max_percent"]))
     pct -= pct % STEP
-    minutes = max(5, min(int(minutes), 120))
+    minutes = max(5, min(int(minutes), 240))
     now = _now()
-    loc, d = db.locations, db.discounts
-    rnd = _crowd_round(s)
+    d = db.discounts
     with store.engine.connect() as conn:
-        people = conn.execute(select(loc.c.user_id).where(
-            loc.c.zone == from_zone, loc.c.sharing.is_(True),
-            loc.c.seen_at >= now - timedelta(minutes=CROWD_FRESH_MINUTES))).scalars().all()
         have = set(conn.execute(select(d.c.user_id).where(d.c.round == rnd)).scalars().all())
-    targets = [u for u in people if u not in have]
-    where_from, where_to = from_name or from_zone, to_name or to_zone
     sent = 0
-    for uid in targets:
+    for uid in (u for u in user_ids if u not in have):
         row = {"code": _code(), "user_id": uid, "round": rnd, "percent": pct,
-               "reason": f"anti-aglomerație: {where_from} → {where_to}"[:200],
+               "reason": f"anti-aglomerație: {where_from} → {to_name}"[:200],
                "created_at": now, "expires_at": now + timedelta(minutes=minutes), "used_at": None, "used_order": None}
         try:
             with store.engine.begin() as conn:
                 conn.execute(insert(d).values(**row))
         except IntegrityError:  # are deja oferta din runda asta
             continue
-        if stand:  # reducerea se aplică singură la plata cu portofelul sau brățara, la standul ăsta (core/crowdflow.py)
+        if stand:
             from app.core import crowdflow
 
             crowdflow.remember(row["code"], uid, to_zone, stand)
-            body = (f"Mergi la {where_to}: ai −{pct}% la tot, următoarele {minutes} minute. "
+            body = (f"Mergi la {to_name}: ai −{pct}% la tot, următoarele {minutes} minute. "
                     "Se aplică singur când plătești cu portofelul sau brățara.")
         else:
-            body = f"În {where_to} ai −{pct}% în următoarele {minutes} minute. Codul {row['code']} e doar al tău."
-        notifications.notify(uid, "safety", f"E plin la {where_from}", body, link=f"/harta?place={to_zone}")
+            body = f"În {to_name} ai −{pct}% în următoarele {minutes} minute. Codul {row['code']} e doar al tău."
+        if message:
+            body = f"{message} {body}"
+        notifications.notify(uid, "safety", title, body, link=f"/harta?place={to_zone}")
         sent += 1
     return {"sent": sent, "percent": pct, "minutes": minutes}
 
 
-def _not_inside_ticket_holders() -> list[int]:
+def round_stats(rnd: int) -> tuple[int, int]:
+    with store.engine.connect() as conn:
+        return _stats(conn, rnd)
+
+
+def not_inside_ticket_holders() -> list[int]:
     """Conturile cu bilet valid care nu sunt acum în festival (ultima trecere nu e „intrat”).
     Biletul dat unui copil contează pentru copil."""
     o, t, g = db.orders, db.tickets, db.gate_events
@@ -283,7 +306,7 @@ def notify_gate_queue(gate: str, better: str, gate_slug: str | None = None, bett
     if sent_at and now - datetime.fromisoformat(sent_at) < timedelta(minutes=GATE_REPEAT_MINUTES):
         return 0
     when = f" în {minutes} minute" if minutes else ""
-    n = notifications.notify_many(_not_inside_ticket_holders(), "gate", f"La {gate} se face coadă{when}",
+    n = notifications.notify_many(not_inside_ticket_holders(), "gate", f"La {gate} se face coadă{when}",
                                   f"Mergi la {better}: e liberă.",
                                   link=f"/harta?place={better_slug}" if better_slug else "/harta")
     docstore.put("core.crowd", key, {"at": now.isoformat(), "sent": n})
