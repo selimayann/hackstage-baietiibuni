@@ -53,6 +53,8 @@ Comisioanele se văd **de la început**, pe fiecare produs, nu abia în coș.
 | DELETE | `/api/cart/{cart_id}/coupon` | – | `Cart` |
 | POST | `/api/cart/{cart_id}/extend` | – | `Cart` (prelungește rezervarea o singură dată) |
 
+**Al cui e coșul:** coșul unui vizitator merge pe id. La prima acțiune făcută cu un cont, coșul devine al acelui cont; de atunci, alt cont sau un vizitator primește 404 pe toate rutele de coș și la `POST /api/checkout/{cart_id}`. La intrarea în cont, coșul de vizitator rămâne al omului. Pentru alte rute care primesc `cart_id`: `services.cart_access(cart_id, user_id)`.
+
 **Rezervarea din coș (hold):**
 - pornește când intră primul produs, cu `hold_expires_at` = acum + 10 minute;
 - se poate prelungi o singură dată, cu încă 5 minute (`can_extend`);
