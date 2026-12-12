@@ -475,7 +475,9 @@ def test_hubul_lui_robert_se_deschide_cu_abonamentul_si_votul_da_puncte():
     assert c.post(f"/api/artists/{ARTIST}/demand", json={"city": city}).status_code == 200
     assert c.post(f"/api/artists/{ARTIST}/demand", json={"city": city}).status_code == 409
     history = c.get("/api/me/points").json()["history"]
-    assert [(h["reason"], h["amount"]) for h in history] == [("vote", points.VOTE)]
+    got = [(h["reason"], h["amount"]) for h in history]   # cel mai nou primul
+    assert got[0] == ("vote", points.VOTE)
+    assert got[1:] in ([], [("follow", points.FOLLOW)])   # prima urmărire dă și ea puncte, când Robert le pornește (#145)
 
     # abonarea (plată simulată) deschide postarea în premieră
     tier = hub["tiers"][0]["id"]
