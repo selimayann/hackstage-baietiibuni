@@ -1,4 +1,6 @@
 // Desenul simplu pentru planetele fără hartă proprie: parc, alei între zone, copaci. Se construiește din zonele lor.
+import Trees from './Trees'
+
 interface Spot {
   slug: string
   planet: string
@@ -20,14 +22,13 @@ export default function PlanetArt({ zones }: { zones: Spot[] }) {
   const at = (z: Spot) => [z.x * 10, z.y * 6.4]
   return (
     <svg viewBox="0 0 1000 640" aria-hidden className="absolute inset-0 size-full">
-      <defs><linearGradient id="pa-land" x2="0" y2="1"><stop stopColor={top} /><stop offset="1" stopColor={bottom} /></linearGradient></defs>
+      <defs><linearGradient id="pa-land" x2="0" y2="1"><stop stopColor={top} /><stop offset="1" stopColor={bottom} /></linearGradient><radialGradient id="pa-glow" cx="1" cy=".9" r="1"><stop stopColor="#fb923c" stopOpacity=".3" /><stop offset="1" stopColor="#fb923c" stopOpacity="0" /></radialGradient></defs>
       <rect width="1000" height="640" fill="url(#pa-land)" />
       <g fill="none" stroke="#e8d5a9" strokeOpacity=".3" strokeWidth="10" strokeLinecap="round">
         {zones.flatMap((a, i) => zones.slice(i + 1).map((b) => <path key={`${a.slug}-${b.slug}`} d={`M${at(a)} L${at(b)}`} />))}
       </g>
-      {TREES.map(([x, y]) => (
-        <g key={`${x}-${y}`}><circle cx={x} cy={y} r="14" fill="#166534" /><circle cx={x - 3} cy={y - 4} r="9" fill="#22864a" /></g>
-      ))}
+      <Trees at={TREES} />
+      <rect width="1000" height="640" fill="url(#pa-glow)" />
     </svg>
   )
 }
