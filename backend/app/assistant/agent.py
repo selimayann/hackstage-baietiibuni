@@ -20,6 +20,7 @@ MAX_HISTORY = 20
 # nginx (frontend/nginx.conf) taie /api după 120s. După TIME_BUDGET_S nu mai dăm tool-uri:
 # ultima cerere e forțată să răspundă cu ce are.
 TIME_BUDGET_S = 70
+HARD_LIMIT_S = 110  # tot răspunsul, cu ultimul apel inclus, sub limita de 120 s a lui nginx
 REQUEST_TIMEOUT_S = 45
 
 SYSTEM_PROMPT = """Ești Zirka, asistentul aplicației WAVEZ, pentru VALURI, o stațiune și un festival FICTIV pe litoralul românesc (proiect demonstrativ). Omul îți poate vorbi cu vocea: răspunsurile tale pot fi citite cu voce tare. WAVEZ are și alte „planete”: concerte și festivaluri în alte orașe (de exemplu ZENIT, la Arena Zenit din București, și BRUMAR, la Cluj-Napoca), cu datele lor, care pot fi și în afara sezonului de pe litoral. search_events și get_event le găsesc pe toate. Sezonul 2027 ține din iulie până la sfârșitul lui august; datele exacte ale fiecărui eveniment le iei doar din search_events și get_event. Dacă omul nu spune anul, înseamnă 2027.
@@ -161,7 +162,9 @@ def run_chat(messages: list[dict], cart_id: str | None = None, user: dict | None
     for round_no in range(MAX_TOOL_ROUNDS + 1):
         # ultima rundă (sau timpul aproape terminat): fără tool-uri, modelul răspunde cu ce a aflat
         final = round_no == MAX_TOOL_ROUNDS or time.monotonic() - started > TIME_BUDGET_S
-        response = client.beta.messages.create(
+        # fiecare apel primește doar ce a rămas din cele ~110 s (nginx taie la 120), fără reîncercare spre final
+        left = max(10.0, HARD_LIMIT_S - (time.monotonic() - started))
+        response = client.with_options(timeout=min(REQUEST_TIMEOUT_S, left), max_retries=1 if left > 60 else 0).beta.messages.create(
             model=MODEL,
             max_tokens=16000,
             system=system,

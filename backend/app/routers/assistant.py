@@ -38,5 +38,7 @@ def chat(req: ChatRequest, user: dict | None = Depends(optional_user)) -> dict:
     except anthropic.APIStatusError as e:
         log.warning("Eroare Claude API: %s %s", e.status_code, e.message)
         raise HTTPException(502, "Asistentul n-a putut răspunde acum. Încearcă din nou.") from e
+    except anthropic.APITimeoutError as e:  # e și APIConnectionError: trebuie prins înainte
+        raise HTTPException(504, "Răspunsul a durat prea mult. Întreabă-mă ceva mai scurt sau încearcă din nou.") from e
     except anthropic.APIConnectionError as e:
         raise HTTPException(503, "Nu mă pot conecta la serviciul AI. Verifică conexiunea la internet.") from e
