@@ -140,6 +140,7 @@ docker compose down -v                     # oprește și ȘTERGE datele de demo
 ### Conturi, bază de date și verificări automate
 
 - **Utilizatorul logat:** în frontend se ia DOAR din `useAuth()` (`src/state/AuthContext.tsx`), iar în backend din dependențele `auth.optional_user` și `auth.require_user` (`app/core/auth.py`). Nu scrie alt mecanism de login și nu ține tokenuri în `localStorage`.
+- **Comenzile și biletele** se deschid doar cu tokenul comenzii sau din contul cumpărătorului. `src/api/client.ts` ține minte tokenul și îl trimite singur, deci folosește funcțiile lui (`getOrder`, `getTicket`, `personalizeTicket`, `checkinTicket`) și nu scrie fetch-uri proprii. Pe bilet, `can_manage` spune dacă omul e cumpărătorul.
 - **Codul de confirmare e simulat** (apare pe ecran ca demo). Nu adăuga trimitere reală de emailuri sau SMS-uri.
 - **Baza de date:** tabelele sunt în `app/core/db.py` (al lui Ayan). Dacă partea ta are nevoie de date care se schimbă și trebuie păstrate, nu-ți face fișiere proprii: spune-i omului să-i ceară lui Ayan un tabel.
 - **GitHub Actions** (`.github/workflows/ci.yml`) rulează la fiecare PR testele de backend pe PostgreSQL, build-ul de frontend și build-ul Docker. Dacă verificările sunt roșii, repară înainte de merge. Local: `python -m pytest -q` în `backend/` și `npm run build` în `frontend/`.

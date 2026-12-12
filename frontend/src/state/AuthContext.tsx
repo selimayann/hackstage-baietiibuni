@@ -42,6 +42,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return r
   }, [])
 
+  // Comenzile făcute ca vizitator din acest browser se leagă de cont imediat ce omul e logat.
+  const userId = user?.id
+  useEffect(() => {
+    if (userId !== undefined) void apiClient.claimKnownOrders(userId).catch(() => {})
+  }, [userId])
+
   const value = useMemo<AuthState>(
     () => ({
       user,

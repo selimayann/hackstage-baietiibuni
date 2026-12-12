@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { getMyOrders } from '../../api/client'
 import type { Order } from '../../api/types'
 import { errorText, Field, FormError, linkClass, primaryButton } from '../../components/account/ui'
+import { Button, Card, EmptyState, PageSpinner } from '../../components/ui'
 import { useAuth } from '../../state/AuthContext'
 
 const ron = (n: number) => `${n.toLocaleString('ro-RO', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} lei`
@@ -37,11 +38,7 @@ export default function Account() {
   }, [user])
 
   if (loading || !user)
-    return (
-      <div className="flex items-center justify-center gap-2 py-16 text-slate-500" role="status">
-        <Loader2 className="animate-spin" size={20} aria-hidden /> Se încarcă…
-      </div>
-    )
+    return <PageSpinner />
 
   async function onSave(e: FormEvent) {
     e.preventDefault()
@@ -71,47 +68,41 @@ export default function Account() {
     <div className="mx-auto w-full max-w-4xl px-4 py-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Salut, {user.first_name}!</h1>
-          <p className="mt-1 break-all text-slate-600">{user.email}</p>
+          <h1 className="text-3xl text-ink">Salut, {user.first_name}!</h1>
+          <p className="mt-1 break-all text-muted">{user.email}</p>
         </div>
-        <button
-          type="button"
-          onClick={onLogout}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-sky-600"
-        >
-          <LogOut size={18} aria-hidden /> Ieși din cont
-        </button>
+        <Button variant="secondary" onClick={onLogout} icon={<LogOut size={18} aria-hidden />}>
+          Ieși din cont
+        </Button>
       </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_340px]">
         <section aria-labelledby="comenzi">
-          <h2 id="comenzi" className="text-lg font-semibold text-slate-900">
+          <h2 id="comenzi" className="text-xl text-ink">
             Comenzile mele
           </h2>
           <div className="mt-3 space-y-3">
             {ordersError && <FormError message={ordersError} />}
             {!orders && !ordersError && (
-              <p className="flex items-center gap-2 text-slate-500" role="status">
+              <p className="flex items-center gap-2 text-muted" role="status">
                 <Loader2 className="animate-spin" size={18} aria-hidden /> Încărcăm comenzile…
               </p>
             )}
             {orders?.length === 0 && (
-              <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center">
-                <p className="font-medium text-slate-700">Nu ai încă nicio comandă.</p>
-                <p className="mt-1 text-sm text-slate-500">Biletele cumpărate cu acest email apar aici automat.</p>
-                <Link to="/evenimente" className={`${linkClass} mt-3 inline-block`}>
-                  Vezi evenimentele
-                </Link>
-              </div>
+              <EmptyState
+                title="Nu ai încă nicio comandă"
+                description="Comenzile făcute cât ești în cont apar aici."
+                action={<Button to="/evenimente">Vezi evenimentele</Button>}
+              />
             )}
             {orders?.map((o) => (
-              <article key={o.number} className="rounded-2xl border border-slate-200 bg-white p-4">
+              <Card as="article" key={o.number}>
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="font-semibold text-slate-900">Comanda {o.number}</h3>
-                  <p className="font-semibold tabular-nums text-slate-900">{ron(o.totals.grand_total)}</p>
+                  <h3 className="font-semibold text-ink">Comanda {o.number}</h3>
+                  <p className="font-semibold tabular-nums text-price">{ron(o.totals.grand_total)}</p>
                 </div>
-                <p className="text-sm text-slate-500">{day(o.created_at)}</p>
-                <ul className="mt-3 space-y-1 text-sm text-slate-700">
+                <p className="text-sm text-muted">{day(o.created_at)}</p>
+                <ul className="mt-3 space-y-1 text-sm text-muted">
                   {o.items.map((i) => (
                     <li key={i.uid}>
                       {i.qty} × {i.event_title ? `${i.event_title}: ` : ''}
@@ -124,32 +115,32 @@ export default function Account() {
                     <Link
                       key={t.code}
                       to={`/bilet/${t.code}`}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-sm font-medium text-sky-900 hover:bg-sky-100 focus-visible:outline-2 focus-visible:outline-sky-600"
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-subtle px-3 py-1.5 text-sm font-medium text-ink ring-1 ring-line-strong ring-inset hover:bg-surface"
                     >
                       <TicketIcon size={15} aria-hidden /> Biletul {n + 1}
-                      {t.status === 'checked_in' && <span className="text-slate-500">(folosit)</span>}
+                      {t.status === 'checked_in' && <span className="text-muted">(folosit)</span>}
                     </Link>
                   ))}
                 </div>
                 <Link to={`/comanda/${o.number}`} className={`${linkClass} mt-3 inline-block text-sm`}>
                   Detaliile comenzii
                 </Link>
-              </article>
+              </Card>
             ))}
           </div>
         </section>
 
         <section aria-labelledby="profil">
-          <h2 id="profil" className="text-lg font-semibold text-slate-900">
+          <h2 id="profil" className="text-xl text-ink">
             Datele mele
           </h2>
-          <form onSubmit={onSave} noValidate className="mt-3 space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+          <form onSubmit={onSave} noValidate className="mt-3 space-y-4 rounded-3xl bg-surface p-5 ring-1 ring-line ring-inset">
             <Field label="Prenume" name="first_name" autoComplete="given-name" value={form.first_name} onChange={(e) => setForm((f) => ({ ...f, first_name: e.target.value }))} />
             <Field label="Nume" name="last_name" autoComplete="family-name" value={form.last_name} onChange={(e) => setForm((f) => ({ ...f, last_name: e.target.value }))} />
             <Field label="Telefon" type="tel" name="phone" autoComplete="tel" inputMode="tel" value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))} hint="Îl folosim ca să completăm mai repede comanda." />
             <FormError message={error} />
             {saved && (
-              <p className="flex items-center gap-2 text-sm text-emerald-800" role="status">
+              <p className="flex items-center gap-2 text-sm text-success" role="status">
                 <CheckCircle2 size={16} aria-hidden /> Datele au fost salvate.
               </p>
             )}

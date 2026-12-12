@@ -10,6 +10,7 @@ Ca să resetezi datele demo: `docker compose down -v`, sau șterge backend/.stat
 from __future__ import annotations
 
 import json
+import secrets
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
@@ -137,6 +138,8 @@ class Store:
                     self.stock[sku] = qty
             for number, user_id, data in conn.execute(select(db.orders.c.number, db.orders.c.user_id, db.orders.c.data)):
                 self.orders[number] = {**data, "user_id": user_id}
+                # comenzile dinainte de tokenul de acces primesc unul acum; se văd doar din contul lor
+                self.orders[number].setdefault("access_token", secrets.token_urlsafe(24))
             for r in conn.execute(select(db.tickets)).mappings():
                 if r["sku"] in self.products:
                     self.tickets[r["code"]] = {

@@ -2,7 +2,7 @@
 
 Plată SIMULATĂ: fără procesatori reali, fără date de card.
 """
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Header
 
 from app.core import auth, services
 from app.core.models import CheckoutRequest, Order
@@ -23,5 +23,6 @@ def checkout(cart_id: str, body: CheckoutRequest, user: dict | None = Depends(au
 
 
 @router.get("/orders/{number}", response_model=Order)
-def get_order(number: str):
-    return services.get_order(number)
+def get_order(number: str, user: dict | None = Depends(auth.optional_user), x_order_token: str | None = Header(default=None)):
+    # Numerele sunt la rând: fără tokenul primit la checkout (sau contul care deține comanda) nu se vede nimic.
+    return services.order_for(number, x_order_token, user["id"] if user else None)
