@@ -183,6 +183,9 @@ def set_sharing(user: dict, on: bool) -> dict:
     with store.engine.begin() as conn:
         r = _row(conn, uid)
         was = bool(r and r["sharing"])
+        if r and was and on:
+            # deja pornită: pagina o „pornește” la fiecare deschidere, iar locul ales nu trebuie șters
+            return status(uid)
         blank = {"sharing": on, "lat": None, "lng": None, "accuracy": None, "zone": None, "source": None,
                  "label": None, "seen_at": None, "updated_at": _now()}
         if r:  # la oprire ștergem și ultimul loc

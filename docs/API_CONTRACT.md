@@ -224,11 +224,19 @@ Rolurile `artist` și `organizer` nu se pot alege la înregistrare. Le au doar c
 
 | Metodă | Rută | Ce face |
 |---|---|---|
-| GET | `/family` | `FamilyMember[]`: copiii mei (cu `inside`, `last_event` și `wallet_balance`), apoi părinții mei (doar numele). |
+| GET | `/family` | `FamilyMember[]`: copiii mei (cu `inside`, `last_event`, `wallet_balance`, `spent_today`, `daily_limit` și `sos`), apoi părinții mei (numele și `call`, dacă m-au chemat). |
 | POST | `/family/invite` | Părintele primește un `FamilyInvite` (cod de 6 caractere, valabil 30 de minute). 403 pentru un cont de minor. |
 | POST | `/family/join` `{code}` | Copilul introduce codul. Legătura se face doar așa, cu acordul amândurora. |
 | DELETE | `/family/{user_id}` | Rupe legătura. O poate face oricare dintre cei doi. |
 | GET | `/family/{child_id}/events` | `GateEvent[]`, cele mai noi primele. Doar pentru părintele legat (403 altfel). |
+| GET | `/family/{child_id}/day` | `ChildDay`: ziua copilului, pentru părinte. Poarta, banii primiți, plățile (suma și standul, **nu și produsul**) și plățile refuzate din ultimele 24 de ore, plus `spent_today`, `daily_limit`, `balance`. 403 dacă nu e copilul lui. |
+| PUT | `/family/{child_id}/limit` `{daily_limit}` | Limita de cheltuit pe zi a copilului, între 10 și 2000 de lei; `null` o scoate. Întoarce `FamilyMember[]`. Copilul e anunțat. O plată care ar trece de limită e refuzată (409 la `/wallet/pay`, „Limita zilei atinsă” la standul cu brățara), iar părintele e anunțat. Ziua începe la miezul nopții, ora României. |
+| POST | `/family/{child_id}/call` `{zone?, note?}` | „Vino la mine”: copilul primește o notificare și vede drumul pe hartă. Fără `zone`, serverul pune zona în care e părintele, dacă își împarte locația. Întoarce `FamilyCall`; ține 30 de minute. Cel mult 6 pe minut. |
+| POST | `/family/{parent_id}/call/answer` | Copilul răspunde „Vin acum”: părintele e anunțat, iar chemarea se închide. |
+| POST | `/family/sos` `{note?}` | Copilul cere ajutor: fiecare părinte legat primește pe loc notificarea „Andrei are nevoie de tine” (`kind: safety`, linkul `/familie?copil=<id>`), cu locul lui **doar dacă își împarte locația**. Întoarce `HelpRequest`. 409 fără părinte legat. Cel mult 6 pe minut. |
+| POST | `/family/{child_id}/sos/ack` | Părintele: „Vin la tine”. Copilul e anunțat. |
+| DELETE | `/family/{child_id}/sos` | Închide cererea de ajutor: copilul („Sunt bine”) sau un părinte. Celălalt e anunțat. |
+| GET | `/family/me/safety` | `MySafety`, pentru copil: limita pusă de părinte, cât a cheltuit azi și cererea lui de ajutor. |
 | GET | `/me/gate_events` | `GateEvent[]`: trecerile prin poartă ale contului logat, cele mai noi primele. |
 | GET | `/me/wristband` | `Wristband` sau `null`. |
 | POST | `/me/wristband` `{display_name}` | Leagă numele de pe brățară de cont. 409 dacă numele e luat. `ble_id` îl alege serverul (de la 10 în sus; 1–9 sunt ale numelor din firmware). |

@@ -35,11 +35,11 @@ ACCOUNTS = [
 
 # Pe pagina de intrare în cont (#205): cine e fiecare cont de demo, ca juriul să intre dintr-un click.
 # Ordinea e cea de pe pagină. Descrierile nu promit nimic ce contul n-are (Ioana, de exemplu, nu e abonată).
+# Lena nu mai apare pe pagină (cerut de Ayan, 12 dec): contul rămâne, e prietena Ioanei de pe hartă.
 PROFILES = {
     f"mama@{DOMAIN}": ("parent", "Părinte", "Maria are grijă de Andrei: îi pune bani pe brățară și primește alertele de la poartă."),
     f"andrei@{DOMAIN}": ("child", "Copil", "Andrei are sub 18 ani: cont protejat, fără alcool în portofel, legat de mama lui."),
     f"ioana@{DOMAIN}": ("adult", "Adult", "Ioana e fan: puncte, presale, gașca de prieteni pe hartă."),
-    f"lena@{DOMAIN}": ("adult", "Turist", "Lena e din Germania: aplicația și asistentul îi răspund în germană."),
     f"artist@{DOMAIN}": ("artist", "Artist", "Contul de artist al demo-ului: studioul, postările și abonații din pagina artistului."),
     f"organizator@{DOMAIN}": ("organizer", "Organizator (admin)", "Radu organizează: reducerile, poarta și editorul de planete."),
 }
@@ -57,7 +57,7 @@ def accounts() -> list[dict]:
 def login(email: str) -> tuple[dict, str | None]:
     """Intrarea dintr-un click într-un cont de demo. Merge doar cu demo-ul pornit și doar pentru conturile de mai sus."""
     email = (email or "").strip().lower()
-    if not enabled() or email not in PROFILES:
+    if not enabled() or email not in {a[0] for a in ACCOUNTS}:
         raise NotFound("Contul de demo nu există.")
     return auth.login(email, os.environ["DEMO_PASSWORD"].strip())
 

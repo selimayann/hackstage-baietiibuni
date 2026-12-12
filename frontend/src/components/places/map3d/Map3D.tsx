@@ -10,9 +10,31 @@ import { FestivalScene, type CrowdSpot } from './scene'
 import { themeWorld } from './scenery'
 import './map3d.css'
 
+/** Un om de pe hartă (familie, prieteni, tu). Adăugat de Ayan pentru /familie și /prieteni; harta doar îl desenează. */
+export interface MapPerson3D {
+  id: string
+  name: string
+  /** slug-ul locului lângă care e omul; fără un loc de pe hartă, omul nu apare */
+  spot: string
+  /** `meet` = punctul de întâlnire, desenat ca o stea */
+  kind: 'me' | 'family' | 'friend' | 'meet'
+  /** false = ultimul loc știut, desenat estompat */
+  live?: boolean
+  /** a cerut ajutor: pinul e roșu și pulsează */
+  alert?: boolean
+  /** un rând scurt sub nume, de exemplu „acum 2 min” */
+  note?: string
+}
+
 interface Props {
   planet: string
   spots: Spot3D[]
+  /** oamenii de pe hartă; apăsarea unuia cheamă `onPickPerson` */
+  people?: MapPerson3D[]
+  activePerson?: string | null
+  onPickPerson?: (id: string) => void
+  /** fără turul ghidat (paginile care arată oameni) */
+  noTour?: boolean
   /** locurile care trec de filtre; celelalte rămân pe hartă, dar fără pin */
   shown?: (spot: Spot3D) => boolean
   selected?: string | null
@@ -35,16 +57,19 @@ const HEIGHT: Partial<Record<Spot3D['model'], number>> = { mainStage: 29, bowl: 
 const UNITS_PER_MINUTE = 36
 const rank = (s: Spot3D) => (s.major ? 0 : MINOR.includes(s.category) ? 2 : 1)
 
-export default function Map3D({ planet, spots, shown = () => true, selected, onSelect, crowd, rings = false, from, onRoute, onStats, onBroken, className }: Props) {
+const NO_PEOPLE: MapPerson3D[] = []
+
+export default function Map3D({ planet, spots, people = NO_PEOPLE, activePerson, onPickPerson, noTour = false, shown = () => true, selected, onSelect, crowd, rings = false, from, onRoute, onStats, onBroken, className }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const pins = useRef(new Map<string, HTMLButtonElement>())
+  const folk = useRef(new Map<string, HTMLButtonElement>())
   const [scene, setScene] = useState<FestivalScene | null>(null)
   const [night, setNight] = useState(true)
   const [broken, setBroken] = useState(false)
   const [tour, setTour] = useState(false)
   // motorul trăiește mai mult decât o randare: citește mereu ultimele valori
-  const now = useRef({ spots, shown, selected, onSelect })
-  useEffect(() => { now.current = { spots, shown, selected, onSelect } })
+  const now = useRef({ spots, shown, selected, onSelect, people })
+  useEffect(() => { now.current = { spots, shown, selected, onSelect, people } })
   const order = useMemo(() => [...spots].sort((a, b) => rank(a) - rank(b)), [spots])
 
   useEffect(() => {
@@ -78,6 +103,19 @@ export default function Map3D({ planet, spots, shown = () => true, selected, onS
         el.dataset.on = String(visible)
         el.dataset.named = String(named)
         el.tabIndex = visible ? 0 : -1
+      }
+      // oamenii stau deasupra pinului locului; cei din același loc, unul lângă altul
+      const seats = new Map<string, number>()
+      for (const p of now.current.people) {
+        const el = folk.current.get(p.id)
+        const s = now.current.spots.find((x) => x.slug === p.spot)
+        if (!el || !s) continue
+        const seat = seats.get(p.spot) ?? 0
+        seats.set(p.spot, seat + 1)
+        const together = now.current.people.filter((x) => x.spot === p.spot).length
+        engine.project(s, (HEIGHT[s.model] ?? 8) * (s.scale ?? 1) + 7, at)
+        el.style.transform = `translate(${(at.x + (seat - (together - 1) / 2) * 54).toFixed(1)}px, ${(at.y - 26).toFixed(1)}px) translate(-50%, -100%)`
+        el.dataset.on = String(at.on)
       }
     }
     let timer: ReturnType<typeof setInterval> | undefined
@@ -153,8 +191,33 @@ export default function Map3D({ planet, spots, shown = () => true, selected, onS
           )
         })}
       </div>
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        {people.map((p) => (
+          <button
+            key={p.id}
+            ref={(el) => { if (el) folk.current.set(p.id, el); else folk.current.delete(p.id) }}
+            type="button"
+            data-on="false"
+            data-kind={p.kind}
+            data-live={p.live !== false}
+            data-alert={!!p.alert}
+            aria-pressed={p.id === activePerson}
+            aria-label={`${p.name}${p.alert ? ', a cerut ajutor' : ''}${p.live === false ? ', ultimul loc știut' : ''}${p.note ? `, ${p.note}` : ''}`}
+            onClick={() => onPickPerson?.(p.id)}
+            className="map3d-person"
+          >
+            <span className="map3d-person__face" aria-hidden>{p.kind === 'me' ? 'Tu' : p.kind === 'meet' ? '★' : p.name.charAt(0).toUpperCase()}</span>
+            {(p.kind !== 'me' || p.note) && (
+              <span className="map3d-person__tag" aria-hidden>
+                {p.kind !== 'me' && <span className="map3d-person__name">{p.name}</span>}
+                {p.note && <span className="map3d-person__note">{p.note}</span>}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
       <div className="absolute right-3 bottom-3 flex flex-col gap-2">
-        <button type="button" data-tour aria-label={tour ? 'Oprește turul' : 'Pornește turul'} title={tour ? 'Oprește turul' : 'Pornește turul'} aria-pressed={tour} onClick={() => setTour(!tour)} className="grid size-11 place-items-center rounded-full bg-primary text-on-primary">{tour ? <Square aria-hidden className="size-4 fill-current" /> : <Play aria-hidden className="size-5 fill-current" />}</button>
+        {!noTour && <button type="button" data-tour aria-label={tour ? 'Oprește turul' : 'Pornește turul'} title={tour ? 'Oprește turul' : 'Pornește turul'} aria-pressed={tour} onClick={() => setTour(!tour)} className="grid size-11 place-items-center rounded-full bg-primary text-on-primary">{tour ? <Square aria-hidden className="size-4 fill-current" /> : <Play aria-hidden className="size-5 fill-current" />}</button>}
         <Tool label={night ? 'Arată ziua' : 'Arată noaptea'} onClick={() => setNight(!night)}>{night ? <Sun /> : <Moon />}</Tool>
         <Tool label="Rotește" onClick={() => scene?.turn(Math.PI / 4)}><RotateCw /></Tool>
         <Tool label="Apropie" onClick={() => scene?.zoom(0.65)}><Plus /></Tool>

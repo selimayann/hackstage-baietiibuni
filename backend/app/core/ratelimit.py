@@ -34,6 +34,8 @@ RULES: list[tuple[str | re.Pattern, tuple[str, ...], int, int]] = [
     (re.compile(r"^/api/artists/[^/]+/posts/?$"), ("POST",), 10, 60),  # anunță toți urmăritorii
     ("/api/artists/", ("POST",), 30, 60),                               # urmărire și vot
     ("/api/family/join", ("POST",), 10, 60),      # codul de familie are 6 caractere: nu-l lăsăm ghicit
+    ("/api/family/sos", ("POST",), 6, 60),        # fiecare cerere de ajutor trimite o alertă părinților
+    (re.compile(r"^/api/family/\d+/call$"), ("POST",), 6, 60),   # „vino la mine” trimite o notificare copilului
     ("/api/referral/claim", ("POST",), 10, 60),
     ("/api/groups/join", ("POST",), 10, 60),         # codul de grup are 6 caractere: nu-l lăsăm ghicit
     ("/api/groups", ("POST", "PUT", "DELETE"), 30, 60),

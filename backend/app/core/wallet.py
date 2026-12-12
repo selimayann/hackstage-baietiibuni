@@ -28,6 +28,10 @@ _BY_SKU = {m["sku"]: m for m in _MENU}
 _lock = threading.Lock()  # un singur proces de backend: plata verifică soldul și scade sub același lacăt
 
 
+class LimitReached(Conflict):
+    """Plata ar depăși limita de cheltuit pe zi pusă de părinte."""
+
+
 def _lei(amount: float) -> str:
     return f"{amount:.2f}".rstrip("0").rstrip(".").replace(".", ",") + " lei"
 
@@ -95,14 +99,28 @@ def pay(user: dict, sku: str, qty: int = 1, vendor: str | None = None) -> dict:
         raise NotFound("Produsul nu există în meniu.")
     if not 1 <= qty <= 10:
         raise Invalid("Poți cumpăra între 1 și 10 bucăți o dată.")
-    if item["adults_only"] and user["is_minor"]:
-        raise Forbidden("Produsul e doar pentru adulți, iar contul tău e de minor.")
+    from app.core import family
+
     total = round(item["price"] * qty, 2)
+    if item["adults_only"] and user["is_minor"]:   # părintele află, oriunde ar fi încercat copilul să plătească
+        family.payment_refused(user, "adult", item["name"], total, vendor)
+        raise Forbidden("Produsul e doar pentru adulți, iar contul tău e de minor.")
+    limit = family.daily_limit(user["id"])   # pusă de părinte; fără ea, None
+    over: float | None = None
     with _lock, store.engine.begin() as conn:
         have = balance(user["id"], conn)
         if have < total:
             raise Conflict(f"Nu ai destui bani în portofel. Îți mai trebuie {_lei(total - have)}.")
-        _add(conn, user["id"], "purchase", -total, f"{qty} × {item['name']}", vendor or item["vendor"])
+        if limit is not None:
+            spent = family.spent_today(user["id"], conn)
+            if spent + total > limit:
+                over = max(0.0, limit - spent)
+        if over is None:
+            _add(conn, user["id"], "purchase", -total, f"{qty} × {item['name']}", vendor or item["vendor"])
+    if over is not None:
+        family.payment_refused(user, "limit", item["name"], total, vendor)
+        left = f"Azi mai poți cheltui {_lei(over)}." if over > 0 else "Azi nu mai poți cheltui."
+        raise LimitReached(f"Ai atins limita de {_lei(limit)} pe zi pusă de părinte. {left}")
     return wallet(user)
 
 
@@ -143,14 +161,10 @@ def band_pay(sku: str, qty: int = 1, rfid_uid: str | None = None, fan_name: str 
 
     try:
         result = pay(user, sku, qty, vendor=stand)
-    except Forbidden:   # produs doar pentru adulți, brățară de minor: părintele află
-        from app.core import family
-
-        where = f" la {stand}" if stand else ""
-        notifications.notify_many(
-            family.parents_of(user["id"]), "family", f"{name} a încercat să cumpere {item['name']}",
-            f"Plata a fost refuzată{where}: produsul e doar pentru adulți.", link="/familie")
+    except Forbidden:   # produs doar pentru adulți, brățară de minor: părintele a aflat din `pay`
         return refused("Doar 18+")
+    except LimitReached:
+        return refused("Limita zilei atinsă")
     except Conflict:
         return refused("Sold insuficient")
     except (NotFound, Invalid) as exc:

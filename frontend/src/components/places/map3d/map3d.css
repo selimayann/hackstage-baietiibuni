@@ -43,3 +43,87 @@
   border-radius: 0.5rem;
   background-color: #fff;
 }
+
+/* Oamenii de pe hartă (familie, prieteni, tu). Adăugat de Ayan pentru /familie și /prieteni. */
+.map3d-person {
+  --who: #d6ff3d;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: #fff;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 180ms, visibility 180ms;
+  will-change: transform;
+}
+.map3d-person[data-kind='me'] { --who: #5ad8f2; }
+.map3d-person[data-kind='family'] { --who: #ff6fae; }
+.map3d-person[data-kind='meet'] { --who: #ffd84a; }
+.map3d-person[data-alert='true'] { --who: #ff4d5e; z-index: 10; }
+.map3d-person[data-on='true'] { opacity: 1; visibility: visible; pointer-events: auto; }
+.map3d-person[aria-pressed='true'] { z-index: 9; }
+.map3d-person__face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
+  border: 3px solid #07080a;
+  background: var(--who);
+  color: #07080a;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  box-shadow: 0 0 0 2px var(--who), 0 10px 24px rgb(0 0 0 / 0.55);
+}
+.map3d-person[data-kind='me'] .map3d-person__face { font-size: 14px; }
+.map3d-person[aria-pressed='true'] .map3d-person__face { box-shadow: 0 0 0 2px var(--who), 0 0 0 6px rgb(255 255 255 / 0.9), 0 10px 24px rgb(0 0 0 / 0.55); }
+/* unda care pleacă din omul văzut acum */
+.map3d-person__face::before, .map3d-person__face::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 999px;
+  border: 2px solid var(--who);
+  opacity: 0;
+}
+.map3d-person[data-live='true'] .map3d-person__face::before { animation: map3d-ping 2.2s ease-out infinite; }
+.map3d-person[data-alert='true'] .map3d-person__face::before { animation: map3d-ping 1.1s ease-out infinite; }
+.map3d-person[data-alert='true'] .map3d-person__face::after { animation: map3d-ping 1.1s ease-out 0.55s infinite; }
+.map3d-person[data-live='false'] .map3d-person__face { background: #2a2f36; color: #fff; border-style: dashed; border-color: var(--who); box-shadow: 0 10px 24px rgb(0 0 0 / 0.55); }
+.map3d-person__tag {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: rgb(7 8 10 / 0.88);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.2);
+  white-space: nowrap;
+  line-height: 1.2;
+}
+.map3d-person[data-alert='true'] .map3d-person__tag { background: #ff4d5e; color: #07080a; }
+.map3d-person__name { font-size: 13px; font-weight: 750; }
+.map3d-person__note { font-size: 11px; opacity: 0.78; }
+/* firul care leagă omul de locul lui */
+.map3d-person::after {
+  content: '';
+  width: 2px;
+  height: 14px;
+  margin-top: -2px;
+  background: linear-gradient(var(--who), transparent);
+}
+@keyframes map3d-ping {
+  0% { transform: scale(1); opacity: 0.9; }
+  100% { transform: scale(2.3); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map3d-person { transition: none; }
+  .map3d-person__face::before, .map3d-person__face::after { animation: none !important; }
+}

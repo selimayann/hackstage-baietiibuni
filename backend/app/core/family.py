@@ -1,7 +1,9 @@
 """Owner: Ayan. Familie (părinte–copil), brățări și evenimentele de la poartă.
 
 - Legătura se face doar cu acordul amândurora: părintele cere un cod, copilul îl introduce.
-- Părintele vede doar intrarea și ieșirea copilului pe la poartă (și soldul portofelului), nu locul în care se află.
+- Părintele vede intrarea și ieșirea copilului pe la poartă, soldul și cât a cheltuit (nu și ce a cumpărat).
+  Locul îl vede doar dacă și copilul își împarte locația (core/location.py).
+- Părintele poate pune o limită de cheltuit pe zi și își poate chema copilul; copilul poate cere ajutor.
 - Poarta e montajul lui Petru (hardware/README.md): ESP32 trimite numele de pe brățară și evenimentul.
   Contul se găsește după brățara legată de el. În prototip numele ține loc de identificator; în producție
   ar fi UID-ul brățării.
@@ -13,7 +15,7 @@ import re
 import secrets
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import delete, insert, or_, select, update
+from sqlalchemy import delete, func, insert, or_, select, update
 
 from app.core import db, notifications
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
@@ -195,13 +197,14 @@ def members(user_id: int) -> list[dict]:
         out.append({
             "user_id": cid, "first_name": u["first_name"], "last_name": u["last_name"], "relation": "child",
             "is_minor": u["is_minor"], "inside": inside, "last_event": last, "wallet_balance": wallet.balance(cid),
+            "spent_today": spent_today(cid), "daily_limit": daily_limit(cid), "sos": active_sos(cid),
         })
     for pid in parents_of(user_id):
         u = auth.get_user(pid)
         if u:  # copilul nu vede nimic despre părinte în afară de nume
             out.append({
                 "user_id": pid, "first_name": u["first_name"], "last_name": u["last_name"], "relation": "parent",
-                "is_minor": False, "inside": None, "last_event": None,
+                "is_minor": False, "inside": None, "last_event": None, "call": active_call(pid, user_id),
             })
     return out
 
@@ -210,6 +213,277 @@ def child_events(parent_id: int, child_id: int, limit: int = 50) -> list[dict]:
     if not is_parent_of(parent_id, child_id):
         raise Forbidden("Poți vedea doar copiii legați de contul tău.")
     return events_of(child_id, limit)
+
+
+# ------------------------------------------------ limita zilei, ziua copilului, „vino la mine”, ajutor
+
+LIMITS = "core.family_limits"        # limita de cheltuit pe zi, pusă de părinte: {child_id, daily_limit, set_by}
+SOS = "core.family_sos"              # cererea de ajutor a copilului: cel mult una activă pe copil
+CALLS = "core.family_calls"          # „vino la mine”: una activă pe (părinte, copil)
+REFUSALS = "core.family_refusals"    # plățile refuzate (alcool, limită), ca părintele să le vadă în ziua copilului
+MIN_DAILY_LIMIT = 10
+MAX_DAILY_LIMIT = 2000
+CALL_MINUTES = 30
+SOS_HOURS = 6
+DAY_HOURS = 24
+
+
+def _lei(amount: float) -> str:
+    return f"{amount:.2f}".rstrip("0").rstrip(".").replace(".", ",") + " lei"
+
+
+def _iso(d: datetime) -> str:
+    return db.utc(d).isoformat(timespec="seconds")
+
+
+def _fresh(doc: dict | None, **age) -> dict | None:
+    """Documentul, doar dacă nu e mai vechi decât vârsta dată."""
+    if not doc:
+        return None
+    try:
+        at = datetime.fromisoformat(doc["at"])
+    except (KeyError, ValueError):
+        return None
+    return doc if _now() - db.utc(at) <= timedelta(**age) else None
+
+
+def day_start(now: datetime | None = None) -> datetime:
+    """Miezul nopții de azi, la ora României."""
+    now = now or _now()
+    try:
+        from zoneinfo import ZoneInfo
+
+        tz = ZoneInfo("Europe/Bucharest")
+    except Exception:  # fără baza de fusuri orare: ora României de iarnă
+        tz = timezone(timedelta(hours=2))
+    return now.astimezone(tz).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
+
+
+def _require_parent(parent_id: int, child_id: int) -> None:
+    if not is_parent_of(parent_id, child_id):
+        raise Forbidden("Poți face asta doar pentru copiii legați de contul tău.")
+
+
+def daily_limit(user_id: int) -> float | None:
+    from app.core import docstore
+
+    doc = docstore.get(LIMITS, str(user_id))
+    return float(doc["daily_limit"]) if doc and doc.get("daily_limit") is not None else None
+
+
+def spent_today(user_id: int, conn=None) -> float:
+    """Cât a plătit azi din portofel (de la miezul nopții, ora României)."""
+    t = db.wallet_tx
+    stmt = select(func.coalesce(func.sum(t.c.amount), 0)).where(
+        t.c.user_id == user_id, t.c.type == "purchase", t.c.created_at >= day_start())
+    if conn is not None:
+        return round(-float(conn.execute(stmt).scalar() or 0), 2)
+    with store.engine.connect() as c:
+        return round(-float(c.execute(stmt).scalar() or 0), 2)
+
+
+def set_limit(parent: dict, child_id: int, amount: float | None) -> list[dict]:
+    """Părintele pune (sau scoate, cu None) limita de cheltuit pe zi a copilului. Copilul e anunțat."""
+    from app.core import docstore
+
+    _require_parent(parent["id"], child_id)
+    if amount is None:
+        docstore.delete(LIMITS, str(child_id))
+        notifications.notify(child_id, "wallet", f"{parent['first_name']} a scos limita de pe brățară",
+                             "Poți cheltui cât ai în portofel.", link="/portofel")
+    else:
+        amount = round(float(amount), 2)
+        if not MIN_DAILY_LIMIT <= amount <= MAX_DAILY_LIMIT:
+            raise Invalid(f"Limita pe zi poate fi între {MIN_DAILY_LIMIT} și {MAX_DAILY_LIMIT} de lei.")
+        docstore.put(LIMITS, str(child_id), {"child_id": child_id, "daily_limit": amount, "set_by": parent["id"]})
+        notifications.notify(child_id, "wallet", f"{parent['first_name']} a pus o limită pe brățară",
+                             f"Poți cheltui cel mult {_lei(amount)} pe zi.", link="/portofel")
+    return members(parent["id"])
+
+
+def payment_refused(user: dict, why: str, what: str, total: float, stand: str | None) -> None:
+    """O plată refuzată din portofelul unui copil legat: părinții află și o văd în ziua copilului.
+
+    `why`: „adult” (produs doar pentru adulți) sau „limit” (limita zilei)."""
+    from app.core import docstore
+
+    parents = parents_of(user["id"])
+    if not parents:
+        return
+    now = _now()
+    cutoff = now - timedelta(hours=DAY_HOURS * 2)
+    for old in docstore.find(REFUSALS, child_id=user["id"]):  # păstrăm doar ultimele două zile
+        if db.utc(datetime.fromisoformat(old["at"])) < cutoff:
+            docstore.delete(REFUSALS, old["key"])
+    key = f"{user['id']}:{int(now.timestamp() * 1000)}"
+    docstore.put(REFUSALS, key, {"key": key, "child_id": user["id"], "why": why, "what": what,
+                                 "total": round(total, 2), "stand": stand, "at": now.isoformat()})
+    where = f" la {stand}" if stand else ""
+    name = user["first_name"]
+    if why == "adult":
+        notifications.notify_many(parents, "family", f"{name} a încercat să cumpere {what}",
+                                  f"Plata a fost refuzată{where}: produsul e doar pentru adulți.", link="/familie")
+    else:
+        notifications.notify_many(parents, "family", f"{name} a atins limita de azi",
+                                  f"O plată de {_lei(total)}{where} a fost refuzată. Poți ridica limita din pagina Familie.",
+                                  link="/familie")
+
+
+def day(parent_id: int, child_id: int) -> dict:
+    """Ziua copilului, pentru părinte: poarta, banii și plățile refuzate din ultimele 24 de ore, cele mai noi primele.
+
+    La plăți se vede suma și standul, nu și produsul."""
+    from app.core import docstore, wallet
+
+    _require_parent(parent_id, child_id)
+    since = _now() - timedelta(hours=DAY_HOURS)
+    g, t = db.gate_events, db.wallet_tx
+    with store.engine.connect() as conn:
+        gates = conn.execute(select(g).where(g.c.user_id == child_id, g.c.created_at >= since)
+                             .order_by(g.c.id.desc()).limit(40)).mappings().all()
+        txs = conn.execute(select(t).where(t.c.user_id == child_id, t.c.created_at >= since)
+                           .order_by(t.c.id.desc()).limit(40)).mappings().all()
+    events = [{
+        "id": f"g{r['id']}", "kind": "gate_in" if r["event"] == "intrat" else "gate_out",
+        "title": "A intrat în festival" if r["event"] == "intrat" else "A ieșit din festival",
+        "detail": r["gate"], "amount": None, "at": _iso(r["created_at"]), "_t": db.utc(r["created_at"]),
+    } for r in gates]
+    for r in txs:
+        amount = round(r["amount"], 2)
+        if r["type"] == "topup":
+            title, detail = f"A primit {_lei(amount)}", r["description"]
+        elif r["type"] == "purchase":
+            title, detail = f"A plătit {_lei(-amount)}", r["vendor"] or "Din aplicație"
+        else:
+            title, detail = f"S-au întors {_lei(-amount)}", r["description"]
+        events.append({"id": f"w{r['id']}", "kind": r["type"], "title": title, "detail": detail,
+                       "amount": amount, "at": _iso(r["created_at"]), "_t": db.utc(r["created_at"])})
+    for d in docstore.find(REFUSALS, child_id=child_id):
+        at = db.utc(datetime.fromisoformat(d["at"]))
+        if at < since:
+            continue
+        title = "Alcool refuzat: doar 18+" if d["why"] == "adult" else f"Plată de {_lei(d['total'])} refuzată: limita zilei"
+        events.append({"id": f"r{d['key']}", "kind": "refused", "title": title, "detail": d.get("stand"),
+                       "amount": None, "at": _iso(at), "_t": at})
+    events.sort(key=lambda e: e.pop("_t"), reverse=True)   # ordinea exactă, nu cea la secundă
+    return {"events": events[:60], "spent_today": spent_today(child_id), "daily_limit": daily_limit(child_id),
+            "balance": wallet.balance(child_id)}
+
+
+def my_safety(user: dict) -> dict:
+    """Ce vede copilul despre el: limita pusă de părinte, cât a cheltuit azi și cererea lui de ajutor."""
+    return {"daily_limit": daily_limit(user["id"]), "spent_today": spent_today(user["id"]),
+            "sos": active_sos(user["id"])}
+
+
+# --- ajutor
+
+
+def active_sos(child_id: int) -> dict | None:
+    from app.core import docstore
+
+    return _fresh(docstore.get(SOS, str(child_id)), hours=SOS_HOURS)
+
+
+def sos(child: dict, note: str | None = None) -> dict:
+    """Copilul cere ajutor: părinții primesc pe loc o alertă, cu locul lui dacă își împarte locația."""
+    from app.core import docstore, location
+
+    parents = parents_of(child["id"])
+    if not parents:
+        raise Conflict("Contul tău nu e legat de un părinte. Leagă-l întâi, din pagina Familie.")
+    now = _now()
+    place = location.status(child["id"])["place"]
+    note = " ".join(str(note or "").split())[:120] or None
+    doc = {"child_id": child["id"], "at": _iso(now), "note": note, "zone": place["zone"] if place else None,
+           "zone_name": place["zone_name"] if place else None, "ack_by": None}
+    docstore.put(SOS, str(child["id"]), doc)
+    where = (f"E lângă {place['zone_name']}." if place and place["zone_name"]
+             else "Nu își împarte locația: vezi ultima trecere pe la poartă.")
+    notifications.notify_many(
+        parents, "safety", f"{child['first_name']} are nevoie de tine",
+        f"A cerut ajutor la {local_hm(now)}. {where}" + (f" „{note}”" if note else ""),
+        link=f"/familie?copil={child['id']}")
+    return doc
+
+
+def sos_ack(parent: dict, child_id: int) -> dict:
+    """Părintele a văzut alerta și pornește spre copil; copilul află."""
+    from app.core import docstore
+
+    _require_parent(parent["id"], child_id)
+    doc = active_sos(child_id)
+    if not doc:
+        raise NotFound("Nu e nicio cerere de ajutor deschisă.")
+    if not doc.get("ack_by"):
+        doc["ack_by"] = parent["first_name"]
+        docstore.put(SOS, str(child_id), doc)
+        notifications.notify(child_id, "safety", f"{parent['first_name']} vine la tine",
+                             "A văzut cererea ta de ajutor. Rămâi unde ești.", link="/familie")
+    return doc
+
+
+def sos_close(user: dict, child_id: int) -> None:
+    """Închide cererea de ajutor. O poate face copilul („sunt bine”) sau un părinte; celălalt află."""
+    from app.core import auth, docstore
+
+    mine = user["id"] == child_id
+    if not mine:
+        _require_parent(user["id"], child_id)
+    if not active_sos(child_id):
+        return
+    docstore.delete(SOS, str(child_id))
+    if mine:
+        notifications.notify_many(parents_of(child_id), "safety", f"{user['first_name']} e bine",
+                                  "A închis cererea de ajutor.", link=f"/familie?copil={child_id}")
+    else:
+        child = auth.get_user(child_id)
+        if child:
+            notifications.notify(child_id, "safety", "Cererea ta de ajutor a fost închisă",
+                                 f"{user['first_name']} a închis-o.", link="/familie")
+
+
+# --- „vino la mine”
+
+
+def active_call(parent_id: int, child_id: int) -> dict | None:
+    from app.core import docstore
+
+    return _fresh(docstore.get(CALLS, f"{parent_id}:{child_id}"), minutes=CALL_MINUTES)
+
+
+def call(parent: dict, child_id: int, zone_slug: str | None = None, note: str | None = None) -> dict:
+    """Părintele își cheamă copilul într-o zonă (sau la el, dacă își împarte locația). Copilul e anunțat."""
+    from app.core import docstore, location
+
+    _require_parent(parent["id"], child_id)
+    if zone_slug is None:
+        mine = location.status(parent["id"])["place"]
+        zone_slug = mine["zone"] if mine else None
+    z = location.zone(zone_slug)
+    if zone_slug and not z:
+        raise Invalid("Zona nu există.")
+    note = " ".join(str(note or "").split())[:120] or None
+    doc = {"parent_id": parent["id"], "child_id": child_id, "from": parent["first_name"],
+           "zone": z["slug"] if z else None, "zone_name": z["name"] if z else None, "note": note, "at": _iso(_now())}
+    docstore.put(CALLS, f"{parent['id']}:{child_id}", doc)
+    body = f"Vino la {z['name']}." if z else "Vrea să vă vedeți. Scrie-i sau sună-l."
+    notifications.notify(child_id, "family", f"{parent['first_name']} te cheamă",
+                         body + (f" „{note}”" if note else ""), link="/familie")
+    return doc
+
+
+def call_answer(child: dict, parent_id: int) -> None:
+    """Copilul răspunde „vin acum”: părintele află, iar chemarea se închide."""
+    from app.core import docstore
+
+    if not is_parent_of(parent_id, child["id"]):
+        raise Forbidden("Contul acesta nu e legat de al tău.")
+    if not active_call(parent_id, child["id"]):
+        return
+    docstore.delete(CALLS, f"{parent_id}:{child['id']}")
+    notifications.notify(parent_id, "family", f"{child['first_name']} vine spre tine",
+                         "A văzut că l-ai chemat.", link=f"/familie?copil={child['id']}")
 
 
 # ------------------------------------------------ brățări

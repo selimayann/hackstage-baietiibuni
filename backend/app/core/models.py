@@ -392,6 +392,23 @@ class JoinFamilyBody(BaseModel):
     code: str = Field(min_length=4, max_length=12)
 
 
+class DailyLimitBody(BaseModel):
+    """Limita de cheltuit pe zi a copilului. None o scoate."""
+
+    daily_limit: float | None = Field(default=None, ge=0, le=100000)
+
+
+class FamilyCallBody(BaseModel):
+    """„Vino la mine”: zona în care părintele își cheamă copilul. Fără ea, zona în care e părintele."""
+
+    zone: str | None = Field(default=None, max_length=60)
+    note: str | None = Field(default=None, max_length=120)
+
+
+class SosBody(BaseModel):
+    note: str | None = Field(default=None, max_length=120)
+
+
 class WristbandBody(BaseModel):
     display_name: str = Field(min_length=2, max_length=40)
     # cipul brățării, pentru plata la stand; lipsă = rămâne cum e, text gol = se șterge
