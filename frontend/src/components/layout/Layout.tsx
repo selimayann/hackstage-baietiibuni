@@ -142,7 +142,7 @@ export default function Layout() {
             : 'border-b border-line bg-canvas/90 backdrop-blur supports-[backdrop-filter]:bg-canvas/75',
         )}
       >
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-2">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-2">
           <Logo />
 
           <nav aria-label="Navigare principală" className="hidden lg:block">
@@ -178,7 +178,7 @@ export default function Layout() {
         </div>
 
         <nav id="meniu-mobil" aria-label="Navigare principală" hidden={!menuOpen} className="border-t border-line bg-raised lg:hidden">
-          <ul className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-3">
+          <ul className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-3">
             {NAV.map((n) => (
               <li key={n.to}>
                 <NavLink to={n.to} className={navLinkClass}>
@@ -206,7 +206,7 @@ export default function Layout() {
       </main>
 
       <footer className="mt-16 border-t border-line bg-canvas">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-3">
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:grid-cols-3">
           <div className="flex flex-col gap-3">
             <Logo />
             <p className="text-sm text-muted">
@@ -237,7 +237,7 @@ export default function Layout() {
           </div>
         </div>
         <div className="border-t border-line">
-          <p className="mx-auto max-w-6xl px-4 py-4 text-xs text-muted">
+          <p className="mx-auto max-w-7xl px-4 py-4 text-xs text-muted">
             © {BRAND.edition} {BRAND.name} · proiect demonstrativ
           </p>
         </div>
