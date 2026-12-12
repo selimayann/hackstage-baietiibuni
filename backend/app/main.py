@@ -3,12 +3,38 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from fastapi import FastAPI  # noqa: E402
+from fastapi import FastAPI, Request  # noqa: E402
+from fastapi.exceptions import RequestValidationError  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
+from fastapi.responses import JSONResponse  # noqa: E402
 
+from app.core.errors import CoreError  # noqa: E402
 from app.routers import assistant, bookings, cart, catalog, checkout, content, places, tickets  # noqa: E402
 
 app = FastAPI(title="VALURI API", description="Proiect de hackathon. Date fictive, plăți simulate.")
+
+
+@app.exception_handler(CoreError)
+def core_error(_: Request, exc: CoreError) -> JSONResponse:
+    return JSONResponse({"detail": exc.message}, status_code=exc.status)
+
+
+@app.exception_handler(RequestValidationError)
+def validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+    """Contractul cere {"detail": "mesaj în română"}; dăm primul mesaj, lizibil, plus lista completă în `errors`."""
+    errs = exc.errors()
+    first = errs[0] if errs else {}
+    msg = str(first.get("msg", ""))
+    if msg.startswith("Value error, "):
+        msg = msg.removeprefix("Value error, ")
+    else:
+        field = ".".join(str(p) for p in first.get("loc", []) if p not in ("body", "query", "path"))
+        msg = f"Câmpul „{field}” lipsește sau nu e valid." if field else "Datele trimise nu sunt valide."
+    return JSONResponse({"detail": msg, "errors": jsonable(errs)}, status_code=422)
+
+
+def jsonable(errs: list) -> list:
+    return [{"loc": list(e.get("loc", [])), "msg": str(e.get("msg", ""))} for e in errs]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"],

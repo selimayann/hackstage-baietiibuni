@@ -1,26 +1,541 @@
 """Owner: Ayan. Funcțiile interne folosite de routere și de tool-urile asistentului (Petru).
-Semnăturile sunt fixate în docs/API_CONTRACT.md. Nu le schimba fără să anunți echipa."""
+
+Semnăturile din docs/API_CONTRACT.md (list_events, get_event, get_product, create_cart, add_item, get_cart)
+nu se schimbă. Erorile sunt app.core.errors.* (Invalid moștenește ValueError).
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import os
+import secrets
+import unicodedata
+import uuid
+from datetime import date, datetime, time, timedelta, timezone
+
+from app.core import pricing
+from app.core.errors import Conflict, Invalid, NotFound
+from app.core.store import store
+
+HOLD_MINUTES = 10
+EXTEND_MINUTES = 5
+MAX_QTY_PER_LINE = 20
+DEFAULT_SLOT_MINUTES = 120
+PERSONALIZE_DEADLINE = timedelta(hours=24)
+TICKET_KINDS = {"ticket", "pass", "package"}
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _iso(d: datetime) -> str:
+    return d.isoformat(timespec="seconds")
+
+
+def _norm(s: str) -> str:
+    s = unicodedata.normalize("NFKD", s.lower())
+    return "".join(c for c in s if not unicodedata.combining(c))
+
+
+# ---------------------------------------------------------------- catalog
+
+
+def _event_days(e: dict) -> list[date]:
+    """Zilele în care se desfășoară evenimentul (o noapte care trece de miezul nopții ține de ziua în care începe)."""
+    first = e["_start"].date()
+    last = (e["_end"] - timedelta(hours=8)).date()
+    if last < first:
+        last = first
+    return [first + timedelta(days=i) for i in range((last - first).days + 1)]
+
+
+def _product_out(p: dict) -> dict:
+    return pricing.product_view(p, store.fee_policy, store.stock[p["sku"]])
+
+
+def _summary(e: dict) -> dict:
+    prods = [_product_out(p) for p in e["products"]]
+    available = [p["price_total"] for p in prods if not p["sold_out"]] or [p["price_total"] for p in prods] or [0]
+    return {
+        "slug": e["slug"],
+        "title": e["title"],
+        "short_description": e.get("short_description", ""),
+        "starts_at": e["starts_at"],
+        "ends_at": e["ends_at"],
+        "location_slug": e["location_slug"],
+        "location_name": e["location_name"],
+        "poster_url": e.get("poster_url"),
+        "tags": e.get("tags", []),
+        "min_price": min(available),
+        "is_featured": bool(e.get("is_featured")),
+    }
 
 
 def list_events(q=None, date_from=None, date_to=None, location=None, tag=None) -> list[dict]:
-    raise NotImplementedError
+    out = []
+    nq = _norm(q.strip()) if q and q.strip() else None
+    d_from = date.fromisoformat(date_from) if date_from else None
+    d_to = date.fromisoformat(date_to) if date_to else None
+    for e in store.events.values():
+        days = _event_days(e)
+        if d_from and days[-1] < d_from:
+            continue
+        if d_to and days[0] > d_to:
+            continue
+        if location and e["location_slug"] != location:
+            continue
+        if tag and _norm(tag) not in [_norm(t) for t in e.get("tags", [])]:
+            continue
+        if nq:
+            hay = " ".join(
+                [e["title"], e.get("short_description", ""), e["location_name"], *e.get("tags", [])]
+                + [store.artists[a]["name"] for a in e["artists"]]
+            )
+            if nq not in _norm(hay):
+                continue
+        out.append(_summary(e))
+    return sorted(out, key=lambda s: s["starts_at"])
 
 
 def get_event(slug: str) -> dict | None:
-    raise NotImplementedError
+    e = store.events.get(slug)
+    if not e:
+        return None
+    d = _summary(e)
+    d.update(
+        description=e.get("description", ""),
+        rules=e.get("rules", []),
+        age_policy=e.get("age_policy"),
+        artists=[store.artists[a] for a in e["artists"]],
+        happenings=e.get("happenings", []),
+        products=[_product_out(p) for p in e["products"]],
+        faq_category=e.get("faq_category"),
+    )
+    return d
 
 
 def get_product(sku: str) -> dict | None:
-    raise NotImplementedError
+    p = store.products.get(sku)
+    return _product_out(p) if p else None
+
+
+def get_artist(slug: str) -> dict | None:
+    a = store.artists.get(slug)
+    if not a:
+        return None
+    events = [_summary(e) for e in store.events.values() if slug in e["artists"]]
+    return {**a, "events": sorted(events, key=lambda s: s["starts_at"])}
+
+
+def search(q: str) -> dict:
+    nq = _norm(q.strip())
+    artists = [a for a in store.artists.values() if nq and (nq in _norm(a["name"]) or any(nq in _norm(g) for g in a["genres"]))]
+    places: list[dict] = []
+    try:  # locurile sunt ale lui Onete; până le livrează, căutarea merge fără ele
+        from app.content import store as content
+
+        places = [p for p in content.list_places() if nq and nq in _norm(p.get("name", ""))]
+    except (NotImplementedError, ImportError, AttributeError):
+        pass
+    return {"events": list_events(q=q) if nq else [], "artists": artists, "places": places[:10]}
+
+
+# ---------------------------------------------------------------- coș
+
+
+def _validate_selection(p: dict, selection: dict | None) -> dict | None:
+    need = p.get("needs_selection")
+    if not need:
+        return None
+    sel = {k: str(v).strip() for k, v in (selection or {}).items()}
+    try:
+        if need == "day":
+            day = date.fromisoformat(sel.get("day", ""))
+            e = store.events.get(p.get("event_slug") or "")
+            if e and day not in _event_days(e):
+                zile = ", ".join(d.strftime("%d.%m") for d in _event_days(e))
+                raise Invalid(f"Alege una dintre zilele evenimentului: {zile}.")
+            return {"day": day.isoformat()}
+        if need == "range":
+            d1, d2 = date.fromisoformat(sel.get("from", "")), date.fromisoformat(sel.get("to", ""))
+            n = (d2 - d1).days
+            if n < 1 or n > 14:
+                raise Invalid("Intervalul trebuie să aibă între 1 și 14 nopți.")
+            out = {"from": d1.isoformat(), "to": d2.isoformat()}
+            if sel.get("guests"):
+                out["guests"] = str(int(sel["guests"]))
+            return out
+        if need == "slot":
+            d = date.fromisoformat(sel.get("date", ""))
+            t = time.fromisoformat(sel.get("time", ""))
+            return {"date": d.isoformat(), "time": t.strftime("%H:%M")}
+    except ValueError as exc:
+        if isinstance(exc, Invalid):
+            raise
+        raise Invalid({
+            "day": "Alege ziua (format AAAA-LL-ZZ).",
+            "range": "Alege data de sosire și de plecare (format AAAA-LL-ZZ).",
+            "slot": "Alege data și ora (AAAA-LL-ZZ și HH:MM).",
+        }[need]) from None
+    return None
+
+
+def _cart_or_404(cart_id: str) -> dict:
+    c = store.carts.get(cart_id)
+    if not c:
+        raise NotFound("Coșul nu există sau a expirat. Adaugă din nou produsele.")
+    _expire_if_needed(c)
+    return c
+
+
+def _expire_if_needed(c: dict) -> None:
+    if c["items"] and c["hold_expires_at"] and _now() >= c["hold_expires_at"]:
+        c["items"] = []
+        c["coupon"] = None
+        c["hold_expires_at"] = None
+        c["extended"] = False
+        c["notices"].append("Rezervarea a expirat și produsele au fost scoase din coș. Le poți adăuga din nou.")
+
+
+def _intervals(p: dict, sel: dict | None) -> list[tuple[datetime, datetime]]:
+    """Intervalele orare ocupate de un produs, pentru verificarea conflictelor de program."""
+    e = store.events.get(p.get("event_slug") or "")
+    if e:
+        start_t, dur = e["_start"].timetz(), e["_end"] - e["_start"]
+        days = _event_days(e)
+        if sel and sel.get("day"):
+            days = [date.fromisoformat(sel["day"])]
+        if len(_event_days(e)) > 1:  # festival pe mai multe zile: fereastra zilnică
+            end_t = e["_end"].timetz()
+            res = []
+            for d in days:
+                s = datetime.combine(d, start_t)
+                en = datetime.combine(d, end_t)
+                if en <= s:
+                    en += timedelta(days=1)
+                res.append((s, en))
+            return res
+        return [(e["_start"], e["_start"] + dur)]
+    if sel and sel.get("date") and sel.get("time"):
+        tz = timezone(timedelta(hours=3))
+        s = datetime.combine(date.fromisoformat(sel["date"]), time.fromisoformat(sel["time"]), tz)
+        return [(s, s + timedelta(minutes=int(p.get("duration_minutes") or DEFAULT_SLOT_MINUTES)))]
+    return []
+
+
+def _conflicts(items: list[dict]) -> list[str]:
+    warns: list[str] = []
+    spans = []
+    for it in items:
+        p = store.products[it["sku"]]
+        for iv in _intervals(p, it.get("selection")):
+            spans.append((it, p, iv))
+    for i in range(len(spans)):
+        for j in range(i + 1, len(spans)):
+            (a, pa, (s1, e1)), (b, pb, (s2, e2)) = spans[i], spans[j]
+            if a["uid"] == b["uid"]:
+                continue
+            if pa.get("event_slug") and pa.get("event_slug") == pb.get("event_slug"):
+                continue
+            if s1 < e2 and s2 < e1:
+                na, nb = _label(pa), _label(pb)
+                msg = f"Atenție: „{na}” ({_hm(s1)}–{_hm(e1)}) se suprapune cu „{nb}” ({_hm(s2)}–{_hm(e2)})."
+                if msg not in warns:
+                    warns.append(msg)
+    return warns
+
+
+def _hm(d: datetime) -> str:
+    return d.strftime("%d.%m %H:%M")
+
+
+def _label(p: dict) -> str:
+    e = store.events.get(p.get("event_slug") or "")
+    return f"{e['title']}: {p['name']}" if e else p["name"]
+
+
+def _line(it: dict) -> dict:
+    p = store.products[it["sku"]]
+    base, fees = pricing.unit_price(p, store.fee_policy, it.get("selection"))
+    e = store.events.get(p.get("event_slug") or "")
+    return {
+        "uid": it["uid"],
+        "sku": p["sku"],
+        "name": p["name"],
+        "kind": p["kind"],
+        "qty": it["qty"],
+        "selection": it.get("selection"),
+        "unit_base": base,
+        "unit_fees": fees,
+        "line_total": pricing.r2((base + sum(f["amount"] for f in fees)) * it["qty"]),
+        "event_slug": e["slug"] if e else None,
+        "event_title": e["title"] if e else None,
+    }
+
+
+def _cart_view(c: dict) -> dict:
+    lines = [_line(it) for it in c["items"]]
+    warnings = list(c["notices"])
+    c["notices"].clear()
+    qty = sum(it["qty"] for it in c["items"])
+    if c["coupon"]:
+        try:
+            pricing.check_coupon(c["coupon"], qty)
+        except Invalid as exc:
+            warnings.append(f"Codul {c['coupon']} a fost scos: {exc.message}")
+            c["coupon"] = None
+    tot = pricing.totals(lines, c["coupon"])
+    warnings += _conflicts(c["items"])
+    products = [store.products[it["sku"]] for it in c["items"]]
+    return {
+        "id": c["id"],
+        "items": lines,
+        "coupon": c["coupon"],
+        "totals": tot,
+        "hold_expires_at": _iso(c["hold_expires_at"]) if c["hold_expires_at"] else None,
+        "can_extend": bool(c["hold_expires_at"]) and not c["extended"],
+        "warnings": warnings,
+        "installment_options": pricing.installment_options(products, tot),
+    }
 
 
 def create_cart() -> dict:
-    raise NotImplementedError
-
-
-def add_item(cart_id: str, sku: str, qty: int, selection: dict | None = None) -> dict:
-    raise NotImplementedError
+    with store.lock:
+        cid = uuid.uuid4().hex[:16]
+        store.carts[cid] = {"id": cid, "items": [], "coupon": None, "hold_expires_at": None, "extended": False, "notices": []}
+        return _cart_view(store.carts[cid])
 
 
 def get_cart(cart_id: str) -> dict | None:
-    raise NotImplementedError
+    with store.lock:
+        c = store.carts.get(cart_id)
+        if not c:
+            return None
+        _expire_if_needed(c)
+        return _cart_view(c)
+
+
+def _check_stock(c: dict, sku: str, extra: int, exclude_uid: str | None = None) -> None:
+    in_cart = sum(it["qty"] for it in c["items"] if it["sku"] == sku and it["uid"] != exclude_uid)
+    left = store.stock[sku]
+    if in_cart + extra > left:
+        name = store.products[sku]["name"]
+        if left <= 0:
+            raise Conflict(f"„{name}” s-a epuizat.")
+        raise Conflict(f"Mai sunt disponibile doar {left} bucăți din „{name}”.")
+
+
+def add_item(cart_id: str, sku: str, qty: int, selection: dict | None = None) -> dict:
+    with store.lock:
+        c = _cart_or_404(cart_id)
+        p = store.products.get(sku)
+        if not p:
+            raise NotFound("Produsul nu există.")
+        if qty < 1 or qty > MAX_QTY_PER_LINE:
+            raise Invalid(f"Cantitatea trebuie să fie între 1 și {MAX_QTY_PER_LINE}.")
+        sel = _validate_selection(p, selection)
+        _check_stock(c, sku, qty)
+        same = next((it for it in c["items"] if it["sku"] == sku and it.get("selection") == sel), None)
+        if same:
+            if same["qty"] + qty > MAX_QTY_PER_LINE:
+                raise Invalid(f"Poți avea cel mult {MAX_QTY_PER_LINE} bucăți din același produs.")
+            same["qty"] += qty
+        else:
+            c["items"].append({"uid": uuid.uuid4().hex[:10], "sku": sku, "qty": qty, "selection": sel})
+        if not c["hold_expires_at"]:
+            c["hold_expires_at"] = _now() + timedelta(minutes=HOLD_MINUTES)
+        return _cart_view(c)
+
+
+def update_item(cart_id: str, uid: str, qty: int) -> dict:
+    with store.lock:
+        c = _cart_or_404(cart_id)
+        it = next((i for i in c["items"] if i["uid"] == uid), None)
+        if not it:
+            raise NotFound("Produsul nu mai e în coș.")
+        if qty == 0:
+            return remove_item(cart_id, uid)
+        _check_stock(c, it["sku"], qty, exclude_uid=uid)
+        it["qty"] = qty
+        return _cart_view(c)
+
+
+def remove_item(cart_id: str, uid: str) -> dict:
+    with store.lock:
+        c = _cart_or_404(cart_id)
+        c["items"] = [i for i in c["items"] if i["uid"] != uid]
+        if not c["items"]:
+            c["hold_expires_at"], c["extended"], c["coupon"] = None, False, None
+        return _cart_view(c)
+
+
+def apply_coupon(cart_id: str, code: str) -> dict:
+    with store.lock:
+        c = _cart_or_404(cart_id)
+        if not c["items"]:
+            raise Invalid("Adaugă întâi ceva în coș.")
+        c["coupon"] = pricing.check_coupon(code, sum(i["qty"] for i in c["items"]))
+        return _cart_view(c)
+
+
+def remove_coupon(cart_id: str) -> dict:
+    with store.lock:
+        c = _cart_or_404(cart_id)
+        c["coupon"] = None
+        return _cart_view(c)
+
+
+def extend_hold(cart_id: str) -> dict:
+    with store.lock:
+        c = _cart_or_404(cart_id)
+        if not c["hold_expires_at"]:
+            raise Invalid("Coșul e gol, nu e nimic de prelungit.")
+        if c["extended"]:
+            raise Conflict("Rezervarea a fost deja prelungită o dată.")
+        c["hold_expires_at"] += timedelta(minutes=EXTEND_MINUTES)
+        c["extended"] = True
+        return _cart_view(c)
+
+
+# ---------------------------------------------------------------- checkout simulat și bilete
+
+
+def _secret() -> bytes:
+    return os.environ.get("TICKET_SECRET", "dev-secret-schimba-ma").encode()
+
+
+def _qr(code: str) -> str:
+    sig = hmac.new(_secret(), code.encode(), hashlib.sha256).hexdigest()[:16]
+    return f"VALURI1.{code}.{sig}"
+
+
+def verify_qr(payload: str) -> bool:
+    try:
+        prefix, code, sig = payload.split(".")
+    except ValueError:
+        return False
+    return prefix == "VALURI1" and hmac.compare_digest(_qr(code), payload)
+
+
+def _valid_on(p: dict, sel: dict | None) -> str | None:
+    if sel:
+        if sel.get("day"):
+            return sel["day"]
+        if sel.get("date"):
+            return f"{sel['date']} {sel.get('time', '')}".strip()
+        if sel.get("from"):
+            return f"{sel['from']} – {sel['to']}"
+    e = store.events.get(p.get("event_slug") or "")
+    if e:
+        days = _event_days(e)
+        return days[0].isoformat() if len(days) == 1 else f"{days[0].isoformat()} – {days[-1].isoformat()}"
+    return None
+
+
+def _ticket_view(t: dict) -> dict:
+    p = store.products[t["sku"]]
+    e = store.events.get(p.get("event_slug") or "")
+    can_personalize = (
+        p["kind"] in TICKET_KINDS
+        and t["status"] == "valid"
+        and (not e or _now() < e["_start"] - PERSONALIZE_DEADLINE)
+    )
+    return {
+        "code": t["code"],
+        "sku": t["sku"],
+        "product_name": p["name"],
+        "event_slug": e["slug"] if e else None,
+        "event_title": e["title"] if e else None,
+        "valid_on": t["valid_on"],
+        "holder_name": t["holder_name"],
+        "status": t["status"],
+        "qr_payload": _qr(t["code"]),
+        "can_personalize": can_personalize,
+        "checked_in_at": t["checked_in_at"],
+    }
+
+
+def checkout(cart_id: str, contact: dict, accept_terms: bool, payment_method: str, installments_count: int | None = None) -> dict:
+    """Plată SIMULATĂ: nu se contactează niciun procesator, comanda e marcată direct ca plătită."""
+    with store.lock:
+        c = _cart_or_404(cart_id)
+        if not c["items"]:
+            raise Invalid("Coșul e gol.")
+        if not accept_terms:
+            raise Invalid("Trebuie să accepți termenii și condițiile.")
+        view = _cart_view(c)
+        tot = dict(view["totals"])
+        inst = None
+        if payment_method == "mock_installments":
+            opt = next((o for o in view["installment_options"] if o["count"] == installments_count), None)
+            if not opt:
+                if not view["installment_options"]:
+                    raise Invalid("Plata în rate nu e disponibilă pentru produsele din coș.")
+                counts = ", ".join(str(o["count"]) for o in view["installment_options"])
+                raise Invalid(f"Alege numărul de rate: {counts}.")
+            tot["installment_fee"], tot["grand_total"] = opt["installment_fee"], opt["grand_total"]
+            inst = {"count": opt["count"], "schedule": pricing.schedule(opt["grand_total"], opt["count"], _now().date())}
+        for it in c["items"]:  # verificare finală de stoc, apoi scădere
+            _check_stock({"items": [i for i in c["items"] if i["sku"] == it["sku"]]}, it["sku"], 0)
+        for it in c["items"]:
+            store.stock[it["sku"]] -= it["qty"]
+
+        store.order_seq += 1
+        number = f"VAL-2027-{store.order_seq:06d}"
+        tickets = []
+        for it in c["items"]:
+            p = store.products[it["sku"]]
+            for _ in range(it["qty"]):
+                code = secrets.token_hex(5).upper()
+                store.tickets[code] = {
+                    "code": code, "sku": it["sku"], "order": number, "holder_name": None, "status": "valid",
+                    "checked_in_at": None, "valid_on": _valid_on(p, it.get("selection")),
+                }
+                tickets.append(code)
+        order = {
+            "number": number, "status": "paid", "created_at": _iso(_now()), "contact": contact,
+            "items": view["items"], "totals": tot, "payment_method": payment_method,
+            "installments": inst, "ticket_codes": tickets,
+        }
+        store.orders[number] = order
+        del store.carts[cart_id]
+        return get_order(number)
+
+
+def get_order(number: str) -> dict:
+    o = store.orders.get(number)
+    if not o:
+        raise NotFound("Comanda nu există.")
+    return {**o, "tickets": [_ticket_view(store.tickets[c]) for c in o["ticket_codes"]]}
+
+
+def get_ticket(code: str) -> dict:
+    t = store.tickets.get(code.upper())
+    if not t:
+        raise NotFound("Biletul nu există.")
+    return _ticket_view(t)
+
+
+def personalize_ticket(code: str, holder_name: str) -> dict:
+    with store.lock:
+        t = store.tickets.get(code.upper())
+        if not t:
+            raise NotFound("Biletul nu există.")
+        if not _ticket_view(t)["can_personalize"]:
+            raise Conflict("Biletul nu mai poate fi personalizat (a trecut termenul sau a fost folosit).")
+        t["holder_name"] = " ".join(holder_name.split())
+        return _ticket_view(t)
+
+
+def checkin_ticket(code: str) -> dict:
+    with store.lock:
+        t = store.tickets.get(code.upper())
+        if not t:
+            raise NotFound("Biletul nu există.")
+        if t["status"] == "checked_in":
+            raise Conflict(f"Biletul a fost deja folosit la check-in ({t['checked_in_at']}).")
+        if t["status"] != "valid":
+            raise Conflict("Biletul nu este valid.")
+        t["status"], t["checked_in_at"] = "checked_in", _iso(_now())
+        return _ticket_view(t)

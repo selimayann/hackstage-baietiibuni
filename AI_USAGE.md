@@ -30,6 +30,8 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `CLAUDE.md`, `docs/team/*.md`, `docs/API_CONTRACT.md` | Împărțirea pe echipă, task-urile și contractul API | da |
 | 2026-12-12 | `frontend/src/api/*`, `frontend/src/state/CartContext.tsx`, `frontend/src/App.tsx`, `backend/app/main.py`, fișierele goale de pagini și routere | Scheletul proiectului, ca să putem lucra în paralel | da |
 | 2026-12-12 | `frontend/` (scaffold) | Template Vite React TS (`npm create vite`) | n/a |
+| 2026-12-12 | `backend/app/data/events.json` | Date fictive generate cu Claude: 12 evenimente, 20 de artiști, bilete pe categorii | da |
+| 2026-12-12 | `backend/app/core/*`, `backend/app/routers/{catalog,cart,checkout,tickets}.py`, `backend/app/main.py` | Catalog, motorul de prețuri, coș cu rezervare și conflicte, checkout simulat, bilete QR (Claude Code) | da (testat cap-coadă) |
 
 ## Robert
 

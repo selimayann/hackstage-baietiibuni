@@ -11,7 +11,11 @@
 - Prețurile sunt în RON, ca `number` cu 2 zecimale.
 - Datele sunt ISO 8601 cu fus orar (`2027-07-14T20:00:00+03:00`).
 - Slug-urile sunt în kebab-case. Fiecare produs care se poate cumpăra are un `sku` unic.
-- Erorile au forma `{"detail": "mesaj pentru om, în română"}`, cu status 4xx.
+- Erorile au forma `{"detail": "mesaj pentru om, în română"}`. Statusuri:
+  - 400: date greșite;
+  - 404: nu există;
+  - 409: conflict, de exemplu stoc epuizat, rezervare deja prelungită sau bilet deja scanat;
+  - 422: validarea câmpurilor. Are în plus `errors[]` cu `loc` și `msg`, util pentru marcarea câmpului greșit într-un formular.
 - **Toate datele sunt fictive.** Fără nume, texte, poze sau mărci NIBIRU (Art. 9.1).
 
 ## Prețurile: diferențiatorul nostru
@@ -58,7 +62,23 @@ Spre deosebire de original, cronometrul nu pornește cu coșul gol.
 - camping: `{"from": "2027-07-14", "to": "2027-07-17", "guests": "2"}`
 - masă sau padel: `{"date": "2027-07-14", "time": "21:00"}`
 
-**`Cart.warnings`** conține avertismente pentru om, de exemplu conflicte de program („Ai masă la 21:00 și concert la 21:00”).
+**`Cart.warnings`** conține avertismente pentru om:
+- conflicte de program („…se suprapune cu…”);
+- rezervare expirată;
+- cupon scos pentru că nu se mai aplică.
+
+**`Cart.installment_options`** listează opțiunile de rate, fiecare cu `{count, installment_fee, grand_total, per_installment}`.
+- Lista e goală dacă vreun produs din coș nu permite rate. De exemplu, biletul de o zi nu permite, abonamentele și Golden Circle da.
+- Frontend-ul arată taxa de rate imediat ce omul alege numărul de rate.
+
+**Cupoane demo:**
+- `VARA10`: 10% din prețul de bază;
+- `GRUP15`: 15%, de la 4 bilete în sus.
+
+**Implementat de Ayan:**
+- **Comisioane:** emiterea e 6% din prețul de bază, platforma e 2,50 RON fix pe bucată.
+- **Limite:** maximum 20 de bucăți pe linie.
+- **Stocul** e verificat la adăugare și din nou la checkout.
 
 ### Checkout mock și bilete (Ayan)
 
@@ -72,7 +92,17 @@ Spre deosebire de original, cronometrul nu pornește cu coșul gol.
 
 Checkout-ul **nu procesează plăți**. `payment_method` poate fi:
 - `mock_card`: plată simulată, comanda e marcată imediat ca plătită;
-- `mock_installments`: aceeași plată simulată, plus `installments_count`, din care se generează graficul de rate.
+- `mock_installments`: aceeași plată simulată, plus `installments_count` (una dintre valorile `count` din `Cart.installment_options`). Din el se generează graficul de rate, cu prima rată azi și următoarele la câte 30 de zile.
+
+**După checkout:**
+- coșul e șters (`GET /api/cart/{id}` dă 404), deci frontend-ul trebuie să apeleze `replaceCart(null)`;
+- numărul comenzii are forma `VAL-2027-000101`.
+
+**Biletele:**
+- se generează câte unul pe bucată, inclusiv pentru camping, mese și padel (ca voucher);
+- `qr_payload` are forma `VALURI1.<cod>.<semnătură HMAC>`;
+- personalizarea e permisă doar pentru bilete și abonamente, până cu 24 de ore înainte de eveniment;
+- check-in-ul se face o singură dată (al doilea dă 409).
 
 ### Locuri, hartă, FAQ și rezervări (Onete)
 
@@ -86,6 +116,20 @@ Checkout-ul **nu procesează plăți**. `payment_method` poate fi:
 | GET | `/api/camping/availability?from=&to=&guests=` | `CampingOption[]` |
 | GET | `/api/tables/availability?date=` | `BookableSlot[]` |
 | GET | `/api/padel/availability?date=` | `BookableSlot[]` |
+
+**Slug-urile locațiilor folosite în `events.json`** (Onete folosește aceleași în `locations.json`):
+
+| Slug | Nume |
+|---|---|
+| `arena-valuri` | Arena VALURI |
+| `promenada` | Promenada |
+| `gradina-de-bere` | Grădina de Bere |
+| `scena-plajei` | Scena Plajei |
+
+**Formatul `bookables.json`** pe care îl citește store-ul lui Ayan: o listă de produse sau `{"products": [...]}`. Câmpurile:
+- obligatorii: `sku`, `name`, `kind` (`camping`, `table` sau `padel`), `base_price`, `stock`, `needs_selection`;
+- `needs_selection`: `range` pentru camping (prețul se înmulțește cu numărul de nopți), `slot` pentru mese și padel;
+- opționale: `fees` (altfel se aplică politica standard), `duration_minutes` pentru sloturi (implicit 120, folosit la conflicte de program), `perks`, `description`.
 
 Camping-ul, mesele și padel-ul sunt `Product` normale, cu `sku`, definite în `backend/app/data/bookables.json`. Le adaugi în coș prin `POST /api/cart/{id}/items`, cu `selection`. Catalogul lui Ayan încarcă și acest fișier, așa că coșul le cunoaște prețul.
 

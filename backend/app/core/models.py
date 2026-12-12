@@ -1,0 +1,272 @@
+"""Owner: Ayan. Modelele Pydantic, oglindă pentru frontend/src/api/types.ts și docs/API_CONTRACT.md."""
+from __future__ import annotations
+
+import re
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+FeeType = Literal["issuing", "booking", "platform"]
+ProductKind = Literal["ticket", "pass", "camping", "table", "padel", "package"]
+NeedsSelection = Literal["day", "range", "slot"]
+
+
+class _Out(BaseModel):
+    """Modelele de răspuns ignoră câmpurile interne din dict-urile store-ului."""
+
+    model_config = ConfigDict(extra="ignore")
+
+
+class Fee(_Out):
+    type: FeeType
+    label: str
+    amount: float
+
+
+class Wave(_Out):
+    current: str
+    next_price: float | None = None
+    next_starts_at: str | None = None
+
+
+class Installments(_Out):
+    max_count: int = Field(ge=2, le=12)
+    fee_percent: float = Field(ge=0, le=30)
+
+
+class Product(_Out):
+    sku: str
+    name: str
+    kind: ProductKind
+    description: str | None = None
+    perks: list[str] = []
+    zones: list[str] | None = None
+    badge: str | None = None
+    highlight_color: str | None = None
+    base_price: float
+    fees: list[Fee] = []
+    price_total: float = 0
+    old_price: float | None = None
+    stock: int
+    sold_out: bool = False
+    wave: Wave | None = None
+    installments: Installments | None = None
+    needs_selection: NeedsSelection | None = None
+
+
+class Artist(_Out):
+    slug: str
+    name: str
+    image_url: str | None = None
+    bio: str | None = None
+    genres: list[str] = []
+
+
+class EventSummary(_Out):
+    slug: str
+    title: str
+    short_description: str
+    starts_at: str
+    ends_at: str
+    location_slug: str
+    location_name: str
+    poster_url: str | None = None
+    tags: list[str]
+    min_price: float
+    is_featured: bool
+
+
+class Happening(_Out):
+    title: str
+    starts_at: str
+    ends_at: str
+    stage: str | None = None
+
+
+class EventDetail(EventSummary):
+    description: str
+    rules: list[str]
+    age_policy: str | None = None
+    artists: list[Artist]
+    happenings: list[Happening]
+    products: list[Product]
+    faq_category: str | None = None
+
+
+class ArtistWithEvents(Artist):
+    events: list[EventSummary]
+
+
+class SearchResult(_Out):
+    events: list[EventSummary]
+    artists: list[Artist]
+    places: list[dict]
+
+
+class CartItem(_Out):
+    uid: str
+    sku: str
+    name: str
+    kind: ProductKind
+    qty: int
+    selection: dict[str, str] | None = None
+    unit_base: float
+    unit_fees: list[Fee]
+    line_total: float
+    event_slug: str | None = None
+    event_title: str | None = None
+
+
+class CartTotals(_Out):
+    subtotal_base: float
+    fees: list[Fee]
+    discount: float
+    installment_fee: float
+    grand_total: float
+
+
+class InstallmentOption(_Out):
+    count: int
+    installment_fee: float
+    grand_total: float
+    per_installment: float
+
+
+class Cart(_Out):
+    id: str
+    items: list[CartItem]
+    coupon: str | None = None
+    totals: CartTotals
+    hold_expires_at: str | None = None
+    can_extend: bool
+    warnings: list[str]
+    installment_options: list[InstallmentOption] = []
+
+
+_EMAIL = re.compile(r"^[^\s@]{1,64}@[^\s@]{1,190}\.[A-Za-z]{2,24}$")
+_PHONE = re.compile(r"^\+?[0-9 ]{9,18}$")
+
+
+class Contact(BaseModel):
+    email: str
+    first_name: str = Field(min_length=1, max_length=60)
+    last_name: str = Field(min_length=1, max_length=60)
+    phone: str
+
+    @field_validator("email")
+    @classmethod
+    def _email(cls, v: str) -> str:
+        v = v.strip()
+        if not _EMAIL.match(v):
+            raise ValueError("Adresa de email nu pare validă.")
+        return v
+
+    @field_validator("phone")
+    @classmethod
+    def _phone(cls, v: str) -> str:
+        v = v.strip()
+        if not _PHONE.match(v):
+            raise ValueError("Numărul de telefon trebuie să aibă între 9 și 15 cifre.")
+        return v
+
+    @field_validator("first_name", "last_name")
+    @classmethod
+    def _name(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("Câmpul e obligatoriu.")
+        return v
+
+
+PaymentMethod = Literal["mock_card", "mock_installments"]
+
+
+class CheckoutRequest(BaseModel):
+    contact: Contact
+    accept_terms: bool
+    payment_method: PaymentMethod
+    installments_count: int | None = Field(default=None, ge=2, le=12)
+
+
+TicketStatus = Literal["valid", "checked_in", "cancelled"]
+
+
+class Ticket(_Out):
+    code: str
+    sku: str
+    product_name: str
+    event_slug: str | None = None
+    event_title: str | None = None
+    valid_on: str | None = None
+    holder_name: str | None = None
+    status: TicketStatus
+    qr_payload: str
+    can_personalize: bool
+    checked_in_at: str | None = None
+
+
+class ScheduleRow(_Out):
+    due_date: str
+    amount: float
+
+
+class OrderInstallments(_Out):
+    count: int
+    schedule: list[ScheduleRow]
+
+
+class Order(_Out):
+    number: str
+    status: Literal["paid"]
+    created_at: str
+    contact: Contact
+    items: list[CartItem]
+    totals: CartTotals
+    payment_method: PaymentMethod
+    installments: OrderInstallments | None = None
+    tickets: list[Ticket]
+
+
+# Corpuri de request
+class AddItemBody(BaseModel):
+    sku: str
+    qty: int = Field(ge=1, le=20)
+    selection: dict[str, str] | None = None
+
+
+class UpdateQtyBody(BaseModel):
+    qty: int = Field(ge=0, le=20)
+
+
+class CouponBody(BaseModel):
+    code: str = Field(min_length=1, max_length=40)
+
+
+class PersonalizeBody(BaseModel):
+    holder_name: str = Field(min_length=2, max_length=80)
+
+
+# Seed (validare la pornire)
+class ProductSeed(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    sku: str
+    name: str
+    kind: ProductKind
+    base_price: float = Field(ge=0)
+    stock: int = Field(ge=0)
+    needs_selection: NeedsSelection | None = None
+    fees: list[Fee] | None = None
+    installments: Installments | None = None
+    wave: Wave | None = None
+
+
+class EventSeed(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    slug: str
+    title: str
+    starts_at: str
+    ends_at: str
+    location_slug: str
+    location_name: str
+    artists: list[str]
+    products: list[ProductSeed]
