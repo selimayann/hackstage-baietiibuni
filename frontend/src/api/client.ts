@@ -179,7 +179,8 @@ export const resendCode = (email: string) => api<AuthResult>('/auth/resend', pos
 export const login = (email: string, password: string) => api<AuthResult>('/auth/login', post({ email, password }))
 export const logout = () => api<{ ok: boolean }>('/auth/logout', post())
 export const getMe = () => api<{ user: User | null }>('/auth/me')
-export const updateProfile = (body: { first_name: string; last_name: string; phone?: string }) =>
+/** `birth_date`, `language` și `country` se schimbă doar dacă le trimiți. Data nașterii se pune o singură dată. */
+export const updateProfile = (body: { first_name: string; last_name: string; phone?: string; birth_date?: string; language?: string; country?: string }) =>
   api<User>('/auth/me', { method: 'PATCH', body: JSON.stringify(body) })
 export const changePassword = (current_password: string, new_password: string) =>
   api<{ ok: boolean }>('/auth/password', post({ current_password, new_password }))

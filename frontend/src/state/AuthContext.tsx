@@ -16,7 +16,7 @@ interface AuthState {
   verify: (email: string, code: string) => Promise<AuthResult>
   resend: (email: string) => Promise<AuthResult>
   logout: () => Promise<void>
-  updateProfile: (body: { first_name: string; last_name: string; phone?: string }) => Promise<User>
+  updateProfile: (body: { first_name: string; last_name: string; phone?: string; birth_date?: string; language?: string; country?: string }) => Promise<User>
 }
 
 const AuthContext = createContext<AuthState | null>(null)
