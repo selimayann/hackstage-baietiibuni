@@ -201,6 +201,8 @@ Pentru testare fără UNO, aceleași mesaje se pot tasta în Serial Monitor-ul E
 - `SCAN_TIMEOUT_MS = 8000`, `RESULT_SHOW_MS = 3000`.
 - `PASS_GRACE_MS = 10000`: după un „Acces permis” scanat înainte de laser, trecerea prin rază în următoarele 10 s e a celui care a scanat (fără `WAIT`, fără `ALERT`).
 - Lista locală `FANS[] = { {UID, nume}, ... }`. UID-ul e în hexa, cu majuscule, fără spații (ex. `A1B2C3D4`), și se vede în Serial Monitor la scanare.
+- Cardurile reale (cartele personale, brelocuri cumpărate) nu se scriu în sketch: se pun în `fans_local.h`, lângă `FanWave_UNO_Poarta.ino`, ignorat de git (model: `fans_local.example.h`), un rând pe card, de ex. `{"0A1B2C3D", "Andrei"},`. Sketch-ul îl include singur dacă există.
+- RC522 citește doar taguri pe **13,56 MHz** (MIFARE Classic, NTAG). Brelocurile de interfon pe 125 kHz (EM4100) nu apar deloc în Serial Monitor. Dacă la pornire apare `Firmware Version: 0x0` sau `0xFF`, cipul nu primește comenzile: verifică firele SCK, MOSI și RST (`0x92` = bun).
 - Un card scanat și fără laser (în `IDLE`) este acceptat la fel.
 
 **ATmega – `FanWave_ATmega_Semnale.ino`**
