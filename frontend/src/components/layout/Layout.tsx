@@ -91,17 +91,6 @@ function roleNav(user: User | null): NavItem | null {
 }
 
 /** Bara de jos de pe telefon: cele 5 destinații folosite cel mai des, după rol. */
-function bottomNav(user: User | null): NavItem[] {
-  const home = { to: '/', label: 'Acasă', icon: Home }
-  const events = { to: '/evenimente', label: 'Evenimente', icon: Sparkles }
-  if (!user) return [home, events, PUBLIC_NAV[2], PUBLIC_NAV[3], { to: '/autentificare', label: 'Cont', icon: UserRound }]
-  const role = roleNav(user)
-  if (role) return [home, role, events, PUBLIC_NAV[2], { to: '/cont', label: 'Cont', icon: UserRound }]
-  // Fanul: comunitatea (#115) și prietenii (WAVEZ 2) sunt cele două povești din demo. Evenimentele sunt pe Acasă,
-  // Familia și restul rămân în meniul complet.
-  return [home, PUBLIC_NAV[2], FRIENDS, TICKETS, WALLET]
-}
-
 /** O propoziție pentru fiecare loc din meniu: la ce-ți folosește, spusă ca de la om la om. */
 const HINTS: Record<string, string> = {
   '/evenimente': 'Tot ce cântă vara asta',
@@ -300,7 +289,6 @@ function Shell() {
   }, [user])
   const nav = [...PUBLIC_NAV, ...(roleNav(user) ? [roleNav(user)!] : [])]
   const mobileNav = [...PUBLIC_NAV, ...(user ? PERSONAL_NAV : []), ...(roleNav(user) ? [roleNav(user)!] : [])]
-  const tabs = bottomNav(user)
   useCartToast()
   // Meniul e deschis doar pentru pagina pe care a fost deschis: la navigare se închide singur.
   const [menuOpenFor, setMenuOpenFor] = useState<string | null>(null)
@@ -592,26 +580,6 @@ function Shell() {
           Fără trackere; conturile de sub 18 ani nu văd reclame la alcool, pariuri sau tutun.
         </p>
       </footer>
-
-      {/* Pe telefon: cele mai folosite cinci locuri, doar cuvinte și un punct sub cel activ. */}
-      <nav aria-label="Navigare rapidă" inert={menuOpen} className="bottom-nav fixed inset-x-0 bottom-0 z-40 bg-canvas lg:hidden">
-        <ul className="mx-auto grid max-w-lg grid-cols-5">
-          {tabs.map((t) => (
-            <li key={t.to}>
-              <NavLink
-                to={t.to}
-                end={t.to === '/'}
-                className={({ isActive }) =>
-                  cn('tab flex min-h-14 flex-col items-center justify-center gap-1 text-[12px] font-medium transition-colors', isActive ? 'is-active text-ink' : 'text-faint hover:text-ink')
-                }
-              >
-                <t.icon aria-hidden="true" className="size-[18px]" />
-                {t.label}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-      </nav>
 
       <Toaster className="top-[4.25rem]" />
 

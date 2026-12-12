@@ -271,7 +271,8 @@
 /* ---------- WAVEZ: bara de jos de pe telefon, panouri, mesaje scurte ---------- */
 :root {
   /* Înălțimea barei de jos (lg:hidden). Pe desktop e 0. Folosește-o ca să nu ascunzi nimic sub bară. */
-  --bottom-nav-h: calc(3.5rem + env(safe-area-inset-bottom));
+  /* Fără bară de jos: navigarea e doar meniul principal. Variabila rămâne pentru paginile care o folosesc. */
+  --bottom-nav-h: env(safe-area-inset-bottom);
 }
 @media (width >= 64rem) {
   :root {

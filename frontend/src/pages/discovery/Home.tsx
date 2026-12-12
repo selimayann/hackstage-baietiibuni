@@ -14,8 +14,8 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { getFeed, getLive, getNotifications } from '../../api/client'
-import type { AppNotification, EventDetail, EventSummary, LiveStatus, Post } from '../../api/types'
+import { getFeed, getNotifications } from '../../api/client'
+import type { AppNotification, EventDetail, EventSummary, Post } from '../../api/types'
 import RoleBand from '../../components/layout/RoleBand'
 import PlanetBanner from '../../components/hud/PlanetBanner'
 import { PLANET_EVENT, chosenPlanet } from '../../components/hud/people'
@@ -26,7 +26,6 @@ import ZirkaOrb from '../../components/assistant/ZirkaOrb'
 import { DemoNotice, ErrorView, Loading } from '../../components/discovery/StateViews'
 import { useEvent, useEvents } from '../../components/discovery/useCatalog'
 import { useAuth } from '../../state/AuthContext'
-import { cn } from '../../components/ui'
 
 const askAssistant = (prompt: string) => window.dispatchEvent(new CustomEvent('assistant:open', { detail: { prompt } }))
 
@@ -80,7 +79,6 @@ export default function Home() {
     return [...(data ?? [])].sort((a, b) => Number(mine(b)) - Number(mine(a))).slice(0, 8)
   }, [data, planet])
 
-  const live = useSoft<LiveStatus>(getLive, [])
   const posts = useSoft<Post[]>(user ? getFeed : null, [user?.id])
   const notes = useSoft<AppNotification[]>(user ? getNotifications : null, [user?.id])
 
@@ -99,8 +97,6 @@ export default function Home() {
         </div>
 
         <News posts={posts} notes={notes} events={data ?? []} signedIn={!!user} />
-
-        <Now live={live} />
 
         <DemoNotice show={demo} />
         {error && <ErrorView message={error} />}
@@ -329,67 +325,6 @@ function News({ posts, notes, events, signedIn }: { posts: Post[] | null; notes:
           Intră în cont și primești pe loc anunțurile artiștilor tăi.
         </Link>
       )}
-    </section>
-  )
-}
-
-/* ---------------------------------------------------------------- acum la festival */
-
-const LEVEL: Record<string, { label: string; color: string }> = {
-  ok: { label: 'liber', color: 'var(--color-pop-lime)' },
-  busy: { label: 'aglomerat', color: 'var(--color-pop-sun)' },
-  full: { label: 'plin', color: 'var(--color-pop-coral)' },
-}
-
-function Now({ live }: { live: LiveStatus | null }) {
-  const alert = live?.alerts.find((a) => a.severity !== 'info') ?? live?.alerts[0]
-  return (
-    <section aria-labelledby="acum">
-      <Head id="acum" title="Acum la festival" to="/harta" link="Vezi pe hartă" />
-      <div className="grid gap-3 md:grid-cols-[17rem_1fr]">
-        <div className="flex flex-col justify-between gap-6 rounded-[28px] bg-surface p-6">
-          <p className="flex items-center gap-2 text-[14px] text-muted">
-            <span aria-hidden="true" className="live-dot size-2 rounded-full bg-wave" /> live, pe plajă
-          </p>
-          <div>
-            <p className="flex items-start font-display text-[5rem] leading-[0.85] font-bold tracking-[-0.06em] tabular-nums">
-              {live ? Math.round(live.temperature_c) : '–'}
-              <span className="mt-2 text-[2rem] text-pop-coral">°</span>
-            </p>
-            <p className="mt-3 text-muted">{live && live.temperature_c >= 28 ? 'E cald. Bea apă: punctele de apă sunt gratuite.' : 'Vreme bună de concert.'}</p>
-          </div>
-        </div>
-        <div className="flex flex-col gap-5 rounded-[28px] bg-surface p-6">
-          {alert && (
-            <p className={cn('rounded-[20px] p-4 text-[15px]', alert.severity === 'critical' ? 'bg-danger-soft text-danger' : 'bg-warning-soft text-warning')}>
-              <strong className="block font-semibold">{alert.title}</strong>
-              {alert.body}
-            </p>
-          )}
-          {live ? (
-            <ul className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
-              {live.zones.slice(0, 6).map((z) => {
-                const l = LEVEL[z.level] ?? LEVEL.ok
-                return (
-                  <li key={z.slug}>
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="truncate font-medium">{z.name}</span>
-                      <span className="shrink-0 text-[14px]" style={{ color: l.color }}>
-                        {l.label}
-                      </span>
-                    </div>
-                    <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-subtle">
-                      <div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${Math.max(6, Math.round(z.density * 100))}%`, background: l.color }} />
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
-          ) : (
-            <p className="text-muted">Se încarcă starea festivalului…</p>
-          )}
-        </div>
-      </div>
     </section>
   )
 }
