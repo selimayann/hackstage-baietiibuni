@@ -1,0 +1,139 @@
+/* Owner: Robert. Planetele stilizate de pe /planete: sfere pastel, lucioase, care plutesc încet.
+   Culoarea vine din --pc, textura din --tex. Desen propriu; la prefers-reduced-motion nu se mișcă nimic. */
+
+.planet {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  animation: planet-float 7s ease-in-out infinite;
+}
+
+.planet-body {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 9999px;
+  /* culoarea: deschisă spre soare, adâncă pe partea de noapte */
+  /* textura amestecată direct în fundal (fără mix-blend-mode, care lasă margini drepte în Chrome) */
+  background:
+    var(--tex) 0 0 / 120% 120%,
+    radial-gradient(circle at 30% 26%, color-mix(in oklab, var(--pc) 35%, white) 0%, var(--pc) 42%, color-mix(in oklab, var(--pc) 55%, #1a0b2e) 100%);
+  background-blend-mode: overlay, normal;
+  animation: planet-turn 60s linear infinite;
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--pc) 40%, transparent);
+  transition: transform 400ms cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 400ms;
+}
+
+/* volumul: lumina caldă, lumina de margine și reflexia */
+.planet-shade {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background:
+    radial-gradient(circle at 32% 24%, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0.12) 16%, transparent 34%),
+    radial-gradient(circle at 70% 78%, rgb(10 4 30 / 0.55) 0%, transparent 60%),
+    radial-gradient(circle at 50% 50%, transparent 62%, color-mix(in oklab, var(--pc) 30%, #fde68a) 71%, transparent 74%);
+  box-shadow:
+    inset -14px -18px 34px rgb(12 5 32 / 0.55),
+    inset 10px 12px 26px rgb(255 240 220 / 0.35);
+}
+
+.planet-ring {
+  position: absolute;
+  left: -26%;
+  right: -26%;
+  top: 41%;
+  height: 18%;
+  border-radius: 9999px;
+  border: max(2px, 0.045em) solid color-mix(in oklab, var(--pc) 45%, #fff7ed);
+  box-shadow: 0 0 18px -4px color-mix(in oklab, var(--pc) 80%, transparent);
+  transform: rotate(-14deg);
+  opacity: 0.9;
+}
+/* jumătatea din spate stă sub planetă, cea din față peste ea */
+.planet-ring--back { clip-path: inset(0 0 50% 0); z-index: 0; opacity: 0.55; }
+.planet-ring--front { clip-path: inset(50% 0 0 0); z-index: 2; }
+.planet-body { z-index: 1; }
+
+/* umbra pe „podea”, care se micșorează când planeta urcă */
+.planet-shadow {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: -16%;
+  height: 9%;
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.45), transparent);
+  filter: blur(4px);
+  animation: planet-shadow 7s ease-in-out infinite;
+  animation-delay: inherit;
+}
+
+/* strălucirea: un strat propriu (gradient), nu box-shadow, ca să nu fie tăiată la marginea butonului */
+.planet::before {
+  content: '';
+  position: absolute;
+  inset: -45%;
+  z-index: 0;
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--pc) 55%, transparent) 45%, color-mix(in oklab, var(--pc) 18%, transparent) 70%, transparent 100%);
+  opacity: 0.7;
+  transition: opacity 400ms, transform 400ms;
+  pointer-events: none;
+}
+.planet.is-selected::before { opacity: 1; transform: scale(1.12); }
+.planet.is-selected .planet-body {
+  transform: scale(1.06);
+  box-shadow:
+    0 0 0 2px color-mix(in oklab, var(--pc) 60%, white),
+    0 0 0 8px color-mix(in oklab, var(--pc) 22%, transparent);
+}
+
+@keyframes planet-float { 50% { transform: translateY(-4%); } }
+@keyframes planet-shadow { 50% { transform: scale(0.82); opacity: 0.7; } }
+@keyframes planet-turn { to { background-position: -20% 0, 0 0; } }
+
+/* fundalul scenei: cer de seară, cu ceață și stele fine */
+.planet-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  background:
+    radial-gradient(ellipse 80% 55% at 50% 108%, rgb(251 146 60 / 0.55), transparent 60%),
+    radial-gradient(ellipse 60% 40% at 15% 95%, rgb(236 72 153 / 0.35), transparent 70%),
+    radial-gradient(ellipse 70% 60% at 85% 0%, rgb(124 58 237 / 0.45), transparent 70%),
+    linear-gradient(180deg, #0b0620 0%, #1d0b3a 45%, #4a1450 78%, #8a2f4a 100%);
+}
+.planet-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, #fff9 50%, transparent 51%),
+    radial-gradient(1px 1px at 28% 8%, #fff7 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 44% 22%, #fffb 50%, transparent 51%),
+    radial-gradient(1px 1px at 63% 12%, #fff8 50%, transparent 51%),
+    radial-gradient(1px 1px at 78% 26%, #fff6 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 90% 9%, #fffa 50%, transparent 51%),
+    radial-gradient(1px 1px at 6% 40%, #fff5 50%, transparent 51%),
+    radial-gradient(1px 1px at 54% 36%, #fff6 50%, transparent 51%),
+    radial-gradient(1px 1px at 94% 44%, #fff5 50%, transparent 51%);
+}
+/* ceața de jos, ca deasupra mării seara */
+.planet-stage::after {
+  content: '';
+  position: absolute;
+  inset: auto -10% -8% -10%;
+  height: 38%;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(ellipse 50% 70% at 50% 100%, rgb(255 228 230 / 0.22), transparent 70%);
+  filter: blur(12px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .planet, .planet-body, .planet-shadow { animation: none !important; }
+  .planet-body { transition: none; }
+}
