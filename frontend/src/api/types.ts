@@ -98,6 +98,15 @@ export interface CartTotals {
   grand_total: number
 }
 
+export interface InstallmentOption {
+  count: number
+  /** taxa de rate pentru acest număr de rate */
+  installment_fee: number
+  /** totalul final dacă alegi ratele */
+  grand_total: number
+  per_installment: number
+}
+
 export interface Cart {
   id: string
   items: CartItem[]
@@ -106,6 +115,8 @@ export interface Cart {
   hold_expires_at?: ISODate | null
   can_extend: boolean
   warnings: string[]
+  /** gol dacă vreun produs din coș nu permite rate */
+  installment_options: InstallmentOption[]
 }
 
 export interface Contact {
