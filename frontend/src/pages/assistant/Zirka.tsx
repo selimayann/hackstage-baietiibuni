@@ -1,0 +1,146 @@
+// Owner: Robert. Task: docs/team/robert.md, „WAVEZ 2” (3, 4). /zirka: ecranul asistentului cu voce.
+// Sfera arată starea (ascultă, gândește, vorbește), tot ce se spune apare și scris, iar butonul mare pornește microfonul.
+// Răspunsurile vin din asistentul lui Petru (chat). Vocea: varianta din browser (components/hud/useVoice) până dă Petru hook-ul lui.
+import { Keyboard, Mic, Send, Square } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
+import { chat } from '../../api/client'
+import type { AssistantAction, ChatMessage } from '../../api/types'
+import RichText from '../../components/assistant/RichText'
+import DiscountCard, { type DiscountOffer } from '../../components/hud/DiscountCard'
+import HudOrb from '../../components/hud/HudOrb'
+import { ORB_LABEL, type OrbState } from '../../components/hud/orb'
+import '../../components/hud/hud.css'
+import { useVoice } from '../../components/hud/useVoice'
+
+const SUGGESTIONS = ['Unde e Lena?', 'Cine cântă acum?', 'Unde găsesc apă?', 'Am vreo reducere la mâncare?']
+
+/** Acțiunea de reducere (WAVEZ 2) nu e încă în tipurile din contract: o recunoaștem după formă. */
+function discountOf(a: unknown): DiscountOffer | null {
+  const x = a as Partial<DiscountOffer> & { type?: string }
+  return x?.type === 'discount' && typeof x.code === 'string' && typeof x.percent === 'number' && typeof x.valid_until === 'string'
+    ? { code: x.code, percent: x.percent, valid_until: x.valid_until, label: x.label }
+    : null
+}
+
+export default function Zirka() {
+  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [actions, setActions] = useState<AssistantAction[]>([])
+  const [thinking, setThinking] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [typing, setTyping] = useState(false)
+  const [text, setText] = useState('')
+  const logRef = useRef<HTMLDivElement>(null)
+  const voiceRef = useRef<{ speak: (t: string) => void } | null>(null)
+
+  const ask = useCallback(async (q: string) => {
+    if (!q.trim()) return
+    const next: ChatMessage[] = [...messages, { role: 'user', content: q.trim() }]
+    setMessages(next)
+    setThinking(true)
+    setError(null)
+    try {
+      const r = await chat(next)
+      setMessages([...next, { role: 'assistant', content: r.reply }])
+      setActions(r.actions)
+      voiceRef.current?.speak(r.reply)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Zirka nu răspunde acum. Încearcă din nou.')
+    } finally {
+      setThinking(false)
+    }
+  }, [messages])
+
+  const voice = useVoice({ onFinal: ask })
+  useEffect(() => {
+    voiceRef.current = voice
+  }, [voice])
+
+  useEffect(() => {
+    logRef.current?.scrollTo({ top: logRef.current.scrollHeight })
+  }, [messages, voice.interim])
+
+  const state: OrbState = voice.listening ? 'listening' : thinking ? 'thinking' : voice.speaking ? 'speaking' : 'idle'
+  const mic = () => {
+    if (voice.listening || voice.speaking) return voice.stop()
+    if (!voice.listen()) setTyping(true)
+  }
+  const send = (e: FormEvent) => {
+    e.preventDefault()
+    void ask(text)
+    setText('')
+  }
+  const offers = actions.map(discountOf).filter((d): d is DiscountOffer => !!d)
+  const last = [...messages].reverse().find((m) => m.role === 'assistant')
+
+  return (
+    <div className="hud-bg min-h-full text-ink">
+      <section className="mx-auto flex max-w-3xl flex-col items-center px-4 py-10 text-center">
+        <p className="hud-label">WAVEZ · asistentul tău</p>
+        <h1 className="mt-1 text-5xl font-black uppercase tracking-tighter">Zirka</h1>
+
+        <div className="mt-6"><HudOrb state={state} level={voice.level} size={260} /></div>
+        <p className="hud-label mt-2" aria-live="polite">{ORB_LABEL[state]}</p>
+
+        {/* ce se spune apare și scris */}
+        <div ref={logRef} aria-live="polite" className="mt-5 max-h-60 w-full space-y-3 overflow-y-auto text-left">
+          {messages.length === 0 && !voice.interim && (
+            <p className="text-center text-muted">Apasă microfonul și întreabă: unde ți-e prietenul, cine cântă, unde e apă.</p>
+          )}
+          {messages.slice(-4).map((m, i) => (
+            <div key={i} className={m.role === 'user' ? 'text-right' : ''}>
+              <span className={`inline-block max-w-[90%] rounded-2xl px-4 py-2.5 text-sm ${m.role === 'user' ? 'bg-[#22d3ee]/15 text-[#a5f3fc]' : 'hud-panel'}`}>
+                {m.role === 'assistant' ? <RichText text={m.content} /> : m.content}
+              </span>
+            </div>
+          ))}
+          {voice.interim && voice.listening && <p className="text-right text-sm italic text-muted">{voice.interim}…</p>}
+        </div>
+        {error && <p role="alert" className="mt-3 rounded-xl bg-danger-soft px-4 py-2 text-sm text-danger">{error}</p>}
+
+        {offers.map((o) => <DiscountCard key={o.code} offer={o} />)}
+        {actions.filter((a) => a.type === 'open_event' || a.type === 'show_place').length > 0 && (
+          <div className="mt-3 flex flex-wrap justify-center gap-2">
+            {actions.map((a, i) =>
+              a.type === 'open_event' ? <Link key={i} to={`/eveniment/${a.slug}`} className="rounded-full border border-[#22d3ee]/50 px-4 py-2 text-sm font-bold text-[#67e8f9]">{a.label}</Link>
+                : a.type === 'show_place' ? <Link key={i} to={`/harta?loc=${a.slug}`} className="rounded-full border border-[#22d3ee]/50 px-4 py-2 text-sm font-bold text-[#67e8f9]">{a.label}</Link> : null,
+            )}
+          </div>
+        )}
+
+        <div className="mt-8 flex items-center gap-4">
+          <button type="button" onClick={() => setTyping((t) => !t)} aria-pressed={typing}
+            className="grid size-12 place-items-center rounded-full border border-line-strong text-muted hover:border-[#22d3ee] hover:text-ink">
+            <Keyboard size={20} aria-hidden="true" /><span className="sr-only">Scrie în loc să vorbești</span>
+          </button>
+          <button type="button" onClick={mic} disabled={thinking}
+            className={`grid size-20 place-items-center rounded-full shadow-[0_0_40px_-8px_#22d3ee] transition-colors disabled:opacity-60 ${voice.listening || voice.speaking ? 'bg-danger text-white' : 'bg-[#22d3ee] text-[#020617] hover:bg-[#67e8f9]'}`}>
+            {voice.listening || voice.speaking ? <Square size={28} aria-hidden="true" /> : <Mic size={32} aria-hidden="true" />}
+            <span className="sr-only">{voice.listening ? 'Oprește ascultarea' : voice.speaking ? 'Oprește vocea' : 'Vorbește cu Zirka'}</span>
+          </button>
+          <span className="size-12" aria-hidden="true" />
+        </div>
+        {!voice.canListen && <p className="mt-3 text-xs text-muted">Browserul tău nu ascultă vocea: scrie întrebarea mai jos.</p>}
+
+        {(typing || !voice.canListen) && (
+          <form onSubmit={send} className="mt-4 flex w-full max-w-md gap-2">
+            <label htmlFor="zirka-text" className="sr-only">Întreabă-l pe Zirka</label>
+            <input id="zirka-text" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder="Întreabă-l pe Zirka…"
+              className="min-h-12 flex-1 rounded-full border border-line-strong bg-[#030712] px-5 text-sm" />
+            <button type="submit" disabled={!text.trim() || thinking} className="grid size-12 place-items-center rounded-full bg-primary text-on-primary disabled:opacity-50">
+              <Send size={18} aria-hidden="true" /><span className="sr-only">Trimite</span>
+            </button>
+          </form>
+        )}
+        {messages.length === 0 && (
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            {SUGGESTIONS.map((s) => (
+              <button key={s} type="button" onClick={() => void ask(s)} className="rounded-full border border-line-strong px-4 py-2 text-sm hover:border-[#22d3ee]">{s}</button>
+            ))}
+          </div>
+        )}
+        {last && !voice.canSpeak && <p className="mt-3 text-xs text-muted">Browserul tău nu are voce: răspunsul e doar scris.</p>}
+      </section>
+    </div>
+  )
+}
