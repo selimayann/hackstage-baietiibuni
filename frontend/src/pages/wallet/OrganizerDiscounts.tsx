@@ -1,7 +1,7 @@
 // Owner: Alex. Task: docs/team/alex.md, „WAVEZ 2” 3 (issue #125). Contract: docs/API_CONTRACT.md, „Reducerile de la Aphelios”.
 // Organizatorul pune limitele în care Aphelios poate da reduceri: pornit/oprit, procentul maxim, câte în total, câte ore.
 // Serverul hotărăște fiecare reducere; Aphelios doar cere. Pagina e doar pentru rolul organizator.
-import { CheckCircle2, Percent, RotateCcw, ShieldCheck } from 'lucide-react'
+import { CheckCircle2, Percent, RotateCcw, ShieldCheck, Users } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Button, Card, Checkbox, EmptyState, ErrorState, Input, PageSpinner } from '../../components/ui'
 import { getDiscountSettings, setDiscountSettings } from '../../api/client'
@@ -15,6 +15,64 @@ interface Form {
   max_percent: string
   total: string
   valid_hours: string
+}
+
+/**
+ * Ofertele anti-aglomerație (#210): când o zonă se umple, serverul trimite celor din ea o reducere într-o zonă liberă.
+ * Câmpurile le propunem lui Ayan pe #210; până apar în `DiscountSettings` (types.ts), le citim opțional,
+ * iar comutatorul stă oprit și spune de ce.
+ */
+type CrowdFields = { crowd_enabled?: boolean; crowd_sent?: number; crowd_used?: number }
+type Settings = DiscountSettings & CrowdFields
+
+function CrowdOffers({ settings, onSaved }: { settings: Settings; onSaved: (d: DiscountSettings) => void }) {
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const ready = typeof settings.crowd_enabled === 'boolean'
+
+  const toggle = async (on: boolean) => {
+    setBusy(true)
+    setErr(null)
+    try {
+      // `crowd_enabled` nu e încă în tipul din client.ts: îl trimitem pe lângă, serverul îl citește când îl are
+      onSaved(await setDiscountSettings({ crowd_enabled: on } as Parameters<typeof setDiscountSettings>[0]))
+    } catch (e) {
+      setErr(messageOf(e, 'Nu am putut salva.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Card as="section" aria-labelledby="crowd-h" className="mb-6 space-y-3">
+      <h2 id="crowd-h" className="flex items-center gap-2 text-2xl text-ink">
+        <Users className="size-5 text-primary" aria-hidden /> Oferte anti-aglomerație
+      </h2>
+      <p className="text-sm text-muted">
+        Când o zonă se umple, cei aflați acolo primesc o reducere într-o zonă liberă din apropiere, pentru câteva minute. Ofertele respectă limitele de mai jos. Datele de mulțime
+        sunt simulate.
+      </p>
+      <Checkbox
+        label="Trimite oferte anti-aglomerație"
+        checked={ready ? !!settings.crowd_enabled : false}
+        disabled={!ready || busy}
+        onChange={(e) => void toggle(e.target.checked)}
+      />
+      {ready ? (
+        <p className="text-sm text-muted">
+          <strong className="text-ink tabular-nums">{fmt(settings.crowd_sent ?? 0)}</strong> oferte trimise ·{' '}
+          <strong className="text-ink tabular-nums">{fmt(settings.crowd_used ?? 0)}</strong> folosite la plată
+        </p>
+      ) : (
+        <p className="rounded-2xl bg-subtle px-4 py-2 text-sm text-muted">Serverul nu are încă ofertele anti-aglomerație. Comutatorul pornește singur când apar.</p>
+      )}
+      {err && (
+        <p className="text-sm font-medium text-danger" role="alert">
+          {err}
+        </p>
+      )}
+    </Card>
+  )
 }
 
 const toForm = (s: DiscountSettings): Form => ({
@@ -171,6 +229,8 @@ export default function OrganizerDiscounts() {
             : 'Oprite: Aphelios nu dă reduceri.'}
         </p>
       </Card>
+
+      <CrowdOffers settings={settings} onSaved={apply} />
 
       <Card as="section" aria-labelledby="set-h">
         <form onSubmit={onSubmit} noValidate className="space-y-4">
