@@ -33,7 +33,9 @@ export default function Welcome() {
   const [now] = useState(() => Date.now())
   const fresh = !!user && now - new Date(user.created_at).getTime() < FRESH_MS
   const seen = !!user && localStorage.getItem(flagKey(user.id)) === '1'
-  const open = !!user && fresh && !seen && closedFor !== user.id && (user.role ?? 'fan') === 'fan'
+  // Conturile demo (@wavez.demo) se creează la pornirea serverului: fără bun venit peste demo-ul de pe scenă.
+  const demoAccount = !!user && user.email.endsWith('@wavez.demo')
+  const open = !!user && fresh && !seen && !demoAccount && closedFor !== user.id && (user.role ?? 'fan') === 'fan'
 
   useEffect(() => {
     if (!open || artists) return

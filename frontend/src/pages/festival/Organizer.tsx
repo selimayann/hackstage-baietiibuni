@@ -36,6 +36,7 @@ export default function Organizer() {
       <section className="mx-auto max-w-3xl p-4 sm:p-6">
         <EmptyState
           icon={<ShieldCheck className="size-7" />}
+          level={1}
           title="Pagina e doar pentru organizatori"
           description="Intră cu un cont de organizator ca să vezi tabloul live."
           action={<Button to="/autentificare?next=/organizator">Intră în cont</Button>}
