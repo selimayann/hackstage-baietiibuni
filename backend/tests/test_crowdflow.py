@@ -77,3 +77,63 @@ def test_la_alt_stand_nu_se_aplica_si_organizatorul_poate_opri_ofertele():
     crowdflow._last_sent.clear()
     assert crowdflow.tick(SURGE) == []
     organizer.put("/api/organizer/discounts", json={"crowd_enabled": True})
+
+
+# ------------------------------------------------ campaniile organizatorului
+
+
+def test_organizatorul_vede_cati_primesc_trimite_acum_si_programeaza():
+    from datetime import datetime, timedelta, timezone
+
+    organizer, _ = with_role("organizer")
+    fan, _ = account(first_name="Ioana")
+    fan.put("/api/me/location/sharing", json={"on": True})
+    fan.post("/api/me/location", json={"zone": "fata-scenei"})
+    stranger, _ = account()
+    assert stranger.get("/api/organizer/crowd").status_code == 403
+
+    over = organizer.get("/api/organizer/crowd").json()
+    assert next(z for z in over["zones"] if z["slug"] == "fata-scenei")["audience"] >= 1
+    assert over["inside"] >= 1 and "suggestions" in over
+    assert organizer.get("/api/organizer/crowd/preview", params={"audience": "zone", "from_zone": "fata-scenei"}).json()["count"] >= 1
+
+    # acum: Ioana primește oferta, cu mesajul organizatorului
+    r = organizer.post("/api/organizer/crowd/campaigns", json={
+        "audience": "zone", "from_zone": "fata-scenei", "to_zone": "curtea-cu-nuci", "percent": 10, "minutes": 20,
+        "message": "Concertul s-a terminat."})
+    assert r.status_code == 200, r.text
+    c = r.json()
+    assert c["status"] == "sent" and c["sent"] >= 1 and c["stand"] == "Barul Dunelor"
+    note = fan.get("/api/me/notifications").json()[0]
+    assert note["body"].startswith("Concertul s-a terminat.") and "Barul Dunelor" in note["body"]
+
+    # programat peste o oră: nu pleacă încă, apoi ora vine și pleacă singur
+    later = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()
+    r = organizer.post("/api/organizer/crowd/campaigns", json={
+        "audience": "inside", "to_zone": "faleza", "percent": 15, "minutes": 30, "send_at": later})
+    planned = r.json()
+    assert planned["status"] == "scheduled" and planned["sent"] == 0
+    assert crowdflow.run_due() == 0
+    row = crowdflow.docstore.get(crowdflow.CAMPAIGNS, planned["id"])
+    row["send_at"] = (datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat()
+    crowdflow.docstore.put(crowdflow.CAMPAIGNS, planned["id"], row)
+    assert crowdflow.run_due() == 1
+    done = next(x for x in organizer.get("/api/organizer/crowd").json()["campaigns"] if x["id"] == planned["id"])
+    assert done["status"] == "sent" and done["sent"] >= 1
+    assert "Limonăria" in fan.get("/api/me/notifications").json()[0]["body"]   # a doua ofertă, din altă campanie
+
+
+def test_campania_programata_se_poate_anula_si_datele_gresite_sunt_refuzate():
+    organizer, _ = with_role("organizer")
+    later = "2099-01-01T20:00:00"
+    c = organizer.post("/api/organizer/crowd/campaigns", json={
+        "audience": "outside", "to_zone": "intrarea-nord", "percent": 10, "send_at": later}).json()
+    assert c["status"] == "scheduled"
+    assert organizer.delete(f"/api/organizer/crowd/campaigns/{c['id']}").json()["status"] == "cancelled"
+    assert organizer.delete(f"/api/organizer/crowd/campaigns/{c['id']}").status_code == 409
+
+    bad = [{"audience": "zone", "to_zone": "faleza", "percent": 10},                          # fără zona de plecare
+           {"audience": "inside", "to_zone": "camping", "percent": 10},                        # camping n-are stand
+           {"audience": "zone", "from_zone": "faleza", "to_zone": "faleza", "percent": 10}]    # aceeași zonă
+    for b in bad:
+        assert organizer.post("/api/organizer/crowd/campaigns", json=b).status_code == 400, b

@@ -30,6 +30,9 @@ import type {
   Discount,
   DiscountGrant,
   DiscountSettings,
+  CrowdOverview,
+  CrowdCampaign,
+  CrowdCampaignInput,
   FriendGroup,
   Galaxy,
   MyPlanet,
@@ -436,6 +439,13 @@ export const getDiscountSettings = () => api<DiscountSettings>('/organizer/disco
 export const setDiscountSettings = (
   p: Partial<Pick<DiscountSettings, 'enabled' | 'max_percent' | 'total' | 'valid_hours' | 'crowd_enabled'>> & { new_round?: boolean },
 ) => api<DiscountSettings>('/organizer/discounts', put(p))
+
+// #210: ofertele anti-aglomerație trimise de organizator, acum sau programate (backend/app/core/crowdflow.py)
+export const getCrowdOverview = () => api<CrowdOverview>('/organizer/crowd')
+export const previewCrowdAudience = (audience: CrowdCampaignInput['audience'], from_zone?: string) =>
+  api<{ count: number }>(`/organizer/crowd/preview?${new URLSearchParams({ audience, ...(from_zone ? { from_zone } : {}) })}`)
+export const createCrowdCampaign = (c: CrowdCampaignInput) => api<CrowdCampaign>('/organizer/crowd/campaigns', post(c))
+export const cancelCrowdCampaign = (id: string) => api<CrowdCampaign>(`/organizer/crowd/campaigns/${id}`, del())
 
 // Planete și zone (public)
 /** zonele unei planete, cu aglomerația de acum; fără planetă: VALURI (Onete) */

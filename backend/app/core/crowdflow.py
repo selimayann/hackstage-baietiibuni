@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import threading
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from app.core import discounts, docstore
 
@@ -68,7 +69,9 @@ def plan(zones: list[dict], max_percent: int) -> list[dict]:
 
 
 def tick(status: dict | None = None) -> list[dict]:
-    """Un pas: citește prognoza și trimite ofertele noi. Întoarce ce a trimis."""
+    """Un pas: trimite campaniile programate care au ajuns la ora lor, apoi citește prognoza și trimite ofertele
+    automate noi. Întoarce ce a trimis automat."""
+    run_due()
     if status is None:
         from app.festival import store as festival
 
@@ -129,6 +132,154 @@ def _owner(code: str) -> int | None:
 
 def revenue() -> dict:
     return docstore.get("core.crowd", "revenue") or {"total": 0.0, "sales": 0}
+
+
+# ---------------------------------------------------------------- campaniile organizatorului (manual sau programat)
+#
+# Organizatorul trimite o ofertă acum sau o programează (de exemplu la sfârșitul concertului principal).
+# Publicul: `zone` (cei văzuți într-o zonă), `inside` (toți cei din festival care își partajează locul) sau
+# `outside` (cei cu bilet care n-au intrat încă: îi chemi mai devreme sau pe altă poartă, ca să nu se adune la intrare).
+# Fiecare campanie are runda ei (negativă, sub CAMPAIGN_ROUND_BASE), deci un om poate primi oferte din campanii
+# diferite, dar una singură din aceeași campanie.
+
+CAMPAIGNS = "core.crowd_campaigns"
+CAMPAIGN_ROUND_BASE = -100000
+AUDIENCES = ("zone", "inside", "outside")
+
+
+def _zone_names() -> dict[str, str]:
+    from app.festival import store as festival
+
+    return {z["slug"]: z["name"] for z in festival.organizer_status()["zones"]}
+
+
+def audience(kind: str, from_zone: str | None = None) -> list[int]:
+    if kind == "zone":
+        return discounts.people_in_zone(from_zone) if from_zone else []
+    if kind == "inside":
+        return discounts.people_in_zone(None)
+    if kind == "outside":
+        return discounts.not_inside_ticket_holders()
+    return []
+
+
+def preview(kind: str, from_zone: str | None = None) -> dict:
+    return {"audience": kind, "from_zone": from_zone, "count": len(audience(kind, from_zone))}
+
+
+def _validate(kind: str, from_zone: str | None, to_zone: str) -> None:
+    from app.core.errors import Invalid
+
+    if kind not in AUDIENCES:
+        raise Invalid("Publicul trebuie să fie `zone`, `inside` sau `outside`.")
+    names = _zone_names()
+    if kind == "zone" and from_zone not in names:
+        raise Invalid("Alege zona din care pleacă oamenii.")
+    if to_zone not in STANDS:
+        raise Invalid("Zona în care trimiți oamenii trebuie să aibă un stand: " + ", ".join(STANDS) + ".")
+    if kind == "zone" and from_zone == to_zone:
+        raise Invalid("Zona de plecare și cea de sosire trebuie să fie diferite.")
+
+
+def _send(c: dict) -> dict:
+    names = _zone_names()
+    to_name = f"{names.get(c['to_zone'], c['to_zone'])}, la {STANDS[c['to_zone']]}"
+    if c["audience"] == "zone":
+        where_from = names.get(c["from_zone"], c["from_zone"])
+        title = f"E plin la {where_from}"
+    elif c["audience"] == "outside":
+        where_from, title = "intrare", "Intră mai devreme, ai reducere"
+    else:
+        where_from, title = "festival", "Ofertă de la organizatori"
+    r = discounts.send_offers(audience(c["audience"], c.get("from_zone")), c["round"], c["percent"], c["minutes"],
+                              title=title, where_from=where_from, to_zone=c["to_zone"], to_name=to_name,
+                              stand=STANDS[c["to_zone"]], message=c.get("message"))
+    return {**c, "status": "sent", "sent": r["sent"], "percent": r["percent"],
+            "sent_at": _now().isoformat(timespec="seconds")}
+
+
+def create_campaign(by_user_id: int, kind: str, to_zone: str, percent: int, minutes: int,
+                    from_zone: str | None = None, send_at: datetime | None = None, message: str | None = None) -> dict:
+    """O campanie nouă: trimisă acum (fără `send_at` sau cu o oră trecută) sau programată."""
+    from app.core.errors import Conflict
+
+    _validate(kind, from_zone, to_zone)
+    s = discounts.settings()
+    if not s["enabled"]:
+        raise Conflict("Reducerile sunt oprite. Pornește-le din setări, apoi trimite.")
+    with _lock:
+        seq = (docstore.get("core.crowd", "campaign_seq") or {}).get("n", 0) + 1
+        docstore.put("core.crowd", "campaign_seq", {"n": seq})
+    # o oră fără fus (din <input type="datetime-local">) e ora festivalului, a României
+    when = (send_at if send_at.tzinfo else send_at.replace(tzinfo=ZoneInfo("Europe/Bucharest"))).astimezone(timezone.utc) \
+        if send_at else None
+    c = {"id": f"c{seq}", "round": CAMPAIGN_ROUND_BASE - seq, "audience": kind, "from_zone": from_zone if kind == "zone" else None,
+         "to_zone": to_zone, "stand": STANDS[to_zone], "percent": int(percent), "minutes": int(minutes),
+         "message": " ".join((message or "").split())[:140] or None, "created_by": by_user_id,
+         "created_at": _now().isoformat(timespec="seconds"),
+         "send_at": when.isoformat(timespec="seconds") if when else None,
+         "status": "scheduled", "sent": 0, "sent_at": None}
+    if not when or when <= _now():
+        c = _send(c)
+    docstore.put(CAMPAIGNS, c["id"], c)
+    return _campaign_out(c)
+
+
+def cancel_campaign(cid: str) -> dict:
+    from app.core.errors import Conflict, NotFound
+
+    with _lock:
+        c = docstore.get(CAMPAIGNS, cid)
+        if not c:
+            raise NotFound("Campania nu există.")
+        if c["status"] != "scheduled":
+            raise Conflict("Doar o campanie programată poate fi anulată.")
+        c["status"] = "cancelled"
+        docstore.put(CAMPAIGNS, cid, c)
+    return _campaign_out(c)
+
+
+def run_due() -> int:
+    """Trimite campaniile programate a căror oră a venit. Întoarce câte a trimis."""
+    now = _now()
+    n = 0
+    for c in docstore.find(CAMPAIGNS, status="scheduled"):
+        if c["send_at"] and datetime.fromisoformat(c["send_at"]) <= now:
+            with _lock:
+                fresh = docstore.get(CAMPAIGNS, c["id"])
+                if not fresh or fresh["status"] != "scheduled":
+                    continue
+                fresh["status"] = "sending"
+                docstore.put(CAMPAIGNS, c["id"], fresh)
+            docstore.put(CAMPAIGNS, c["id"], _send(fresh))
+            n += 1
+    return n
+
+
+def _campaign_out(c: dict) -> dict:
+    given, used = discounts.round_stats(c["round"]) if c["status"] == "sent" else (0, 0)
+    return {k: v for k, v in c.items() if k != "round"} | {"used": used}
+
+
+def campaigns() -> list[dict]:
+    rows = docstore.find(CAMPAIGNS)
+    return [_campaign_out(c) for c in sorted(rows, key=lambda c: c["created_at"], reverse=True)]
+
+
+def overview() -> dict:
+    """Tabloul organizatorului: zonele cu câți oameni ar primi o ofertă, sugestiile din prognoză, campaniile, încasările."""
+    from app.festival import store as festival
+
+    st = festival.organizer_status()
+    s = discounts.settings()
+    zones = [{"slug": z["slug"], "name": z["name"], "level": z["level"], "forecast_level": z.get("forecast_level", z["level"]),
+              "density": z["density"], "audience": len(discounts.people_in_zone(z["slug"])), "stand": STANDS.get(z["slug"])}
+             for z in st["zones"]]
+    suggestions = [{"from_zone": p["from"]["slug"], "to_zone": p["to"]["slug"], "stand": p["stand"], "percent": p["percent"]}
+                   for p in plan(st["zones"], s["max_percent"])]
+    return {"zones": zones, "suggestions": suggestions, "campaigns": campaigns(), "revenue": revenue(),
+            "outside": len(discounts.not_inside_ticket_holders()), "inside": len(discounts.people_in_zone(None)),
+            "auto": s.get("crowd_enabled", True), "max_percent": s["max_percent"]}
 
 
 # ---------------------------------------------------------------- firul din main.py

@@ -468,6 +468,18 @@ class DiscountSettingsBody(BaseModel):
     crowd_enabled: bool | None = None
 
 
+class CrowdCampaignBody(BaseModel):
+    """#210: oferta trimisă de organizator, acum sau la o oră (core/crowdflow.py)."""
+
+    audience: Literal["zone", "inside", "outside"]
+    from_zone: str | None = Field(default=None, max_length=60)
+    to_zone: str = Field(min_length=1, max_length=60)
+    percent: int = Field(ge=5, le=50)
+    minutes: int = Field(default=30, ge=5, le=240)
+    send_at: datetime | None = None
+    message: str | None = Field(default=None, max_length=140)
+
+
 class PlanetBody(BaseModel):
     """Editorul de planete: o planetă nouă (app/core/planets.py)."""
 
