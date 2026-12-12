@@ -95,9 +95,11 @@ dar cifrele de request-uri, KB și JS nu depind de rețea.
 | 3 | 0:45 | **Alex**, apoi **Onete** și **Petru** | Alimentează portofelul și plătește o limonadă → harta cu aglomerația și apa → asistentul, în engleză: „Who's playing now?” | „Biletul și banii sunt în același loc, iar ce rămâne se întoarce în cont. Asistentul răspunde în limba ta.” |
 | 4 | 1:15 | **Petru** și **Denis** | Andrei taie raza laser și apropie brățara → pe telefonul mamei apare „Andrei a intrat în festival”, iar cardul trece pe „În festival” → Andrei încearcă o bere din portofel și e refuzat (**Alex**) | „Poarta e reală. Mama află pe loc, sub o secundă, fără să-i urmărească locația. Iar un minor nu poate cumpăra alcool.” |
 | 5 | 1:50 | **Petru**, apoi **Robert** | Studioul artistului: fanii pe țări, harta orașelor (Clujul a urcat), recomandările AI → scrie un mesaj → Ioana îl primește în română, un fan din Germania în germană | „Artistul își vede comunitatea și le scrie tuturor, fiecăruia în limba lui.” |
-| 6 | 2:15 | **Onete** | Tabloul organizatorului: o zonă se umple → avertizarea „În 30 de minute, zona din fața scenei devine periculoasă” | „Organizatorul află cu jumătate de oră înainte. Datele de mulțime sunt simulate, scrie pe ecran.” |
+| 6 | 2:15 | **Onete** | Tabloul organizatorului (pornit de la 1:30, vezi mai jos): o zonă se umple → avertizarea „În 30 de minute, zona din fața scenei devine periculoasă” | „Organizatorul află cu jumătate de oră înainte. Datele de mulțime sunt simulate, scrie pe ecran.” |
 
 **La pasul 4:** notificarea și cardul se schimbă sub o secundă după ce poarta trimite evenimentul (măsurat local: notificarea în ~30 ms, cardul în ~40 ms), pentru că aplicația le primește pe un flux deschis (SSE), nu le cere din când în când. Dacă fluxul cade (rețeaua sălii), aplicația revine singură la o cerere la 5 secunde: atunci Denis spune fraza pregătită cât timp se actualizează, nu așteaptă în tăcere.
+
+**Pe la 1:30, în timpul pasului 4:** Onete apasă „Se umple fața scenei” pe `/organizator`, în fereastra lui. Avertizarea apare după 20–55 de secunde, iar pasul 6 are doar 15, deci trebuie pornită din timp. După ce apare, rămâne pe ecran până la pasul 6.
 
 ---
 
@@ -118,6 +120,9 @@ dar cifrele de request-uri, KB și JS nu depind de rețea.
 - [ ] `ANTHROPIC_API_KEY`, `GATE_API_KEY` și `DEMO_PASSWORD` în `backend/.env` pe laptopul de demo
 - [ ] firmware-ul ESP32 are adresa laptopului și `GATE_API_KEY` (doar local, niciodată în repo), iar numele de pe brățară e identic cu cel al lui Andrei din aplicație
 - [ ] telefonul mamei logat pe `/familie`, cu ecranul care nu se stinge
+- [ ] `ASSISTANT_DEMO_NOW=2027-07-17T22:30` în `backend/.env` pe laptopul de demo. Fără ea, „Who's playing now?” (pasul 3) folosește data reală, din decembrie, când nu cântă nimeni
+- [ ] Petru deschide `/studio` cu contul artistului cu cel mult 10 minute înainte de pasul 5: prima încărcare a recomandărilor AI durează circa 8 secunde, apoi apar imediat
+- [ ] pasul 2 merge („Vreau concert aici” pentru Cluj la Luna Vâlcu): depinde de #98 (Robert) și #99 (Petru)
 - [ ] pornește Docker cu **cel puțin 10 minute** înainte și intră o dată în fiecare cont demo: ecranul „Bun venit” apare doar la conturile create în ultimele 10 minute, o singură dată pe browser
 - [ ] înregistrare video a pasului 4 cu montajul real, pentru cazul în care pică tot
 - [ ] o repetiție completă cronometrată, cu toți cei 6
