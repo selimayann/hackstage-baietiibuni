@@ -406,6 +406,28 @@ Content-Type: application/json
 - **Asistentul** (`POST /assistant/chat`, neschimbat) răspunde în limba în care i se scrie; pentru un om logat, pornește de la `User.language`.
 - **Fără cheie API totul merge în continuare:** moderarea cade pe o listă de cuvinte, traducerea pe textul original cu o notă, iar recomandările pe reguli simple peste aceleași cifre.
 
+### Clipuri virale pe TikTok (server și pagină: Denis; `core/viral.py`, `pages/general/ViralClips.tsx`)
+
+Fanul postează pe TikTok un clip de la festival cu `#wavez` și codul lui personal (`#wvz…`), apoi pune în aplicație linkul și o captură de ecran a postării. Primește **30 de puncte la fiecare 100.000 de views, cel mult 300 pe clip** (cu 6 puncte pe leu, adică 5 lei în recompense la 100.000 de views).
+
+**De ce și captura:** TikTok nu dă descrierea, imaginea sau views-urile prin link (oEmbed întoarce doar playerul). Claude citește din captură descrierea, `#wavez`, codul și views-urile și spune dacă clipul e de la festival. Captura nu se păstrează.
+
+**Cum oprim punctele date aiurea:**
+- **codul personal:** doar hashtagul nu ajunge;
+- **un singur cont pe clip:** un clip TikTok, după id, se revendică o singură dată, de oricine (409);
+- **AI-ul decide doar când e sigur:** sigur de la festival → `approved`, sigur nu → `rejected`, altfel → `review`. În `review` ajung și capturile care par editate și cele fără views citite; organizatorul primește o notificare;
+- **puncte doar pentru creștere:** la o captură nouă se plătește doar diferența, iar views-urile nu scad niciodată.
+
+| Metodă | Rută | Cine | Ce face |
+|---|---|---|---|
+| GET | `/viral/me` | om logat | `ViralMe`: codul, regulile, clipurile mele |
+| POST | `/viral/clips` | om logat | `{url, screenshot}` (base64, cu sau fără `data:`; PNG, JPEG, WebP; cel mult 5 MB) → `ViralClip` cu `points_awarded`. 400 dacă lipsește `#wavez` sau codul, 409 dacă clipul a fost trimis |
+| POST | `/viral/clips/{id}/refresh` | autorul | `{screenshot}` → punctele noi, dacă views-urile au trecut de încă un prag |
+| GET | `/organizer/viral` | organizator | `ViralQueue`: de verificat, ultimele, aprobate, views, puncte date, cost în lei |
+| POST | `/organizer/viral/{id}` | organizator | `{approve, views?}`: aprobă sau refuză; `views` când AI-ul nu le-a citit |
+
+Punctele intră în istoric cu motivul `clip` („Clip pe TikTok: … de views”). Limita: 6 trimiteri la 10 minute (`/api/viral/clips`), pentru că fiecare apelează Claude.
+
 ## WAVEZ 2: găsește-ți oamenii, reducerile de la Zirka, planetele (Ayan)
 
 Povestea și regulile sunt în `docs/WAVEZ2.md`. Toate rutele sunt sub `/api` și cer cont (401 fără), în afară de planete și de ruta plăcilor. Serverul e pe `main`; tipurile sunt în `types.ts`, funcțiile în `client.ts` și `src/api/location.ts`.

@@ -48,6 +48,7 @@ const Friends = lazy(() => import('./pages/friends/Friends'))
 const Helios = lazy(() => import('./pages/assistant/Helios'))
 const Discounts = lazy(() => import('./pages/wallet/Discounts'))
 const OrganizerDiscounts = lazy(() => import('./pages/wallet/OrganizerDiscounts'))
+const ViralClips = lazy(() => import('./pages/general/ViralClips'))
 const Privacy = lazy(() => import('./pages/general/Privacy'))
 
 const About = lazy(() => import('./pages/general/About'))
@@ -106,6 +107,8 @@ export default function App() {
             <Route path="planeta/:slug" element={<Navigate to={{ pathname: '/', hash: '#galaxie' }} replace />} />
             <Route path="reduceri" element={page(<Discounts />)} />
             <Route path="organizator/reduceri" element={page(<OrganizerDiscounts />)} />
+            <Route path="organizator/clipuri" element={page(<ViralClips />)} />
+            <Route path="clipuri-virale" element={page(<ViralClips />)} />
             <Route path="confidentialitate" element={page(<Privacy />)} />
 
             <Route path="despre" element={page(<About />)} />
