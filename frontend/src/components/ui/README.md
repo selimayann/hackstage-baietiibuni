@@ -16,6 +16,7 @@ import { Button, Card, Badge, Price, PriceBreakdown, QuantityStepper, EmptyState
 | `Dialog` | Modal pe `<dialog>` nativ. Esc și click pe fundal închid. `size="sheet"`: pe telefon tot ecranul, pe desktop sus, centrat. | `<Dialog open={o} onClose={…} title="Personalizează biletul" footer={…}>…</Dialog>` |
 | `Spinner`, `PageSpinner` | Încărcare. | `{loading && <PageSpinner />}` |
 | `EmptyState` | Liste goale. | `<EmptyState title="Coșul e gol" action={<Button to="/evenimente">Vezi evenimente</Button>} />` |
+| `PageHeader` | Antetul fiecărei pagini: etichetă, titlu (aceeași mărime peste tot), descriere, acțiuni. `tone="hud"` pe paginile HUD. | `<PageHeader eyebrow="Familie" title="Copiii tăi la festival" description="…" actions={<Button>Adaugă</Button>} />` |
 | `ErrorState` | Erori de rețea/API, cu `onRetry`. | `<ErrorState error={e} onRetry={reload} />` |
 | `QuantityStepper` | − / + pentru cantitate. | `<QuantityStepper label="bilete GA" value={q} onChange={setQ} max={10} />` |
 | `Price` | Preț final în RON, cu „include comisioane”. `from` → „de la”. | `<Price amount={p.price_total} oldAmount={p.old_price} />` |

@@ -1,0 +1,29 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Adresa aplicației web pe care o deschide telefonul. Pentru alt server: gradlew assembleDebug -PappUrl=https://...
+def appUrl = project.findProperty('appUrl') ?: 'https://valuri.onrender.com'
+
+android {
+    namespace 'ro.wavez.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'ro.wavez.app'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+        buildConfigField 'String', 'APP_URL', "\"${appUrl}\""
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

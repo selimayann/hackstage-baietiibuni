@@ -59,12 +59,12 @@ function GateMode({ ticket, onClose }: { ticket: Ticket; onClose: () => void }) 
   }, [onClose])
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Biletul pentru scanare" className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-white p-6 text-slate-900">
+    <div role="dialog" aria-modal="true" aria-label="Biletul pentru scanare" className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-white p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] text-slate-900">
       <button
         ref={closeRef}
         type="button"
         onClick={onClose}
-        className="absolute right-4 top-4 grid h-11 w-11 place-items-center rounded-full bg-slate-100 hover:bg-slate-200 focus-visible:outline-2 focus-visible:outline-sky-600"
+        className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] grid h-11 w-11 place-items-center rounded-full bg-slate-100 hover:bg-slate-200 focus-visible:outline-2 focus-visible:outline-sky-600"
         aria-label="Închide"
       >
         <X />
