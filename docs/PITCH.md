@@ -72,7 +72,7 @@ impact 30% · funcționalitate 25% · originalitate 20% · aplicabilitate 15% ·
 - **ecranul mare:** laptopul, browser pe `http://localhost:8080`, zoom 125%, cu sunetul pornit (Aphelios vorbește);
 - **telefonul mamei:** logat cu contul de părinte pe `/familie`, oglindit pe ecran sau ținut în cadrul camerei. Dacă nu avem telefon în aceeași rețea: o a doua fereastră a browserului, alături;
 - **telefoanele Ioanei și Lenei:** în același grup, cu locația pornită (ecranul cu permisiunile trecut dinainte);
-- **montajul lui Petru** (poarta și placa de zonă de la Scena Plajei) alimentat, pe aceeași rețea cu laptopul, cu brățara lui Andrei la îndemână;
+- **montajul lui Petru** (poarta și placa de zonă de la NIBIRU Central Stage) alimentat, pe aceeași rețea cu laptopul, cu brățara lui Andrei la îndemână;
 - **planeta de pornire:** aplicația pornește deja pe VALURI, deci butonul „Mergi pe VALURI” nu apare. Robert alege **BRUMAR** înainte de demo și lasă deschisă pagina `/planete`, ca la pasul 1 să se vadă mutarea pe VALURI;
 - **coșul Ioanei:** un bilet pus în coș chiar înainte de demo (coșul ține locurile doar un timp), ca la pasul 5 să apară „Pune-o în coș”. Cu coșul gol, butonul e „Copiază”.
 
@@ -80,8 +80,8 @@ impact 30% · funcționalitate 25% · originalitate 20% · aplicabilitate 15% ·
 |---|---|---|---|---|
 | 1 | 0:00 | **Robert** | `/planete` (pornit pe BRUMAR): galaxia Talaz → alege planeta VALURI, live; antetul trece pe VALURI. **Cât e pe BRUMAR, nu deschide pagina de start**: titlul și numărătoarea rămân pentru VALURI | „Fiecare festival e o planetă. Alegem VALURI, iar toată aplicația se mută pe ea.” |
 | 2 | 0:15 | **Robert** | Contul Ioanei, pe pagina lui Luna Vâlcu: sneak peek blocat → se abonează (simulat) → îl deschide, apar punctele → „Vreau concert aici” pentru Cluj | „Ioana află prima de piesa nouă, iar Clujul tocmai a cerut un concert.” |
-| 3 | 0:40 | **Robert** și **Ayan** | `/prieteni`, harta-radar: Lena apasă „Sunt aici” la Scena Plajei → Ioana o vede în câteva secunde → **tăiem rețeaua** (modul avion): punctul de întâlnire și ultimul loc rămân pe ecran, marcate „ultimul loc cunoscut” | „Fără semnal, telefonul trimite un cod anonim prin Bluetooth. Un alt telefon cu WAVEZ, care are internet, îl duce la server.” |
-| 4 | 1:10 | **Petru** și **Denis** | Andrei trece pe la poartă (laser + brățară) → pe telefonul mamei apare „Andrei a intrat în festival” → placa de la Scena Plajei îi vede brățara → pe cardul lui Andrei: „lângă Scena Plajei, acum câteva secunde” → Andrei încearcă o bere și e refuzat (**Alex**) | „Mama află pe loc. Vede unde e Andrei doar pentru că și el a pornit împărțirea, iar el vede că ea îl vede. Și un minor nu poate cumpăra alcool.” |
+| 3 | 0:40 | **Robert** și **Ayan** | `/prieteni`, harta-radar: Lena apasă „Sunt aici” la NIBIRU Central Stage → Ioana o vede în câteva secunde → **tăiem rețeaua** (modul avion): punctul de întâlnire și ultimul loc rămân pe ecran, marcate „ultimul loc cunoscut” | „Fără semnal, telefonul trimite un cod anonim prin Bluetooth. Un alt telefon cu WAVEZ, care are internet, îl duce la server.” |
+| 4 | 1:10 | **Petru** și **Denis** | Andrei trece pe la poartă (laser + brățară) → pe telefonul mamei apare „Andrei a intrat în festival” → placa de la NIBIRU Central Stage îi vede brățara → pe cardul lui Andrei: „lângă NIBIRU Central Stage, acum câteva secunde” → Andrei încearcă o bere și e refuzat (**Alex**) | „Mama află pe loc. Vede unde e Andrei doar pentru că și el a pornit împărțirea, iar el vede că ea îl vede. Și un minor nu poate cumpăra alcool.” |
 | 5 | 1:45 | **Petru**, apoi **Alex** | Ecranul lui Aphelios, cu voce: mama întreabă „Aphelios, unde e Andrei?” → Aphelios răspunde cu voce și text → Ioana: „Aphelios, îmi dai o reducere?” → *doar dacă Aphelios cere un motiv* (nu o face mereu), Ioana: „Vin cu Lena, e primul nostru festival!” → cardul cu codul (~3 s) → „Pune-o în coș” | „Aphelios te duce oriunde în aplicație. Reducerea o hotărăște serverul, în limitele puse de organizator: Aphelios doar o cere.” |
 | 6 | 2:10 | **Petru**, apoi **Robert** | Studioul artistului: harta orașelor (Clujul a urcat), recomandările AI → scrie un mesaj → Ioana îl primește în română, Lena în germană | „Artistul își vede comunitatea și le scrie tuturor, fiecăruia în limba lui.” |
 | 7 | 2:25 | **Onete** | Tabloul organizatorului (pornit de la 1:30): avertizarea „În 30 de minute, zona din fața scenei devine periculoasă” | „Organizatorul află cu jumătate de oră înainte. Vede doar cifre, nu oameni. Datele de mulțime sunt simulate, scrie pe ecran.” |
@@ -106,7 +106,7 @@ impact 30% · funcționalitate 25% · originalitate 20% · aplicabilitate 15% ·
 
 | Ce pică | Ce facem |
 |---|---|
-| **Telefoanele sau Bluetooth-ul** (pasul 3) | Brățara și placa lui Petru fac același lucru: placa de la Scena Plajei vede brățara lui Andrei și trimite zona la server, pe același drum. Dacă nici placa nu merge: simulatorul `/poarta`, „Punct de zonă”. Pe radar, omul apare la fel. |
+| **Telefoanele sau Bluetooth-ul** (pasul 3) | Brățara și placa lui Petru fac același lucru: placa de la NIBIRU Central Stage vede brățara lui Andrei și trimite zona la server, pe același drum. Dacă nici placa nu merge: simulatorul `/poarta`, „Punct de zonă”. Pe radar, omul apare la fel. |
 | **GPS-ul în sală** (pe interior nu prinde) | Pe harta-radar, omul apasă zona și alege „Sunt aici”. Spunem asta deschis: „în sală nu avem GPS, la festival da”. |
 | **Aplicația de Android** | Același demo din browser, pe telefon. Bluetooth-ul între telefoane îl arătăm cu placa. |
 | **Montajul de la poartă** (WiFi, placă, cititor) | Petru deschide simulatorul `/poarta` și trimite același „Andrei / intrat / Poarta 1”. Pe telefonul mamei se întâmplă exact același lucru. |
