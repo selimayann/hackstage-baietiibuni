@@ -299,7 +299,7 @@ export const payFromWallet = (sku: string, qty = 1) => api<Wallet>('/wallet/pay'
 export const refundWallet = () => api<Wallet>('/wallet/refund', post())
 /**
  * Plata cu brățara, pornită de stand (simulatorul de stand). Cere cheia porții, ca `sendGateEvent`.
- * Omul e găsit după cipul brățării (`rfid_uid`) sau, în demo, după numele de pe brățară (`fan_name`).
+ * Omul e găsit după cipul brățării (`rfid_uid`). Numele (`fan_name`) merge doar în modul demo și doar fără cip.
  */
 export async function bandPay(
   apiKey: string,
