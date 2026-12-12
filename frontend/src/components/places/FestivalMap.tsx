@@ -5,6 +5,8 @@ import { cn } from '../ui'
 import { CATEGORIES, type MapPlace } from './categories'
 import FestivalArt from './FestivalArt'
 import type { Route } from './route'
+import RouteLine from './RouteLine'
+import { startsAbove } from './routeLabels'
 
 /** Locurile desenate mari pe hartă: rămân mereu pe ea, ca repere. */
 const LANDMARKS = ['scena-dunelor', 'scena-plajei', 'faleza-valurilor', 'curtea-cu-nuci', 'camping-pescarusul', 'terenuri-padel']
@@ -50,10 +52,6 @@ export default function FestivalMap({ all, places, selectedSlug, onSelect, zones
     if (route && window.matchMedia('(max-width: 1023px)').matches) box.current?.scrollIntoView({ block: 'nearest' })
   }, [route])
 
-  // Etichetele capetelor stau în afara rutei, ca să nu se acopere între ele
-  const start = route?.line[0]
-  const startAbove = !!route && !!start && start[1] < route.line[route.line.length - 1][1]
-
   return (
     <div ref={box} role="group" aria-label="Harta festivalului" className="scroll-mt-20 scroll-mb-20 overflow-x-auto rounded-3xl border border-line [scrollbar-color:var(--color-line-strong)_transparent]">
       <div className="relative isolate aspect-[1000/640] min-w-[760px] overflow-hidden">
@@ -68,15 +66,7 @@ export default function FestivalMap({ all, places, selectedSlug, onSelect, zones
           </svg>
         )}
 
-        {route && (
-          <svg viewBox="0 0 1000 640" aria-hidden className="pointer-events-none absolute inset-0 z-10 size-full">
-            <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points={route.line.join(' ')} stroke="#020617" strokeWidth="13" />
-              <polyline points={route.line.join(' ')} stroke="#fff" strokeWidth="6" strokeDasharray="1 13" />
-            </g>
-            <circle cx={route.line[0][0]} cy={route.line[0][1]} r="11" fill="#fff" stroke="#020617" strokeWidth="5" />
-          </svg>
-        )}
+        {route && <RouteLine route={route} />}
 
         {landmarks.map((p) => p.map_xy && (
           <button
@@ -131,21 +121,13 @@ export default function FestivalMap({ all, places, selectedSlug, onSelect, zones
             >
               <Icon aria-hidden className={chosen ? 'size-6' : 'size-4'} strokeWidth={2.5} />
               {chosen && (
-                <span className={cn('absolute rounded-full bg-primary px-2.5 py-0.5 text-sm font-bold whitespace-nowrap text-on-primary', (route ? startAbove : p.map_xy[1] < 15) ? 'top-full mt-2' : 'bottom-full mb-2', p.map_xy[0] < 12 ? 'left-0' : p.map_xy[0] > 88 ? 'right-0' : '')}>
+                <span className={cn('absolute rounded-full bg-primary px-2.5 py-0.5 text-sm font-bold whitespace-nowrap text-on-primary', (route ? startsAbove(route) : p.map_xy[1] < 15) ? 'top-full mt-2' : 'bottom-full mb-2', p.map_xy[0] < 12 ? 'left-0' : p.map_xy[0] > 88 ? 'right-0' : '')}>
                   {p.name}{route && ` · ${route.minutes} min`}
                 </span>
               )}
             </button>
           )
         })}
-        {start && (
-          <span
-            style={{ left: `${start[0] / 10}%`, top: `${start[1] / 6.4}%` }}
-            className={cn(
-              'pointer-events-none absolute z-20 rounded-full bg-white px-2.5 py-0.5 text-sm font-bold whitespace-nowrap text-slate-950',
-              startAbove ? '-translate-y-[170%]' : 'translate-y-[70%]',
-              start[0] < 80 ? '' : start[0] > 920 ? '-translate-x-full' : '-translate-x-1/2',
-            )}
           >
             Ești aici
           </span>
