@@ -63,6 +63,14 @@ def broadcasts(slug: str = Depends(artist_or_demo)) -> list[dict]:
     return store.broadcasts(slug)
 
 
+@router.get("/studio/summary")
+def summary(user: dict = Depends(auth.require_user), artist_slug: str = Depends(artist_or_demo)) -> dict:
+    """Rezumatul zilei (P3): generat o dată pe zi; artistul îl primește și ca notificare."""
+    name = (services.get_artist(artist_slug) or {}).get("name") or artist_slug
+    is_artist = user.get("role") == "artist" and user.get("artist_slug") == artist_slug
+    return store.daily_summary(artist_slug, name, user["id"] if is_artist else None)
+
+
 class ModerationRequest(BaseModel):
     text: str = Field(..., max_length=moderation.MAX_CHARS)
 
