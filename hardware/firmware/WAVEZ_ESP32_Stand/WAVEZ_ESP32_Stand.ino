@@ -33,8 +33,9 @@
     uid A1B2C3D4     plateste ca si cum s-ar fi scanat cardul cu UID-ul asta
     nume Andrei      plateste dupa numele de pe bratara (merge DOAR daca serverul are DEMO_SEED=1)
 
-  Cipul trebuie sa fie legat de un cont pe server (wristbands.rfid_uid). Pana atunci, raspunsul e
-  "Bratara necunoscuta" (vezi issue-ul #183).
+  Cipul trebuie sa fie legat de un cont pe server (wristbands.rfid_uid), altfel raspunsul e "Bratara necunoscuta".
+  Bratarile demo au deja cipurile A1B2C3D4 (Andrei), 11223344 (Maria), 55667788 (Ioana).
+  Un card real se leaga in aplicatie: /poarta, "Bratara mea" -> "Cipul bratarii", cu UID-ul afisat aici in Serial.
 */
 
 #include <Arduino.h>
