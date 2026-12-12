@@ -93,7 +93,7 @@ export default function OrganizerDiscounts() {
         <EmptyState
           icon={<ShieldCheck className="size-7" />}
           title="Doar pentru organizatori"
-          description="Aici se pun limitele reducerilor date de Zirka. Reducerile tale sunt în „Reducerile mele”."
+          description="Aici se pun limitele reducerilor date de Aphelios. Reducerile tale sunt în „Reducerile mele”."
           action={<Button to="/reduceri">Reducerile mele</Button>}
         />
       </section>
@@ -121,7 +121,7 @@ export default function OrganizerDiscounts() {
         }),
       )
       setSaved(
-        newRound ? 'Am pornit o rundă nouă. Reducerile date până acum rămân valabile.' : 'Setările sunt salvate. Zirka le folosește de la următoarea cerere.',
+        newRound ? 'Am pornit o rundă nouă. Reducerile date până acum rămân valabile.' : 'Setările sunt salvate. Aphelios le folosește de la următoarea cerere.',
       )
     } catch (e) {
       setSaveErr(messageOf(e, 'Nu am putut salva setările.'))
@@ -140,9 +140,9 @@ export default function OrganizerDiscounts() {
 
   return (
     <section className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
-      <h1 className="text-4xl text-ink sm:text-5xl">Reducerile lui Zirka</h1>
+      <h1 className="text-4xl text-ink sm:text-5xl">Reducerile lui Aphelios</h1>
       <p className="mb-6 mt-2 max-w-2xl text-muted">
-        Tu pui limitele, serverul hotărăște fiecare reducere, iar Zirka doar cere. Un cont primește cel mult una. Banii sunt simulați.
+        Tu pui limitele, serverul hotărăște fiecare reducere, iar Aphelios doar cere. Un cont primește cel mult una. Banii sunt simulați.
       </p>
 
       <Card as="section" aria-labelledby="stat-h" className="mb-6">
@@ -166,9 +166,9 @@ export default function OrganizerDiscounts() {
         <p className="mt-3 text-sm text-muted">
           {settings.enabled
             ? left > 0
-              ? 'Zirka poate da reduceri acum.'
-              : 'S-au dat toate: Zirka refuză politicos până la o rundă nouă.'
-            : 'Oprite: Zirka nu dă reduceri.'}
+              ? 'Aphelios poate da reduceri acum.'
+              : 'S-au dat toate: Aphelios refuză politicos până la o rundă nouă.'
+            : 'Oprite: Aphelios nu dă reduceri.'}
         </p>
       </Card>
 
@@ -177,7 +177,7 @@ export default function OrganizerDiscounts() {
           <h2 id="set-h" className="text-2xl text-ink">
             Limitele
           </h2>
-          <Checkbox label="Zirka poate da reduceri" checked={form.enabled} onChange={(e) => set('enabled', e.target.checked)} />
+          <Checkbox label="Aphelios poate da reduceri" checked={form.enabled} onChange={(e) => set('enabled', e.target.checked)} />
           <div className="grid gap-4 sm:grid-cols-3">
             <Input
               label="Procent maxim"
