@@ -442,6 +442,7 @@ function Shell() {
                   to={n.to}
                   className={({ isActive }) => cn('mm-big group', isActive && 'is-active')}
                 >
+                  <span aria-hidden="true" className="mm-dot" />
                   <span className="mm-big-label">{n.label}</span>
                   {HINTS[n.to] && <span className="mm-big-hint">{HINTS[n.to]}</span>}
                 </NavLink>
@@ -464,11 +465,11 @@ function Shell() {
                             className={({ isActive }) =>
                               cn(
                                 'group flex min-h-12 items-center gap-3 rounded-2xl px-3 text-[16px] transition-colors',
-                                isActive ? 'bg-subtle text-primary' : 'text-ink hover:bg-surface',
+                                isActive ? 'bg-pop-coral/15 text-pop-coral' : 'text-ink hover:bg-surface',
                               )
                             }
                           >
-                            <n.icon aria-hidden="true" className="size-[18px] text-muted transition-colors group-hover:text-primary" />
+                            <n.icon aria-hidden="true" className="size-[18px] text-pop-coral" />
                             {n.label}
                           </NavLink>
                         </li>
