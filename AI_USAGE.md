@@ -71,6 +71,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `backend/app/assistant/tools.py` | Erorile din servicii (ex. dată invalidă) ajung la model ca eroare de tool, nu opresc conversația | da |
 | 2026-12-12 | `backend/app/assistant/{tools.py,README.md}` | Scoaterea datelor de test (stubs) după livrarea lui Onete; scenariile de demo verificate cu Claude real | da |
 | 2026-12-12 | `frontend/src/components/assistant/AssistantWidget.tsx`, `backend/app/assistant/agent.py`, `docs/demo/asistent-pasii-7-8.md` | Widget pe tema de festival (tokenii lui Denis), deschidere din Acasă (`assistant:open`), sugestiile din pitch, prompt care caută și în descrierile locurilor, transcrierea pașilor 7–8 | da (testat cu Claude real) |
+| 2026-12-12 | `backend/app/assistant/{tools,agent}.py`, `docs/demo/asistent-pasii-7-8.md` | Ziua săptămânii calculată în Python (câmpuri `*_zi` și calendarul sezonului în prompt), regula de vârstă pentru tot planul (#14, #39), transcrierea refăcută | da (testat cu Claude real) |
 
 ## Onete
 
