@@ -142,6 +142,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `route.ts`, `RoutePanel.tsx`, `FestivalMap.tsx`, `FestivalArt.tsx`, `MapPage.tsx` | WAVEZ P3: ruta pe harta festivalului până la cel mai apropiat punct de apă sau de prim ajutor | da |
 | 2026-12-12 | `zones.json`, `festival/store.py`, `routers/festival.py` | WAVEZ 2: zonele cu rază și planetă, `GET /zones` | nu |
 | 2026-12-12 | `ZoneMap.tsx`, `PlanetArt.tsx`, `RouteLine.tsx`, `route.ts`, `zones.json` | WAVEZ 2: harta pe zone pentru toate planetele, drumul între zone, zonele planetelor noi | nu |
+| 2026-12-12 | `MapPage.tsx`, `RoutePanel.tsx`, `RouteLine.tsx`, `FestivalMap.tsx` | WAVEZ 2: drumul până la zona unui prieten, pe `/harta` | nu |
 
 ## Denis
 
