@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Bus, ChevronDown, DoorOpen, LogOut, ShieldAlert, Ticket } from 'lucide-react'
 import { getChildGateEvents } from '../../api/client'
-import type { FamilyMember, GateEvent } from '../../api/types'
+import type { FamilyMember, GateEvent, Person } from '../../api/types'
 import { Button, Card, Spinner, cn, formatRON } from '../ui'
 import AssignTicketDialog from './AssignTicketDialog'
+import ChildPlace from './ChildPlace'
 import GivenTickets from './GivenTickets'
 import { EVENT_LABEL, STATUS_LABEL, formatDay, formatTime, statusOf } from './gate'
 import { REFRESH_ON, usePoll } from './usePoll'
@@ -55,7 +56,18 @@ function History({ child }: { child: FamilyMember }) {
   )
 }
 
-export default function ChildCard({ child, onRemove }: { child: FamilyMember; onRemove?: () => void }) {
+export default function ChildCard({
+  child,
+  person,
+  placeUnavailable,
+  onRemove,
+}: {
+  child: FamilyMember
+  /** din getPeople(): ultimul loc, doar dacă și copilul își împarte locația (WAVEZ 2) */
+  person?: Person
+  placeUnavailable?: boolean
+  onRemove?: () => void
+}) {
   const status = statusOf(child)
   const [open, setOpen] = useState(false)
   const [giving, setGiving] = useState(0)
@@ -119,6 +131,10 @@ export default function ChildCard({ child, onRemove }: { child: FamilyMember; on
           <p className="mt-1 text-lg font-bold text-price tabular-nums">{formatRON(child.wallet_balance)}</p>
         </div>
       )}
+      </div>
+
+      <div className="mt-3">
+        <ChildPlace child={child} person={person} unavailable={placeUnavailable} />
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">

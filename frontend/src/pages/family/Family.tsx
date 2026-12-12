@@ -1,30 +1,37 @@
 // Owner: Denis. Task: docs/team/denis.md, „WAVEZ” P1.4 și P1.5. Contract: docs/API_CONTRACT.md,
 // „Familie, brățară, poartă și notificări”. Zona părinților: momentul central din demo.
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { EyeOff, HeartHandshake, Plus, ShieldCheck } from 'lucide-react'
-import { getFamily, removeFamilyMember } from '../../api/client'
+import { getFamily, getPeople, removeFamilyMember } from '../../api/client'
 import type { FamilyMember } from '../../api/types'
 import ChildCard from '../../components/family/ChildCard'
 import InviteDialog from '../../components/family/InviteDialog'
 import JoinFamily from '../../components/family/JoinFamily'
 import { REFRESH_ON, usePoll } from '../../components/family/usePoll'
+import WhoSeesMe from '../../components/family/WhoSeesMe'
 import WristbandCard from '../../components/family/WristbandCard'
 import { Button, Card, Dialog, EmptyState, ErrorState, PageSpinner } from '../../components/ui'
 import { toast } from '../../components/ui/Toast'
 import { useAuth } from '../../state/AuthContext'
 
-/** Ce vede părintele și ce nu (P1.5). Același text pentru părinte și pentru copil. */
+/** Ce vede părintele și ce nu (P1.5, regula nouă din docs/WAVEZ2.md). Același sens pentru părinte și pentru copil. */
 function PrivacyNote({ minor }: { minor: boolean }) {
   return (
     <aside aria-label="Ce vede părintele" className="flex gap-3 rounded-3xl bg-surface p-5 ring-1 ring-line">
       <EyeOff aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-link" />
       <div className="text-sm">
         <p className="font-bold text-ink">
-          {minor ? 'Părintele vede doar când intri și ieși pe la poartă,' : 'Vezi doar intrarea și ieșirea pe la poartă,'} nu locul în care{' '}
-          {minor ? 'te afli' : 'se află copilul'}.
+          {minor
+            ? 'Părintele vede când intri și ieși pe la poartă. Locul tău îl vede doar dacă pornești tu împărțirea.'
+            : 'Vezi când copilul intră și iese pe la poartă. Locul lui îl vezi doar dacă pornește el împărțirea.'}
         </p>
         <p className="mt-1 text-muted">
-          Fără localizare, fără mesaje, fără ce cumpără. Legătura se face doar cu acordul amândurora și o poate rupe oricare dintre voi.
+          Doar ultimul loc, fără istoric, ascuns după 24 de ore. Fără mesaje și fără ce cumpără. Legătura se face doar cu acordul
+          amândurora și o poate rupe oricare dintre voi.{' '}
+          <Link to="/confidentialitate" className="link">
+            Mai multe despre locație
+          </Link>
         </p>
       </div>
     </aside>
@@ -34,6 +41,8 @@ function PrivacyNote({ minor }: { minor: boolean }) {
 export default function Family() {
   const { user, loading } = useAuth()
   const family = usePoll(user ? getFamily : null, 5000, REFRESH_ON)
+  // Ultimul loc al copiilor (WAVEZ 2). Doar pentru părinte; copilul își vede locul în „Prietenii”.
+  const people = usePoll(user && !user.is_minor ? getPeople : null, 15000, REFRESH_ON)
   const [inviteOpen, setInviteOpen] = useState(false)
   const [inviteKey, setInviteKey] = useState(0)
   const [removing, setRemoving] = useState<FamilyMember | null>(null)
@@ -129,6 +138,7 @@ export default function Family() {
                 <JoinFamily onJoined={family.reload} />
               </div>
             </Card>
+            <WhoSeesMe />
             <WristbandCard defaultName={user.first_name} />
           </>
         ) : children.length === 0 ? (
@@ -141,7 +151,13 @@ export default function Family() {
         ) : (
           <section aria-label="Copiii legați de contul tău" className="flex flex-col gap-4">
             {children.map((c) => (
-              <ChildCard key={c.user_id} child={c} onRemove={() => setRemoving(c)} />
+              <ChildCard
+                key={c.user_id}
+                child={c}
+                person={people.data?.find((p) => p.user_id === c.user_id && p.relation === 'family')}
+                placeUnavailable={people.unavailable || (!!people.error && !people.data)}
+                onRemove={() => setRemoving(c)}
+              />
             ))}
           </section>
         )}
