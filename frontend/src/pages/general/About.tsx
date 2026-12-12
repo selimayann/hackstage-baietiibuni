@@ -206,7 +206,7 @@ export default function About() {
             Ce e real și ce nu
           </h2>
           <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-muted">
-            <li>{BRAND.name}, artiștii și locațiile sunt fictive. Nu folosim nume, imagini sau texte ale vreunei mărci reale.</li>
+            <li>Numele NIBIRU, locurile și artiștii apar cu acordul organizatorilor, doar pentru demo. Sponsorii și reclamele sunt fictive.</li>
             <li>Banii sunt simulați peste tot: bilete, portofel, abonamente, revânzare. Nu introduceți date de card reale.</li>
             <li>Datele live (aglomerația, alertele) sunt simulate: nu avem senzori. Notificările sunt doar în aplicație, fără SMS sau email.</li>
             <li>
