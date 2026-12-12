@@ -380,6 +380,8 @@ class JoinFamilyBody(BaseModel):
 
 class WristbandBody(BaseModel):
     display_name: str = Field(min_length=2, max_length=40)
+    # cipul brățării, pentru plata la stand; lipsă = rămâne cum e, text gol = se șterge
+    rfid_uid: str | None = Field(default=None, max_length=40)
 
 
 class ReadNotificationsBody(BaseModel):
@@ -443,6 +445,42 @@ class DiscountSettingsBody(BaseModel):
     total: int | None = None
     valid_hours: int | None = None
     new_round: bool = False
+
+
+class PlanetBody(BaseModel):
+    """Editorul de planete: o planetă nouă (app/core/planets.py)."""
+
+    name: str = Field(min_length=2, max_length=24)
+    kind: Literal["festival", "concert"]
+    city: str = Field(min_length=2, max_length=40)
+    starts_at: str = Field(min_length=10, max_length=10, description="AAAA-LL-ZZ")
+    ends_at: str = Field(min_length=10, max_length=10, description="AAAA-LL-ZZ")
+    color: str = Field(pattern=r"^#[0-9a-fA-F]{6}$")
+    venue: str | None = Field(default=None, max_length=60)
+    tagline: str | None = Field(default=None, max_length=140)
+    look: str | None = Field(default=None, max_length=12)
+    ring: bool | None = None
+    moons: int | None = Field(default=None, ge=0, le=3)
+    artists: list[str] | None = Field(default=None, max_length=12)
+    owner_email: str | None = Field(default=None, max_length=254)
+
+
+class PlanetPatchBody(BaseModel):
+    """Editorul de planete: schimbă doar câmpurile trimise."""
+
+    name: str | None = Field(default=None, min_length=2, max_length=24)
+    kind: Literal["festival", "concert"] | None = None
+    city: str | None = Field(default=None, min_length=2, max_length=40)
+    starts_at: str | None = Field(default=None, min_length=10, max_length=10)
+    ends_at: str | None = Field(default=None, min_length=10, max_length=10)
+    color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    venue: str | None = Field(default=None, max_length=60)
+    tagline: str | None = Field(default=None, max_length=140)
+    look: str | None = Field(default=None, max_length=12)
+    ring: bool | None = None
+    moons: int | None = Field(default=None, ge=0, le=3)
+    artists: list[str] | None = Field(default=None, max_length=12)
+    owner_email: str | None = Field(default=None, max_length=254)
 
 
 class GateEventBody(BaseModel):

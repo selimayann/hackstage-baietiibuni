@@ -19,7 +19,7 @@ from app.routers import assistant, auth, bookings, cart, catalog, checkout, cont
 from app.routers import community, family, festival, loyalty, market, studio, wallet  # noqa: E402  (WAVEZ)
 from app.routers import discounts, location  # noqa: E402  (WAVEZ 2)
 
-app = FastAPI(title="VALURI API", description="Proiect de hackathon. Date fictive, plăți simulate.")
+app = FastAPI(title="API", description="Proiect de hackathon. Date fictive, plăți simulate.")
 
 
 @app.exception_handler(CoreError)

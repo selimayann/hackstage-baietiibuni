@@ -418,13 +418,18 @@ Toate întorc lista mea de grupuri (`FriendGroup[]`).
 
 | Metodă | Rută | Ce face |
 |---|---|---|
-| GET | `/planets` | `Galaxy`: galaxia **Talaz** și planetele ei. Cele `live` sunt primele. |
+| GET | `/planets` | `Galaxy`: galaxia și planetele ei, cu tot cu cele făcute de organizatori în editor (`custom: true`). Planeta principală (**NIBIRU**, slug intern `valuri`) e mereu prima, apoi cele `live`. Fiecare planetă are și `look`, `ring`, `moons` pentru desen. |
 | GET | `/planets/{slug}` | `PlanetDetail`: planeta cu evenimentele ei. 404 dacă nu există. |
+| GET | `/organizer/planets` | Editorul de planete (rol `organizer` sau `artist`). `MyPlanets`: planetele făcute de tine sau primite, `can_create`, `left`, `looks`. |
+| POST | `/organizer/planets` `PlanetInput` | Rol `organizer`. O planetă nouă în galaxie (201, `MyPlanet`). Cel mult 6 de cont. 409 dacă numele există deja. Cu `owner_email`, planeta e dată unui cont de organizator sau de artist, care primește o notificare și o poate schimba; planeta unui artist îl are pe afiș. |
+| PATCH | `/organizer/planets/{slug}` | Schimbă doar câmpurile trimise. Cel care a făcut-o sau cel care a primit-o; 404 pentru altcineva și pentru planetele de bază. Doar cel care a făcut-o o poate da altcuiva (403). |
+| DELETE | `/organizer/planets/{slug}` | Rol `organizer`, doar cel care a făcut-o. 204. |
 | GET | `/zones?planet=` | (Onete) `Zone[]`: zonele unei planete, cu aglomerația de acum. Fără `planet`: `valuri`. O planetă fără zone întoarce `[]`. `slug` e unic pe toate planetele. |
 | GET | `/events?planet=` | Filtrul nou pe lista de evenimente. `EventSummary.planet` spune de ce planetă ține evenimentul. |
 
-- O planetă e un festival sau un concert mare: `valuri` (Constanța), `zenit` (București, afișată ca **VÂRTEJ**; `zenit` a rămas doar identificator intern) și `brumar` (Cluj-Napoca) sunt `live`, cu bilete; `amurg` (Timișoara) și `crivat` (Iași) sunt anunțate (`soon`). Datele sunt în `backend/app/data/planets.json`.
-- Un eveniment ține de o planetă prin câmpul `planet` din `events.json`. Fără câmp, e pe `valuri`.
+- O planetă e un festival sau un concert mare. Planeta principală e **NIBIRU** (Constanța); celelalte poartă numele planetelor din sistemul solar. Slug-urile vechi au rămas identificatori interni și nu se schimbă: `valuri` = NIBIRU, `zenit` = JUPITER (București), `brumar` = SATURN (Cluj-Napoca), `amurg` = MARTE (Timișoara), `crivat` = NEPTUN (Iași, planeta de gheață). Noi: `mercur`, `terra`, `venus`, `uranus`. Cele cu evenimente sunt `live`, restul `soon`. Datele de bază sunt în `backend/app/data/planets.json`; planetele din editor stau în baza de date.
+- Un eveniment ține de o planetă prin câmpul `planet` din `events.json`. Fără câmp, e pe planeta principală (`valuri`).
+- Numele afișat vine mereu de la server (`Planet.name`). Nu scrie nume de planete în cod.
 
 ### Acțiunile noi ale asistentului
 

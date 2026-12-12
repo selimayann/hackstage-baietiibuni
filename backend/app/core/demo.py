@@ -20,11 +20,12 @@ DEMO_ARTIST = "luna-valcu"
 DEMO_TICKET = "LV0710-GA"   # bilet simplu, fără alegeri, la un concert care n-a avut loc încă
 DEMO_RESALE_PRICE = 45.0    # sub prețul plătit (59 lei + taxe)
 
-# (email, prenume, nume, rol, data nașterii, limbă, țară, brățară: (nume, ble_id) sau None)
+# (email, prenume, nume, rol, data nașterii, limbă, țară, brățară: (nume, ble_id, cip RFID) sau None)
+# Cipurile sunt cele din `FANS` din firmware (#183), ca standul să găsească omul după brățară.
 ACCOUNTS = [
-    (f"ioana@{DOMAIN}", "Ioana", "Marin", "fan", "1999-04-12", "ro", "RO", ("Ioana", 3)),
-    (f"mama@{DOMAIN}", "Maria", "Ionescu", "fan", "1984-09-03", "ro", "RO", ("Maria", 2)),
-    (f"andrei@{DOMAIN}", "Andrei", "Ionescu", "fan", "2011-08-20", "ro", "RO", ("Andrei", 1)),
+    (f"ioana@{DOMAIN}", "Ioana", "Marin", "fan", "1999-04-12", "ro", "RO", ("Ioana", 3, "55667788")),
+    (f"mama@{DOMAIN}", "Maria", "Ionescu", "fan", "1984-09-03", "ro", "RO", ("Maria", 2, "11223344")),
+    (f"andrei@{DOMAIN}", "Andrei", "Ionescu", "fan", "2011-08-20", "ro", "RO", ("Andrei", 1, "A1B2C3D4")),
     (f"lena@{DOMAIN}", "Lena", "Fischer", "fan", "2001-01-27", "de", "DE", None),
     (f"artist@{DOMAIN}", "Luna", "Vâlcu", "artist", "1995-06-15", "ro", "RO", None),
     (f"organizator@{DOMAIN}", "Radu", "Stan", "organizer", "1988-02-10", "ro", "RO", None),
@@ -66,9 +67,13 @@ def seed() -> list[str]:
                 links.c.parent_id == parent, links.c.child_id == child)).first() is None:
             conn.execute(insert(links).values(parent_id=parent, child_id=child, created_at=datetime.now(timezone.utc)))
     for email, *_rest, band in ACCOUNTS:
-        if band and family.get_wristband(ids[email]) is None:
+        current = family.get_wristband(ids[email]) if band else None
+        if band and (current is None or not current.get("rfid_uid")):   # și brățările demo mai vechi primesc cipul
             try:
-                family.set_wristband(ids[email], band[0], ble_id=band[1])
+                if current is None:
+                    family.set_wristband(ids[email], band[0], ble_id=band[1], rfid_uid=band[2])
+                else:
+                    family.set_wristband(ids[email], current["display_name"], rfid_uid=band[2])
             except Exception as exc:  # numele sau numărul e luat de un cont real: demo-ul merge și fără
                 print(f"[demo] bratara {band[0]} nu a putut fi legata: {type(exc).__name__}")
     ioana = ids[f"ioana@{DOMAIN}"]
