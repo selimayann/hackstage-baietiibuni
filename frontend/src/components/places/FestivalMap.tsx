@@ -1,122 +1,107 @@
+import { useState } from 'react'
 import type { CrowdZone } from '../../api/types'
 import { LEVELS } from '../festival/levels'
+import { cn } from '../ui'
 import { CATEGORIES, MINOR, type MapPlace } from './categories'
-import FestivalArt from './FestivalArt'
+import { hasLogo, logoStyle } from './map3d/nibiru/logos'
 import MapPin from './MapPin'
 import MapScroller from './MapScroller'
-import type { Route, Spot } from './route'
+import PlanImage from './PlanImage'
+import type { Route } from './route'
 import RouteLine from './RouteLine'
 import { routeFocus, startsAbove } from './routeLabels'
 
-/** Locurile desenate mari pe hartă: rămân mereu pe ea, ca repere. */
-const LANDMARKS = ['scena-dunelor', 'scena-plajei', 'faleza-valurilor', 'curtea-cu-nuci', 'camping-pescarusul', 'terenuri-padel']
-
-/** Intrarea principală își arată mereu numele, ca scenele. */
-const NAMED = ['intrarea-nord']
-
-/** Unde stă eticheta fiecărei zone de aglomerație (zones.json), în procente, și cât de mare e pata ei, în pixeli din desen. */
-const ZONES: Record<string, { at: [number, number]; blob: [number, number, number] }> = {
-  'intrarea-nord': { at: [88.5, 26], blob: [885, 165, 48] },
-  'fata-scenei': { at: [86, 62], blob: [860, 375, 92] },
-  faleza: { at: [55.5, 75], blob: [560, 440, 88] },
-  camping: { at: [33.5, 33], blob: [335, 155, 92] },
-  'curtea-cu-nuci': { at: [33.5, 61.5], blob: [335, 340, 76] },
-  'scena-plajei': { at: [18.5, 80], blob: [185, 465, 80] },
-}
-
-/** Capătul rutei cade pe reperul ăsta sau chiar sub el, peste numele lui. */
-const isNear = (a: Spot, b: Spot) => !!a.map_xy && !!b.map_xy && Math.abs(a.map_xy[0] - b.map_xy[0]) < 5 && Math.abs(a.map_xy[1] - b.map_xy[1]) < 12
+/** Reperele cu nume mereu scris. Restul locurilor își arată numele când apropii harta sau treci peste ele. */
+const NAMED = ['scena-dunelor', 'scena-plajei', 'faleza-valurilor', 'curtea-cu-nuci', 'camping-pescarusul', 'poarta-vest', 'poarta-sud', 'plaja', 'muzeul-planetelor', 'hype-play', 'parcare-1']
+/** Ce se vede pe harta întreagă, fără filtre. Magazinele și standurile apar când apropii harta. */
+const OVERVIEW = [...NAMED, 'parc-distractii', 'parcare-2', 'autogara', 'epava', 'space-theater', 'the-fool', 'magazin-lidl', 'roata-panoramica', 'roller-rink', 'terenuri-padel', 'baschet', 'tiroliana-lidl', 'spital', 'caravana-medicala', 'help-desk', 'wc-berarie', 'wc-promenada', 'wc-arena']
+/** Unde stă eticheta fiecărei zone de aglomerație față de centrul ei, în procente. */
+const LABEL_BELOW = 7
 
 interface Props {
-  /** toate locurile, pentru repere */
-  all: MapPlace[]
   /** pinii ceruți de filtre */
   places: MapPlace[]
+  /** omul a ales o categorie sau caută ceva: se arată toate rezultatele, oricât de departe e harta */
+  filtered?: boolean
   selectedSlug?: string
   onSelect: (slug: string) => void
-  zones?: CrowdZone[]
+  zones?: (CrowdZone & { x?: number; y?: number; size?: number })[]
   /** ruta până la un punct de apă, de prim ajutor sau până la zona unui prieten */
   route?: Route
 }
 
-/** Pe telefon desenul e mai lat decât ecranul și se derulează pe orizontală, ca pinii să rămână ușor de atins. */
-export default function FestivalMap({ all, places, selectedSlug, onSelect, zones, route }: Props) {
-  const landmarks = all.filter((p) => LANDMARKS.includes(p.slug))
-  const pins = places.filter((p) => !LANDMARKS.includes(p.slug))
-  const target = all.find((p) => p.slug === selectedSlug)
+/** Pe telefon desenul e mai lat decât ecranul și se derulează, ca pinii să rămână ușor de atins. */
+export default function FestivalMap({ places, filtered = false, selectedSlug, onSelect, zones, route }: Props) {
+  const [zoom, setZoom] = useState(1)
+  const target = places.find((p) => p.slug === selectedSlug)
+  const pins = places.filter((p) => filtered || zoom > 1 || p.slug === selectedSlug || OVERVIEW.includes(p.slug))
 
-  // Locul ales din listă sau ruta ajunge în centru; fără ele, harta pornește din stânga, unde niciun nume nu e tăiat
-  const x = route ? routeFocus(route) : (target?.map_xy?.[0] ?? 0)
+  // Locul ales din listă sau ruta ajunge în centru; fără ele, harta pornește de la festival, nu de la parcări
+  const middle = route && ([routeFocus(route), (route.line[0][1] + route.line[route.line.length - 1][1]) / 12.8] as [number, number])
   return (
-    <MapScroller label="Harta festivalului" focus={x} minWidth="min-w-[760px]" reveal={route}>
-        <FestivalArt />
-        {zones && (
-          <svg viewBox="0 0 1000 640" aria-hidden className="absolute inset-0 size-full">
-            {zones.map((z) => {
-              const [cx, cy, r] = ZONES[z.slug]?.blob ?? []
-              const { color } = LEVELS[z.level]
-              return r && <ellipse key={z.slug} cx={cx} cy={cy} rx={r} ry={r * 0.7} fill={color} fillOpacity=".4" stroke={color} strokeWidth="4" />
-            })}
-          </svg>
-        )}
+    <MapScroller label="Planul festivalului" focus={middle ?? target?.map_xy ?? 55} minWidth="min-w-[760px]" reveal={route} zoom={zoom} onZoom={setZoom}>
+      <PlanImage />
+      {zones && (
+        <svg viewBox="0 0 1000 640" aria-hidden className="absolute inset-0 size-full">
+          {zones.map((z) => {
+            const { color } = LEVELS[z.level]
+            return z.x && z.y && z.size && <ellipse key={z.slug} cx={z.x * 10} cy={z.y * 6.4} rx={z.size * 10} ry={z.size * 8} fill={color} fillOpacity=".5" stroke={color} strokeWidth="4" />
+          })}
+        </svg>
+      )}
 
-        {route && <RouteLine route={route} end={selectedSlug === route.to.slug ? undefined : `${route.to.name} · ${route.minutes} min`} />}
+      {route && <RouteLine route={route} end={selectedSlug === route.to.slug ? undefined : `${route.to.name} · ${route.minutes} min`} />}
 
-        {landmarks.map((p) => p.map_xy && (
-          <button
-            key={p.slug}
-            type="button"
-            aria-pressed={p.slug === selectedSlug}
-            aria-label={p.name}
-            onClick={() => onSelect(p.slug)}
-            style={{ left: `${p.map_xy[0]}%`, top: `${p.map_xy[1]}%` }}
-            className="group absolute flex h-[17%] w-[14%] -translate-x-1/2 -translate-y-1/2 items-end justify-center rounded-3xl aria-pressed:ring-3 aria-pressed:ring-primary"
+      {zones?.map((z) => {
+        const { color, label } = LEVELS[z.level]
+        return z.x && z.y && (
+          <span
+            key={z.slug}
+            style={{ left: `${z.x}%`, top: `${z.y + LABEL_BELOW}%` }}
+            className="map-label pointer-events-none absolute z-[6] flex -translate-x-1/2 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs leading-tight font-semibold whitespace-nowrap"
           >
-            {/* Cu aglomerația pornită, numele vine din eticheta zonei; capetele rutei au eticheta lor */}
-            {!(zones && p.slug !== 'terenuri-padel') && !(route && [route.from, route.to].some((end) => isNear(end, p))) && (
-              <span className="map-label translate-y-3/5 rounded-full px-3 py-0.5 text-sm font-semibold whitespace-nowrap group-hover:text-primary group-aria-pressed:bg-primary group-aria-pressed:text-on-primary">
-                {p.name}
-              </span>
-            )}
-          </button>
-        ))}
+            <span aria-hidden className="size-2.5 rounded-full ring-1 ring-white" style={{ background: color }} />
+            {z.name}: {label}
+          </span>
+        )
+      })}
 
-        {zones?.map((z) => {
-          const at = ZONES[z.slug]?.at
-          const { color, label } = LEVELS[z.level]
-          return at && (
-            <span
-              key={z.slug}
-              style={{ left: `${at[0]}%`, top: `${at[1]}%` }}
-              className="map-label pointer-events-none absolute flex -translate-x-1/2 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs leading-tight font-semibold whitespace-nowrap"
-            >
-              <span aria-hidden className="size-2.5 rounded-full ring-1 ring-white" style={{ background: color }} />
-              {z.name}: {label}
-            </span>
-          )
-        })}
-
-        {pins.map((p) => {
-          if (!p.map_xy) return null
-          const { color, icon, label } = CATEGORIES[p.category]
-          const chosen = p.slug === selectedSlug
+      {pins.map((p) => {
+        if (!p.map_xy) return null
+        const { color, icon, label } = CATEGORIES[p.category]
+        const chosen = p.slug === selectedSlug
+        if (hasLogo(p.slug) && !chosen) {
           return (
-            <MapPin
+            <button
               key={p.slug}
-              name={p.name}
-              kind={label}
-              color={color}
-              icon={icon}
-              at={p.map_xy}
-              small={MINOR.includes(p.category)}
-              named={NAMED.includes(p.slug) && !zones}
-              chosen={chosen}
-              note={chosen && route ? `${route.minutes} min` : undefined}
-              labelBelow={chosen && !!route && startsAbove(route)}
-              onSelect={() => onSelect(p.slug)}
-            />
+              type="button"
+              aria-label={`${p.name}, ${label}`}
+              onClick={() => onSelect(p.slug)}
+              style={{ left: `${p.map_xy[0]}%`, top: `${p.map_xy[1]}%` }}
+              className="group absolute z-[2] grid -translate-x-1/2 -translate-y-1/2 place-items-center hover:z-30 focus-visible:z-30"
+            >
+              <span aria-hidden className={cn('block rounded bg-white shadow ring-1 ring-white transition-transform group-hover:scale-125 motion-reduce:transition-none', zoom > 4 ? 'size-8' : zoom > 2 ? 'size-5' : zoom > 1 ? 'size-3.5' : 'size-5')} style={logoStyle(p.slug)} />
+              <span className="map-label pointer-events-none absolute bottom-full mb-1 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100">{p.name}</span>
+            </button>
           )
-        })}
+        }
+        return (
+          <MapPin
+            key={p.slug}
+            name={p.name}
+            kind={label}
+            color={color}
+            icon={icon}
+            at={p.map_xy}
+            small={MINOR.includes(p.category) || !OVERVIEW.includes(p.slug)}
+            named={!zones && !route && NAMED.includes(p.slug)}
+            chosen={chosen}
+            note={chosen && route ? `${route.minutes} min` : undefined}
+            labelBelow={chosen ? !!route && startsAbove(route) : p.slug === 'curtea-cu-nuci'}
+            onSelect={() => onSelect(p.slug)}
+          />
+        )
+      })}
     </MapScroller>
   )
 }

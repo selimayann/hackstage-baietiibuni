@@ -385,6 +385,10 @@ export interface Wallet {
   /** false pentru minori */
   can_buy_alcohol: boolean
   transactions: WalletTx[]
+  /** doar la răspunsul plății: reducerea anti-aglomerație aplicată singură la stand (0 = fără) */
+  discount_percent?: number
+  /** doar la răspunsul plății: cât s-a plătit după reducere */
+  charged?: number
 }
 
 /** Răspunsul scurt pentru ecranul standului, la plata cu brățara. Un refuz vine tot cu 200. */
@@ -730,7 +734,7 @@ export interface LastPlace {
   /** slug-ul zonei (`GET /zones`), sau null dacă punctul e în afara zonelor */
   zone: string | null
   zone_name: string | null
-  /** gata de pus într-o propoziție: „de la Scena Plajei” */
+  /** gata de pus într-o propoziție: „din fața scenei Central Stage” */
   where: string | null
   /** planeta zonei */
   planet: string | null
@@ -832,8 +836,12 @@ export interface DiscountSettings {
   crowd_enabled: boolean
   /** câte oferte anti-aglomerație s-au trimis în runda curentă */
   crowd_sent: number
-  /** câte au fost folosite în coș */
+  /** câte au fost folosite (în coș sau la standul din zona liberă) */
   crowd_used: number
+  /** cât s-a încasat la standuri prin ofertele anti-aglomerație (lei, simulat) */
+  crowd_revenue?: number
+  /** câte plăți la standuri au folosit o ofertă */
+  crowd_sales?: number
 }
 
 export interface Planet {

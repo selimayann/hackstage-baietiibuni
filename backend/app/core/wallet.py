@@ -97,13 +97,22 @@ def pay(user: dict, sku: str, qty: int = 1, vendor: str | None = None) -> dict:
         raise Invalid("Poți cumpăra între 1 și 10 bucăți o dată.")
     if item["adults_only"] and user["is_minor"]:
         raise Forbidden("Produsul e doar pentru adulți, iar contul tău e de minor.")
-    total = round(item["price"] * qty, 2)
+    from app.core import crowdflow
+
+    stand = vendor or item["vendor"]
+    full = round(item["price"] * qty, 2)
+    # #210: oferta anti-aglomerație pentru standul ăsta se aplică singură
+    where = stand if stand in crowdflow.ZONE_OF_STAND else item["vendor"]   # numele de pe cititor sau vendorul produsului
+    total, offer = crowdflow.apply_at_stand(user["id"], where, full)
+    what = f"{qty} × {item['name']}" + (f" (−{offer['percent']}%, ofertă anti-aglomerație)" if offer else "")
     with _lock, store.engine.begin() as conn:
         have = balance(user["id"], conn)
         if have < total:
             raise Conflict(f"Nu ai destui bani în portofel. Îți mai trebuie {_lei(total - have)}.")
-        _add(conn, user["id"], "purchase", -total, f"{qty} × {item['name']}", vendor or item["vendor"])
-    return wallet(user)
+        _add(conn, user["id"], "purchase", -total, what, stand)
+    if offer:
+        crowdflow.record_sale(offer, where, total)
+    return {**wallet(user), "discount_percent": offer["percent"] if offer else 0, "charged": total}
 
 
 def _band_owner(rfid_uid: str | None, fan_name: str | None) -> dict | None:
@@ -155,9 +164,10 @@ def band_pay(sku: str, qty: int = 1, rfid_uid: str | None = None, fan_name: str 
         return refused("Sold insuficient")
     except (NotFound, Invalid) as exc:
         return refused(exc.message)
-    total = round(item["price"] * qty, 2)
+    total = result["charged"]
+    off = f", cu −{result['discount_percent']}% (ofertă anti-aglomerație)" if result["discount_percent"] else ""
     notifications.notify(user["id"], "wallet", f"Ai plătit {_lei(total)} la {stand or item['vendor']}",
-                         f"{qty} × {item['name']}, cu brățara. Ți-au rămas {_lei(result['balance'])}.", link="/portofel")
+                         f"{qty} × {item['name']}, cu brățara{off}. Ți-au rămas {_lei(result['balance'])}.", link="/portofel")
     return {"ok": True, "name": name, "balance": result["balance"], "total": total, "reason": None}
 
 

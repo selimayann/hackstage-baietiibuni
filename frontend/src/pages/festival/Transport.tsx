@@ -41,7 +41,7 @@ export default function Transport() {
         description={
           <>
             Locul intră în același coș cu biletele. Autobuzul oprește la{' '}
-            <Link to="/harta?place=statia-de-autocar" className="link">Stația de autocar</Link>, lângă Scena Dunelor.
+            <Link to="/harta?place=autogara" className="link">autogara NIBIRU</Link>, lângă Poarta de acces 1.
           </>
         }
       />

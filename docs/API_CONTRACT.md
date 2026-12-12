@@ -167,10 +167,10 @@ Checkout-ul **nu procesează plăți**. `payment_method` poate fi:
 
 | Slug | Nume |
 |---|---|
-| `scena-dunelor` | Scena Dunelor |
-| `faleza-valurilor` | Faleza Valurilor |
-| `curtea-cu-nuci` | Curtea cu Nuci |
-| `scena-plajei` | Scena Plajei |
+| `scena-dunelor` | NIBIRU Arena |
+| `faleza-valurilor` | Promenada NIBIRU |
+| `curtea-cu-nuci` | Berăria NIBIRU by Ursus |
+| `scena-plajei` | NIBIRU Central Stage |
 | `arena-zenit` | Arena Zenit, București (planeta `zenit`) |
 | `parcul-brumar` | Parcul Brumar, Cluj-Napoca (planeta `brumar`) |
 
@@ -312,6 +312,14 @@ Content-Type: application/json
 - `Ticket.device_bound`: biletul e activat pe un telefon. De acum la poartă intră doar QR-ul viu `VALURI2.<COD>.<secunde unix>.<semnătura r‖s base64url>`, semnat pe loc de telefon și valabil 20 de secunde. QR-ul fix `VALURI1…` e refuzat.
 - Check-in-ul la poartă rămâne `POST /tickets/{code}/checkin` cu `X-Staff-Key` (`STAFF_KEY` sau `GATE_API_KEY`) și primește și antetul opțional `X-Gate` (numele porții). În frontend: `staffCheckin(code, qr, key, gate)`. Codul biletului e a doua bucată din QR, pentru ambele formate.
 - **Alertă:** la un QR copiat, o semnătură de pe alt telefon sau un cod expirat, poarta refuză (400), iar organizatorii și proprietarul primesc pe loc o notificare `safety` (cel mult una la 30 de secunde pe bilet).
+
+### Împrăștierea mulțimii cu reduceri la standuri (#210; server: Denis în locul lui Ayan)
+
+- **Ofertele pleacă singure:** serverul citește prognoza la 15 secunde (`core/crowdflow.py`; `CROWDFLOW=0` oprește verificarea). Când o zonă se va umple (estimarea trece de 80%), cei care și-au partajat locul și au fost văzuți în zonă primesc o ofertă la standul din cea mai goală zonă liberă: notificare `safety`, link `/harta?place=<zona>`.
+- **Procentul:** crește cu aglomerația. E 10% la 80%, plus 5% la fiecare 5 puncte peste, până la `max_percent` al organizatorului. Oferta e valabilă 30 de minute, iar aceeași zonă nu primește alt val de oferte mai devreme de 10 minute.
+- **La stand:** `POST /wallet/pay` și plata cu brățara aplică singure oferta valabilă la standul acela. Răspunsul plății are `discount_percent` și `charged`.
+- **Organizatorul:** `GET /organizer/discounts` are în plus `crowd_revenue` (lei încasați la standuri prin oferte) și `crowd_sales`.
+- **Fanul:** oferta apare în `GET /me/discounts`, cu `reason` = „anti-aglomerație: <zona plină> → <zona liberă>, la <stand>”. Banda din antet (`CrowdOffer`) o arată.
 
 ### Comunitate (Robert)
 

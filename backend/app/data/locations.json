@@ -1,61 +1,60 @@
 [
   {
     "slug": "scena-dunelor",
-    "name": "Scena Dunelor",
+    "name": "NIBIRU Arena",
     "type": "scenă",
-    "description": "Scena mare a stațiunii, în capătul de nord. Are zonă de acces general, zonă Golden Circle în fața scenei și platformă ridicată pentru persoane cu mobilitate redusă.",
-    "lat": 44.381662,
-    "lng": 28.711739,
+    "description": "Scena centrală a stațiunii, cu două platforme VIP. Aici sunt marile festivaluri ale verii.",
+    "lat": 43.963055,
+    "lng": 28.643052,
     "children": []
   },
   {
     "slug": "faleza-valurilor",
-    "name": "Faleza Valurilor",
-    "type": "faleză",
-    "description": "Aleea pietonală de pe malul mării, cu food-truck-uri, ateliere și concerte mici seara. Leagă Scena Dunelor de Scena Plajei și se parcurge pe jos în aproximativ 15 minute.",
-    "lat": 44.376386,
-    "lng": 28.709335,
+    "name": "Promenada NIBIRU",
+    "type": "promenadă",
+    "description": "Inima stațiunii: magazine, restaurante, ateliere și concerte mici seara, de la Poarta de acces 1 până la Central Stage.",
+    "lat": 43.965605,
+    "lng": 28.643945,
     "children": [
       "curtea-cu-nuci",
-      "scena-plajei"
-    ]
-  },
-  {
-    "slug": "curtea-cu-nuci",
-    "name": "Curtea cu Nuci",
-    "type": "terasă",
-    "description": "Mese lungi sub nuci și beculețe, bucătărie deschisă și muzică live de câteva ori pe săptămână. Masa se rezervă pe intervale de două ore.",
-    "lat": 44.374055,
-    "lng": 28.707619,
-    "children": []
-  },
-  {
-    "slug": "scena-plajei",
-    "name": "Scena Plajei",
-    "type": "scenă",
-    "description": "Scenă mică, direct pe nisip. Aici sunt petrecerile de la apus și nopțile de drum and bass.",
-    "lat": 44.370987,
-    "lng": 28.706417,
-    "children": []
-  },
-  {
-    "slug": "camping-pescarusul",
-    "name": "Camping Pescărușul",
-    "type": "camping",
-    "description": "Camping păzit, la câteva minute de plajă, cu dușuri calde, prize la fiecare parcelă și bucătărie comună. Poți veni cu cortul tău sau poți sta într-unul gata montat.",
-    "lat": 44.376754,
-    "lng": 28.704872,
-    "children": [
+      "scena-plajei",
       "terenuri-padel"
     ]
   },
   {
+    "slug": "curtea-cu-nuci",
+    "name": "Berăria NIBIRU by Ursus",
+    "type": "berărie",
+    "description": "Berăria stațiunii: 1000 de locuri la mese lungi și muzică live în fiecare seară. Masa se rezervă pe intervale de două ore.",
+    "lat": 43.966072,
+    "lng": 28.641492,
+    "children": []
+  },
+  {
+    "slug": "scena-plajei",
+    "name": "NIBIRU Central Stage",
+    "type": "scenă",
+    "description": "Concertele de seară de pe Promenada NIBIRU, lângă magazinul Lidl.",
+    "lat": 43.965059,
+    "lng": 28.646228,
+    "children": []
+  },
+  {
+    "slug": "camping-pescarusul",
+    "name": "Camping NIBIRU",
+    "type": "camping",
+    "description": "Camping la câteva minute de scene, cu dușuri, glamping și foc de tabără. Poți veni cu cortul tău sau poți sta într-unul gata montat.",
+    "lat": 43.96794,
+    "lng": 28.64477,
+    "children": []
+  },
+  {
     "slug": "terenuri-padel",
-    "name": "Terenurile de padel",
+    "name": "Terenurile de padel by Lidl",
     "type": "sport",
-    "description": "Trei terenuri de padel cu nocturnă, lângă camping. Rachetele și mingile se pot lua de la recepția terenurilor.",
-    "lat": 44.379576,
-    "lng": 28.706417,
+    "description": "Două terenuri de padel lângă terenul de baschet, pe promenadă. Se rezervă pe intervale de 90 de minute.",
+    "lat": 43.965302,
+    "lng": 28.643461,
     "children": []
   },
   {

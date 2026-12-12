@@ -19,22 +19,16 @@ interface Form {
 
 /**
  * Ofertele anti-aglomerație (#210): când o zonă se umple, serverul trimite celor din ea o reducere într-o zonă liberă.
- * Câmpurile le propunem lui Ayan pe #210; până apar în `DiscountSettings` (types.ts), le citim opțional,
- * iar comutatorul stă oprit și spune de ce.
+ * Organizatorul le pornește sau le oprește aici și vede câte s-au trimis și câte s-au folosit.
  */
-type CrowdFields = { crowd_enabled?: boolean; crowd_sent?: number; crowd_used?: number }
-type Settings = DiscountSettings & CrowdFields
-
-function CrowdOffers({ settings, onSaved }: { settings: Settings; onSaved: (d: DiscountSettings) => void }) {
+function CrowdOffers({ settings, onSaved }: { settings: DiscountSettings; onSaved: (d: DiscountSettings) => void }) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
-  const ready = typeof settings.crowd_enabled === 'boolean'
 
   const toggle = async (on: boolean) => {
     setBusy(true)
     setErr(null)
     try {
-      // `crowd_enabled` nu e încă în tipul din client.ts: îl trimitem pe lângă, serverul îl citește când îl are
       onSaved(await setDiscountSettings({ crowd_enabled: on }))
     } catch (e) {
       setErr(messageOf(e, 'Nu am putut salva.'))
@@ -54,18 +48,14 @@ function CrowdOffers({ settings, onSaved }: { settings: Settings; onSaved: (d: D
       </p>
       <Checkbox
         label="Trimite oferte anti-aglomerație"
-        checked={ready ? !!settings.crowd_enabled : false}
-        disabled={!ready || busy}
+        checked={settings.crowd_enabled}
+        disabled={busy}
         onChange={(e) => void toggle(e.target.checked)}
       />
-      {ready ? (
-        <p className="text-sm text-muted">
-          <strong className="text-ink tabular-nums">{fmt(settings.crowd_sent ?? 0)}</strong> oferte trimise ·{' '}
-          <strong className="text-ink tabular-nums">{fmt(settings.crowd_used ?? 0)}</strong> folosite la plată
-        </p>
-      ) : (
-        <p className="rounded-2xl bg-subtle px-4 py-2 text-sm text-muted">Serverul nu are încă ofertele anti-aglomerație. Comutatorul pornește singur când apar.</p>
-      )}
+      <p className="text-sm text-muted">
+        <strong className="text-ink tabular-nums">{fmt(settings.crowd_sent)}</strong> oferte trimise ·{' '}
+        <strong className="text-ink tabular-nums">{fmt(settings.crowd_used)}</strong> folosite la plată
+      </p>
       {err && (
         <p className="text-sm font-medium text-danger" role="alert">
           {err}

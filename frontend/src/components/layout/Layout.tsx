@@ -35,6 +35,7 @@ import AssistantWidget from '../assistant/AssistantWidget'
 import NotificationBell from './NotificationBell'
 import PlanetBadge from './PlanetBadge'
 import CrowdBanner from './CrowdBanner'
+import CrowdOffer from './CrowdOffer'
 import { OfflineBanner, registerServiceWorker } from './offline'
 import { NotificationsProvider } from './notifications'
 import PageErrorBoundary from './PageErrorBoundary'
@@ -447,6 +448,7 @@ function Shell() {
         </div>
       </header>
       {/* Aglomerație sau caniculă acum (#210): pentru toată lumea, sub antet. */}
+      <CrowdOffer />
       <CrowdBanner />
 
       {/* Meniul: în stânga, locurile festivalului scrise mare; în dreapta, ale tale, ca o listă scurtă cu iconițe. */}

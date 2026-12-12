@@ -3,9 +3,9 @@ import { Flag } from 'lucide-react'
 import type { CrowdLevel } from '../../api/types'
 import { LEVELS } from '../festival/levels'
 import { cn } from '../ui'
-import FestivalArt from './FestivalArt'
 import MapScroller from './MapScroller'
 import PlanetArt from './PlanetArt'
+import PlanImage from './PlanImage'
 import { routeBetween } from './route'
 import { routeFocus } from './routeLabels'
 import RouteLine from './RouteLine'
@@ -61,7 +61,7 @@ export default function ZoneMap({ zones, people = [], meetingPoint, selected, on
   const x = path ? routeFocus(path) : (spot(selected ?? first ?? meetingPoint ?? undefined)?.map_xy[0] ?? 0)
   return (
     <MapScroller label={label} focus={x} minWidth="min-w-[680px]">
-        {festival ? <FestivalArt /> : <PlanetArt zones={zones} />}
+        {festival ? <PlanImage /> : <PlanetArt zones={zones} />}
         <svg viewBox="0 0 1000 640" aria-hidden className="absolute inset-0 size-full">
           {zones.map((z) => {
             const color = z.level ? LEVELS[z.level].color : '#38bdf8'
