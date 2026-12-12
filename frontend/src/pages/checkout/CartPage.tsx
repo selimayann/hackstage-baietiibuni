@@ -1,6 +1,6 @@
 // Owner: Alex. Task: docs/team/alex.md
 // Coșul: produse grupate pe eveniment, cantitate, avertismente, cupon și totalul defalcat.
-import { AlertTriangle, ArrowRight, Tag, Trash2, X } from 'lucide-react'
+import { AlertTriangle, ArrowRight, ShoppingBag, Tag, Trash2, X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import type { CartItem } from '../../api/types'
@@ -9,8 +9,7 @@ import Steps from '../../components/checkout/Steps'
 import TotalsBreakdown from '../../components/checkout/TotalsBreakdown'
 import { formatRon, formatSelection } from '../../components/checkout/format'
 import { useCartReady } from '../../components/checkout/useCartReady'
-import QuantityStepper from '../../components/discovery/QuantityStepper'
-import { Empty, Loading } from '../../components/discovery/StateViews'
+import { Button, Card, EmptyState, Input, PageSpinner, QuantityStepper } from '../../components/ui'
 import { useCart } from '../../state/CartContext'
 
 const MAX_QTY = 20
@@ -49,34 +48,29 @@ function CartLine({ item }: { item: CartItem }) {
   return (
     <li className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center">
       <div className="min-w-0 flex-1">
-        <p className="font-medium text-slate-900">{item.name}</p>
-        {sel && <p className="text-sm text-slate-600">{sel}</p>}
-        <p className="mt-1 text-xs text-slate-500">
-          {formatRon(item.unit_base)} + {formatRon(feesPerUnit)} comisioane ={' '}
-          <span className="font-medium text-slate-700">{formatRon(item.unit_base + feesPerUnit)}</span> / buc.
+        <p className="font-semibold text-ink">{item.name}</p>
+        {sel && <p className="text-sm text-muted">{sel}</p>}
+        <p className="mt-1 text-xs text-muted">
+          {formatRon(item.unit_base)} + {formatRon(feesPerUnit)} comisioane = <span className="font-semibold text-ink">{formatRon(item.unit_base + feesPerUnit)}</span> / buc.
         </p>
-        {err && <p className="mt-1 text-sm text-red-700" role="alert">{err}</p>}
+        {err && (
+          <p className="mt-1 text-sm font-medium text-danger" role="alert">
+            {err}
+          </p>
+        )}
       </div>
-      <div className="flex items-center justify-between gap-4 sm:justify-end">
-        <div className={loading ? 'pointer-events-none opacity-60' : ''}>
-          <QuantityStepper
-            value={item.qty}
-            min={1}
-            max={MAX_QTY}
-            label={item.name}
-            onChange={(q) => act(() => updateItem(item.uid, q))}
-          />
-        </div>
-        <p className="w-24 text-right font-semibold tabular-nums text-slate-900">{formatRon(item.line_total)}</p>
-        <button
-          type="button"
+      <div className="flex items-center justify-between gap-3 sm:justify-end">
+        <QuantityStepper size="sm" value={item.qty} min={1} max={MAX_QTY} label={item.name} disabled={loading} onChange={(q) => act(() => updateItem(item.uid, q))} />
+        <p className="w-24 text-right font-bold tabular-nums text-price">{formatRon(item.line_total)}</p>
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={() => act(() => removeItem(item.uid))}
           disabled={loading}
-          className="grid h-9 w-9 place-items-center rounded-full text-slate-500 hover:bg-red-50 hover:text-red-700 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+          className="px-3 text-muted hover:text-danger"
           aria-label={`Șterge ${item.name} din coș`}
-        >
-          <Trash2 size={18} />
-        </button>
+          icon={<Trash2 className="size-4" aria-hidden />}
+        />
       </div>
     </li>
   )
@@ -85,7 +79,7 @@ function CartLine({ item }: { item: CartItem }) {
 function CouponBox() {
   const { cart, applyCoupon, removeCoupon, loading } = useCart()
   const [code, setCode] = useState('')
-  const [err, setErr] = useState<string | null>(null)
+  const [err, setErr] = useState<string | undefined>()
 
   if (!cart) return null
 
@@ -93,7 +87,7 @@ function CouponBox() {
     e.preventDefault()
     const c = code.trim().toUpperCase()
     if (!c) return
-    setErr(null)
+    setErr(undefined)
     try {
       await applyCoupon(c)
       setCode('')
@@ -104,8 +98,8 @@ function CouponBox() {
 
   if (cart.coupon) {
     return (
-      <div className="flex items-center gap-2 text-sm">
-        <Tag size={16} className="text-emerald-700" aria-hidden />
+      <div className="flex items-center gap-2 rounded-2xl bg-success-soft px-4 py-2 text-sm text-success">
+        <Tag className="size-4" aria-hidden />
         <span>
           Cod aplicat: <strong>{cart.coupon}</strong>
         </span>
@@ -113,44 +107,23 @@ function CouponBox() {
           type="button"
           onClick={() => void removeCoupon().catch(() => {})}
           disabled={loading}
-          className="ml-auto grid h-7 w-7 place-items-center rounded-full hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-sky-600"
+          className="ml-auto grid size-8 place-items-center rounded-full hover:bg-subtle"
           aria-label={`Scoate codul ${cart.coupon}`}
         >
-          <X size={16} />
+          <X className="size-4" />
         </button>
       </div>
     )
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate>
-      <label htmlFor="coupon" className="mb-1 block text-sm font-medium text-slate-700">
-        Ai un cod de reducere?
-      </label>
-      <div className="flex gap-2">
-        <input
-          id="coupon"
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-          placeholder="ex. VARA10"
-          autoComplete="off"
-          aria-invalid={!!err}
-          aria-describedby={err ? 'coupon-err' : undefined}
-          className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 uppercase placeholder:normal-case focus:border-sky-600 focus:outline-2 focus:outline-sky-600/30"
-        />
-        <button
-          type="submit"
-          disabled={loading || !code.trim()}
-          className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-sky-600"
-        >
-          Aplică
-        </button>
+    <form onSubmit={onSubmit} noValidate className="flex items-start gap-2">
+      <div className="min-w-0 flex-1">
+        <Input label="Ai un cod de reducere?" value={code} onChange={(e) => setCode(e.target.value)} placeholder="ex. VARA10" autoComplete="off" error={err} className="uppercase placeholder:normal-case" />
       </div>
-      {err && (
-        <p id="coupon-err" className="mt-1 text-sm text-red-700" role="alert">
-          {err}
-        </p>
-      )}
+      <Button type="submit" variant="secondary" disabled={loading || !code.trim()} className="mt-7">
+        Aplică
+      </Button>
     </form>
   )
 }
@@ -159,74 +132,75 @@ export default function CartPage() {
   const { cart, error } = useCart()
   const ready = useCartReady()
 
-  if (!ready) return <Loading label="Încărcăm coșul…" />
+  if (!ready) return <PageSpinner label="Încărcăm coșul…" />
 
   const items = cart?.items ?? []
   const warnings = cart?.warnings ?? []
 
   return (
-    <section className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+    <section className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
       <Steps current={0} />
-      <h1 className="mb-4 text-2xl font-bold text-slate-900">Coșul tău</h1>
+      <h1 className="mb-6 text-4xl text-ink sm:text-5xl">Coșul tău</h1>
 
       {warnings.length > 0 && (
-        <div className="mb-4 space-y-1 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900" role="alert">
+        <div className="mb-4 space-y-1 rounded-3xl bg-warning-soft p-4 text-sm text-warning ring-1 ring-inset ring-warning/40" role="alert">
           {warnings.map((w) => (
             <p key={w} className="flex gap-2">
-              <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden /> {w}
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden /> {w}
             </p>
           ))}
         </div>
       )}
 
       {items.length === 0 ? (
-        <Empty title="Coșul e gol">
-          <p className="text-sm">Alege un eveniment și biletele tale apar aici, cu prețul final de la început.</p>
-          <Link to="/evenimente" className="mt-2 rounded-lg bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800">
-            Vezi evenimentele
-          </Link>
-        </Empty>
+        <EmptyState
+          icon={<ShoppingBag className="size-7" />}
+          title="Coșul e gol"
+          description="Alege un eveniment și biletele tale apar aici, cu prețul final de la început."
+          action={<Button to="/evenimente">Vezi evenimentele</Button>}
+        />
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+        <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
           <div className="space-y-4">
             <HoldTimer />
             {groupItems(items).map((g) => (
-              <section key={g.title} className="rounded-2xl border border-slate-200 bg-white px-4 sm:px-5" aria-labelledby={`g-${g.title}`}>
-                <h2 id={`g-${g.title}`} className="border-b border-slate-100 py-3 font-semibold text-slate-900">
+              <Card as="section" key={g.title} padding="none" className="px-5" aria-label={g.title}>
+                <h2 className="border-b border-line py-4 text-xl text-ink">
                   {g.slug ? (
-                    <Link to={`/eveniment/${g.slug}`} className="hover:underline">
+                    <Link to={`/eveniment/${g.slug}`} className="hover:text-primary">
                       {g.title}
                     </Link>
                   ) : (
                     g.title
                   )}
                 </h2>
-                <ul className="divide-y divide-slate-100">
+                <ul className="divide-y divide-line">
                   {g.items.map((it) => (
                     <CartLine key={it.uid} item={it} />
                   ))}
                 </ul>
-              </section>
+              </Card>
             ))}
-            {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
+            {error && (
+              <p className="text-sm font-medium text-danger" role="alert">
+                {error}
+              </p>
+            )}
           </div>
 
-          <aside className="h-fit space-y-4 rounded-2xl border border-slate-200 bg-white p-5 lg:sticky lg:top-4">
-            <h2 className="font-semibold text-slate-900">Sumar</h2>
+          <Card as="section" aria-label="Sumar" className="h-fit space-y-5 lg:sticky lg:top-24">
+            <h2 className="text-2xl text-ink">Sumar</h2>
             <CouponBox />
             {cart && <TotalsBreakdown totals={cart.totals} coupon={cart.coupon} />}
             {cart && cart.installment_options.length > 0 && (
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-muted">
                 Poți plăti și în rate, de la {formatRon(cart.installment_options[cart.installment_options.length - 1].per_installment)} / lună.
               </p>
             )}
-            <Link
-              to="/checkout"
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-sky-700 px-4 py-3 font-semibold text-white hover:bg-sky-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
-            >
-              Continuă spre plată <ArrowRight size={18} aria-hidden />
-            </Link>
-          </aside>
+            <Button to="/checkout" size="lg" fullWidth>
+              Continuă spre plată <ArrowRight className="size-5" aria-hidden />
+            </Button>
+          </Card>
         </div>
       )}
     </section>

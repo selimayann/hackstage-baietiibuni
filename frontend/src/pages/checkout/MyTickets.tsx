@@ -7,7 +7,7 @@ import { ApiError, getMyOrders, getOrder } from '../../api/client'
 import type { Order, Ticket } from '../../api/types'
 import TicketCard from '../../components/checkout/TicketCard'
 import { forgetOrder, savedOrders } from '../../components/checkout/orders'
-import { Empty, ErrorView, Loading } from '../../components/discovery/StateViews'
+import { Button, EmptyState, ErrorState, PageSpinner } from '../../components/ui'
 import { useAuth } from '../../state/AuthContext'
 
 function groupByEvent(orders: Order[]): { title: string; slug?: string; tickets: Ticket[] }[] {
@@ -65,23 +65,23 @@ export default function MyTickets() {
     }
   }, [authLoading, userId])
 
-  if (!orders) return <Loading label="Încărcăm biletele…" />
+  if (!orders) return <PageSpinner label="Încărcăm biletele…" />
 
   const groups = groupByEvent(orders)
   const total = groups.reduce((n, g) => n + g.tickets.length, 0)
 
   return (
-    <section className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
-      <h1 className="mb-1 flex items-center gap-2 text-2xl font-bold text-slate-900">
-        <TicketIcon aria-hidden /> Biletele mele
+    <section className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+      <h1 className="mb-2 flex items-center gap-3 text-4xl text-ink sm:text-5xl">
+        <TicketIcon className="size-8 text-primary" aria-hidden /> Biletele mele
       </h1>
-      <p className="mb-6 text-sm text-slate-600">
+      <p className="mb-8 text-sm text-muted">
         {user ? (
           <>Biletele din contul tău ({user.email}) și din comenzile făcute pe acest dispozitiv.</>
         ) : (
           <>
             Biletele din comenzile făcute pe acest dispozitiv.{' '}
-            <Link to="/autentificare?next=/biletele-mele" className="font-medium text-sky-800 underline">
+            <Link to="/autentificare?next=/biletele-mele" className="link">
               Intră în cont
             </Link>{' '}
             ca să le vezi pe orice telefon.
@@ -91,30 +91,34 @@ export default function MyTickets() {
 
       {failed > 0 && (
         <div className="mb-4">
-          <ErrorView message={`Nu am putut încărca ${failed === 1 ? 'o comandă' : `${failed} comenzi`}. Verifică conexiunea și reîncarcă pagina.`} />
+          <ErrorState
+            title={`Nu am putut încărca ${failed === 1 ? 'o comandă' : `${failed} comenzi`}`}
+            description="Verifică conexiunea și încearcă din nou."
+            onRetry={() => location.reload()}
+          />
         </div>
       )}
 
       {total === 0 ? (
-        <Empty title="Încă nu ai bilete">
-          <p className="text-sm">După ce plasezi o comandă, biletele apar aici.</p>
-          <Link to="/evenimente" className="mt-2 rounded-lg bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800">
-            Vezi evenimentele
-          </Link>
-        </Empty>
+        <EmptyState
+          icon={<TicketIcon className="size-7" />}
+          title="Încă nu ai bilete"
+          description="După ce plasezi o comandă, biletele apar aici."
+          action={<Button to="/evenimente">Vezi evenimentele</Button>}
+        />
       ) : (
         <div className="space-y-8">
           {groups.map((g) => (
             <section key={g.title} aria-labelledby={`mt-${g.title}`}>
-              <h2 id={`mt-${g.title}`} className="mb-3 text-lg font-semibold text-slate-900">
+              <h2 id={`mt-${g.title}`} className="mb-3 text-2xl text-ink">
                 {g.slug ? (
-                  <Link to={`/eveniment/${g.slug}`} className="hover:underline">
+                  <Link to={`/eveniment/${g.slug}`} className="hover:text-primary">
                     {g.title}
                   </Link>
                 ) : (
                   g.title
                 )}{' '}
-                <span className="text-sm font-normal text-slate-500">({g.tickets.length})</span>
+                <span className="font-sans text-base text-muted">({g.tickets.length})</span>
               </h2>
               <div className="grid gap-3 sm:grid-cols-2">
                 {g.tickets.map((t) => (
@@ -123,7 +127,7 @@ export default function MyTickets() {
               </div>
             </section>
           ))}
-          <p className="text-xs text-slate-500">Comenzi: {orders.map((o) => o.number).join(', ')}</p>
+          <p className="text-xs text-muted">Comenzi: {orders.map((o) => o.number).join(', ')}</p>
         </div>
       )}
     </section>

@@ -10,20 +10,23 @@ export default function TicketCard({ ticket }: { ticket: Ticket }) {
   return (
     <Link
       to={`/bilet/${ticket.code}`}
-      className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-3 hover:border-sky-400 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+      className="flex items-center gap-4 rounded-3xl bg-surface p-3 text-ink ring-1 ring-line ring-inset transition hover:-translate-y-0.5 hover:ring-line-strong"
     >
-      <span className="rounded-lg bg-white p-1.5 ring-1 ring-slate-200">
+      {/* QR-ul rămâne negru pe alb, ca să se poată scana. */}
+      <span className="rounded-2xl bg-white p-1.5">
         <QRCodeSVG value={ticket.qr_payload} size={64} aria-hidden />
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="truncate font-medium text-slate-900">{ticket.product_name}</span>
+          <span className="truncate font-semibold">{ticket.product_name}</span>
           <StatusBadge status={ticket.status} />
         </span>
-        {ticket.valid_on && <span className="block text-sm text-slate-600">{formatValidOn(ticket.valid_on)}</span>}
-        <span className="block truncate text-sm text-slate-500">{ticket.holder_name ? `Titular: ${ticket.holder_name}` : ticket.can_personalize ? 'Nepersonalizat' : `Cod ${ticket.code}`}</span>
+        {ticket.valid_on && <span className="block text-sm text-muted">{formatValidOn(ticket.valid_on)}</span>}
+        <span className="block truncate text-sm text-muted">
+          {ticket.holder_name ? `Titular: ${ticket.holder_name}` : ticket.can_personalize ? 'Nepersonalizat' : `Cod ${ticket.code}`}
+        </span>
       </span>
-      <ChevronRight size={18} className="text-slate-400" aria-hidden />
+      <ChevronRight className="size-5 text-muted" aria-hidden />
     </Link>
   )
 }

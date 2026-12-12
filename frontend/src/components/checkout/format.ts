@@ -1,7 +1,7 @@
 // Owner: Alex. Formatări pentru coș, checkout și bilete.
 import type { Selection } from '../../api/types'
 
-export { formatRon } from '../discovery/format'
+export { formatRON as formatRon } from '../ui'
 
 /** 'AAAA-LL-ZZ' citit ca dată locală (nu UTC), ca să nu sară ziua. */
 export function parseDay(day: string): Date {
