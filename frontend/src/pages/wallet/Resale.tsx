@@ -203,7 +203,7 @@ function ResaleContent() {
   )
 }
 
-/** Organizatorul nu cumpără și nu are portofel: vede în loc drumul spre uneltele lui. */
+/** Organizatorul și artistul nu cumpără și nu au portofel: văd în loc drumul spre uneltele lor. */
 export default function Resale() {
   return (
     <FanOnly>
