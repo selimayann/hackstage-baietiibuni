@@ -5,14 +5,18 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { likePost } from '../../api/client'
 import type { Post } from '../../api/types'
 import { useAuth } from '../../state/AuthContext'
+import { photoFor } from '../discovery/photos'
 import Comments from './Comments'
+import SnippetPlayer from './SnippetPlayer'
 import ListeningRoom from './ListeningRoom'
 import { partyState, type PartyPost } from './partySynth'
 import { POST_KIND, fromNow, loginLink } from './useCommunity'
 
 
-export default function PostCard({ post, onChange, onSubscribe, showArtist = false }: {
+export default function PostCard({ post, onChange, onSubscribe, showArtist = false, highlight = false }: {
   post: Post
+  /** postarea la care a dus un link (?post=) sau abonarea abia făcută */
+  highlight?: boolean
   onChange?: (p: Post) => void
   /** deschide alegerea abonamentului (pe hub); fără el, lacătul duce la hub */
   onSubscribe?: () => void
@@ -35,7 +39,7 @@ export default function PostCard({ post, onChange, onSubscribe, showArtist = fal
   }
 
   return (
-    <article className="rounded-2xl border border-line bg-surface p-5" aria-labelledby={`post-${post.id}`}>
+    <article id={`postare-${post.id}`} className={`scroll-mt-24 rounded-2xl border bg-surface p-5 transition-colors ${highlight ? 'border-primary ring-2 ring-primary/40' : 'border-line'}`} aria-labelledby={`post-${post.id}`}>
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold uppercase tracking-wider">
         <span className={post.kind === 'sneak_peek' || post.kind === 'merch_drop' ? 'text-price' : post.kind === 'listening_party' ? 'text-link' : 'text-muted'}>{POST_KIND[post.kind] ?? post.kind}</span>
         {post.early_access_until && new Date(post.early_access_until).getTime() > now && (
@@ -68,7 +72,14 @@ export default function PostCard({ post, onChange, onSubscribe, showArtist = fal
           </div>
         </div>
       ) : (
-        post.body && <p className="mt-2 whitespace-pre-line text-ink/85">{post.body}</p>
+        <>
+          {post.body && <p className="mt-2 whitespace-pre-line text-ink/85">{post.body}</p>}
+          {post.kind !== 'listening_party' && post.tracks?.[0] && <SnippetPlayer track={post.tracks[0]} />}
+          {(post.kind === 'behind_scenes' || post.kind === 'news' || post.kind === 'merch_drop') && (
+            <img src={photoFor(post.id).sm} alt="" loading="lazy" decoding="async" width={640} height={360}
+              className="mt-3 aspect-video w-full rounded-xl object-cover" />
+          )}
+        </>
       )}
 
       {post.kind === 'listening_party' && !post.locked && <PartyClock post={post} onCommented={() => onChange?.({ ...post, comments_count: post.comments_count + 1 })} />}

@@ -179,7 +179,8 @@ def _post_out(p: dict, user: dict | None, *, unlocked: bool = False) -> dict:
         "early_access_until": _iso(p["early_access_until"]),
         "locked": locked,
         "starts_at": _iso(_starts_at(p)),
-        "tracks": p.get("tracks") if p["kind"] == "listening_party" else None,
+        # listening party: piesele albumului; sneak peek: fragmentul (sub lacăt, ascuns ca și textul)
+        "tracks": None if locked else p.get("tracks"),
         "likes": p["base_likes"] + len(likes),
         "liked": bool(user) and any(lk["user_id"] == user["id"] for lk in likes),
         "comments_count": len(_find("comments", post_id=p["id"])),
@@ -401,10 +402,22 @@ def _clip_out(c: dict) -> dict:
     return {k: c.get(k) for k in ("id", "artist_slug", "event_slug", "author_first_name", "title", "url", "status", "created_at")}
 
 
+def _seed_clips(artist_slug: str | None) -> list[dict]:
+    """Clipurile de demo din community.json, deja aprobate, ca hub-ul să nu fie gol la prezentare."""
+    out = []
+    for slug, a in _seed.items():
+        if artist_slug and slug != artist_slug:
+            continue
+        for c in a.get("clips", []):
+            out.append({**c, "artist_slug": slug, "status": "approved", "created_at": _iso(_START + timedelta(hours=c["offset_h"]))})
+    return out
+
+
 def clips(artist_slug: str | None = None) -> list[dict]:
     """Doar clipurile aprobate, cele mai noi primele."""
     eq = {"status": "approved"} | ({"artist_slug": artist_slug} if artist_slug else {})
-    return [_clip_out(c) for c in sorted(_find("clips", **eq), key=lambda c: c["created_at"], reverse=True)]
+    rows = _find("clips", **eq) + _seed_clips(artist_slug)
+    return [_clip_out(c) for c in sorted(rows, key=lambda c: c["created_at"], reverse=True)]
 
 
 def _clean_url(url: str) -> str:
@@ -496,7 +509,9 @@ def create_post(artist_slug: str, user: dict, *, kind: str, title: str, body: st
     try:
         from app.core import notifications  # type: ignore[attr-defined]
         what = "un sneak peek în premieră pentru abonați" if early_access_hours else d["title"]
-        notifications.notify_many(followers(artist_slug), "community", f"{name} a postat", what[:140], link=f"/artist/{artist_slug}")
+        # linkul duce direct la postare (camera, pentru listening party)
+        link = f"/artist/{artist_slug}?{'party' if kind == 'listening_party' else 'post'}={d['id']}"
+        notifications.notify_many(followers(artist_slug), "community", f"{name} a postat", what[:140], link=link)
     except Exception:  # o notificare pierdută nu strică postarea
         log.exception("notificarea pentru postarea nouă n-a mers")
     return _post_out(_from_doc(d), user)

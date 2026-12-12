@@ -1,12 +1,19 @@
 // Owner: Robert. Clipurile fanilor de la show-uri: doar linkuri (nu urcăm fișiere). Fiecare trece prin moderare;
 // cele aprobate apar aici și aduc puncte celui care le-a trimis.
-import { Check, ExternalLink, Film, Plus } from 'lucide-react'
+import { Check, ExternalLink, Play, Plus } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { addClip, getClips } from '../../api/client'
 import type { Clip, EventSummary } from '../../api/types'
 import { useAuth } from '../../state/AuthContext'
+import { Dialog } from '../ui'
+import { toast } from '../ui/Toast'
+import { photoFor } from '../discovery/photos'
+import SnippetPlayer from './SnippetPlayer'
 import { fromNow, loginLink, useLoad } from './useCommunity'
+
+/** Clipurile de demo (din datele de pornire) au linkuri fictive; le „redăm” cu sunet generat de noi. */
+const isDemo = (u: string) => host(u) === 'example.com'
 
 const host = (u: string) => {
   try {
@@ -23,6 +30,7 @@ export default function Clips({ artistSlug, artistName, events }: { artistSlug: 
   const [form, setForm] = useState({ title: '', url: '', event_slug: '' })
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [preview, setPreview] = useState<Clip | null>(null)
   const id = useId()
 
   const send = async (e: FormEvent) => {
@@ -34,7 +42,8 @@ export default function Clips({ artistSlug, artistName, events }: { artistSlug: 
       list.set((l) => [c, ...l])
       setForm({ title: '', url: '', event_slug: '' })
       setOpen(false)
-      setMsg({ ok: true, text: 'Clipul a fost aprobat și apare mai jos. Primul clip aprobat din fiecare zi aduce +50 de puncte.' })
+      setMsg({ ok: true, text: 'Clipul a fost aprobat și apare mai jos.' })
+      toast({ title: 'Clip aprobat', body: 'Primul clip aprobat din fiecare zi îți aduce +50 de puncte.', action: { to: '/puncte', label: 'Vezi punctele' }, tone: 'success' })
     } catch (err) {
       setMsg({ ok: false, text: err instanceof Error ? err.message : 'Clipul n-a putut fi trimis.' })
     } finally {
@@ -97,19 +106,37 @@ export default function Clips({ artistSlug, artistName, events }: { artistSlug: 
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {clips.map((c) => (
             <li key={c.id} className="min-w-0">
-              <a href={c.url} target="_blank" rel="noopener noreferrer nofollow ugc"
-                className="group flex h-full flex-col rounded-2xl border border-line bg-surface p-4 hover:border-primary">
-                <span className="grid aspect-video place-items-center rounded-xl bg-raised text-muted group-hover:text-price" aria-hidden="true"><Film size={36} /></span>
-                <span className="mt-3 line-clamp-2 font-bold">{c.title}</span>
-                <span className="mt-auto flex items-center justify-between gap-2 pt-2 text-xs text-muted">
-                  <span className="truncate">{c.author_first_name} · {fromNow(c.created_at)}</span>
-                  <span className="flex shrink-0 items-center gap-1">{host(c.url)} <ExternalLink size={12} aria-hidden="true" /></span>
+              <button type="button" onClick={() => setPreview(c)}
+                className="group flex h-full w-full flex-col rounded-2xl border border-line bg-surface p-3 text-left hover:border-primary">
+                <span className="relative block aspect-video overflow-hidden rounded-xl">
+                  <img src={photoFor(c.id).sm} alt="" loading="lazy" decoding="async" width={640} height={360} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                  <span className="absolute inset-0 grid place-items-center bg-canvas/30" aria-hidden="true">
+                    <span className="grid size-12 place-items-center rounded-full bg-primary text-on-primary shadow-lg"><Play size={22} className="ml-0.5" /></span>
+                  </span>
                 </span>
-                <span className="sr-only">(se deschide într-o filă nouă)</span>
-              </a>
+                <span className="mt-3 line-clamp-2 px-1 font-bold">{c.title}</span>
+                <span className="mt-auto flex items-center justify-between gap-2 px-1 pt-2 text-xs text-muted">
+                  <span className="truncate">{c.author_first_name} · {fromNow(c.created_at)}</span>
+                  <span className="shrink-0">{isDemo(c.url) ? 'clip demo' : host(c.url)}</span>
+                </span>
+              </button>
             </li>
           ))}
         </ul>
+      )}
+      {preview && (
+        <Dialog open onClose={() => setPreview(null)} size="lg" title={preview.title}
+          description={`Filmat de ${preview.author_first_name}, ${fromNow(preview.created_at)}`}>
+          <img src={photoFor(preview.id).lg} alt="" className="aspect-video w-full rounded-xl object-cover" />
+          {isDemo(preview.url) ? (
+            <SnippetPlayer track={{ title: preview.title, duration_s: 30 }} />
+          ) : (
+            <a href={preview.url} target="_blank" rel="noopener noreferrer nofollow ugc"
+              className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-black uppercase tracking-wide text-on-primary hover:bg-primary-hover">
+              Deschide clipul pe {host(preview.url)} <ExternalLink size={16} aria-hidden="true" /><span className="sr-only">(se deschide într-o filă nouă)</span>
+            </a>
+          )}
+        </Dialog>
       )}
     </section>
   )

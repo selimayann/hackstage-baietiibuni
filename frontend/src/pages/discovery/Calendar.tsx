@@ -167,6 +167,9 @@ function TourRow({ t }: { t: TourDate }) {
           </span>
         </span>
       </Link>
+      <Link to={`/artist/${t.artist_slug}#vreau`} className="shrink-0 whitespace-nowrap text-center text-sm font-bold text-link underline">
+        Vreau și în orașul meu
+      </Link>
       {t.ticket_url && (
         <a href={t.ticket_url} target="_blank" rel="noopener noreferrer"
           className="flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-line-strong px-5 py-2.5 text-sm font-bold uppercase tracking-wide hover:bg-white hover:text-canvas">

@@ -8,7 +8,7 @@
         { "id": "luna-maree", "name": "Superfan", "price_month": 39, "perks": ["Tot ce are Val", "Merch în ediție limitată, înaintea tuturor", "Tragere la sorți pentru meet & greet"] }
       ],
       "posts": [
-        { "id": "luna-1", "kind": "sneak_peek", "title": "30 de secunde din „Far în ceață”", "body": "Am terminat-o aseară, în studio, cu geamurile deschise spre mare. Voi o auziți primii: refrenul, pe care sper să-l cântăm împreună pe Faleză.", "media_url": null, "offset_h": -5, "early_access_h": 72 },
+        { "id": "luna-1", "kind": "sneak_peek", "title": "30 de secunde din „Far în ceață”", "body": "Am terminat-o aseară, în studio, cu geamurile deschise spre mare. Voi o auziți primii: refrenul, pe care sper să-l cântăm împreună pe Faleză.", "media_url": null, "offset_h": -5, "early_access_h": 72, "tracks": [{ "title": "Far în ceață (refren)", "duration_s": 30 }] },
         { "id": "luna-2", "kind": "listening_party", "title": "Listening party: albumul „Sare pe buze”", "body": "Ascultăm împreună tot albumul, de la prima la ultima piesă, cu povestea fiecăreia. Vă aștept cu întrebări.", "media_url": null, "offset_h": -20, "starts_in_h": 30, "tracks": [{ "title": "Sare pe buze", "duration_s": 214 }, { "title": "Far în ceață", "duration_s": 236 }, { "title": "Nisip în buzunar", "duration_s": 198 }, { "title": "Ultimul tren spre mare", "duration_s": 251 }, { "title": "Scrisoare de pe dig", "duration_s": 187 }, { "title": "Apus în doi", "duration_s": 229 }, { "title": "Valuri mici", "duration_s": 205 }, { "title": "Acasă e la mal", "duration_s": 262 }] },
         { "id": "luna-3", "kind": "news", "title": "Concert pe Faleza Valurilor, 10 iulie", "body": "Revin pe litoral cu un set acustic la apus. Biletele sunt deja pe WAVEZ, cu prețul final afișat de la început.", "media_url": null, "offset_h": -50 },
         { "id": "luna-4", "kind": "behind_scenes", "title": "Cum s-a filmat clipul de la „Ultimul tren spre mare”", "body": "Trei zile, o singură cameră și un tren care nu a vrut să plece la timp. Câteva cadre care n-au intrat în montaj.", "media_url": null, "offset_h": -120 }
@@ -29,6 +29,11 @@
         { "city": "München", "country": "Germania", "lat": 48.1351, "lng": 11.582, "votes": 410 },
         { "city": "Sibiu", "country": "România", "lat": 45.7983, "lng": 24.1256, "votes": 287 },
         { "city": "Londra", "country": "Marea Britanie", "lat": 51.5072, "lng": -0.1276, "votes": 351 }
+      ],
+      "clips": [
+        { "id": "clip-luna-1", "title": "Refrenul din „Sare pe buze”, cântat de toată faleza", "author_first_name": "Ioana", "event_slug": "luna-valcu-faleza-10-iul", "url": "https://example.com/wavez/clipuri/clip-luna-1", "offset_h": -30 },
+        { "id": "clip-luna-2", "title": "Apusul, din primul rând", "author_first_name": "Lena", "event_slug": null, "url": "https://example.com/wavez/clipuri/clip-luna-2", "offset_h": -52 },
+        { "id": "clip-luna-3", "title": "„Far în ceață”, varianta acustică de la bis", "author_first_name": "Mihai", "event_slug": null, "url": "https://example.com/wavez/clipuri/clip-luna-3", "offset_h": -80 }
       ]
     },
     "echo-delta": {
@@ -38,7 +43,7 @@
         { "id": "echo-furtuna", "name": "Superfan", "price_month": 45, "perks": ["Tot ce are Val", "Setul complet de 6 ore, în fiecare lună", "Invitație la filmarea următorului clip"] }
       ],
       "posts": [
-        { "id": "echo-1", "kind": "sneak_peek", "title": "ID nelansat din setul de închidere", "body": "Piesa cu care am închis la 5 dimineața și pe care m-ați întrebat-o de 200 de ori. Iese în august, voi o aveți acum.", "media_url": null, "offset_h": -2, "early_access_h": 48 },
+        { "id": "echo-1", "kind": "sneak_peek", "title": "ID nelansat din setul de închidere", "body": "Piesa cu care am închis la 5 dimineața și pe care m-ați întrebat-o de 200 de ori. Iese în august, voi o aveți acum.", "media_url": null, "offset_h": -2, "early_access_h": 48, "tracks": [{ "title": "ID nelansat", "duration_s": 30 }] },
         { "id": "echo-2", "kind": "news", "title": "Setul de 6 ore revine pe Scena Dunelor", "body": "Noaptea lungă din 24 iulie: de la miezul nopții până la răsărit, fără pauză.", "media_url": null, "offset_h": -30 },
         { "id": "echo-3", "kind": "listening_party", "title": "Live din studio: construim o piesă de la zero", "body": "Pornim de la un kick și terminăm cu o piesă. Votați voi sunetele.", "media_url": null, "offset_h": -10, "starts_in_h": 6, "tracks": [{ "title": "Schița, la 128 bpm", "duration_s": 420 }, { "title": "Basul care respiră", "duration_s": 390 }, { "title": "Strat peste strat", "duration_s": 450 }, { "title": "Varianta de închidere", "duration_s": 480 }] }
       ],
@@ -53,6 +58,10 @@
         { "city": "Iași", "country": "România", "lat": 47.1585, "lng": 27.6014, "votes": 221 },
         { "city": "Belgrad", "country": "Serbia", "lat": 44.7866, "lng": 20.4489, "votes": 176 },
         { "city": "Amsterdam", "country": "Țările de Jos", "lat": 52.3676, "lng": 4.9041, "votes": 309 }
+      ],
+      "clips": [
+        { "id": "clip-echo-1", "title": "Ora 4 dimineața, ultima piesă din set", "author_first_name": "Radu", "event_slug": null, "url": "https://example.com/wavez/clipuri/clip-echo-1", "offset_h": -20 },
+        { "id": "clip-echo-2", "title": "Luminile de pe Scena Dunelor", "author_first_name": "Ana", "event_slug": null, "url": "https://example.com/wavez/clipuri/clip-echo-2", "offset_h": -44 }
       ]
     },
     "corali": {
@@ -74,6 +83,9 @@
         { "city": "Oradea", "country": "România", "lat": 47.0465, "lng": 21.9189, "votes": 96 },
         { "city": "Constanța", "country": "România", "lat": 44.1598, "lng": 28.6348, "votes": 143 },
         { "city": "Torino", "country": "Italia", "lat": 45.0703, "lng": 7.6869, "votes": 88 }
+      ],
+      "clips": [
+        { "id": "clip-corali-1", "title": "„Vara asta”, cu tot publicul", "author_first_name": "Ioana", "event_slug": null, "url": "https://example.com/wavez/clipuri/clip-corali-1", "offset_h": -26 }
       ]
     },
     "tudor-ancora": {
@@ -83,7 +95,7 @@
         { "id": "tudor-maree", "name": "Superfan", "price_month": 35, "perks": ["Tot ce are Val", "Merch limitat", "Locuri rezervate la filmări"] }
       ],
       "posts": [
-        { "id": "tudor-1", "kind": "sneak_peek", "title": "Prima strofă din „Port la răsărit”", "body": "Am scris-o pe dig, la Mangalia, la 6 dimineața. Spuneți-mi dacă o păstrez așa.", "media_url": null, "offset_h": -12, "early_access_h": 96 },
+        { "id": "tudor-1", "kind": "sneak_peek", "title": "Prima strofă din „Port la răsărit”", "body": "Am scris-o pe dig, la Mangalia, la 6 dimineața. Spuneți-mi dacă o păstrez așa.", "media_url": null, "offset_h": -12, "early_access_h": 96, "tracks": [{ "title": "Port la răsărit (prima strofă)", "duration_s": 30 }] },
         { "id": "tudor-2", "kind": "news", "title": "Vineri, pe Scena Principală la VALURI Festival", "body": "Setul de vineri, 16 iulie, 21:00, cu invitați surpriză.", "media_url": null, "offset_h": -40 },
         { "id": "tudor-3", "kind": "listening_party", "title": "Listening party: EP-ul „Litoral”", "body": "Patru piese, povestea fiecăreia și întrebările voastre.", "media_url": null, "offset_h": -26, "starts_in_h": 54, "tracks": [{ "title": "Port la răsărit", "duration_s": 208 }, { "title": "Ancoră", "duration_s": 224 }, { "title": "Litoral", "duration_s": 241 }, { "title": "Vânt din larg", "duration_s": 196 }, { "title": "Lumini pe apă", "duration_s": 233 }] }
       ],
@@ -96,6 +108,9 @@
         { "city": "Iași", "country": "România", "lat": 47.1585, "lng": 27.6014, "votes": 264 },
         { "city": "Torino", "country": "Italia", "lat": 45.0703, "lng": 7.6869, "votes": 301 },
         { "city": "Dublin", "country": "Irlanda", "lat": 53.3498, "lng": -6.2603, "votes": 122 }
+      ],
+      "clips": [
+        { "id": "clip-tudor-1", "title": "„Ancoră”, la răsărit", "author_first_name": "Lena", "event_slug": null, "url": "https://example.com/wavez/clipuri/clip-tudor-1", "offset_h": -36 }
       ]
     }
   }
