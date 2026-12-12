@@ -7,6 +7,7 @@ import { PageSpinner } from './components/ui'
 import { AuthProvider } from './state/AuthContext'
 import { CartProvider } from './state/CartContext'
 import Layout from './components/layout/Layout'
+import PlanetTheme from './components/galaxy/PlanetTheme'
 // Doar Acasă și Layout intră în pachetul de start; restul paginilor se descarcă la prima deschidere.
 // Robert: descoperire
 import Home from './pages/discovery/Home'
@@ -58,6 +59,8 @@ const page = (el: ReactNode) => <Suspense fallback={<PageSpinner />}>{el}</Suspe
 export default function App() {
   return (
     <BrowserRouter>
+      {/* culoarea de accent a aplicației urmează planeta aleasă */}
+      <PlanetTheme />
       <AuthProvider>
       <CartProvider>
         <Routes>

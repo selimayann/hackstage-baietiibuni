@@ -15,14 +15,16 @@ export function seedOf(text: string): number {
   return h + 1
 }
 
-export default function PlanetOrb({ color, look = 'swirl', ring = false, moons = 0, aura = false, sun = false, seed = 3, size = '100%', spin = 48, float = true, light, paused = false, className = '' }: {
+export default function PlanetOrb({ color, look = 'swirl', ring = false, moons = 0, aura = false, logo = null, sun = false, seed = 3, size = '100%', spin = 48, float = true, light, paused = false, className = '' }: {
   color: string
   look?: PlanetLook
   ring?: boolean
   /** 0–3 sateliți */
   moons?: number
-  /** aripi de lumină în jur: planeta principală */
-  aura?: boolean
+  /** aripi de lumină în jur: planeta principală; 'core' = centrul galaxiei, cu raze, unde de energie și scântei */
+  aura?: boolean | 'core'
+  /** logo-ul festivalului, care plutește în fața planetei (adresa imaginii) */
+  logo?: string | null
   /** desenează soarele în locul unei planete */
   sun?: boolean
   seed?: number
@@ -42,8 +44,8 @@ export default function PlanetOrb({ color, look = 'swirl', ring = false, moons =
   const canvas = useRef<HTMLCanvasElement>(null)
   const count = Math.max(0, Math.min(3, moons))
   // canvasul e mai mare decât sfera, ca să încapă atmosfera, inelul, sateliții sau coroana soarelui
-  const k = sun ? 3 : ring || aura || count > 0 ? 2.3 : 1.45
-  const make = (): OrbParams => ({ rgb: hexToRgb(color), look: LOOK_ID[look] ?? 0, ring, aura, moons: count, seed, sun, k, spin, light: light ?? null, off: paused })
+  const k = sun ? 3 : aura === 'core' ? 3.4 : ring || aura || count > 0 ? 2.3 : 1.45
+  const make = (): OrbParams => ({ rgb: hexToRgb(color), look: LOOK_ID[look] ?? 0, ring, aura: aura === 'core' ? 2 : aura ? 1 : 0, moons: count, seed, sun, k, spin, light: light ?? null, off: paused })
   const params = useRef<OrbParams | null>(null)
   useEffect(() => { params.current = make() })
 
@@ -59,6 +61,7 @@ export default function PlanetOrb({ color, look = 'swirl', ring = false, moons =
       {gl
         ? <canvas ref={canvas} className="gx-orb-gl" style={{ left: pad, top: pad, width: `${k * 100}%`, height: `${k * 100}%` }} />
         : <span className={`gx-orb-flat ${sun ? 'is-sun' : ''}`} />}
+      {logo && <img className="gx-orb-logo" src={logo} alt="" draggable={false} />}
     </span>
   )
 }

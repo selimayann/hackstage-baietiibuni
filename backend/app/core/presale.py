@@ -4,7 +4,8 @@ Un eveniment are presale dacă are în events.json cheia `presale`:
     {"starts_at": ISO, "public_sale_at": ISO, "max_per_account": 2}
 
 Stări: `upcoming` (nu se vinde încă), `presale` (doar conturile cu acces, cu limită pe cont), `public` (oricine).
-În presale are acces contul care e abonat la un artist din program sau are cel puțin nivelul Maree.
+În presale are acces contul care e abonat la un artist din program sau a strâns cel puțin 500 de puncte (MIN_POINTS).
+Numele nivelurilor nu mai apar în aplicație (#201), deci mesajele vorbesc doar în puncte.
 Contul înseamnă email confirmat: fără confirmare nu te poți autentifica.
 Regulile se aplică în coș și încă o dată la checkout (services.py), nu doar în pagină.
 """
@@ -76,9 +77,9 @@ def access(event: dict, user_id: int | None) -> tuple[bool, str]:
             return True, f"Ai acces: ești abonat la {name}."
     have = points.lifetime(user_id)
     if have >= MIN_POINTS:
-        return True, f"Ai acces: ai nivelul {MIN_LEVEL}."
+        return True, f"Ai acces: ai strâns cel puțin {_points(MIN_POINTS)}."
     return False, (
-        f"Presale-ul e pentru abonații artiștilor din program și pentru fanii cu nivelul {MIN_LEVEL}. "
+        f"Presale-ul e pentru abonații artiștilor din program și pentru fanii cu cel puțin {_points(MIN_POINTS)} adunate. "
         f"Abonează-te la un artist din program sau mai adună {_points(MIN_POINTS - have)}."
     )
 

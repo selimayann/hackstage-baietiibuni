@@ -418,7 +418,7 @@ Toate întorc lista mea de grupuri (`FriendGroup[]`).
 
 | Metodă | Rută | Ce face |
 |---|---|---|
-| GET | `/planets` | `Galaxy`: galaxia și planetele ei, cu tot cu cele făcute de organizatori în editor (`custom: true`). Planeta principală (**NIBIRU**, slug intern `valuri`) e mereu prima, apoi cele `live`. Fiecare planetă are și `look`, `ring`, `moons` pentru desen. |
+| GET | `/planets` | `Galaxy`: galaxia și planetele ei, cu tot cu cele făcute de organizatori în editor (`custom: true`). Planeta principală (**NIBIRU**, slug intern `valuri`) e mereu prima, apoi cele `live`. Fiecare planetă are și `look`, `ring`, `moons` pentru desen și `logo` (adresa unei imagini din aplicație, desenată în fața planetei; `null` la cele fără). |
 | GET | `/planets/{slug}` | `PlanetDetail`: planeta cu evenimentele ei. 404 dacă nu există. |
 | GET | `/organizer/planets` | Editorul de planete (rol `organizer` sau `artist`). `MyPlanets`: planetele făcute de tine sau primite, `can_create`, `left`, `looks`. |
 | POST | `/organizer/planets` `PlanetInput` | Rol `organizer`. O planetă nouă în galaxie (201, `MyPlanet`). Cel mult 6 de cont. 409 dacă numele există deja. Cu `owner_email`, planeta e dată unui cont de organizator sau de artist, care primește o notificare și o poate schimba; planeta unui artist îl are pe afiș. |

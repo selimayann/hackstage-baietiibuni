@@ -851,6 +851,8 @@ export interface Planet {
   ring: boolean
   /** câți sateliți are, 0–3 */
   moons: number
+  /** logo-ul festivalului (adresa imaginii), desenat în fața planetei; null = fără */
+  logo?: string | null
   /** făcută de un organizator în editor (nu e una dintre planetele de bază) */
   custom: boolean
   /** al cui e planeta („Radu S.”), doar la cele din editor */

@@ -488,12 +488,15 @@ def test_planetele_si_evenimentele_lor(client):
     first = g["planets"][0]                       # planeta principală e mereu prima
     assert first["slug"] == "valuri" and first["name"] == "NIBIRU" and first["status"] == "live" and first["events_count"] >= 10
     assert first["has_map"] is True and first["artists"][0]["name"] and first["custom"] is False
+    assert first["city"] == "Costinești" and first["logo"] is None
     by = {p["slug"]: p for p in g["planets"]}
     assert {p["name"] for p in g["planets"]} >= {"NIBIRU", "MERCUR", "VENUS", "TERRA", "MARTE", "JUPITER", "SATURN", "URANUS", "NEPTUN"}
     # slug-urile vechi au rămas identificatori interni (#154, #182)
     assert by["zenit"]["name"] == "JUPITER" and by["zenit"]["status"] == "live" and by["zenit"]["events_count"] == 1
     assert by["zenit"]["has_map"] is True and by["brumar"]["name"] == "SATURN" and by["brumar"]["ring"] is True
     assert by["amurg"]["status"] == "soon" and by["amurg"]["events_count"] == 0
+    beach = by["beach-please"]                     # planeta verde, cu logo-ul festivalului în față
+    assert beach["name"] == "BEACH, PLEASE!" and beach["logo"] == "/planets/beach-please.webp" and beach["city"] == "Costinești" and beach["status"] == "soon"
     assert all(p["look"] in planets.LOOKS and 0 <= p["moons"] <= 3 for p in g["planets"])
     assert [p["status"] for p in g["planets"]] == sorted((p["status"] for p in g["planets"]), key=lambda s: s != "live")
     detail = client.get("/api/planets/valuri").json()

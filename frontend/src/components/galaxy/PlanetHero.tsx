@@ -45,9 +45,7 @@ export default function PlanetHero({ galaxyName, planets, favorites, current, on
 
   const live = planet?.status === 'live'
   return (
-    <section className="gx-space relative z-10 flex min-h-[92vh] flex-col justify-end" style={{ '--gc': planet?.color ?? '#22d3ee' } as CSSProperties} aria-label="Planeta ta">
-      <div className="gx-stars gx-stars--far" aria-hidden="true" />
-      <div className="gx-stars" aria-hidden="true" />
+    <section className="gx-part relative z-10 flex min-h-[92vh] flex-col justify-end" aria-label="Planeta ta">
       <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-2 px-4 pb-12 pt-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-8 lg:pb-16 lg:pt-24">
         {/* planetele: pe telefon sus, pe ecran mare în dreapta */}
         <div className="relative min-w-0 lg:order-2">
@@ -70,21 +68,20 @@ export default function PlanetHero({ galaxyName, planets, favorites, current, on
                   aria-current={far ? undefined : 'true'} tabIndex={far > 1 ? -1 : 0}
                   aria-label={far ? `Mergi pe planeta ${p.name}, ${p.city}` : `Ești pe planeta ${p.name}, ${p.city}`}>
                   <span className="gx-arrive" style={{ '--i': i } as CSSProperties}>
-                    <PlanetOrb color={p.color} look={p.look} ring={p.ring} moons={far ? 0 : p.moons} aura={p.slug === MAIN_PLANET} seed={seedOf(p.slug)} spin={far ? 90 : 55} paused={far > 2} />
+                    <PlanetOrb color={p.color} look={p.look} ring={p.ring} moons={far ? 0 : p.moons} aura={p.slug === MAIN_PLANET} logo={p.logo} seed={seedOf(p.slug)} spin={far ? 90 : 55} paused={far > 2} />
                   </span>
                 </button>
               )
             })}
-            {shown.length > 1 && (
-              <>
-                <button type="button" className="gx-arrow left-0" onClick={() => go(index - 1)} disabled={index === 0} aria-label="Planeta dinainte"><ChevronLeft size={22} aria-hidden="true" /></button>
-                <button type="button" className="gx-arrow right-0" onClick={() => go(index + 1)} disabled={index === shown.length - 1} aria-label="Planeta următoare"><ChevronRight size={22} aria-hidden="true" /></button>
-              </>
-            )}
           </div>
+          {/* săgețile stau sub planete, lângă puncte: titlul mare nu le mai acoperă */}
           {shown.length > 1 && (
-            <div className="mt-1 flex justify-center gap-2.5" aria-hidden="true">
-              {shown.map((p, i) => <span key={p.slug} className={`gx-dot ${i === index ? 'is-on' : ''}`} />)}
+            <div className="relative z-20 mt-1 flex items-center justify-center gap-4">
+              <button type="button" className="gx-arrow" onClick={() => go(index - 1)} disabled={index === 0} aria-label="Planeta dinainte"><ChevronLeft size={22} aria-hidden="true" /></button>
+              <div className="flex gap-2.5" aria-hidden="true">
+                {shown.map((p, i) => <span key={p.slug} className={`gx-dot ${i === index ? 'is-on' : ''}`} />)}
+              </div>
+              <button type="button" className="gx-arrow" onClick={() => go(index + 1)} disabled={index === shown.length - 1} aria-label="Planeta următoare"><ChevronRight size={22} aria-hidden="true" /></button>
             </div>
           )}
         </div>
@@ -96,7 +93,7 @@ export default function PlanetHero({ galaxyName, planets, favorites, current, on
           </p>
           {planet ? (
             <div key={planet.slug}>
-              <h1 className="gx-name-wrap mt-3 text-6xl font-black uppercase leading-[0.9] tracking-tighter sm:text-8xl lg:text-9xl">
+              <h1 className={`gx-name-wrap mt-3 font-black uppercase leading-[0.9] tracking-tighter ${planet.name.length > 9 ? 'text-5xl sm:text-7xl lg:text-8xl' : 'text-6xl sm:text-8xl lg:text-9xl'}`}>
                 <span className="gx-name">{planet.name}</span>
               </h1>
               <p className="gx-fade mt-4 text-lg font-bold">
@@ -106,17 +103,19 @@ export default function PlanetHero({ galaxyName, planets, favorites, current, on
               {planet.owner_name && <p className="gx-fade mt-1 text-sm text-white/60">Planeta lui {planet.owner_name}</p>}
               <div className="gx-fade mt-7 flex flex-wrap items-center gap-3">
                 {live ? (
-                  <Link to={index === 0 && ticketHref ? ticketHref : `/evenimente?planet=${planet.slug}`}
+                  <Link to={ticketHref ? ticketHref : `/evenimente?planet=${planet.slug}`}
                     className="flex items-center gap-2 rounded-full px-7 py-4 text-base font-black uppercase tracking-wide text-[#04030d]" style={{ background: 'var(--gc)' }}>
-                    <Ticket size={20} aria-hidden="true" /> {index === 0 && ticketHref ? 'Cumpără bilet' : 'Vezi programul'}
+                    <Ticket size={20} aria-hidden="true" /> {ticketHref ? 'Cumpără bilet' : 'Vezi programul'}
                   </Link>
                 ) : (
-                  <span className="rounded-full border border-white/30 px-6 py-4 font-bold uppercase tracking-wide text-white/80">Programul se anunță în curând</span>
+                  <Link to="/evenimente" className="flex items-center gap-2 rounded-full px-7 py-4 text-base font-black uppercase tracking-wide text-[#04030d]" style={{ background: 'var(--gc)' }}>
+                    <Ticket size={20} aria-hidden="true" /> Cumpără bilete
+                  </Link>
                 )}
                 <a href="#galaxie" className="flex items-center gap-2 rounded-full border border-white/35 px-6 py-4 font-bold uppercase tracking-wide hover:bg-white hover:text-[#04030d]">
                   Toată galaxia <ArrowDown size={18} aria-hidden="true" />
                 </a>
-                {live && index === 0 && ticketHref && (
+                {live && ticketHref && (
                   <Link to={`/evenimente?planet=${planet.slug}`} className="flex items-center gap-1 px-2 py-4 font-bold text-white/85 underline-offset-4 hover:underline">
                     Programul <ArrowRight size={16} aria-hidden="true" />
                   </Link>

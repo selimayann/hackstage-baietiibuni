@@ -1,5 +1,5 @@
-// Owner: Ayan. Galaxia întreagă, ca un sistem solar 3D: toate planetele se rotesc în jurul soarelui, cele din
-// față sunt mai mari, iar fiecare e luminată dinspre soare. Apeși o planetă ca să-i vezi detaliile, o pui la favorite (apare în selectorul de sus)
+// Owner: Ayan. Galaxia întreagă, ca un sistem solar 3D: planeta principală stă în centru, cu raze și unde de
+// energie, iar celelalte se rotesc în jurul ei, luminate dinspre ea; cele din față sunt mai mari. Apeși o planetă ca să-i vezi detaliile, o pui la favorite (apare în selectorul de sus)
 // sau te muți pe ea. Tragi cu degetul stânga-dreapta ca să rotești tot sistemul.
 // Pozițiile se calculează într-un singur requestAnimationFrame și se scriu direct în stil (fără re-randări).
 import { ArrowRight, CalendarDays, Check, Orbit, Plus, Star, Users } from 'lucide-react'
@@ -24,17 +24,14 @@ const SPEED = 0.05 // toate planetele se rotesc la fel de repede: distanțele di
 // unghiul de aur. Așa planetele de pe orbite apropiate sunt mereu departe una de alta și nu se suprapun.
 
 function place(planets: Planet[]): { slots: Slot[]; rings: number[] } {
-  const order = [...planets]
+  const order = planets.filter((p) => p.slug !== MAIN_PLANET) // planeta principală e în centru, nu pe orbită
   const count = Math.max(1, Math.min(order.length, 9))
-  const at = order.findIndex((p) => p.slug === MAIN_PLANET)
-  const mid = Math.floor((count - 1) / 2)
-  if (at >= 0) order.splice(mid, 0, ...order.splice(at, 1)) // planeta principală stă pe orbita din mijloc
-  const rings = Array.from({ length: count }, (_, i) => 0.23 + (count > 1 ? i / (count - 1) : 0.5) * 0.23) // din lățime
+  const rings = Array.from({ length: count }, (_, i) => 0.3 + (count > 1 ? i / (count - 1) : 0.5) * 0.17) // din lățime
   const shrink = Math.min(1, 0.25 + 9 / Math.max(9, order.length)) // cu multe planete, toate sunt puțin mai mici
   const slots = order.map((p, i) => ({
     slug: p.slug, ring: i % count,
-    phase: Math.PI / 2 + (i - (at >= 0 ? mid : 0)) * GOLDEN, // planeta principală pornește din față
-    size: (p.slug === MAIN_PLANET ? 11.5 : p.status === 'live' ? 9.5 : 8) * shrink, // % din lățime
+    phase: Math.PI / 2 + i * GOLDEN, // prima planetă cu bilete pornește din față
+    size: (p.status === 'live' ? 9.5 : 8) * shrink, // % din lățime
   }))
   return { slots, rings }
 }
@@ -100,7 +97,7 @@ export default function SolarSystem({ galaxyName, planets, current, favorites, o
         const sin = Math.sin(a), cos = Math.cos(a)
         const depth = (sin + 1) / 2 // 0 = în spate, 1 = în față
         const scale = (0.78 + 0.34 * depth) * (slot.slug === s.focus ? 1.1 : 1) * big
-        // lumina vine dinspre soare: planetele din lateral sunt luminate dintr-o parte, cele din față de sus
+        // lumina vine dinspre centru: planetele din lateral sunt luminate dintr-o parte, cele din față de sus
         const l = s.lights.get(slot.slug)
         if (l) { l[0] = -cos; l[1] = sin * tilt * 1.2; l[2] = 0.9 - sin * 0.1 }
         const x = w / 2 + rx * cos, y = h / 2 + rx * tilt * sin
@@ -142,8 +139,7 @@ export default function SolarSystem({ galaxyName, planets, current, favorites, o
   const go = (slug: string) => { onChoose(slug); window.scrollTo({ top: 0, behavior: 'smooth' }) }
 
   return (
-    <section id="galaxie" className="gx-space scroll-mt-16" aria-labelledby="galaxie-titlu">
-      <div className="gx-stars gx-stars--far" aria-hidden="true" />
+    <section id="galaxie" className="gx-part scroll-mt-16" aria-labelledby="galaxie-titlu">
       <div className="mx-auto max-w-7xl px-4 py-16">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -165,15 +161,23 @@ export default function SolarSystem({ galaxyName, planets, current, favorites, o
                 <ellipse key={i} cx="50" cy="50" rx={r * 100} ry={((r * dims.w * tilt) / dims.h) * 100} fill="none" stroke="rgb(255 255 255 / 0.2)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
               ))}
             </svg>
-            <div className="gx-sun" aria-hidden="true"><PlanetOrb color="#fbbf24" sun float={false} /></div>
-            {planets.map((p) => {
+            {planets.filter((p) => p.slug === MAIN_PLANET).map((p) => (
+              <button key={p.slug} type="button" className={`gx-core ${focus === p.slug ? 'is-focus' : ''} ${current === p.slug ? 'is-here' : ''}`}
+                onClick={() => pick(p.slug)} aria-pressed={focus === p.slug}
+                aria-label={`${p.name}, planeta principală, ${p.city}, ${planetDates(p)}${current === p.slug ? ', ești aici' : ''}`}>
+                {/* numele stă deasupra: planetele care trec prin față nu îl acoperă */}
+                <span className="gx-body-name text-white">{p.name}</span>
+                <PlanetOrb color={p.color} look={p.look} aura="core" seed={seedOf(p.slug)} float={false} spin={60} />
+              </button>
+            ))}
+            {planets.filter((p) => p.slug !== MAIN_PLANET).map((p) => {
               const slot = slots.find((s) => s.slug === p.slug)
               return (
                 <button key={p.slug} type="button" ref={(n) => { if (n) nodes.current.set(p.slug, n); else nodes.current.delete(p.slug) }}
                   className={`gx-body ${focus === p.slug ? 'is-focus' : ''} ${current === p.slug ? 'is-here' : ''}`} style={{ width: `${slot?.size ?? 9}%` } as CSSProperties}
                   onClick={() => pick(p.slug)} aria-pressed={focus === p.slug}
                   aria-label={`${p.name}, ${p.city}, ${planetDates(p)}${p.status === 'live' ? ', cu bilete' : ', anunțată'}${current === p.slug ? ', ești aici' : ''}`}>
-                  <PlanetOrb color={p.color} look={p.look} ring={p.ring} aura={p.slug === MAIN_PLANET} seed={seedOf(p.slug)} float={false} spin={70} light={lights.get(p.slug)} />
+                  <PlanetOrb color={p.color} look={p.look} ring={p.ring} logo={p.logo} seed={seedOf(p.slug)} float={false} spin={70} light={lights.get(p.slug)} />
                   <span className="gx-body-name text-white/80">{p.name}</span>
                 </button>
               )
