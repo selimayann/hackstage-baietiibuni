@@ -56,7 +56,7 @@ export default function Presale() {
     <section className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
       <h1 className="text-4xl text-ink sm:text-5xl">Presale</h1>
       <p className="mb-6 mt-2 max-w-2xl text-muted">
-        Fanii adevărați cumpără primii. Ai acces înaintea tuturor dacă ești abonat la un artist din lineup sau ai cel puțin nivelul Maree. Așa nu mai rămân biletele la boți.
+        Fanii adevărați cumpără primii. Ai acces înaintea tuturor dacă ești abonat la un artist din lineup sau ai strâns cel puțin 500 de puncte. Așa nu mai rămân biletele la boți.
       </p>
 
       {demo && <DemoNotice />}
@@ -68,7 +68,7 @@ export default function Presale() {
           {list.map((p) => {
             const st = STATE[p.state]
             const open = p.state === 'public' || (p.state === 'presale' && p.eligible)
-            // a luat deja tot ce se poate în presale: are acces, deci nu-i arătăm drumul spre Maree
+            // a luat deja tot ce se poate în presale: are acces, deci nu-i arătăm drumul spre puncte
             const full = p.state !== 'public' && (p.bought ?? 0) >= p.max_per_account
             return (
               <li key={p.event_slug}>
@@ -108,7 +108,7 @@ export default function Presale() {
                       <Button to="/autentificare?next=/presale">Intră în cont</Button>
                     ) : (
                       <Button variant="secondary" to="/puncte">
-                        Cum ajung la Maree
+                        Cum strâng puncte
                       </Button>
                     )}
                     <span className="flex items-center gap-1.5 text-xs text-muted">
