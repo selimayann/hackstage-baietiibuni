@@ -64,7 +64,7 @@ def prepare(text: str, lang: str | None, gender: str | None) -> str | None:
     if not voice or not text:
         return None
     now = time.monotonic()
-    for k in [k for k, (at, _, _) in _pending.items() if now - at > KEEP_SECONDS]:
+    for k in [k for k, item in _pending.items() if now - item[0] > KEEP_SECONDS]:
         del _pending[k]
     key = secrets.token_urlsafe(12)
     _pending[key] = [now, text, voice, 0]
