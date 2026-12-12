@@ -1,31 +1,31 @@
 [
   {
-    "slug": "arena-valuri",
-    "name": "Arena VALURI",
+    "slug": "scena-dunelor",
+    "name": "Scena Dunelor",
     "category": "evenimente",
     "lat": 44.381662,
     "lng": 28.711739,
     "description": "Scena mare a stațiunii, în capătul de nord. Are zonă de acces general, zonă Golden Circle în fața scenei și platformă ridicată pentru persoane cu mobilitate redusă.",
-    "location_slug": "arena-valuri"
+    "location_slug": "scena-dunelor"
   },
   {
-    "slug": "promenada",
-    "name": "Promenada",
+    "slug": "faleza-valurilor",
+    "name": "Faleza Valurilor",
     "category": "activitati",
     "lat": 44.376386,
     "lng": 28.709335,
-    "description": "Aleea pietonală de pe malul mării, cu food-truck-uri, ateliere și concerte mici seara. Leagă Arena VALURI de Scena Plajei și se parcurge pe jos în aproximativ 15 minute.",
-    "location_slug": "promenada",
+    "description": "Aleea pietonală de pe malul mării, cu food-truck-uri, ateliere și concerte mici seara. Leagă Scena Dunelor de Scena Plajei și se parcurge pe jos în aproximativ 15 minute.",
+    "location_slug": "faleza-valurilor",
     "open_hours": "non-stop"
   },
   {
-    "slug": "gradina-de-bere",
-    "name": "Grădina de Bere",
+    "slug": "curtea-cu-nuci",
+    "name": "Curtea cu Nuci",
     "category": "mancare",
     "lat": 44.374055,
     "lng": 28.707619,
     "description": "Mese lungi sub nuci și beculețe, bucătărie deschisă și muzică live de câteva ori pe săptămână. Masa se rezervă pe intervale de două ore.",
-    "location_slug": "gradina-de-bere",
+    "location_slug": "curtea-cu-nuci",
     "open_hours": "12:00–01:00"
   },
   {
@@ -63,8 +63,8 @@
     "category": "intrari",
     "lat": 44.382643,
     "lng": 28.710709,
-    "description": "Intrarea principală în Arena VALURI. Are culoar separat pentru cei cu check-in făcut online.",
-    "location_slug": "arena-valuri",
+    "description": "Intrarea principală la Scena Dunelor. Are culoar separat pentru cei cu check-in făcut online.",
+    "location_slug": "scena-dunelor",
     "open_hours": "de la 16:00, în zilele cu evenimente"
   },
   {
@@ -74,17 +74,17 @@
     "lat": 44.382275,
     "lng": 28.712769,
     "description": "Acces doar cu bilet Golden Circle.",
-    "location_slug": "arena-valuri",
+    "location_slug": "scena-dunelor",
     "open_hours": "de la 16:00, în zilele cu evenimente"
   },
   {
-    "slug": "intrarea-promenada",
-    "name": "Intrarea Promenadă",
+    "slug": "intrarea-faleza",
+    "name": "Intrarea Faleză",
     "category": "intrari",
     "lat": 44.376754,
     "lng": 28.707962,
     "description": "Acces liber dinspre camping și parcare.",
-    "location_slug": "promenada",
+    "location_slug": "faleza-valurilor",
     "open_hours": "non-stop"
   },
   {
@@ -108,31 +108,31 @@
     "open_hours": "non-stop"
   },
   {
-    "slug": "toalete-arena-est",
-    "name": "Toalete Arena Est",
+    "slug": "toalete-scena-dunelor-est",
+    "name": "Toalete Scena Dunelor Est",
     "category": "toalete",
     "lat": 44.381294,
     "lng": 28.713112,
     "description": "Include o cabină accesibilă și masă de înfășat.",
-    "location_slug": "arena-valuri"
+    "location_slug": "scena-dunelor"
   },
   {
-    "slug": "toalete-arena-vest",
-    "name": "Toalete Arena Vest",
+    "slug": "toalete-scena-dunelor-vest",
+    "name": "Toalete Scena Dunelor Vest",
     "category": "toalete",
     "lat": 44.381294,
     "lng": 28.710537,
     "description": "Include două cabine accesibile.",
-    "location_slug": "arena-valuri"
+    "location_slug": "scena-dunelor"
   },
   {
-    "slug": "toalete-promenada",
-    "name": "Toalete Promenadă",
+    "slug": "toalete-faleza",
+    "name": "Toalete Faleză",
     "category": "toalete",
     "lat": 44.375404,
     "lng": 28.70882,
     "description": "Include o cabină accesibilă.",
-    "location_slug": "promenada",
+    "location_slug": "faleza-valurilor",
     "open_hours": "non-stop"
   },
   {
@@ -155,13 +155,13 @@
     "open_hours": "non-stop"
   },
   {
-    "slug": "punct-medical-arena",
-    "name": "Punct medical Arena",
+    "slug": "punct-medical-scena-dunelor",
+    "name": "Punct medical Scena Dunelor",
     "category": "medical",
     "lat": 44.380803,
     "lng": 28.711052,
     "description": "Echipă de prim ajutor prezentă pe toată durata evenimentelor.",
-    "location_slug": "arena-valuri",
+    "location_slug": "scena-dunelor",
     "open_hours": "în zilele cu evenimente, până la o oră după final"
   },
   {
@@ -191,7 +191,7 @@
     "lat": 44.37749,
     "lng": 28.709679,
     "description": "Pește la grătar, midii și salate.",
-    "location_slug": "promenada",
+    "location_slug": "faleza-valurilor",
     "open_hours": "11:00–23:00"
   },
   {
@@ -201,7 +201,7 @@
     "lat": 44.375895,
     "lng": 28.708992,
     "description": "Plăcinte calde cu brânză, dovleac sau mere.",
-    "location_slug": "promenada",
+    "location_slug": "faleza-valurilor",
     "open_hours": "08:00–02:00"
   },
   {
@@ -211,7 +211,7 @@
     "lat": 44.379944,
     "lng": 28.711395,
     "description": "Burgeri, cartofi și o variantă vegană.",
-    "location_slug": "arena-valuri",
+    "location_slug": "scena-dunelor",
     "open_hours": "16:00–04:00"
   },
   {
@@ -221,7 +221,7 @@
     "lat": 44.375159,
     "lng": 28.708477,
     "description": "Tăiței și orez la wok, cu opțiuni fără gluten.",
-    "location_slug": "promenada",
+    "location_slug": "faleza-valurilor",
     "open_hours": "12:00–00:00"
   },
   {
@@ -241,7 +241,7 @@
     "lat": 44.376877,
     "lng": 28.709507,
     "description": "Espresso, cafea la rece și limonadă.",
-    "location_slug": "promenada",
+    "location_slug": "faleza-valurilor",
     "open_hours": "07:00–22:00"
   },
   {
@@ -251,7 +251,7 @@
     "lat": 44.380803,
     "lng": 28.712082,
     "description": "Cafea la pahar, până târziu.",
-    "location_slug": "arena-valuri",
+    "location_slug": "scena-dunelor",
     "open_hours": "16:00–05:00"
   },
   {
@@ -271,7 +271,7 @@
     "lat": 44.378104,
     "lng": 28.710022,
     "description": "Tricouri, șepci și pelerine de ploaie.",
-    "location_slug": "promenada",
+    "location_slug": "faleza-valurilor",
     "open_hours": "10:00–23:00"
   },
   {
@@ -291,7 +291,7 @@
     "lat": 44.376263,
     "lng": 28.709164,
     "description": "Ceramică, bijuterii și afișe făcute de artizani.",
-    "location_slug": "promenada",
+    "location_slug": "faleza-valurilor",
     "open_hours": "17:00–23:00"
   },
   {
@@ -311,7 +311,7 @@
     "lat": 44.37884,
     "lng": 28.710709,
     "description": "Club acoperit, deschis și când plouă. Acces 18+.",
-    "location_slug": "promenada",
+    "location_slug": "faleza-valurilor",
     "open_hours": "23:00–06:00"
   },
   {
@@ -321,7 +321,7 @@
     "lat": 44.37749,
     "lng": 28.708649,
     "description": "Filme în aer liber. Adu-ți o pătură.",
-    "location_slug": "promenada",
+    "location_slug": "faleza-valurilor",
     "open_hours": "de la 21:30"
   },
   {
@@ -331,7 +331,7 @@
     "lat": 44.379331,
     "lng": 28.710365,
     "description": "Roată panoramică, cu vedere la toată plaja.",
-    "location_slug": "promenada",
+    "location_slug": "faleza-valurilor",
     "open_hours": "12:00–00:00"
   },
   {
@@ -341,7 +341,7 @@
     "lat": 44.378472,
     "lng": 28.709679,
     "description": "Jocuri arcade și mese de air hockey.",
-    "location_slug": "promenada",
+    "location_slug": "faleza-valurilor",
     "open_hours": "12:00–00:00"
   },
   {
@@ -351,7 +351,7 @@
     "lat": 44.373564,
     "lng": 28.708305,
     "description": "Lecții de surf și SUP, cu echipament inclus.",
-    "location_slug": "promenada",
+    "location_slug": "faleza-valurilor",
     "open_hours": "09:00–19:00"
   },
   {
@@ -381,26 +381,26 @@
     "lat": 44.376754,
     "lng": 28.70882,
     "description": "Stand-up, lecturi și discuții cu artiștii.",
-    "location_slug": "promenada"
+    "location_slug": "faleza-valurilor"
   },
   {
-    "slug": "info-point-promenada",
-    "name": "Info Point Promenadă",
+    "slug": "info-point-faleza",
+    "name": "Info Point Faleză",
     "category": "info",
     "lat": 44.377122,
     "lng": 28.70985,
     "description": "Hărți, obiecte pierdute și ajutor cu biletele.",
-    "location_slug": "promenada",
+    "location_slug": "faleza-valurilor",
     "open_hours": "09:00–00:00"
   },
   {
-    "slug": "info-point-arena",
-    "name": "Info Point Arena",
+    "slug": "info-point-scena-dunelor",
+    "name": "Info Point Scena Dunelor",
     "category": "info",
     "lat": 44.381907,
     "lng": 28.711224,
     "description": "Ajutor cu biletele, brățări și obiecte pierdute.",
-    "location_slug": "arena-valuri",
+    "location_slug": "scena-dunelor",
     "open_hours": "de la 16:00, în zilele cu evenimente"
   },
   {
@@ -420,6 +420,6 @@
     "lat": 44.380803,
     "lng": 28.708305,
     "description": "Sosiri și plecări ale autocarelor de festival.",
-    "location_slug": "arena-valuri"
+    "location_slug": "scena-dunelor"
   }
 ]

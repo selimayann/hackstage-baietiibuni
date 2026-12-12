@@ -88,7 +88,7 @@
   },
   {
     "sku": "masa-gradina-4",
-    "name": "Masă la Grădina de Bere, 4 persoane",
+    "name": "Masă la Curtea cu Nuci, 4 persoane",
     "kind": "table",
     "description": "Masă pentru 4 persoane, rezervată două ore.",
     "perks": [
@@ -109,7 +109,7 @@
     ],
     "stock": 2232,
     "needs_selection": "slot",
-    "location_slug": "gradina-de-bere",
+    "location_slug": "curtea-cu-nuci",
     "capacity": 4,
     "units_per_day": 12,
     "times": [
@@ -121,7 +121,7 @@
   },
   {
     "sku": "masa-gradina-8",
-    "name": "Masă lungă la Grădina de Bere, 8 persoane",
+    "name": "Masă lungă la Curtea cu Nuci, 8 persoane",
     "kind": "table",
     "description": "Masă lungă pentru 8 persoane, rezervată două ore.",
     "perks": [
@@ -143,7 +143,7 @@
     ],
     "stock": 930,
     "needs_selection": "slot",
-    "location_slug": "gradina-de-bere",
+    "location_slug": "curtea-cu-nuci",
     "capacity": 8,
     "units_per_day": 5,
     "times": [

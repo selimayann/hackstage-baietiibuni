@@ -9,8 +9,8 @@ import { errorMessage, useLoad } from './useLoad'
 
 // BookableSlot nu conține numele produsului, deci îl ținem aici (aceleași sku-uri ca în bookables.json).
 const NAMES: Record<string, { name: string; note: string }> = {
-  'masa-gradina-4': { name: 'Masă pentru 4 persoane', note: 'Grădina de Bere, două ore' },
-  'masa-gradina-8': { name: 'Masă lungă pentru 8 persoane', note: 'Grădina de Bere, două ore' },
+  'masa-gradina-4': { name: 'Masă pentru 4 persoane', note: 'Curtea cu Nuci, două ore' },
+  'masa-gradina-8': { name: 'Masă lungă pentru 8 persoane', note: 'Curtea cu Nuci, două ore' },
   'padel-teren': { name: 'Teren de padel', note: 'Cel mult 4 jucători, 90 de minute, nocturnă inclusă' },
 }
 
