@@ -132,3 +132,56 @@ def test_forwarded_for_uses_the_entry_added_by_our_proxy(client, monkeypatch):
     # clientul pune ce vrea la început; ultima intrare e cea adăugată de proxy
     codes = [_bad_login(client, {"X-Forwarded-For": f"10.9.9.{i}, 203.0.113.9"}) for i in range(11)]
     assert codes[-1] == 429
+
+
+# ------------------------------------------------ coșul unui cont răspunde doar acelui cont (#160)
+
+
+def test_cosul_unui_cont_nu_poate_fi_citit_schimbat_sau_platit_de_altcineva(client):
+    from tests.test_wavez import account
+
+    owner, _ = account()
+    other, _ = account()
+    cart = owner.post("/api/cart").json()["id"]
+    item = owner.post(f"/api/cart/{cart}/items", json={"sku": "LV0710-GA", "qty": 1}).json()["items"][0]["uid"]
+    for who in (client, other):                      # un vizitator și un alt cont
+        assert who.get(f"/api/cart/{cart}").status_code == 404
+        assert who.post(f"/api/cart/{cart}/items", json={"sku": "LV0710-GA", "qty": 1}).status_code == 404
+        assert who.patch(f"/api/cart/{cart}/items/{item}", json={"qty": 5}).status_code == 404
+        assert who.delete(f"/api/cart/{cart}/items/{item}").status_code == 404
+        assert who.post(f"/api/cart/{cart}/coupon", json={"code": "VARA10"}).status_code == 404
+        assert who.delete(f"/api/cart/{cart}/coupon").status_code == 404
+        assert who.post(f"/api/cart/{cart}/extend").status_code == 404
+        assert pay(who, cart).status_code == 404
+    view = owner.get(f"/api/cart/{cart}").json()
+    assert [(i["uid"], i["qty"]) for i in view["items"]] == [(item, 1)] and view["coupon"] is None
+    assert pay(owner, cart).status_code == 200
+
+
+def test_cosul_unui_vizitator_devine_al_contului_la_prima_actiune(client):
+    from tests.test_wavez import account
+
+    cart = client.post("/api/cart").json()["id"]
+    assert client.post(f"/api/cart/{cart}/items", json={"sku": "LV0710-GA", "qty": 1}).status_code == 200
+    assert client.get(f"/api/cart/{cart}").status_code == 200           # vizitatorul își vede coșul, ca până acum
+    buyer, _ = account()                                                 # intră în cont cu același coș
+    assert buyer.get(f"/api/cart/{cart}").status_code == 200
+    assert client.get(f"/api/cart/{cart}").status_code == 404           # de acum e doar al contului
+    other, _ = account()
+    assert other.get(f"/api/cart/{cart}").status_code == 404
+    assert pay(buyer, cart).status_code == 200
+
+
+def test_cosul_ramane_al_contului_si_dupa_repornire(client):
+    from app.core.store import Store, store
+    from tests.test_wavez import account
+
+    owner, _ = account()
+    other, _ = account()
+    cart = owner.post("/api/cart").json()["id"]
+    owner.post(f"/api/cart/{cart}/items", json={"sku": "LV0710-GA", "qty": 1})
+    fresh = Store(store.engine)
+    fresh.load()
+    fresh.restore()
+    assert fresh.carts[cart]["user_id"] == store.carts[cart]["user_id"] is not None
+    assert other.get(f"/api/cart/{cart}").status_code == 404

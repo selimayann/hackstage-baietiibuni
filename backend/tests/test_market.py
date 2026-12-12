@@ -5,7 +5,8 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-from app.core import points, presale, resale
+from app.core import points, presale, resale, services
+from app.core.errors import Forbidden
 from app.core.store import Store, store
 from app.main import app
 from tests.conftest import CONTACT, pay
@@ -118,14 +119,17 @@ def test_presale_nivelul_maree_da_acces(in_presale):
 
 
 def test_presale_se_verifica_din_nou_la_plata(in_presale):
-    """Coșul e anonim: cine îl umple cu un cont cu acces nu-l poate plăti fără cont sau cu alt cont."""
+    """Cine umple coșul cu un cont cu acces nu-l poate plăti fără cont sau cu alt cont."""
     fan, _ = account()
     subscribe(fan)
     cart, r = add(fan, qty=2)
     assert r.status_code == 200
-    assert pay(TestClient(app), cart).status_code == 403
-    other, _ = account()
-    assert pay(other, cart).status_code == 403
+    other, user = account()
+    assert pay(TestClient(app), cart).status_code == 404     # coșul unui cont nu răspunde altcuiva (#160)
+    assert pay(other, cart).status_code == 404
+    for payer in (None, user["id"]):                         # și dacă ar trece de rută, plata verifică din nou presale-ul
+        with pytest.raises(Forbidden):
+            services.checkout(cart, CONTACT, True, "mock_card", user_id=payer)
     assert pay(fan, cart).status_code == 200
 
 

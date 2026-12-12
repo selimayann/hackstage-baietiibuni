@@ -12,6 +12,7 @@ router = APIRouter(tags=["checkout"])
 
 @router.post("/checkout/{cart_id}", response_model=Order)
 def checkout(cart_id: str, body: CheckoutRequest, user: dict | None = Depends(auth.optional_user)):
+    services.cart_access(cart_id, user["id"] if user else None)  # coșul unui cont îl plătește doar acel cont
     order = services.checkout(
         cart_id,
         contact=body.contact.model_dump(),
