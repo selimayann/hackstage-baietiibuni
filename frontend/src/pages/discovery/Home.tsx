@@ -12,13 +12,13 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react'
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { getFeed, getNotifications } from '../../api/client'
-import type { AppNotification, EventDetail, EventSummary, Planet, Post } from '../../api/types'
+import type { AppNotification, EventDetail, EventSummary, Post } from '../../api/types'
 import RoleBand from '../../components/layout/RoleBand'
 import PlanetHero from '../../components/galaxy/PlanetHero'
-import SolarSystem from '../../components/galaxy/SolarSystem'
+import GalaxyOverlay from '../../components/galaxy/GalaxyOverlay'
 import { MAIN_PLANET } from '../../components/galaxy/favorites'
 import { useGalaxy } from '../../components/galaxy/useGalaxy'
 import EventCard from '../../components/discovery/EventCard'
@@ -71,11 +71,15 @@ export default function Home() {
   // Galaxia (Ayan, components/galaxy): planeta aleasă hotărăște ce evenimente apar primele
   const gx = useGalaxy()
   const planet = gx.current
+  // toată galaxia se deschide doar la cerere: butonul „Toată galaxia” sau /#galaxie (pastila din antet, /planete)
   const { hash } = useLocation()
-  useEffect(() => {
-    // „/planete” și linkurile vechi trimit aici, la #galaxie
-    if (hash === '#galaxie' && gx.planets.length) document.getElementById('galaxie')?.scrollIntoView()
-  }, [hash, gx.planets.length])
+  const navigate = useNavigate()
+  const [galaxyOpen, setGalaxyOpen] = useState(false)
+  useEffect(() => { if (hash === '#galaxie') setGalaxyOpen(true) }, [hash])
+  const closeGalaxy = useCallback(() => {
+    setGalaxyOpen(false)
+    if (window.location.hash === '#galaxie') navigate({ hash: '' }, { replace: true })
+  }, [navigate])
   // „Urmează”: evenimentul planetei pe care ești (cel pus în față, altfel primul); o planetă fără program nu are niciunul
   const hero = useMemo(() => {
     const here = (data ?? []).filter((e) => (e.planet ?? MAIN_PLANET) === planet)
@@ -85,41 +89,32 @@ export default function Home() {
   const herePlanet = gx.planets.find((p) => p.slug === planet)
   const upcoming = useMemo(() => {
     const mine = (e: { planet?: string }) => (e.planet ?? MAIN_PLANET) === planet
-    return [...(data ?? [])].sort((a, b) => Number(mine(b)) - Number(mine(a))).slice(0, 8)
-  }, [data, planet])
+    return [...(data ?? [])].filter((e) => e.slug !== hero?.slug).sort((a, b) => Number(mine(b)) - Number(mine(a))).slice(0, 8)
+  }, [data, planet, hero])
 
   const posts = useSoft<Post[]>(user ? getFeed : null, [user?.id])
   const notes = useSoft<AppNotification[]>(user ? getNotifications : null, [user?.id])
 
   return (
     <div className="flex flex-col pb-4">
-      {/* SUS: planeta pe care ești, mare, cu favoritele lângă ea (glisare 3D); apoi toată galaxia, ca sistem solar */}
-      {/* planeta aleasă are un fundal, în culoarea planetei, care se stinge jos în culoarea paginii */}
+      {/* SUS: planeta pe care ești, mare, cu favoritele lângă ea (glisare 3D), și ce urmează pe ea, cu bilete și numărătoare */}
       <div className="gx-space" style={{ '--gc': herePlanet?.color ?? '#ff3d9a' } as CSSProperties}>
         <div className="gx-stars gx-stars--far" aria-hidden="true" />
         <div className="gx-stars" aria-hidden="true" />
         <PlanetHero galaxyName={gx.galaxy?.name ?? null} planets={gx.planets} favorites={gx.favorites} current={gx.current} onChoose={gx.choose}
-          ticketHref={hero ? `/eveniment/${hero.slug}?bilete=1` : undefined} />
+          onOpenGalaxy={() => setGalaxyOpen(true)}
+          ticketHref={hero ? `/eveniment/${hero.slug}?bilete=1` : undefined}
+          ticketLabel={hero ? `Bilete de la ${formatRon(hero.min_price)}` : undefined}>
+          {hero && <NextUp hero={hero} detail={heroDetail ?? null} name={user?.first_name} />}
+        </PlanetHero>
         <div className="gx-fade-out" aria-hidden="true" />
       </div>
+      <GalaxyOverlay open={galaxyOpen} onClose={closeGalaxy} galaxyName={gx.galaxy?.name ?? null} planets={gx.planets} current={gx.current}
+        favorites={gx.favorites} onChoose={gx.choose} onToggleFavorite={gx.toggle} canCreate={user?.role === 'organizer'} />
 
-      <div id="dupa-aterizare" className="scroll-mt-16" />
-      <Next hero={hero} detail={heroDetail ?? null} name={user?.first_name} planet={herePlanet} />
-
-      <div className="relative z-10 mx-auto -mt-10 w-full max-w-[1200px] px-[var(--m)]">
+      <div className="relative z-10 mx-auto -mt-6 w-full max-w-[1200px] px-[var(--m)]">
         <QuickTiles signedIn={!!user} />
       </div>
-
-      {/* toată galaxia: planeta principală în centru, celelalte pe orbite */}
-      {gx.planets.length > 0 && (
-        <div className="gx-space mt-12" style={{ '--gc': herePlanet?.color ?? '#ff3d9a' } as CSSProperties}>
-          <div className="gx-stars gx-stars--far" aria-hidden="true" />
-          <div className="gx-fade-in" aria-hidden="true" />
-          <SolarSystem galaxyName={gx.galaxy?.name ?? null} planets={gx.planets} current={gx.current} favorites={gx.favorites}
-            onChoose={gx.choose} onToggleFavorite={gx.toggle} canCreate={user?.role === 'organizer'} />
-          <div className="gx-fade-out" aria-hidden="true" />
-        </div>
-      )}
 
       <div className="mx-auto mt-12 flex w-full max-w-[1200px] flex-col gap-14 px-[var(--m)] sm:mt-16 sm:gap-20">
         <div className="flex flex-col gap-4 empty:hidden">
@@ -185,56 +180,20 @@ function Head({ id, title, to, link }: { id: string; title: string; to: string; 
 
 /* ---------------------------------------------------------------- ce urmează */
 
-function Next({ hero, detail, name, planet }: { hero?: EventSummary; detail: EventDetail | null; name?: string; planet?: Planet }) {
-  const photo = hero ? eventPhoto(hero.slug, hero.tags) : null
+/** Sub planeta din față: evenimentul care urmează pe ea și numărătoarea (biletele sunt deja în butonul de sus). */
+function NextUp({ hero, detail, name }: { hero: EventSummary; detail: EventDetail | null; name?: string }) {
   return (
-    <section aria-labelledby="titlu" className="relative isolate overflow-hidden">
-      {photo && (
-        <img src={photo.lg} srcSet={photo.srcSet} sizes="100vw" alt="" fetchPriority="high" className="scene-img absolute inset-0 -z-10 h-full w-full object-cover" />
-      )}
-      <div className="absolute inset-0 -z-10 bg-black/35" />
-      <div className="absolute inset-x-0 bottom-0 -z-10 h-3/4 bg-canvas" style={{ maskImage: 'linear-gradient(to top, #000 8%, transparent)' }} />
-      {/* sus, fotografia iese treptat din culoarea paginii, ca să nu se vadă o linie sub galaxie */}
-      <div className="absolute inset-x-0 top-0 -z-10 h-56 bg-canvas" style={{ maskImage: 'linear-gradient(to bottom, #000 6%, transparent)' }} />
-      <div className="mx-auto grid min-h-[min(78svh,760px)] max-w-[1200px] gap-8 px-[var(--m)] pt-20 pb-20 md:grid-cols-[1fr_auto] md:items-end">
-        <div>
-          <p className="inline-flex items-center gap-2 rounded-full bg-black/40 px-3 py-1.5 text-[14px] text-ink/90">
-            <span aria-hidden="true" className="live-dot size-2 rounded-full bg-primary" />
-            {name ? `Salut, ${name}! Urmează` : 'Urmează'}{planet ? ` pe ${planet.name}` : ''}
-          </p>
-          <h2 id="titlu" className="mt-4 max-w-[13ch] text-[clamp(3rem,8vw,6.5rem)] leading-[0.92] tracking-[-0.05em]">
-            {hero?.title ?? planet?.name ?? 'Festivalul tău de pe plajă'}
-          </h2>
-          {hero && (
-            <p className="mt-5 flex flex-wrap gap-x-5 gap-y-1 text-[17px] text-ink/90">
-              <span className="inline-flex items-center gap-1.5">
-                <CalendarDays size={17} aria-hidden="true" />
-                {formatDate(hero.starts_at, { weekday: 'long', day: 'numeric', month: 'long' })}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <MapIcon size={17} aria-hidden="true" />
-                {hero.location_name}
-              </span>
-            </p>
-          )}
-          <div className="mt-7 flex flex-wrap gap-2">
-            <Link
-              to={hero ? `/eveniment/${hero.slug}?bilete=1` : '/evenimente'}
-              className="inline-flex min-h-14 items-center gap-2 rounded-full bg-primary px-7 text-base font-semibold text-on-primary transition-transform hover:bg-primary-hover active:scale-[0.97]"
-            >
-              <Ticket size={18} aria-hidden="true" />
-              {hero ? `Bilete de la ${formatRon(hero.min_price)}` : planet ? 'Programul se anunță în curând · vezi alte evenimente' : 'Vezi biletele'}
-            </Link>
-            {hero && (
-              <Link to={`/eveniment/${hero.slug}`} className="inline-flex min-h-14 items-center rounded-full bg-black/45 px-7 text-base font-medium hover:bg-black/65">
-                Vezi programul
-              </Link>
-            )}
-          </div>
-        </div>
-        {hero && <Countdown event={hero} detail={detail} />}
-      </div>
-    </section>
+    <div className="gx-fade flex flex-wrap items-end justify-between gap-x-8 gap-y-4 rounded-[28px] border border-white/12 bg-black/30 p-5 backdrop-blur-sm">
+      <Link to={`/eveniment/${hero.slug}`} className="group min-w-0 flex-1 basis-60">
+        <span className="text-[13px] text-white/70">{name ? `Salut, ${name}! Urmează` : 'Urmează'}</span>
+        <span className="mt-1 block text-xl leading-tight font-bold group-hover:underline sm:text-2xl">{hero.title}</span>
+        <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[15px] text-white/85">
+          <span className="inline-flex items-center gap-1.5"><CalendarDays size={16} aria-hidden="true" />{formatDate(hero.starts_at, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+          <span className="inline-flex items-center gap-1.5"><MapIcon size={16} aria-hidden="true" />{hero.location_name}</span>
+        </span>
+      </Link>
+      <Countdown event={hero} detail={detail} />
+    </div>
   )
 }
 

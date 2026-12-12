@@ -364,8 +364,36 @@
 /* fără animație, opririle sunt o listă obișnuită */
 .gx-part:not(.gx-dive) > div > .gx-dive-card { position: static; width: auto; margin: 0; visibility: visible; }
 
+/* ------------------------------------------------------------------ toată galaxia, pe tot ecranul */
+
+.gx-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  animation: gx-overlay-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes gx-overlay-in { from { opacity: 0; transform: scale(1.06); } }
+.gx-overlay-close {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 90;
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 50%;
+  background: rgb(4 3 13 / 0.6);
+  color: #fff;
+  backdrop-filter: blur(6px);
+}
+.gx-overlay-close:hover { background: rgb(255 255 255 / 0.14); }
+
 @media (prefers-reduced-motion: reduce) {
   /* desenul WebGL își oprește singur timpul (planetGL.ts) */
-  .gx-float, .gx-stars, .gx-arrive, .gx-name, .gx-fade, .gx-orb-logo { animation: none !important; }
+  .gx-float, .gx-stars, .gx-arrive, .gx-name, .gx-fade, .gx-orb-logo, .gx-overlay { animation: none !important; }
   .gx-flow-item, .gx-space, .gx-body .gx-orb::after { transition: none; }
 }
