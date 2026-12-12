@@ -23,6 +23,31 @@
 - **pune planul în coș** după confirmarea omului (acțiuni `add_to_cart`);
 - **arată pe hartă** („unde e cel mai apropiat punct medical?”, cu `show_place`).
 
+## WAVEZ 2: task-ul tău nou (12 dec, seara)
+
+**Are prioritate față de tot ce e mai jos, în afară de issue-urile deschise pe numele tău.** Citește întâi `docs/WAVEZ2.md` (ce construim, ordinea, regulile), apoi partea „WAVEZ 2” din `docs/API_CONTRACT.md`. Tipurile și funcțiile din `types.ts` și `client.ts` sunt deja scrise, iar rutele din `App.tsx` sunt înregistrate.
+
+**Tu îi dai lui Zirka voce și unelte noi, și faci din placă un punct de zonă.**
+
+**Fișierele tale:** `backend/app/assistant/**`, `frontend/src/components/assistant/**`, `hardware/**`, `frontend/src/pages/gate/**`.
+
+1. **Numele:** asistentul se numește **Zirka**, peste tot.
+   - **Modelul:** Zirka merge pe Sonnet (`MODEL = "claude-sonnet-5-5"` în `assistant/agent.py`). Răspunde mai repede, iar la voce asta se simte.
+2. **Unelte noi** (toate primesc contul din `ToolContext.user_id`):
+   - `find_friend(name)`: din `location.people_for(user)`. Răspunde cu zona și de când („Andrei e lângă Scena Plajei, văzut acum 2 minute”). Dacă omul nu își împarte locația, spune asta, fără să ghicească. Adaugă acțiunea `locate`.
+   - `navigate(page)`: acțiunea `navigate` cu ruta (`/portofel`, `/revanzare`, `/prieteni`…). Ține lista de rute într-un singur loc.
+   - `ask_discount(reason)`: cheamă `discounts.grant(user, reason)`. Serverul hotărăște procentul și dacă se dă. Zirka transmite doar rezultatul; un refuz e un răspuns normal, nu o eroare. Adaugă acțiunea `discount`.
+3. **Personalitatea:** prietenos, scurt, cu puțin umor. La reduceri se lasă rugat, dar nu promite ce n-a primit de la server și nu spune limitele organizatorului.
+4. **Vocea** (în browser, fără servicii plătite): recunoaștere cu `SpeechRecognition`, rostire cu `speechSynthesis`, în limba omului. Scoate-le într-un hook, de exemplu `useZirkaVoice()`, cu stările `idle`, `listening`, `thinking`, `speaking` și textul curent: Robert îl folosește în ecranul `/zirka`.
+   - Buton de microfon ca variantă sigură. Unde browserul nu are recunoaștere vocală, rămâne scrisul, cu un mesaj clar.
+   - „Hei, Zirka” ca ascultare continuă e ultimul pas, doar cu ecranul deschis.
+5. **Placa, punct de zonă:** un ESP32 pus într-o zonă trimite `POST /rest/v1/zone_sightings` cu antetul `apikey` (aceeași cheie ca la poartă) și corpul `{"fan_name": "Andrei", "zone": "scena-plajei"}` când vede brățara. Serverul răspunde 201 fără corp. Poarta existentă marchează deja singură locul la `intrat` și `iesit`, fără schimbări pe placă.
+6. **Simulatorul `/poarta`:** adaugă „Punct de zonă”, care trimite aceeași cerere din browser. E plasa de siguranță pentru demo.
+
+**Ordinea:** 2 (în scris), 5 și 6, apoi 4, apoi „Hei, Zirka”.
+
+**Cum verifici:** ca `mama`, scrii „unde e Andrei?” după ce simulatorul l-a văzut la Scena Plajei. Ceri o reducere de două ori: a doua oară Zirka spune că ai deja una.
+
 ## WAVEZ: task-urile tale noi (12 dec)
 
 **Astea au prioritate față de tot ce e mai jos în fișier.** Aplicația devine WAVEZ, locul în care artiștii se întâlnesc cu fanii lor.

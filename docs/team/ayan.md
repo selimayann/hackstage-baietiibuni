@@ -29,6 +29,19 @@
 - **Rezervare corectă în coș.** Pornește doar la primul produs adăugat, durează 10 minute și se poate prelungi o dată cu 5 minute.
 - **Un singur coș pentru tot.** Bilete, camping, mese și padel (produsele lui Onete din `bookables.json`), cu avertismente de conflict de program.
 
+## WAVEZ 2: task-ul tău nou (12 dec, seara)
+
+**Are prioritate față de tot ce e mai jos, în afară de issue-urile deschise pe numele tău.** Citește întâi `docs/WAVEZ2.md` (ce construim, ordinea, regulile), apoi partea „WAVEZ 2” din `docs/API_CONTRACT.md`. Tipurile și funcțiile din `types.ts` și `client.ts` sunt deja scrise, iar rutele din `App.tsx` sunt înregistrate.
+
+**Tu faci serverul și aplicația de Android.**
+
+1. **Locația și grupurile** (`app/core/location.py`, `routers/location.py`): acordul, ultimul loc, zona din GPS, grupurile cu cod, punctul de întâlnire, cine pe cine vede.
+2. **Codurile Bluetooth și „am văzut codul X”** (`POST /location/sightings`), plus punctul de zonă al plăcii (`POST /rest/v1/zone_sightings`) și locul marcat de poartă.
+3. **Reducerile** (`app/core/discounts.py`): setările organizatorului, `discounts.grant` pentru Zirka, cuponul personal în coș și la plată.
+4. **Planetele** (`app/core/planets.py`, date în `events.json`): `GET /planets`, `GET /planets/{slug}`.
+5. **`frontend/src/api/location.ts`:** `startLocationSharing()`, cu GPS și rezerva fără semnal.
+6. **Aplicația de Android** (`mobile/`): aplicația împachetată, apoi locația în fundal și Bluetooth între telefoane.
+
 ## WAVEZ: task-urile tale noi (12 dec)
 
 **Astea au prioritate față de tot ce e mai jos în fișier.** Aplicația devine WAVEZ, locul în care artiștii se întâlnesc cu fanii lor.

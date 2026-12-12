@@ -32,6 +32,24 @@
 - **Harta legată de evenimente:** din pin ajungi la evenimentele locației, iar asistentul lui Petru poate cere „arată-mi pe hartă”.
 - **FAQ cu căutare,** pe categorii.
 
+## WAVEZ 2: task-ul tău nou (12 dec, seara)
+
+**Are prioritate față de tot ce e mai jos, în afară de issue-urile deschise pe numele tău.** Citește întâi `docs/WAVEZ2.md` (ce construim, ordinea, regulile), apoi partea „WAVEZ 2” din `docs/API_CONTRACT.md`. Tipurile și funcțiile din `types.ts` și `client.ts` sunt deja scrise, iar rutele din `App.tsx` sunt înregistrate.
+
+**Tu faci zonele: datele lor și harta pe zone, pentru fiecare planetă.**
+
+**Fișierele tale:** `backend/app/data/zones.json`, `backend/app/festival/**`, `backend/app/routers/festival.py`, `frontend/src/components/places/**`, `frontend/src/pages/places/**`.
+
+1. **Zonele ca date.** În `zones.json`, fiecare zonă primește `radius_m` (raza în metri în jurul centrului) și forma de pe desen (`x`, `y` sau un contur), plus `planet` (slug-ul planetei; cele de acum sunt ale planetei `valuri`). Serverul de locație citește `lat`, `lng` și `radius_m` de aici ca să afle zona din GPS, deci păstrează numele câmpurilor.
+2. **`GET /zones?planet=`** (public): `Zone[]`, cu aglomerația curentă din `/live` (`level`), ca harta-radar a lui Robert și Zirka să spună „e aglomerat acolo”.
+3. **Harta pe zone:** o componentă reutilizabilă, de exemplu `<ZoneMap zones people meetingPoint onPickZone />`, pe care o folosește și Robert în `/prieteni`. Zona se poate apăsa (pentru „Sunt aici”).
+4. **Drumul până la un om:** ruta ta de la #104 primește ca destinație și zona unui prieten („du-mă la Andrei”).
+5. **Planete noi:** când Ayan adaugă o planetă, îi faci zonele și harta (măcar 3–4 zone).
+
+**Ordinea:** 1 și 2 întâi (Robert și Ayan depind de ele), apoi 3.
+
+**Cum verifici:** `GET /api/zones` întoarce cele 6 zone cu `radius_m`; un punct GPS din mijlocul unei zone e pus în ea de `POST /api/me/location`.
+
 ## WAVEZ: task-urile tale noi (12 dec)
 
 **Astea au prioritate față de tot ce e mai jos în fișier.** Aplicația devine WAVEZ, locul în care artiștii se întâlnesc cu fanii lor.
