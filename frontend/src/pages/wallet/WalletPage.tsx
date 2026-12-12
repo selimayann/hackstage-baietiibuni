@@ -1,4 +1,4 @@
-// Owner: Alex. Task: docs/team/alex.md, secțiunea „WAVEZ” (P1: 1–5). Contract: docs/API_CONTRACT.md, „Portofelul de festival”.
+// Owner: Alex. Task: docs/team/alex.md, secțiunea „WAVEZ” (P1: 1–5, P2: 10). Contract: docs/API_CONTRACT.md, „Portofelul de festival”.
 // Portofelul de festival: sold, alimentare simulată, plata la stand, refuzul pentru minori și returnarea la final.
 import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Coffee, Lock, Plus, RotateCcw, Shirt, Ticket, UtensilsCrossed, Wine, type LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
@@ -9,6 +9,7 @@ import { Badge, Button, Card, Dialog, EmptyState, ErrorState, PageSpinner, cn } 
 import DemoNotice from '../../components/wallet/DemoNotice'
 import LoginPrompt from '../../components/wallet/LoginPrompt'
 import { messageOf } from '../../components/wallet/backend'
+import { useChildren } from '../../components/wallet/useChildren'
 import { useWallet } from '../../components/wallet/useWallet'
 
 const QUICK_AMOUNTS = [50, 100, 200]
@@ -51,6 +52,10 @@ export default function WalletPage() {
   const [feedback, setFeedback] = useState<Feedback>(null)
   const [confirmRefund, setConfirmRefund] = useState(false)
   const [refunded, setRefunded] = useState<number | null>(null)
+  /** null = alimentez portofelul meu; altfel id-ul copilului */
+  const [forChild, setForChild] = useState<number | null>(null)
+  const kids = useChildren(w.status === 'ready' && !w.demo)
+  const target = kids.children.find((c) => c.user_id === forChild) ?? null
 
   if (w.status === 'loading') return <PageSpinner label="Încărcăm portofelul…" />
 
@@ -100,7 +105,7 @@ export default function WalletPage() {
       {w.demo && <DemoNotice />}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           {/* Soldul, mare, sus. */}
           <div className="bg-waves rounded-3xl p-6 ring-1 ring-inset ring-line-strong sm:p-8">
             <p className="text-sm font-semibold uppercase tracking-widest text-primary">Sold disponibil</p>
@@ -110,7 +115,28 @@ export default function WalletPage() {
             <p className="mt-2 text-sm text-muted">Plătești la standuri din telefon. Ce nu cheltui se întoarce singur pe card la final.</p>
 
             <div className="mt-6">
-              <p className="mb-2 text-sm font-medium text-ink">Alimentează</p>
+              {kids.children.length > 0 && (
+                <fieldset className="mb-4">
+                  <legend className="mb-2 text-sm font-medium text-ink">Pentru cine alimentezi</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {[{ id: null, label: 'Pentru mine', balance: wallet.balance }, ...kids.children.map((c) => ({ id: c.user_id, label: c.first_name, balance: c.wallet_balance ?? 0 }))].map((o) => (
+                      <label
+                        key={o.id ?? 'me'}
+                        className={cn(
+                          'flex cursor-pointer flex-col rounded-2xl px-4 py-2 ring-1 ring-inset transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary',
+                          forChild === o.id ? 'bg-primary/15 ring-primary' : 'bg-surface/60 ring-line hover:ring-line-strong',
+                        )}
+                      >
+                        <input type="radio" name="for-whom" className="sr-only" checked={forChild === o.id} onChange={() => setForChild(o.id)} />
+                        <span className="font-semibold text-ink">{o.label}</span>
+                        <span className="text-xs tabular-nums text-muted">sold {formatRon(o.balance)}</span>
+                      </label>
+                    ))}
+                  </div>
+                  {target && <p className="mt-2 text-xs text-muted">Banii ajung în portofelul lui {target.first_name}. Vezi soldul, nu și ce cumpără.</p>}
+                </fieldset>
+              )}
+              <p className="mb-2 text-sm font-medium text-ink">{target ? `Alimentează pentru ${target.first_name}` : 'Alimentează'}</p>
               <div className="flex flex-wrap gap-2">
                 {QUICK_AMOUNTS.map((a) => (
                   <Button
@@ -119,7 +145,11 @@ export default function WalletPage() {
                     loading={busy === `top-${a}`}
                     disabled={busy !== null}
                     icon={<Plus className="size-4" aria-hidden />}
-                    onClick={() => act(`top-${a}`, () => w.topUp(a), `Ai alimentat ${formatRon(a)}.`)}
+                    onClick={() =>
+                      target
+                        ? act(`top-${a}`, () => w.topUp(a, target.user_id).then(kids.reload), `Ai trimis ${formatRon(a)} în portofelul lui ${target.first_name}.`)
+                        : act(`top-${a}`, () => w.topUp(a), `Ai alimentat ${formatRon(a)}.`)
+                    }
                   >
                     {a} lei
                   </Button>
@@ -163,7 +193,7 @@ export default function WalletPage() {
             {w.menu.length === 0 ? (
               <EmptyState title="Meniul standurilor nu e disponibil" description="Încearcă din nou peste câteva minute." />
             ) : (
-              <div className="space-y-6">
+              <div className="min-w-0 space-y-6">
                 {CATEGORIES.map(({ key, label, icon: Icon }) => {
                   const items = w.menu.filter((m) => m.category === key)
                   if (!items.length) return null
@@ -222,7 +252,7 @@ export default function WalletPage() {
           </Card>
         </div>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <Card as="section" aria-labelledby="tx-h">
             <h2 id="tx-h" className="text-2xl text-ink">
               Tranzacții

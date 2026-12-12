@@ -1,4 +1,4 @@
-// Owner: Alex. Task: docs/team/alex.md, secțiunea „WAVEZ” (P1: 6). Contract: docs/API_CONTRACT.md, „Puncte, recompense și abonamente”.
+// Owner: Alex. Task: docs/team/alex.md, secțiunea „WAVEZ” (P1: 6, P2: 7). Contract: docs/API_CONTRACT.md, „Puncte, recompense și abonamente”.
 // Puncte și recompense: soldul, nivelul cu bara până la următorul, cum câștigi puncte, codul de recomandare.
 import { Check, Copy, DoorOpen, Film, Gift, Heart, MapPin, ShoppingBag, Sparkles, Users, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
@@ -7,6 +7,7 @@ import type { PointsSummary } from '../../api/types'
 import { Button, Card, ErrorState, Input, PageSpinner } from '../../components/ui'
 import DemoNotice from '../../components/wallet/DemoNotice'
 import LoginPrompt from '../../components/wallet/LoginPrompt'
+import RewardsList from '../../components/wallet/RewardsList'
 import { isNotReady, isUnauthorized, messageOf } from '../../components/wallet/backend'
 import { demoClaimReferral, demoPoints } from '../../components/wallet/demo'
 import { useAuth } from '../../state/AuthContext'
@@ -211,6 +212,8 @@ export default function Rewards() {
           </Card>
         </div>
       </div>
+
+      <RewardsList points={points} live={!demo} onRedeemed={setPoints} />
     </>,
   )
 }
