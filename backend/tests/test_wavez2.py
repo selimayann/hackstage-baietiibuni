@@ -14,7 +14,8 @@ from tests.conftest import make_user, pay
 from tests.test_wavez import account, link, with_role, years_ago
 
 ZONE = "scena-plajei"
-GPS = {"lat": 44.3709, "lng": 28.7064}       # centrul zonei „Scena Plajei”
+ZONE_DATA = location.zone(ZONE)
+GPS = {"lat": ZONE_DATA["lat"], "lng": ZONE_DATA["lng"]}       # centrul zonei
 FAR = {"lat": 45.0, "lng": 25.0}             # în afara oricărei zone
 SKU = "LV0710-GA"
 
@@ -56,7 +57,7 @@ def test_locul_din_gps_cade_in_zona_lui(client):
     c, _ = account()
     share(c)
     place = c.post("/api/me/location", json={**GPS, "accuracy": 12}).json()["place"]
-    assert place["zone"] == ZONE and place["zone_name"] == "Scena Plajei" and place["source"] == "gps"
+    assert place["zone"] == ZONE and place["zone_name"] == ZONE_DATA["name"] and place["source"] == "gps"
     assert place["exact"] is True and place["live"] is True
     assert c.post("/api/me/location", json=FAR).json()["place"]["zone"] is None
 
@@ -65,7 +66,7 @@ def test_sunt_aici_cu_zona_si_zona_gresita(client):
     c, _ = account()
     share(c)
     place = c.post("/api/me/location", json={"zone": ZONE}).json()["place"]
-    assert place["source"] == "manual" and place["exact"] is False and place["lat"] == pytest.approx(44.3709)
+    assert place["source"] == "manual" and place["exact"] is False and place["lat"] == pytest.approx(ZONE_DATA["lat"])
     assert c.post("/api/me/location", json={"zone": "nu-exista"}).status_code == 400
     assert c.post("/api/me/location", json={}).status_code == 400
     assert c.post("/api/me/location", json={"lat": 44.3}).status_code == 400
@@ -154,8 +155,8 @@ def test_punctul_de_intalnire_il_vad_toti_si_anunta_grupul(client):
     r = a.put(f"/api/groups/{gid}/meeting-point", json={"zone": ZONE, "note": "La  steagul roșu"})
     assert r.status_code == 200, r.text
     meet = b.get("/api/groups").json()[0]["meeting_point"]
-    assert meet["zone_name"] == "Scena Plajei" and meet["note"] == "La steagul roșu" and meet["lat"]
-    assert any(n["kind"] == "family" and "Scena Plajei" in n["title"] for n in b.get("/api/me/notifications").json())
+    assert meet["zone_name"] == ZONE_DATA["name"] and meet["note"] == "La steagul roșu" and meet["lat"]
+    assert any(n["kind"] == "family" and ZONE_DATA["name"] in n["title"] for n in b.get("/api/me/notifications").json())
     assert stranger.put(f"/api/groups/{gid}/meeting-point", json={"zone": ZONE}).status_code == 404
     assert a.put(f"/api/groups/{gid}/meeting-point", json={}).status_code == 400
     assert b.delete(f"/api/groups/{gid}/meeting-point").json()[0]["meeting_point"] is None

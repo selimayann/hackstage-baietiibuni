@@ -15,13 +15,15 @@ import { spotsFor, THEMES } from './planets'
 
 interface Props {
   className?: string
+  /** colțuri rotunjite. Sunt desenate peste hartă: decuparea cu border-radius înjumătățește cadrele în Firefox */
+  rounded?: boolean
   /** telefonul nu poate desena 3D: pagina trece pe planul obișnuit */
   onBroken?: () => void
   /** contorul de cadre și nivelurile puse de mână, doar în laborator */
   debug?: boolean
 }
 
-export default function Explorer({ className, onBroken, debug = false }: Props) {
+export default function Explorer({ className, rounded, onBroken, debug = false }: Props) {
   const [planet, setPlanet] = useState(() => { const p = new URLSearchParams(location.search).get('planeta'); return p && THEMES[p] ? p : 'valuri' })
   const [selected, setSelected] = useState<string | null>(null)
   const [minutes, setMinutes] = useState<number | null>(null)
@@ -48,7 +50,7 @@ export default function Explorer({ className, onBroken, debug = false }: Props) 
     setSelected(null)
     setFrom(null)
   }
-  const chip = 'shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold bg-canvas/75 text-ink ring-1 ring-white/20 ring-inset backdrop-blur aria-pressed:bg-primary aria-pressed:text-on-primary'
+  const chip = 'shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold bg-canvas/85 text-ink ring-1 ring-white/20 ring-inset aria-pressed:bg-primary aria-pressed:text-on-primary'
 
   const box = useRef<HTMLDivElement>(null)
   const [full, setFull] = useState(false)
@@ -78,7 +80,7 @@ export default function Explorer({ className, onBroken, debug = false }: Props) 
           {rings && debug && LEVEL_IDS.map((l) => <button key={l} type="button" aria-pressed={level === l} onClick={() => setLevel(level === l ? null : l)} className={chip}>{LEVELS[l].label}</button>)}
         </div>
         {found.length > 0 && (
-          <ul className="w-64 overflow-hidden rounded-2xl bg-canvas/90 ring-1 ring-white/20 backdrop-blur ring-inset">
+          <ul className="w-64 overflow-hidden rounded-2xl bg-canvas/90 ring-1 ring-white/20 ring-inset">
             {found.map((s) => (
               <li key={s.slug}><button type="button" onClick={() => { setSelected(s.slug); setQuery('') }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-semibold hover:bg-white/10">
                 {hasLogo(s.slug) && <span aria-hidden className="size-7 shrink-0 rounded-md bg-white" style={logoStyle(s.slug)} />}{s.name}
@@ -88,7 +90,7 @@ export default function Explorer({ className, onBroken, debug = false }: Props) 
         )}
       </div>
       {spot && (
-        <aside className="absolute bottom-3 left-3 max-w-80 rounded-3xl bg-canvas/85 p-4 text-sm ring-1 ring-white/20 backdrop-blur ring-inset max-sm:right-18">
+        <aside className="absolute bottom-3 left-3 max-w-80 rounded-3xl bg-canvas/85 p-4 text-sm ring-1 ring-white/20 ring-inset max-sm:right-18">
           {hasLogo(spot.slug) && <span aria-hidden className="float-right ml-3 size-14 rounded-xl bg-white" style={logoStyle(spot.slug)} />}
           <h2 className="text-base font-bold">{spot.name}</h2>
           <p className="text-muted">{CATEGORIES[spot.category].label}{spot.open_hours && ` · ${spot.open_hours}`}</p>
@@ -105,6 +107,10 @@ export default function Explorer({ className, onBroken, debug = false }: Props) 
         </aside>
       )}
       {planet === 'valuri' && <p className="pointer-events-none absolute right-18 bottom-3 rounded-full bg-canvas/60 px-2 text-xs text-white/80">© contribuitorii OpenStreetMap</p>}
+      {rounded && !full && ['top left', 'top right', 'bottom left', 'bottom right'].map((c) => {
+        const [y, x] = c.split(' ')
+        return <span key={c} aria-hidden className="pointer-events-none absolute size-6" style={{ [y]: 0, [x]: 0, background: `radial-gradient(circle at ${x === 'left' ? 'right' : 'left'} ${y === 'top' ? 'bottom' : 'top'}, transparent 23.5px, var(--color-canvas) 24px)` }} />
+      })}
       {debug && <output className="pointer-events-none absolute top-3 right-3 rounded-full bg-canvas/75 px-3 py-1.5 text-xs tabular-nums text-muted max-sm:hidden">
         {stats.fps} cadre/s · {stats.calls} apeluri · {Math.round(stats.triangles / 1000)}k triunghiuri
       </output>}

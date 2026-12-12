@@ -130,7 +130,7 @@ interface Props {
 export default function PlacesMap({ places, selectedSlug, onSelect, zones }: Props) {
   return (
     // isolate: straturile Leaflet au z-index mare și altfel ar acoperi meniul și asistentul
-    <MapContainer center={[44.3775, 28.7075]} zoom={15} className="isolate h-full w-full">
+    <MapContainer center={[43.9645, 28.6435]} zoom={15} className="isolate h-full w-full">
       <TileLayer
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         maxZoom={19}

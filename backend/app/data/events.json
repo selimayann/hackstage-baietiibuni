@@ -6,10 +6,10 @@
     "platform_fixed": 3
   },
   "locations": {
-    "scena-dunelor": "Scena Dunelor",
-    "faleza-valurilor": "Faleza Valurilor",
-    "curtea-cu-nuci": "Curtea cu Nuci",
-    "scena-plajei": "Scena Plajei",
+    "scena-dunelor": "NIBIRU Arena",
+    "faleza-valurilor": "Promenada NIBIRU",
+    "curtea-cu-nuci": "Berăria NIBIRU by Ursus",
+    "scena-plajei": "NIBIRU Central Stage",
     "arena-zenit": "Arena Zenit, București",
     "parcul-brumar": "Parcul Brumar, Cluj-Napoca"
   },
@@ -298,11 +298,11 @@
       "slug": "valuri-festival-2027",
       "title": "NIBIRU Festival 2027",
       "short_description": "Trei nopți, patru scene, cap de afiș Becky G, INNA și PHOENIX, chiar pe plajă.",
-      "description": "<p>Festivalul care deschide vara pe litoral: trei nopți de pop, latin, dance și rock, cu scena principală pe Scena Dunelor și after-party pe plajă.</p><p>Artiștii sunt cei reali din line-up-ul NIBIRU 2027; datele, scenele și prețurile din aplicație sunt pentru demo.</p>",
+      "description": "<p>Festivalul care deschide vara pe litoral: trei nopți de pop, latin, dance și rock, cu scena principală la NIBIRU Arena și after-party pe plajă.</p><p>Artiștii sunt cei reali din line-up-ul NIBIRU 2027; datele, scenele și prețurile din aplicație sunt pentru demo.</p>",
       "starts_at": "2027-07-15T18:00:00+03:00",
       "ends_at": "2027-07-18T04:00:00+03:00",
       "location_slug": "scena-dunelor",
-      "location_name": "Scena Dunelor",
+      "location_name": "NIBIRU Arena",
       "poster_url": null,
       "tags": [
         "festival",
@@ -346,7 +346,7 @@
           "title": "Lucenzo",
           "starts_at": "2027-07-15T23:00:00+03:00",
           "ends_at": "2027-07-16T03:00:00+03:00",
-          "stage": "Scena Plajei"
+          "stage": "NIBIRU Central Stage"
         },
         {
           "title": "Becky G",
@@ -364,7 +364,7 @@
           "title": "INNA",
           "starts_at": "2027-07-16T23:30:00+03:00",
           "ends_at": "2027-07-17T03:30:00+03:00",
-          "stage": "Scena Plajei"
+          "stage": "NIBIRU Central Stage"
         },
         {
           "title": "PHOENIX",
@@ -500,13 +500,13 @@
     },
     {
       "slug": "luna-valcu-faleza-10-iul",
-      "title": "Irina Rimes: concert pe Faleză",
+      "title": "Irina Rimes: concert pe Promenadă",
       "short_description": "Concert acustic la apus, cu marea în spate.",
-      "description": "<p>Un concert intim, cu trupă acustică, pe scena de pe Faleză. Locurile la masă sunt aproape de scenă.</p><p>Artiștii sunt cei reali din line-up-ul NIBIRU 2027; datele, scenele și prețurile din aplicație sunt pentru demo.</p>",
+      "description": "<p>Un concert intim, cu trupă acustică, pe scena de pe Promenadă. Locurile la masă sunt aproape de scenă.</p><p>Artiștii sunt cei reali din line-up-ul NIBIRU 2027; datele, scenele și prețurile din aplicație sunt pentru demo.</p>",
       "starts_at": "2027-07-10T21:00:00+03:00",
       "ends_at": "2027-07-10T23:30:00+03:00",
       "location_slug": "faleza-valurilor",
-      "location_name": "Faleza Valurilor",
+      "location_name": "Promenada NIBIRU",
       "poster_url": null,
       "tags": [
         "pop",
@@ -528,7 +528,7 @@
           "title": "Irina Rimes (acustic)",
           "starts_at": "2027-07-10T21:00:00+03:00",
           "ends_at": "2027-07-10T23:30:00+03:00",
-          "stage": "Faleza Valurilor"
+          "stage": "Promenada NIBIRU"
         }
       ],
       "products": [
@@ -568,13 +568,13 @@
     },
     {
       "slug": "seara-de-jazz-curte-12-iul",
-      "title": "IRIS în Curtea cu Nuci",
+      "title": "IRIS la Berăria NIBIRU",
       "short_description": "Rock în aer liber și bere la halbă.",
       "description": "<p>Rock în aer liber, cu mese lungi și bere de la producători locali.</p><p>Artiștii sunt cei reali din line-up-ul NIBIRU 2027; datele, scenele și prețurile din aplicație sunt pentru demo.</p>",
       "starts_at": "2027-07-12T20:00:00+03:00",
       "ends_at": "2027-07-12T23:00:00+03:00",
       "location_slug": "curtea-cu-nuci",
-      "location_name": "Curtea cu Nuci",
+      "location_name": "Berăria NIBIRU by Ursus",
       "poster_url": null,
       "tags": [
         "rock"
@@ -595,7 +595,7 @@
           "title": "IRIS",
           "starts_at": "2027-07-12T20:00:00+03:00",
           "ends_at": "2027-07-12T23:00:00+03:00",
-          "stage": "Curtea cu Nuci"
+          "stage": "Berăria NIBIRU by Ursus"
         }
       ],
       "products": [
@@ -641,7 +641,7 @@
       "starts_at": "2027-07-13T18:00:00+03:00",
       "ends_at": "2027-07-13T23:59:00+03:00",
       "location_slug": "scena-plajei",
-      "location_name": "Scena Plajei",
+      "location_name": "NIBIRU Central Stage",
       "poster_url": null,
       "tags": [
         "dance",
@@ -664,13 +664,13 @@
           "title": "Nana",
           "starts_at": "2027-07-13T18:00:00+03:00",
           "ends_at": "2027-07-13T20:00:00+03:00",
-          "stage": "Scena Plajei"
+          "stage": "NIBIRU Central Stage"
         },
         {
           "title": "ATC",
           "starts_at": "2027-07-13T20:00:00+03:00",
           "ends_at": "2027-07-13T23:59:00+03:00",
-          "stage": "Scena Plajei"
+          "stage": "NIBIRU Central Stage"
         }
       ],
       "products": [
@@ -716,7 +716,7 @@
       "starts_at": "2027-07-19T20:30:00+03:00",
       "ends_at": "2027-07-20T00:30:00+03:00",
       "location_slug": "curtea-cu-nuci",
-      "location_name": "Curtea cu Nuci",
+      "location_name": "Berăria NIBIRU by Ursus",
       "poster_url": null,
       "tags": [
         "petrecere",
@@ -738,7 +738,7 @@
           "title": "Leo de la Roșiori",
           "starts_at": "2027-07-19T20:30:00+03:00",
           "ends_at": "2027-07-20T00:30:00+03:00",
-          "stage": "Curtea cu Nuci"
+          "stage": "Berăria NIBIRU by Ursus"
         }
       ],
       "products": [
@@ -767,7 +767,7 @@
       "starts_at": "2027-07-20T21:00:00+03:00",
       "ends_at": "2027-07-20T22:30:00+03:00",
       "location_slug": "faleza-valurilor",
-      "location_name": "Faleza Valurilor",
+      "location_name": "Promenada NIBIRU",
       "poster_url": null,
       "tags": [
         "dance",
@@ -789,7 +789,7 @@
           "title": "2 Unlimited",
           "starts_at": "2027-07-20T21:00:00+03:00",
           "ends_at": "2027-07-20T22:30:00+03:00",
-          "stage": "Faleza Valurilor"
+          "stage": "Promenada NIBIRU"
         }
       ],
       "products": [
@@ -831,11 +831,11 @@
       "slug": "meduza-drum-and-bass-21-iul",
       "title": "INNA pe plajă",
       "short_description": "Dance și pop, până dimineața.",
-      "description": "<p>Cea mai dansantă noapte a verii, pe Scena Plajei.</p><p>Artiștii sunt cei reali din line-up-ul NIBIRU 2027; datele, scenele și prețurile din aplicație sunt pentru demo.</p>",
+      "description": "<p>Cea mai dansantă noapte a verii, pe NIBIRU Central Stage.</p><p>Artiștii sunt cei reali din line-up-ul NIBIRU 2027; datele, scenele și prețurile din aplicație sunt pentru demo.</p>",
       "starts_at": "2027-07-21T22:00:00+03:00",
       "ends_at": "2027-07-22T04:00:00+03:00",
       "location_slug": "scena-plajei",
-      "location_name": "Scena Plajei",
+      "location_name": "NIBIRU Central Stage",
       "poster_url": null,
       "tags": [
         "dance",
@@ -857,7 +857,7 @@
           "title": "INNA",
           "starts_at": "2027-07-21T22:00:00+03:00",
           "ends_at": "2027-07-22T04:00:00+03:00",
-          "stage": "Scena Plajei"
+          "stage": "NIBIRU Central Stage"
         }
       ],
       "products": [
@@ -888,11 +888,11 @@
       "slug": "echo-delta-noaptea-lunga-24-iul",
       "title": "Smiley: Noaptea Lungă",
       "short_description": "Un concert lung, cu trupa completă.",
-      "description": "<p>Smiley pe Scena Dunelor, de la 22:00, cu trupa completă.</p><p>Artiștii sunt cei reali din line-up-ul NIBIRU 2027; datele, scenele și prețurile din aplicație sunt pentru demo.</p>",
+      "description": "<p>Smiley la NIBIRU Arena, de la 22:00, cu trupa completă.</p><p>Artiștii sunt cei reali din line-up-ul NIBIRU 2027; datele, scenele și prețurile din aplicație sunt pentru demo.</p>",
       "starts_at": "2027-07-24T22:00:00+03:00",
       "ends_at": "2027-07-25T05:00:00+03:00",
       "location_slug": "scena-dunelor",
-      "location_name": "Scena Dunelor",
+      "location_name": "NIBIRU Arena",
       "poster_url": null,
       "tags": [
         "pop"
@@ -976,11 +976,11 @@
       "slug": "faruri-si-orizont-31-iul",
       "title": "Rock Days: PHOENIX, VITA DE VIE și Bosquito",
       "short_description": "Rock românesc, o seară întreagă.",
-      "description": "<p>Trei trupe pe Scena Dunelor, într-o singură seară de rock.</p><p>Artiștii sunt cei reali din line-up-ul NIBIRU 2027; datele, scenele și prețurile din aplicație sunt pentru demo.</p>",
+      "description": "<p>Trei trupe la NIBIRU Arena, într-o singură seară de rock.</p><p>Artiștii sunt cei reali din line-up-ul NIBIRU 2027; datele, scenele și prețurile din aplicație sunt pentru demo.</p>",
       "starts_at": "2027-07-31T21:00:00+03:00",
       "ends_at": "2027-08-01T02:00:00+03:00",
       "location_slug": "scena-dunelor",
-      "location_name": "Scena Dunelor",
+      "location_name": "NIBIRU Arena",
       "poster_url": null,
       "tags": [
         "rock"
@@ -1059,7 +1059,7 @@
       "starts_at": "2027-08-01T19:00:00+03:00",
       "ends_at": "2027-08-02T00:00:00+03:00",
       "location_slug": "scena-plajei",
-      "location_name": "Scena Plajei",
+      "location_name": "NIBIRU Central Stage",
       "poster_url": null,
       "tags": [
         "rock"
@@ -1082,19 +1082,19 @@
           "title": "Alternosfera",
           "starts_at": "2027-08-01T19:00:00+03:00",
           "ends_at": "2027-08-01T20:00:00+03:00",
-          "stage": "Scena Plajei"
+          "stage": "NIBIRU Central Stage"
         },
         {
           "title": "Europe",
           "starts_at": "2027-08-01T20:30:00+03:00",
           "ends_at": "2027-08-01T21:30:00+03:00",
-          "stage": "Scena Plajei"
+          "stage": "NIBIRU Central Stage"
         },
         {
           "title": "Cargo",
           "starts_at": "2027-08-01T22:00:00+03:00",
           "ends_at": "2027-08-02T00:00:00+03:00",
-          "stage": "Scena Plajei"
+          "stage": "NIBIRU Central Stage"
         }
       ],
       "products": [
@@ -1118,12 +1118,12 @@
     {
       "slug": "ana-mares-soul-7-aug",
       "title": "Robin Thicke: Soul Summer",
-      "short_description": "Soul și R&B, cu trupă, pe Faleză.",
+      "short_description": "Soul și R&B, cu trupă, pe Promenadă.",
       "description": "<p>Un concert elegant de soul și R&B, cu mese la scenă.</p><p>Artiștii sunt cei reali din line-up-ul NIBIRU 2027; datele, scenele și prețurile din aplicație sunt pentru demo.</p>",
       "starts_at": "2027-08-07T21:00:00+03:00",
       "ends_at": "2027-08-07T23:30:00+03:00",
       "location_slug": "faleza-valurilor",
-      "location_name": "Faleza Valurilor",
+      "location_name": "Promenada NIBIRU",
       "poster_url": null,
       "tags": [
         "soul",
@@ -1145,7 +1145,7 @@
           "title": "Robin Thicke & band",
           "starts_at": "2027-08-07T21:00:00+03:00",
           "ends_at": "2027-08-07T23:30:00+03:00",
-          "stage": "Faleza Valurilor"
+          "stage": "Promenada NIBIRU"
         }
       ],
       "products": [
@@ -1189,7 +1189,7 @@
       "starts_at": "2027-08-28T21:00:00+03:00",
       "ends_at": "2027-08-29T06:00:00+03:00",
       "location_slug": "scena-dunelor",
-      "location_name": "Scena Dunelor",
+      "location_name": "NIBIRU Arena",
       "poster_url": null,
       "tags": [
         "techno",
@@ -1300,11 +1300,11 @@
       "slug": "luna-valcu-lansare-14-aug",
       "title": "Irina Rimes: concert cu presale",
       "short_description": "Fanii din aplicație cumpără primii.",
-      "description": "<p>Irina Rimes pe Scena Plajei, cu trupa completă. Fanii din aplicație cumpără primii: biletele sunt întâi în presale, apoi pentru toată lumea.</p><p>Artiștii sunt cei reali din line-up-ul NIBIRU 2027; datele, scenele și prețurile din aplicație sunt pentru demo.</p>",
+      "description": "<p>Irina Rimes pe NIBIRU Central Stage, cu trupa completă. Fanii din aplicație cumpără primii: biletele sunt întâi în presale, apoi pentru toată lumea.</p><p>Artiștii sunt cei reali din line-up-ul NIBIRU 2027; datele, scenele și prețurile din aplicație sunt pentru demo.</p>",
       "starts_at": "2027-08-14T21:00:00+03:00",
       "ends_at": "2027-08-14T23:30:00+03:00",
       "location_slug": "scena-plajei",
-      "location_name": "Scena Plajei",
+      "location_name": "NIBIRU Central Stage",
       "poster_url": null,
       "tags": [
         "pop",
@@ -1326,7 +1326,7 @@
           "title": "Irina Rimes",
           "starts_at": "2027-08-14T21:00:00+03:00",
           "ends_at": "2027-08-14T23:30:00+03:00",
-          "stage": "Scena Plajei"
+          "stage": "NIBIRU Central Stage"
         }
       ],
       "presale": {

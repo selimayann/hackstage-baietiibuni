@@ -1,8 +1,7 @@
 // Owner: Onete. Trusa de construit: forme simple, colorate pe vârfuri, lipite la final în două mesh-uri (mat și luminos).
 // Așa o planetă întreagă se desenează în câteva draw call-uri, oricâte clădiri are.
 import * as THREE from 'three'
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { PlanetLook } from '../../../api/types'
 
 export type Hex = string
@@ -100,7 +99,7 @@ export class Kit {
 
   /** Cutie cu muchii rotunjite, pentru ce se vede de aproape. */
   rbox(w: number, h: number, d: number, color: Hex, x = 0, y = 0, z = 0, r = 0.3, o?: Opts) {
-    this.geo(this.lite && Math.max(w, h, d) < 5 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 1, Math.min(r, w / 2.1, h / 2.1, d / 2.1)), color, x, y + h / 2, z, o)
+    this.geo(this.lite && Math.max(w, h, d) < 5 ? new THREE.BoxGeometry(w, h, d) : softBox(w, h, d, Math.min(r, w / 2.1, h / 2.1, d / 2.1)), color, x, y + h / 2, z, o)
   }
   /** Dreptunghi pe jos: marcaje, pete de culoare. */
   strip(w: number, d: number, color: Hex, x: number, y: number, z: number, o?: Opts) {
@@ -205,6 +204,47 @@ export class Kit {
     this.shiny = []
     return group
   }
+}
+
+/** Cutie cu muchii moi din 24 de vârfuri: fețele sunt trase spre interior, iar lumina trece lin peste teșitura dintre ele. */
+function softBox(w: number, h: number, d: number, r: number) {
+  const half = [w / 2, h / 2, d / 2]
+  const at: number[] = []
+  const normal: number[] = []
+  const index: number[] = []
+  // vârful colțului c (biți: x, y, z) de pe fața axei a
+  const id = (c: number, a: number) => c * 3 + a
+  const sign = (c: number, a: number) => (c & (1 << a) ? 1 : -1)
+  for (let c = 0; c < 8; c++) for (let a = 0; a < 3; a++) for (let i = 0; i < 3; i++) {
+    at.push(sign(c, i) * (half[i] - (i === a ? 0 : r)))
+    normal.push(i === a ? sign(c, i) : 0)
+  }
+  const tri = (p: number, q: number, s: number) => {
+    const v = (k: number) => new THREE.Vector3(at[k * 3], at[k * 3 + 1], at[k * 3 + 2])
+    const [x, y, z] = [v(p), v(q), v(s)]
+    const out = y.clone().sub(x).cross(z.clone().sub(x)).dot(x.clone().add(y).add(z)) > 0
+    index.push(p, ...(out ? [q, s] : [s, q]))
+  }
+  const quad = (p: number, q: number, s: number, t: number) => { tri(p, q, s); tri(q, t, s) }
+  for (let a = 0; a < 3; a++) {
+    const [b, c] = [(a + 1) % 3, (a + 2) % 3]
+    for (const side of [0, 1 << a]) quad(id(side, a), id(side | (1 << b), a), id(side | (1 << c), a), id(side | (1 << b) | (1 << c), a))
+    // teșiturile de-a lungul axei a, între fețele b și c
+    for (const e of [0, 1 << b, 1 << c, (1 << b) | (1 << c)]) quad(id(e, b), id(e, c), id(e | (1 << a), b), id(e | (1 << a), c))
+  }
+  for (let c = 0; c < 8; c++) tri(id(c, 0), id(c, 1), id(c, 2))
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3))
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3))
+  g.setIndex(index)
+  return g
+}
+
+/** Sferă moale cu 42 de vârfuri în loc de 240, pentru frunze și tufe. */
+export function softBall(r: number) {
+  const g = new THREE.IcosahedronGeometry(r, 1)
+  g.deleteAttribute('uv')
+  return mergeVertices(g, 1e-3)
 }
 
 /** Numere „la întâmplare”, dar aceleași la fiecare deschidere. */

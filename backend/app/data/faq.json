@@ -51,13 +51,13 @@
     "id": "acces-4",
     "category": "acces",
     "question": "Pot aduce apă?",
-    "answer": "Poți veni cu o sticlă goală, din plastic sau metal, de cel mult 1 litru. O umpli gratuit la punctele de apă."
+    "answer": "Poți veni cu o sticlă goală, din plastic sau metal, de cel mult 1 litru. Apă rece găsești la barurile marcate pe hartă, la „Unde e apă”."
   },
   {
     "id": "acces-5",
     "category": "acces",
     "question": "Este stațiunea accesibilă pentru persoane cu dizabilități?",
-    "answer": "Da. Scena Dunelor are platformă ridicată și intrare fără trepte, iar pe hartă vezi toaletele care au cabine accesibile. Însoțitorul intră gratuit."
+    "answer": "Da. NIBIRU Arena are platformă ridicată și intrare fără trepte, iar pe hartă vezi toaletele care au cabine accesibile. Însoțitorul intră gratuit."
   },
   {
     "id": "acces-6",
@@ -98,7 +98,7 @@
   {
     "id": "rezervari-1",
     "category": "rezervari",
-    "question": "Cum rezerv o masă la Curtea cu Nuci?",
+    "question": "Cum rezerv o masă la Berăria NIBIRU?",
     "answer": "Din pagina „Cazare și camping”, secțiunea „Mese”. Alegi data și ora, iar rezervarea intră în același coș cu biletele. Masa este a ta două ore."
   },
   {
@@ -123,7 +123,7 @@
     "id": "transport-1",
     "category": "transport",
     "question": "Unde opresc autocarele?",
-    "answer": "La Stația de autocar de lângă Scena Dunelor. O găsești pe hartă, la categoria „Info și servicii”."
+    "answer": "La autogara NIBIRU, lângă Poarta de acces 1. O găsești pe hartă, la categoria „Info și servicii”."
   },
   {
     "id": "transport-3",
