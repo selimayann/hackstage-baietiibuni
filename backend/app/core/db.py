@@ -273,7 +273,7 @@ group_members = Table(
     Column("joined_at", DateTime(timezone=True), nullable=False),
 )
 
-# WAVEZ 2: reducerile date de Aphelios. Cel mult una pe cont într-o rundă pornită de organizator.
+# WAVEZ 2: reducerile date de Helios. Cel mult una pe cont într-o rundă pornită de organizator.
 discounts = Table(
     "discounts",
     metadata,

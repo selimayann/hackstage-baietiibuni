@@ -2,29 +2,35 @@
 // Se încarcă separat (lazy), doar când omul deschide harta 3D.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Maximize, Minimize } from 'lucide-react'
-import { getPlanets, getZones } from '../../../api/client'
+import { getLive, getPlanets, getZones } from '../../../api/client'
 import type { CrowdLevel } from '../../../api/types'
 import { cn, ErrorState, PageSpinner } from '../../ui'
 import { LEVEL_IDS, LEVELS } from '../../festival/levels'
+import { useLive } from '../../festival/useLive'
 import { CATEGORIES, GROUPS } from '../categories'
+import CrowdNote from '../CrowdNote'
+import { levelsKey, withLive, type Trip } from '../crowdRoute'
 import { useLoad } from '../useLoad'
 import Map3D from './Map3D'
 import { hasLogo, logoStyle } from './nibiru/logos'
-import { NIBIRU_ZONES } from './nibiru/places'
+import { LIVE_ZONE, NIBIRU_ZONES } from './nibiru/places'
 import { spotsFor, THEMES } from './planets'
 
 interface Props {
   className?: string
+  /** colțuri rotunjite. Sunt desenate peste hartă: decuparea cu border-radius înjumătățește cadrele în Firefox */
+  rounded?: boolean
   /** telefonul nu poate desena 3D: pagina trece pe planul obișnuit */
   onBroken?: () => void
   /** contorul de cadre și nivelurile puse de mână, doar în laborator */
   debug?: boolean
 }
 
-export default function Explorer({ className, onBroken, debug = false }: Props) {
+export default function Explorer({ className, rounded, onBroken, debug = false }: Props) {
   const [planet, setPlanet] = useState(() => { const p = new URLSearchParams(location.search).get('planeta'); return p && THEMES[p] ? p : 'valuri' })
   const [selected, setSelected] = useState<string | null>(null)
-  const [minutes, setMinutes] = useState<number | null>(null)
+  const [trip, setTrip] = useState<Trip<unknown> | null>(null)
+  const [short, setShort] = useState(false)
   const [from, setFrom] = useState<string | null>(null)
   const [group, setGroup] = useState<string | null>(null)
   const [level, setLevel] = useState<CrowdLevel | null>(null)
@@ -36,7 +42,19 @@ export default function Explorer({ className, onBroken, debug = false }: Props) 
   })
 
   const spots = useMemo(() => (data ? spotsFor(planet, data.zones, data.galaxy.planets) : []), [data, planet])
-  const crowd = useMemo(() => (planet === 'valuri' ? NIBIRU_ZONES : data?.zones.filter((z) => z.planet === planet))?.map((z) => ({ ...z, level: level ?? z.level })), [data, planet, level])
+  // nivelurile se citesc des, dar harta și drumul se refac doar când se schimbă ceva
+  const live = useLive(getLive, 5, planet === 'valuri')
+  const key = levelsKey(live.data?.zones)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const now = useMemo(() => live.data?.zones ?? [], [key])
+  const crowd = useMemo(() => (planet === 'valuri'
+    ? NIBIRU_ZONES.map((z) => {
+      const real = now.find((n) => n.slug === LIVE_ZONE[z.slug])?.level ?? 'ok'
+      // în fața scenelor rămâne publicul desenat de la început; când zona se umple, vin și mai mulți
+      return { ...z, level: level ?? real, fill: level ?? (LEVEL_IDS.indexOf(real) > LEVEL_IDS.indexOf(z.level) ? real : z.level) }
+    })
+    : data?.zones.filter((z) => z.planet === planet).map((z) => ({ ...z, level: level ?? z.level }))), [data, planet, level, now])
+  const routeZones = useMemo(() => (planet === 'valuri' ? withLive(data?.zones.filter((z) => z.planet === planet), now) : []), [data, planet, now])
   const categories = GROUPS.find((g) => g.id === group)?.categories
   const spot = spots.find((s) => s.slug === selected)
   const start = spots.find((s) => s.slug === from)
@@ -48,7 +66,7 @@ export default function Explorer({ className, onBroken, debug = false }: Props) 
     setSelected(null)
     setFrom(null)
   }
-  const chip = 'shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold bg-canvas/75 text-ink ring-1 ring-white/20 ring-inset backdrop-blur aria-pressed:bg-primary aria-pressed:text-on-primary'
+  const chip = 'shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold bg-canvas/85 text-ink ring-1 ring-white/20 ring-inset aria-pressed:bg-primary aria-pressed:text-on-primary'
 
   const box = useRef<HTMLDivElement>(null)
   const [full, setFull] = useState(false)
@@ -60,9 +78,9 @@ export default function Explorer({ className, onBroken, debug = false }: Props) 
 
   if (error !== undefined) return <ErrorState error={error} onRetry={reload} />
   return (
-    <div ref={box} className={cn('relative overflow-hidden bg-canvas', className)}>
+    <div ref={box} className={cn('relative overflow-hidden bg-canvas select-none', className)}> {/* select-none: în Safari, trasul de hartă selecta textul și o colora toată */}
       {!data && <PageSpinner label="Se încarcă harta…" />}
-      {data && <Map3D planet={planet} spots={spots} shown={(s) => !categories || categories.includes(s.category)} selected={selected} onSelect={setSelected} crowd={crowd} rings={rings} from={from} onRoute={setMinutes} onStats={debug ? setStats : undefined} onBroken={onBroken} className="size-full" />}
+      {data && <Map3D planet={planet} spots={spots} shown={(s) => !categories || categories.includes(s.category)} selected={selected} onSelect={setSelected} crowd={crowd} rings={rings} from={from} routeZones={routeZones} mode={short ? 'short' : spot?.category === 'medical' ? 'fast' : 'calm'} onRoute={setTrip} onStats={debug ? setStats : undefined} onBroken={onBroken} className="size-full" />}
       <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-2 p-3 [&>*]:pointer-events-auto">
         <nav aria-label="Planete" className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
           {data?.galaxy.planets.filter((p) => THEMES[p.slug]).map((p) => <button key={p.slug} type="button" aria-pressed={p.slug === planet} onClick={() => go(p.slug)} className={chip}>{p.name} · {p.city}</button>)}
@@ -71,14 +89,14 @@ export default function Explorer({ className, onBroken, debug = false }: Props) 
           {GROUPS.map((g) => <button key={g.id} type="button" aria-pressed={group === g.id} onClick={() => setGroup(group === g.id ? null : g.id)} className={chip}>{g.label}</button>)}
         </div>
         <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
-          <label className={chip}><span className="sr-only">Caută un loc</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={planet === 'valuri' ? 'Caută: KFC, parcare…' : 'Caută un loc'} className="w-40 bg-transparent outline-none placeholder:text-muted" /></label>
+          <label className={chip}><span className="sr-only">Caută un loc</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={planet === 'valuri' ? 'Caută: KFC, parcare…' : 'Caută un loc'} className="w-40 select-text bg-transparent outline-none placeholder:text-muted" /></label>
           {document.fullscreenEnabled && <button type="button" aria-label={full ? 'Ieși din ecran complet' : 'Ecran complet'} title={full ? 'Ieși din ecran complet' : 'Ecran complet'} onClick={() => void (full ? document.exitFullscreen() : box.current?.requestFullscreen())} className={chip}>{full ? <Minimize aria-hidden className="size-4" /> : <Maximize aria-hidden className="size-4" />}</button>}
           <button type="button" aria-pressed={rings} onClick={() => setRings(!rings)} className={chip}>Aglomerație</button>
-          {rings && planet === 'valuri' && !debug && <span className="shrink-0 self-center text-xs text-white/80">niveluri de exemplu</span>}
+          {rings && planet === 'valuri' && !debug && <span className="shrink-0 self-center text-xs text-white/80">date simulate</span>}
           {rings && debug && LEVEL_IDS.map((l) => <button key={l} type="button" aria-pressed={level === l} onClick={() => setLevel(level === l ? null : l)} className={chip}>{LEVELS[l].label}</button>)}
         </div>
         {found.length > 0 && (
-          <ul className="w-64 overflow-hidden rounded-2xl bg-canvas/90 ring-1 ring-white/20 backdrop-blur ring-inset">
+          <ul className="w-64 overflow-hidden rounded-2xl bg-canvas/90 ring-1 ring-white/20 ring-inset">
             {found.map((s) => (
               <li key={s.slug}><button type="button" onClick={() => { setSelected(s.slug); setQuery('') }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-semibold hover:bg-white/10">
                 {hasLogo(s.slug) && <span aria-hidden className="size-7 shrink-0 rounded-md bg-white" style={logoStyle(s.slug)} />}{s.name}
@@ -88,7 +106,7 @@ export default function Explorer({ className, onBroken, debug = false }: Props) 
         )}
       </div>
       {spot && (
-        <aside className="absolute bottom-3 left-3 max-w-80 rounded-3xl bg-canvas/85 p-4 text-sm ring-1 ring-white/20 backdrop-blur ring-inset max-sm:right-18">
+        <aside className="absolute bottom-3 left-3 max-w-80 rounded-3xl bg-canvas/85 p-4 text-sm ring-1 ring-white/20 ring-inset max-sm:right-18">
           {hasLogo(spot.slug) && <span aria-hidden className="float-right ml-3 size-14 rounded-xl bg-white" style={logoStyle(spot.slug)} />}
           <h2 className="text-base font-bold">{spot.name}</h2>
           <p className="text-muted">{CATEGORIES[spot.category].label}{spot.open_hours && ` · ${spot.open_hours}`}</p>
@@ -98,13 +116,18 @@ export default function Explorer({ className, onBroken, debug = false }: Props) 
               {spot.program.map((p) => <li key={p.when} className="flex gap-2"><span className="w-24 shrink-0 text-muted">{p.when}</span><span className="font-semibold">{p.what}</span></li>)}
             </ul>
           )}
-          {minutes !== null && <p className="mt-2 font-semibold text-primary">{minutes} min pe jos din {start?.name}</p>}
+          {trip && <p className="mt-2 font-semibold text-primary">{trip.minutes} min pe jos din {start?.name}</p>}
+          {trip && <CrowdNote trip={trip} short={short} onShort={setShort} />}
           {spot.planet && spot.planet.artists.length > 0 && <p className="mt-2 text-muted">Cu {spot.planet.artists.slice(0, 3).map((a) => a.name).join(', ')}</p>}
           {spot.planet && spot.planet.slug !== planet && THEMES[spot.planet.slug] && <button type="button" onClick={() => go(spot.planet!.slug)} className="mt-3 mr-2 rounded-full bg-white/15 px-3 py-1.5 font-semibold">Deschide harta ei</button>}
           <button type="button" onClick={() => setFrom(spot.slug)} className="mt-3 rounded-full bg-primary px-3 py-1.5 font-semibold text-on-primary">Pornesc de aici</button>
         </aside>
       )}
       {planet === 'valuri' && <p className="pointer-events-none absolute right-18 bottom-3 rounded-full bg-canvas/60 px-2 text-xs text-white/80">© contribuitorii OpenStreetMap</p>}
+      {rounded && !full && ['top left', 'top right', 'bottom left', 'bottom right'].map((c) => {
+        const [y, x] = c.split(' ')
+        return <span key={c} aria-hidden className="pointer-events-none absolute size-6" style={{ [y]: 0, [x]: 0, background: `radial-gradient(circle at ${x === 'left' ? 'right' : 'left'} ${y === 'top' ? 'bottom' : 'top'}, transparent 23.5px, var(--color-canvas) 24px)` }} />
+      })}
       {debug && <output className="pointer-events-none absolute top-3 right-3 rounded-full bg-canvas/75 px-3 py-1.5 text-xs tabular-nums text-muted max-sm:hidden">
         {stats.fps} cadre/s · {stats.calls} apeluri · {Math.round(stats.triangles / 1000)}k triunghiuri
       </output>}

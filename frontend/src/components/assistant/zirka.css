@@ -1,4 +1,4 @@
-/* Owner: Petru. Mișcarea lui Aphelios: sfera cu valuri, butonul care face cercuri pe apă, panoul care se ridică.
+/* Owner: Petru. Mișcarea lui Helios: sfera cu valuri, butonul care face cercuri pe apă, panoul care se ridică.
    Fiecare animație are variantă statică (prefers-reduced-motion). */
 
 /* sfera */
@@ -24,7 +24,7 @@
   position: absolute;
   inset: 0;
   border-radius: 9999px;
-  border: 2px solid var(--color-wave);
+  border: 2px solid #ffb347; /* cercurile de lumină din jurul soarelui */
   opacity: 0;
   pointer-events: none;
   animation: zirka-launcher-ring 4.5s ease-out infinite;

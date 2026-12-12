@@ -1,5 +1,6 @@
 // Owner: Alex. Task: docs/team/alex.md
 // Coșul: produse grupate pe eveniment, cantitate, avertismente, cupon și totalul defalcat.
+import FanOnly from '../../components/wallet/FanOnly'
 import { AlertTriangle, ArrowRight, ShoppingBag, Sparkles, Tag, Trash2, X } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -80,7 +81,7 @@ function CartLine({ item }: { item: CartItem }) {
   )
 }
 
-/** WAVEZ 2 (issue #125): reducerea nefolosită de la Aphelios, propusă cu un clic (cel mai mare procent, apoi cea care expiră prima). */
+/** WAVEZ 2 (issue #125): reducerea nefolosită de la Helios, propusă cu un clic (cel mai mare procent, apoi cea care expiră prima). */
 function useZirkaOffer(): Discount | undefined {
   const { user } = useAuth()
   const [offer, setOffer] = useState<Discount>()
@@ -147,7 +148,7 @@ function CouponBox() {
         <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-primary/10 px-4 py-3 text-sm text-ink ring-1 ring-inset ring-primary/30">
           <Sparkles className="size-4 shrink-0 text-primary" aria-hidden />
           <span className="min-w-0 flex-1">
-            Ai de la Aphelios <strong>−{offer.percent}%</strong> (<code className="font-mono">{offer.code}</code>).
+            Ai de la Helios <strong>−{offer.percent}%</strong> (<code className="font-mono">{offer.code}</code>).
           </span>
           <Button size="sm" onClick={() => void apply(offer.code)} disabled={loading}>
             Folosește-o
@@ -166,7 +167,7 @@ function CouponBox() {
   )
 }
 
-export default function CartPage() {
+function CartPageContent() {
   const { cart, error } = useCart()
   const ready = useCartReady()
 
@@ -254,5 +255,14 @@ export default function CartPage() {
         </div>
       )}
     </section>
+  )
+}
+
+/** Organizatorul și artistul nu cumpără și nu au portofel: văd în loc drumul spre uneltele lor. */
+export default function CartPage() {
+  return (
+    <FanOnly>
+      <CartPageContent />
+    </FanOnly>
   )
 }

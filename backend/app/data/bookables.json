@@ -88,7 +88,7 @@
   },
   {
     "sku": "masa-gradina-4",
-    "name": "Masă la Curtea cu Nuci, 4 persoane",
+    "name": "Masă la Berăria NIBIRU, 4 persoane",
     "kind": "table",
     "description": "Masă pentru 4 persoane, rezervată două ore.",
     "perks": [
@@ -121,7 +121,7 @@
   },
   {
     "sku": "masa-gradina-8",
-    "name": "Masă lungă la Curtea cu Nuci, 8 persoane",
+    "name": "Masă lungă la Berăria NIBIRU, 8 persoane",
     "kind": "table",
     "description": "Masă lungă pentru 8 persoane, rezervată două ore.",
     "perks": [
@@ -195,7 +195,7 @@
     "sku": "bus-constanta-dus",
     "name": "Autobuz Constanța – stațiune",
     "kind": "transport",
-    "description": "Pleacă de lângă gara din Constanța și oprește la Stația de autocar, lângă Scena Dunelor.",
+    "description": "Pleacă de lângă gara din Constanța și oprește la autogara NIBIRU, lângă Poarta de acces 1.",
     "perks": [
       "Loc pe scaun garantat",
       "Aer condiționat",
@@ -232,7 +232,7 @@
     "sku": "bus-constanta-intors",
     "name": "Autobuz stațiune – Constanța",
     "kind": "transport",
-    "description": "Pleacă de la Stația de autocar, lângă Scena Dunelor, și ajunge lângă gara din Constanța.",
+    "description": "Pleacă de la autogara NIBIRU, lângă Poarta de acces 1, și ajunge lângă gara din Constanța.",
     "perks": [
       "Loc pe scaun garantat",
       "Aer condiționat",
@@ -269,7 +269,7 @@
     "sku": "bus-mangalia-dus",
     "name": "Autobuz Mangalia – stațiune",
     "kind": "transport",
-    "description": "Pleacă de lângă gara din Mangalia și oprește la Stația de autocar, lângă Scena Dunelor.",
+    "description": "Pleacă de lângă gara din Mangalia și oprește la autogara NIBIRU, lângă Poarta de acces 1.",
     "perks": [
       "Loc pe scaun garantat",
       "Aer condiționat",
@@ -306,7 +306,7 @@
     "sku": "bus-mangalia-intors",
     "name": "Autobuz stațiune – Mangalia",
     "kind": "transport",
-    "description": "Pleacă de la Stația de autocar, lângă Scena Dunelor, și ajunge lângă gara din Mangalia.",
+    "description": "Pleacă de la autogara NIBIRU, lângă Poarta de acces 1, și ajunge lângă gara din Mangalia.",
     "perks": [
       "Loc pe scaun garantat",
       "Aer condiționat",

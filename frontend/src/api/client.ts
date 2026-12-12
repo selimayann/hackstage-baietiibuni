@@ -30,6 +30,11 @@ import type {
   Discount,
   DiscountGrant,
   DiscountSettings,
+  CrowdOverview,
+  Voucher,
+  PointsEconomy,
+  CrowdCampaign,
+  CrowdCampaignInput,
   FriendGroup,
   Galaxy,
   MyPlanet,
@@ -169,8 +174,15 @@ export const personalizeTicket = (code: string, holder_name: string) =>
 export const checkinTicket = (code: string) =>
   api<Ticket>(`/tickets/${code}/checkin`, withToken(readTokens().tickets[code.toUpperCase()], post()))
 /** Check-in la poartă, făcut de personal: QR-ul scanat și cheia personalului. */
-export const staffCheckin = (code: string, qr_payload: string, staffKey: string) =>
-  api<Ticket>(`/tickets/${code}/checkin`, { ...post({ qr_payload }), headers: { 'X-Staff-Key': staffKey } })
+/** Check-in la poartă (personal). `gate`: numele porții, ajunge în alerta organizatorului la o tentativă cu o copie. */
+export const staffCheckin = (code: string, qr_payload: string, staffKey: string, gate?: string) =>
+  api<Ticket>(`/tickets/${code}/checkin`, {
+    ...post({ qr_payload }),
+    headers: { 'X-Staff-Key': staffKey, ...(gate ? { 'X-Gate': gate } : {}) },
+  })
+/** Activează biletul pe telefonul ăsta: trimite doar cheia publică (P-256 raw, base64url). Cheia privată rămâne în telefon. */
+export const bindDeviceKey = (code: string, public_key: string) =>
+  api<Ticket>(`/tickets/${code}/device-key`, withToken(readTokens().tickets[code.toUpperCase()], post({ public_key })))
 
 // Locuri, hartă, FAQ, rezervări (Onete)
 export const getPlaces = (category?: PlaceCategory) => api<Place[]>(`/places${qs({ category })}`)
@@ -327,6 +339,10 @@ export async function bandPay(
 export const getPoints = () => api<PointsSummary>('/me/points')
 export const getRewards = () => api<Reward[]>('/rewards') // public; `available` ține cont de contul logat
 export const redeemReward = (id: string) => api<PointsSummary>(`/rewards/${id}/redeem`, post())
+/** voucherele luate pe puncte; se aplică singure la plata la stand */
+export const getMyVouchers = () => api<Voucher[]>('/me/vouchers')
+/** organizator: cât costă programul de puncte */
+export const getPointsEconomy = () => api<PointsEconomy>('/organizer/points')
 /** codul unui prieten: amândoi primiți puncte */
 export const claimReferral = (code: string) => api<PointsSummary>('/referral/claim', post({ code }))
 
@@ -420,15 +436,22 @@ export const setMeetingPoint = (id: string, p: { zone?: string; lat?: number; ln
   api<FriendGroup[]>(`/groups/${id}/meeting-point`, put(p))
 export const clearMeetingPoint = (id: string) => api<FriendGroup[]>(`/groups/${id}/meeting-point`, del())
 
-// Reducerile de la Aphelios. Codul se pune în coș cu `applyCoupon(cartId, code)`.
+// Reducerile de la Helios. Codul se pune în coș cu `applyCoupon(cartId, code)`.
 export const getMyDiscounts = () => api<Discount[]>('/me/discounts')
-/** același lucru pe care îl face Aphelios; un refuz vine cu `granted: false`, nu ca eroare */
+/** același lucru pe care îl face Helios; un refuz vine cu `granted: false`, nu ca eroare */
 export const askDiscount = (reason = '') => api<DiscountGrant>('/me/discounts/ask', post({ reason }))
 /** rol `organizer` */
 export const getDiscountSettings = () => api<DiscountSettings>('/organizer/discounts')
 export const setDiscountSettings = (
-  p: Partial<Pick<DiscountSettings, 'enabled' | 'max_percent' | 'total' | 'valid_hours'>> & { new_round?: boolean },
+  p: Partial<Pick<DiscountSettings, 'enabled' | 'max_percent' | 'total' | 'valid_hours' | 'crowd_enabled'>> & { new_round?: boolean },
 ) => api<DiscountSettings>('/organizer/discounts', put(p))
+
+// #210: ofertele anti-aglomerație trimise de organizator, acum sau programate (backend/app/core/crowdflow.py)
+export const getCrowdOverview = () => api<CrowdOverview>('/organizer/crowd')
+export const previewCrowdAudience = (audience: CrowdCampaignInput['audience'], from_zone?: string) =>
+  api<{ count: number }>(`/organizer/crowd/preview?${new URLSearchParams({ audience, ...(from_zone ? { from_zone } : {}) })}`)
+export const createCrowdCampaign = (c: CrowdCampaignInput) => api<CrowdCampaign>('/organizer/crowd/campaigns', post(c))
+export const cancelCrowdCampaign = (id: string) => api<CrowdCampaign>(`/organizer/crowd/campaigns/${id}`, del())
 
 // Planete și zone (public)
 /** zonele unei planete, cu aglomerația de acum; fără planetă: VALURI (Onete) */

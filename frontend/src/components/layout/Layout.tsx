@@ -35,6 +35,7 @@ import AssistantWidget from '../assistant/AssistantWidget'
 import NotificationBell from './NotificationBell'
 import PlanetBadge from './PlanetBadge'
 import CrowdBanner from './CrowdBanner'
+import CrowdOffer from './CrowdOffer'
 import { OfflineBanner, registerServiceWorker } from './offline'
 import { NotificationsProvider } from './notifications'
 import PageErrorBoundary from './PageErrorBoundary'
@@ -63,9 +64,9 @@ const PUBLIC_NAV: NavItem[] = [
 const TICKETS: NavItem = { to: '/biletele-mele', label: 'Bilete', icon: Ticket }
 const WALLET: NavItem = { to: '/portofel', label: 'Portofel', icon: Wallet }
 const FAMILY: NavItem = { to: '/familie', label: 'Familie', icon: HeartHandshake }
-// WAVEZ 2: găsește-ți oamenii (harta-radar) și Aphelios (fost Zirka), asistentul cu voce; ruta rămâne /zirka.
+// WAVEZ 2: găsește-ți oamenii (harta-radar) și Helios (fost Zirka), asistentul cu voce; ruta rămâne /zirka.
 const FRIENDS: NavItem = { to: '/prieteni', label: 'Prietenii', icon: Radar }
-const ZIRKA: NavItem = { to: '/zirka', label: 'Aphelios', icon: AudioLines }
+const ZIRKA: NavItem = { to: '/zirka', label: 'Helios', icon: AudioLines }
 const PERSONAL_NAV: NavItem[] = [
   FRIENDS,
   ZIRKA,
@@ -78,6 +79,10 @@ const PERSONAL_NAV: NavItem[] = [
   { to: '/revanzare', label: 'Revânzare', icon: ArrowLeftRight },
   FAMILY,
 ]
+
+/** Organizatorul nu cumpără bilete și nu are portofel (#242): în locul funcțiilor de fan vede ce-i trebuie lui. */
+const ORGANIZER_NAV: NavItem[] = [{ to: '/organizator/reduceri', label: 'Reduceri pentru fani', icon: BadgePercent }, ZIRKA]
+const personalNav = (user: User | null): NavItem[] => (user?.role === 'organizer' ? ORGANIZER_NAV : PERSONAL_NAV)
 
 /** Pagina rolului: artistul are studioul, organizatorul tabloul live. */
 function roleNav(user: User | null): NavItem | null {
@@ -104,6 +109,7 @@ const MENU_COLOR: Record<string, string> = {
   '/prieteni': 'var(--color-pop-coral)',
   '/familie': 'var(--color-pop-coral)',
   '/zirka': 'var(--color-pop-coral)',
+  '/organizator/reduceri': 'var(--color-pop-coral)',
 }
 
 const HINTS: Record<string, string> = {
@@ -123,6 +129,7 @@ const HINTS: Record<string, string> = {
   '/revanzare': 'La preț corect',
   '/studio': 'Fanii tăi',
   '/organizator': 'În timp real',
+  '/organizator/reduceri': 'Oferte, mulțime și puncte',
 }
 
 
@@ -198,7 +205,7 @@ function AccountMenu() {
   }
 
   const role = roleNav(user)
-  const links = [...(role ? [role] : []), ...PERSONAL_NAV, { to: '/notificari', label: 'Notificări', icon: Bell }, { to: '/cont', label: 'Contul meu', icon: UserRound }]
+  const links = [...(role ? [role] : []), ...personalNav(user), { to: '/notificari', label: 'Notificări', icon: Bell }, { to: '/cont', label: 'Contul meu', icon: UserRound }]
   return (
     <div ref={box} className="sm:relative">
       <button
@@ -302,7 +309,7 @@ function Shell() {
     return () => window.clearTimeout(t)
   }, [user])
   const nav = [...PUBLIC_NAV, ...(roleNav(user) ? [roleNav(user)!] : [])]
-  const mobileNav = [...PUBLIC_NAV, ...(user ? PERSONAL_NAV : []), ...(roleNav(user) ? [roleNav(user)!] : [])]
+  const mobileNav = [...PUBLIC_NAV, ...(user ? personalNav(user) : []), ...(roleNav(user) ? [roleNav(user)!] : [])]
   useCartToast()
   // Meniul e deschis doar pentru pagina pe care a fost deschis: la navigare se închide singur.
   const [menuOpenFor, setMenuOpenFor] = useState<string | null>(null)
@@ -427,7 +434,7 @@ function Shell() {
             </button>
             {user && <NotificationBell />}
             <AccountMenu />
-            <CartLink />
+            {user?.role !== 'organizer' && <CartLink />}
             <button
               ref={burgerRef}
               type="button"
@@ -447,6 +454,7 @@ function Shell() {
         </div>
       </header>
       {/* Aglomerație sau caniculă acum (#210): pentru toată lumea, sub antet. */}
+      <CrowdOffer />
       <CrowdBanner />
 
       {/* Meniul: în stânga, locurile festivalului scrise mare; în dreapta, ale tale, ca o listă scurtă cu iconițe. */}
@@ -557,11 +565,17 @@ function Shell() {
             <Logo />
             <p className="max-w-[34ch] text-[15px] text-muted">Biletele, banii de pe brățară și prietenii tăi, într-o singură aplicație de festival.</p>
             <div className="flex flex-wrap gap-2">
-              <Button to="/evenimente" size="sm">
-                Ia-ți bilet
-              </Button>
+              {user?.role === 'organizer' ? (
+                <Button to="/organizator" size="sm">
+                  Tablou live
+                </Button>
+              ) : (
+                <Button to="/evenimente" size="sm">
+                  Ia-ți bilet
+                </Button>
+              )}
               <Button to="/zirka" size="sm" variant="secondary">
-                Întreabă-l pe Aphelios
+                Întreabă-l pe Helios
               </Button>
             </div>
           </div>
@@ -578,7 +592,7 @@ function Shell() {
             {
               title: 'Despre',
               links: [
-                ['/biletele-mele', 'Biletele mele'],
+                ...(user?.role === 'organizer' ? [] : [['/biletele-mele', 'Biletele mele']]),
                 ['/despre', 'Despre proiect'],
                 ['/despre#credite-foto', 'Credite foto'],
                 ['/confidentialitate', 'Confidențialitate'],

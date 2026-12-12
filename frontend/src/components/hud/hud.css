@@ -1,8 +1,8 @@
-/* Owner: Robert. Stilul „HUD” al WAVEZ 2: fundal întunecat cu grilă fină, inele, sfera lui Aphelios și raza radarului.
+/* Owner: Robert. Stilul „HUD” al WAVEZ 2: fundal întunecat cu grilă fină, inele, sfera lui Helios și raza radarului.
    Desen propriu, în culorile WAVEZ (chihlimbar, cyan, coral). Fiecare animație are variantă statică (reduced-motion). */
 
 /* Stilul nou: HUD-ul e plat, pe negru. Fără grilă, fără colțuri de vizor, fără etichete rărite.
-   Cyanul rămâne doar pe date (planete, puncte live, sfera lui Aphelios). */
+   Cyanul rămâne doar pe date (planete, puncte live, sfera lui Helios). */
 .hud-bg {
   background: var(--color-canvas);
 }
@@ -29,7 +29,7 @@
 .hud-glow { animation: hud-glow 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes hud-glow { 50% { opacity: 0.45; transform: scale(1.12); } }
 
-/* sfera lui Aphelios */
+/* sfera lui Helios */
 .hud-orb-core { transform-box: fill-box; transform-origin: center; transition: transform 160ms ease-out; }
 .hud-orb[data-state='idle'] .hud-orb-core { animation: hud-breathe 4s ease-in-out infinite; }
 .hud-orb[data-state='listening'] .hud-orb-core { animation: hud-breathe 1.2s ease-in-out infinite; }

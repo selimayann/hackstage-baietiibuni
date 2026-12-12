@@ -161,8 +161,20 @@ function Alert({ alert }: { alert: SafetyAlert }) {
       <div>
         <p className="text-lg font-bold">{alert.title}</p>
         <p className="mt-1 text-muted">{alert.body}</p>
+        {alert.kind === 'crowd' && alert.zone_slug && <SendOffer slug={alert.zone_slug} className="mt-3" />}
       </div>
     </div>
+  )
+}
+
+const FULL = new Set(['crowded', 'danger'])
+
+/** #245: din alertă sau din zona plină, direct în formularul „Ofertă nouă”, cu zona deja aleasă (Alex). */
+function SendOffer({ slug, className }: { slug: string; className?: string }) {
+  return (
+    <Button to={`/organizator/reduceri?zona=${encodeURIComponent(slug)}`} size="sm" className={className}>
+      Trimite ofertă
+    </Button>
   )
 }
 
@@ -187,6 +199,7 @@ function Zone({ zone: z }: { zone: CrowdZone }) {
         <Trend aria-hidden className="size-4" /> {trend}
         {worse && z.forecast_level && <span className="text-ink">· în 30 de minute: {LEVELS[z.forecast_level].label.toLowerCase()}</span>}
       </p>
+      {(FULL.has(z.level) || FULL.has(z.forecast_level ?? '')) && <SendOffer slug={z.slug} className="mt-3" />}
     </Card>
   )
 }

@@ -1,5 +1,6 @@
 // Owner: Alex. Task: docs/team/alex.md
 // Biletele din comenzile plasate în acest browser (numerele de comandă stau în localStorage), grupate pe eveniment.
+import FanOnly from '../../components/wallet/FanOnly'
 import { HeartHandshake, Ticket as TicketIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -37,7 +38,7 @@ async function loadSaved(skip: Set<string>): Promise<{ ok: Order[]; bad: number 
   return { ok, bad }
 }
 
-export default function MyTickets() {
+function MyTicketsContent() {
   const { user, loading: authLoading } = useAuth()
   const [orders, setOrders] = useState<Order[] | null>(null)
   const [failed, setFailed] = useState(0)
@@ -154,5 +155,14 @@ export default function MyTickets() {
         </div>
       )}
     </section>
+  )
+}
+
+/** Organizatorul și artistul nu cumpără și nu au portofel: văd în loc drumul spre uneltele lor. */
+export default function MyTickets() {
+  return (
+    <FanOnly>
+      <MyTicketsContent />
+    </FanOnly>
   )
 }

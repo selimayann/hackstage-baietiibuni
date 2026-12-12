@@ -1,5 +1,6 @@
 // Owner: Alex. Task: docs/team/alex.md, „WAVEZ” P2: 8. Contract: docs/API_CONTRACT.md, „Presale și revânzare”.
 // Revânzarea: anunțurile active, cu prețul de la casă alături. Prețul nu poate trece de cât a costat biletul.
+import FanOnly from '../../components/wallet/FanOnly'
 import { BadgeCheck, Repeat, ShieldCheck, Ticket } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -26,7 +27,7 @@ function PriceVsFace({ l }: { l: ResaleListing }) {
   )
 }
 
-export default function Resale() {
+function ResaleContent() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const [listings, setListings] = useState<ResaleListing[] | null>(null)
@@ -159,6 +160,7 @@ export default function Resale() {
                 {l.mine ? (
                   <div className="flex items-center gap-2">
                     <Badge tone="primary">Al tău</Badge>
+                    {l.seller_gets !== undefined && <span className="text-sm text-muted">Primești <strong className="tabular-nums text-price">{formatRon(l.seller_gets)}</strong></span>}
                     <Button variant="secondary" size="sm" loading={busy === l.id} disabled={busy !== null} onClick={() => withdraw(l)}>
                       Retrage
                     </Button>
@@ -198,5 +200,14 @@ export default function Resale() {
         )}
       </Dialog>
     </section>
+  )
+}
+
+/** Organizatorul și artistul nu cumpără și nu au portofel: văd în loc drumul spre uneltele lor. */
+export default function Resale() {
+  return (
+    <FanOnly>
+      <ResaleContent />
+    </FanOnly>
   )
 }

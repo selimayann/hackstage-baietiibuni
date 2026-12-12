@@ -97,13 +97,33 @@ def pay(user: dict, sku: str, qty: int = 1, vendor: str | None = None) -> dict:
         raise Invalid("Poți cumpăra între 1 și 10 bucăți o dată.")
     if item["adults_only"] and user["is_minor"]:
         raise Forbidden("Produsul e doar pentru adulți, iar contul tău e de minor.")
-    total = round(item["price"] * qty, 2)
+    from app.core import crowdflow, perks
+
+    stand = vendor or item["vendor"]
+    full = round(item["price"] * qty, 2)
+    where = stand if stand in crowdflow.ZONE_OF_STAND else item["vendor"]   # numele de pe cititor sau vendorul produsului
+    # Un singur avantaj pe plată, cel mai bun pentru om: oferta anti-aglomerație (#210) sau voucherul din puncte
+    offer_total, offer = crowdflow.apply_at_stand(user["id"], where, full)
+    voucher, saved = perks.best_for(user["id"], where, sku, item["price"], qty)
+    if voucher and full - saved < offer_total:
+        total, offer, note = round(full - saved, 2), None, f" (voucher: {voucher['title']})"
+    else:
+        total, voucher = offer_total, None
+        note = f" (−{offer['percent']}%, ofertă anti-aglomerație)" if offer else ""
+    what = f"{qty} × {item['name']}{note}"
     with _lock, store.engine.begin() as conn:
         have = balance(user["id"], conn)
         if have < total:
             raise Conflict(f"Nu ai destui bani în portofel. Îți mai trebuie {_lei(total - have)}.")
-        _add(conn, user["id"], "purchase", -total, f"{qty} × {item['name']}", vendor or item["vendor"])
-    return wallet(user)
+        _add(conn, user["id"], "purchase", -total, what, stand)
+    if offer:
+        crowdflow.record_sale(offer, where, total)
+    if voucher:
+        perks.use(voucher, full - total)
+    earned, quiet = perks.stand_points(user["id"], where, total)
+    return {**wallet(user), "discount_percent": offer["percent"] if offer else 0, "charged": total,
+            "voucher": voucher["title"] if voucher else None, "saved": round(full - total, 2), "points_earned": earned,
+            "points_quiet": quiet}
 
 
 def _band_owner(rfid_uid: str | None, fan_name: str | None) -> dict | None:
@@ -155,9 +175,12 @@ def band_pay(sku: str, qty: int = 1, rfid_uid: str | None = None, fan_name: str 
         return refused("Sold insuficient")
     except (NotFound, Invalid) as exc:
         return refused(exc.message)
-    total = round(item["price"] * qty, 2)
+    total = result["charged"]
+    off = (f", cu −{result['discount_percent']}% (ofertă anti-aglomerație)" if result["discount_percent"]
+           else f", cu voucherul „{result['voucher']}”" if result["voucher"] else "")
+    off += f". +{result['points_earned']} puncte" if result["points_earned"] else ""
     notifications.notify(user["id"], "wallet", f"Ai plătit {_lei(total)} la {stand or item['vendor']}",
-                         f"{qty} × {item['name']}, cu brățara. Ți-au rămas {_lei(result['balance'])}.", link="/portofel")
+                         f"{qty} × {item['name']}, cu brățara{off}. Ți-au rămas {_lei(result['balance'])}.", link="/portofel")
     return {"ok": True, "name": name, "balance": result["balance"], "total": total, "reason": None}
 
 

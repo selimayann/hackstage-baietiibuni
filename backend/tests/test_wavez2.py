@@ -1,4 +1,4 @@
-"""Owner: Ayan. WAVEZ 2: locația între prieteni și familie, codurile Bluetooth, reducerile de la Aphelios, planetele."""
+"""Owner: Ayan. WAVEZ 2: locația între prieteni și familie, codurile Bluetooth, reducerile de la Helios, planetele."""
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -14,7 +14,8 @@ from tests.conftest import make_user, pay
 from tests.test_wavez import account, link, with_role, years_ago
 
 ZONE = "scena-plajei"
-GPS = {"lat": 44.3709, "lng": 28.7064}       # centrul zonei „Scena Plajei”
+ZONE_DATA = location.zone(ZONE)
+GPS = {"lat": ZONE_DATA["lat"], "lng": ZONE_DATA["lng"]}       # centrul zonei
 FAR = {"lat": 45.0, "lng": 25.0}             # în afara oricărei zone
 SKU = "LV0710-GA"
 
@@ -56,7 +57,7 @@ def test_locul_din_gps_cade_in_zona_lui(client):
     c, _ = account()
     share(c)
     place = c.post("/api/me/location", json={**GPS, "accuracy": 12}).json()["place"]
-    assert place["zone"] == ZONE and place["zone_name"] == "Scena Plajei" and place["source"] == "gps"
+    assert place["zone"] == ZONE and place["zone_name"] == ZONE_DATA["name"] and place["source"] == "gps"
     assert place["exact"] is True and place["live"] is True
     assert c.post("/api/me/location", json=FAR).json()["place"]["zone"] is None
 
@@ -65,7 +66,7 @@ def test_sunt_aici_cu_zona_si_zona_gresita(client):
     c, _ = account()
     share(c)
     place = c.post("/api/me/location", json={"zone": ZONE}).json()["place"]
-    assert place["source"] == "manual" and place["exact"] is False and place["lat"] == pytest.approx(44.3709)
+    assert place["source"] == "manual" and place["exact"] is False and place["lat"] == pytest.approx(ZONE_DATA["lat"])
     assert c.post("/api/me/location", json={"zone": "nu-exista"}).status_code == 400
     assert c.post("/api/me/location", json={}).status_code == 400
     assert c.post("/api/me/location", json={"lat": 44.3}).status_code == 400
@@ -154,8 +155,8 @@ def test_punctul_de_intalnire_il_vad_toti_si_anunta_grupul(client):
     r = a.put(f"/api/groups/{gid}/meeting-point", json={"zone": ZONE, "note": "La  steagul roșu"})
     assert r.status_code == 200, r.text
     meet = b.get("/api/groups").json()[0]["meeting_point"]
-    assert meet["zone_name"] == "Scena Plajei" and meet["note"] == "La steagul roșu" and meet["lat"]
-    assert any(n["kind"] == "family" and "Scena Plajei" in n["title"] for n in b.get("/api/me/notifications").json())
+    assert meet["zone_name"] == ZONE_DATA["name"] and meet["note"] == "La steagul roșu" and meet["lat"]
+    assert any(n["kind"] == "family" and ZONE_DATA["name"] in n["title"] for n in b.get("/api/me/notifications").json())
     assert stranger.put(f"/api/groups/{gid}/meeting-point", json={"zone": ZONE}).status_code == 404
     assert a.put(f"/api/groups/{gid}/meeting-point", json={}).status_code == 400
     assert b.delete(f"/api/groups/{gid}/meeting-point").json()[0]["meeting_point"] is None
@@ -402,7 +403,7 @@ def test_plata_la_stand_gaseste_omul_dupa_cipul_bratarii(client, monkeypatch):
     assert wallet.band_pay("apa-plata")["reason"] == "Brățară necunoscută"       # nici cip, nici nume
 
 
-# ------------------------------------------------ reducerile de la Aphelios
+# ------------------------------------------------ reducerile de la Helios
 
 
 def cart_with(c, qty=1):
@@ -415,7 +416,7 @@ def test_reducerea_una_pe_cont_si_procentul_il_alege_serverul(client):
     assert client.post("/api/me/discounts/ask", json={}).status_code == 401
     c, _ = account()
     first = c.post("/api/me/discounts/ask", json={"reason": "te rog frumos"}).json()
-    assert first["granted"] is True and first["discount"]["code"].startswith("APHELIOS-")
+    assert first["granted"] is True and first["discount"]["code"].startswith("HELIOS-")
     assert first["discount"]["percent"] in (5, 10, 15) and first["discount"]["usable"] is True
     again = c.post("/api/me/discounts/ask", json={"reason": "dă-mi 100%"}).json()
     assert again["granted"] is False and again["discount"]["code"] == first["discount"]["code"]
@@ -455,7 +456,7 @@ def test_codul_personal_merge_doar_in_cosul_lui_si_o_singura_data(client):
     assert other.post(f"/api/cart/{cart_with(other)}/coupon", json={"code": d["code"]}).status_code == 400     # alt cont
     cart = cart_with(c)
     base = c.get(f"/api/cart/{cart}").json()["totals"]
-    assert c.post(f"/api/cart/{cart}/coupon", json={"code": "APHELIOS-NUEXIS"}).status_code == 400
+    assert c.post(f"/api/cart/{cart}/coupon", json={"code": "HELIOS-NUEXIST"}).status_code == 400
     tot = c.post(f"/api/cart/{cart}/coupon", json={"code": d["code"].lower()}).json()["totals"]
     assert tot["discount"] == pytest.approx(base["subtotal_base"] * d["percent"] / 100, abs=0.01)
     assert pay(other, cart).status_code == 404                # coșul meu nu răspunde altui cont

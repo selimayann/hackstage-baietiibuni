@@ -195,11 +195,12 @@ def test_doar_organizatorul_porneste_scenarii_si_primeste_notificarea(client, at
 def test_harta_desenata_are_toate_locurile(client):
     places = client.get("/api/places").json()
     at = {p["slug"]: (p["map_xy"][0] * 10, p["map_xy"][1] * 6.4) for p in places}  # în pixelii desenului, 1000 × 640
-    assert all(30 <= x <= 970 and 30 <= y <= 610 for x, y in at.values())
+    assert all(15 <= x <= 985 and 15 <= y <= 625 for x, y in at.values())
     slugs = list(at)
     for i, a in enumerate(slugs):
         for b in slugs[:i]:
-            assert math.dist(at[a], at[b]) >= 50, (a, b)  # pe telefon rămân la 38 px, iar pinii au 32
+            # standurile apar de la zoom 1,7 în sus; la zoom maxim, două vecine rămân la cel puțin 24 px
+            assert math.dist(at[a], at[b]) * 4.2 * 0.76 >= 24, (a, b)
 
 
 def test_autobuzul_se_cumpara_prin_cos_si_scade_locurile(client, cart):

@@ -1,5 +1,6 @@
-// Owner: Alex. Task: docs/team/alex.md, „WAVEZ 2” 1 (issue #125). Contract: docs/API_CONTRACT.md, „Reducerile de la Aphelios”.
-// „Reducerile mele”: ce i-a dat Aphelios omului, cu procent, cod, până când e valabilă și „Pune-o în coș”.
+// Owner: Alex. Task: docs/team/alex.md, „WAVEZ 2” 1 (issue #125). Contract: docs/API_CONTRACT.md, „Reducerile de la Helios”.
+// „Reducerile mele”: ce i-a dat Helios omului, cu procent, cod, până când e valabilă și „Pune-o în coș”.
+import FanOnly from '../../components/wallet/FanOnly'
 import { CheckCircle2, Clock, Copy, Sparkles, Tag } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -13,7 +14,7 @@ import { useAuth } from '../../state/AuthContext'
 import { useCart } from '../../state/CartContext'
 
 /** Deschide asistentul cu o întrebare gata scrisă (AssistantWidget ascultă evenimentul `assistant:open`). */
-export const askZirka = (prompt = 'Aphelios, îmi dai și mie o reducere?') => window.dispatchEvent(new CustomEvent('assistant:open', { detail: { prompt } }))
+export const askZirka = (prompt = 'Helios, îmi dai și mie o reducere?') => window.dispatchEvent(new CustomEvent('assistant:open', { detail: { prompt } }))
 
 function Status({ d }: { d: Discount }) {
   if (d.used) return <Badge tone="neutral">Folosită</Badge>
@@ -110,7 +111,7 @@ function DiscountCard({ d }: { d: Discount }) {
   )
 }
 
-export default function Discounts() {
+function DiscountsContent() {
   const { user, loading: authLoading } = useAuth()
   const [list, setList] = useState<Discount[] | null>(null)
   const [error, setError] = useState<unknown>(null)
@@ -146,15 +147,15 @@ export default function Discounts() {
     <section className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
       <h1 className="text-4xl text-ink sm:text-5xl">Reducerile mele</h1>
       <p className="mb-6 mt-2 max-w-2xl text-muted">
-        Reducerile primite de la Aphelios. Fiecare cod e doar al tău, merge la o singură comandă și se pune în coș ca orice cupon. Plățile sunt simulate.
+        Reducerile primite de la Helios. Fiecare cod e doar al tău, merge la o singură comandă și se pune în coș ca orice cupon. Plățile sunt simulate.
       </p>
 
       {sorted.length === 0 ? (
         <EmptyState
           icon={<Sparkles className="size-7" />}
           title="Încă nicio reducere"
-          description="Cere-i frumos lui Aphelios. Organizatorul hotărăște câte se dau și cât de mari, deci nu e sigur, dar merită încercat."
-          action={<Button onClick={() => askZirka()}>Vorbește cu Aphelios</Button>}
+          description="Cere-i frumos lui Helios. Organizatorul hotărăște câte se dau și cât de mari, deci nu e sigur, dar merită încercat."
+          action={<Button onClick={() => askZirka()}>Vorbește cu Helios</Button>}
         />
       ) : (
         <>
@@ -166,13 +167,22 @@ export default function Discounts() {
             ))}
           </ul>
           <p className="mt-6 text-center text-sm text-muted">
-            Aphelios dă cel mult o reducere pe cont.{' '}
-            <button type="button" onClick={() => askZirka('Aphelios, ce reduceri am?')} className="link">
-              Întreabă-l pe Aphelios
+            Helios dă cel mult o reducere pe cont.{' '}
+            <button type="button" onClick={() => askZirka('Helios, ce reduceri am?')} className="link">
+              Întreabă-l pe Helios
             </button>
           </p>
         </>
       )}
     </section>
+  )
+}
+
+/** Organizatorul și artistul nu cumpără și nu au portofel: văd în loc drumul spre uneltele lor. */
+export default function Discounts() {
+  return (
+    <FanOnly>
+      <DiscountsContent />
+    </FanOnly>
   )
 }
