@@ -1,0 +1,194 @@
+[
+  {
+    "sku": "camping-cort-propriu",
+    "name": "Parcelă pentru cortul tău",
+    "kind": "camping",
+    "description": "Parcelă de 4 × 4 m. Vii cu cortul tău.",
+    "perks": [
+      "Priză la parcelă",
+      "Dușuri calde",
+      "Pază non-stop"
+    ],
+    "base_price": 55.0,
+    "fees": [
+      {
+        "type": "issuing",
+        "label": "Comision de emitere",
+        "amount": 3
+      },
+      {
+        "type": "platform",
+        "label": "Comision de platformă",
+        "amount": 1
+      }
+    ],
+    "stock": 4960,
+    "needs_selection": "range",
+    "location_slug": "camping-pescarusul",
+    "capacity": 3,
+    "units_per_day": 80
+  },
+  {
+    "sku": "camping-cort-montat",
+    "name": "Cort gata montat, 2 persoane",
+    "kind": "camping",
+    "description": "Cort montat, cu saltele, lenjerie și lampă.",
+    "perks": [
+      "Saltele și lenjerie",
+      "Lampă și priză",
+      "Dușuri calde"
+    ],
+    "base_price": 120.0,
+    "fees": [
+      {
+        "type": "issuing",
+        "label": "Comision de emitere",
+        "amount": 7
+      },
+      {
+        "type": "platform",
+        "label": "Comision de platformă",
+        "amount": 1
+      }
+    ],
+    "stock": 2480,
+    "needs_selection": "range",
+    "location_slug": "camping-pescarusul",
+    "capacity": 2,
+    "units_per_day": 40
+  },
+  {
+    "sku": "glamping-dom",
+    "name": "Dom glamping, 4 persoane",
+    "kind": "camping",
+    "description": "Dom cu paturi adevărate, ventilator și terasă proprie.",
+    "perks": [
+      "4 paturi",
+      "Baie proprie",
+      "Mic dejun la cantină"
+    ],
+    "base_price": 420.0,
+    "fees": [
+      {
+        "type": "issuing",
+        "label": "Comision de emitere",
+        "amount": 25
+      },
+      {
+        "type": "platform",
+        "label": "Comision de platformă",
+        "amount": 1
+      }
+    ],
+    "stock": 620,
+    "needs_selection": "range",
+    "location_slug": "camping-pescarusul",
+    "capacity": 4,
+    "units_per_day": 10
+  },
+  {
+    "sku": "masa-gradina-4",
+    "name": "Masă la Grădina de Bere, 4 persoane",
+    "kind": "table",
+    "description": "Masă pentru 4 persoane, rezervată două ore.",
+    "perks": [
+      "Suma de bază se scade din consumație"
+    ],
+    "base_price": 60.0,
+    "fees": [
+      {
+        "type": "issuing",
+        "label": "Comision de emitere",
+        "amount": 4
+      },
+      {
+        "type": "platform",
+        "label": "Comision de platformă",
+        "amount": 3
+      }
+    ],
+    "stock": 2232,
+    "needs_selection": "slot",
+    "location_slug": "gradina-de-bere",
+    "capacity": 4,
+    "units_per_day": 12,
+    "times": [
+      "17:00",
+      "19:00",
+      "21:00"
+    ],
+    "duration_minutes": 120
+  },
+  {
+    "sku": "masa-gradina-8",
+    "name": "Masă lungă la Grădina de Bere, 8 persoane",
+    "kind": "table",
+    "description": "Masă lungă pentru 8 persoane, rezervată două ore.",
+    "perks": [
+      "Suma de bază se scade din consumație",
+      "Aproape de scenă"
+    ],
+    "base_price": 110.0,
+    "fees": [
+      {
+        "type": "issuing",
+        "label": "Comision de emitere",
+        "amount": 7
+      },
+      {
+        "type": "platform",
+        "label": "Comision de platformă",
+        "amount": 3
+      }
+    ],
+    "stock": 930,
+    "needs_selection": "slot",
+    "location_slug": "gradina-de-bere",
+    "capacity": 8,
+    "units_per_day": 5,
+    "times": [
+      "17:00",
+      "19:00",
+      "21:00"
+    ],
+    "duration_minutes": 120
+  },
+  {
+    "sku": "padel-teren",
+    "name": "Teren de padel, 90 de minute",
+    "kind": "padel",
+    "description": "Teren pentru 4 jucători, 90 de minute.",
+    "perks": [
+      "Nocturnă inclusă",
+      "Vestiare și dușuri"
+    ],
+    "base_price": 140.0,
+    "fees": [
+      {
+        "type": "issuing",
+        "label": "Comision de emitere",
+        "amount": 8
+      },
+      {
+        "type": "platform",
+        "label": "Comision de platformă",
+        "amount": 3
+      }
+    ],
+    "stock": 1302,
+    "needs_selection": "slot",
+    "location_slug": "terenuri-padel",
+    "capacity": 4,
+    "units_per_day": 3,
+    "times": [
+      "08:00",
+      "09:30",
+      "11:00",
+      "17:00",
+      "18:30",
+      "20:00",
+      "21:30"
+    ],
+    "duration_minutes": 90
+  }
+]

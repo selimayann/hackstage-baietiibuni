@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Query
 
 from app.core import services
-from app.core.errors import Invalid, NotFound
+from app.core.errors import NotFound
 from app.core.models import ArtistWithEvents, EventDetail, EventSummary, SearchResult
 
 router = APIRouter(tags=["catalog"])
@@ -16,10 +16,7 @@ def list_events(
     location: str | None = None,
     tag: str | None = None,
 ):
-    try:
-        return services.list_events(q=q, date_from=date_from, date_to=date_to, location=location, tag=tag)
-    except ValueError:
-        raise Invalid("Datele trebuie să fie în formatul AAAA-LL-ZZ.") from None
+    return services.list_events(q=q, date_from=date_from, date_to=date_to, location=location, tag=tag)
 
 
 @router.get("/events/{slug}", response_model=EventDetail)

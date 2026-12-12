@@ -6,6 +6,7 @@ Cheia vine din ANTHROPIC_API_KEY (backend/.env, încărcat de app/main.py).
 from __future__ import annotations
 
 import os
+import time
 
 import anthropic
 
@@ -14,6 +15,10 @@ from app.assistant.tools import TOOLS, ToolContext, run_tool
 MODEL = "claude-opus-5-5"
 MAX_TOOL_ROUNDS = 8
 MAX_HISTORY = 20
+# nginx (frontend/nginx.conf) taie /api după 120s. După TIME_BUDGET_S nu mai dăm tool-uri:
+# ultima cerere e forțată să răspundă cu ce are.
+TIME_BUDGET_S = 70
+REQUEST_TIMEOUT_S = 45
 
 SYSTEM_PROMPT = """Ești asistentul de vacanță al VALURI, o stațiune și un festival FICTIV pe litoralul românesc (proiect demonstrativ). Sezonul 2027 ține din iulie până la sfârșitul lui august; datele exacte ale fiecărui eveniment le iei doar din search_events și get_event. Dacă omul nu spune anul, înseamnă 2027.
 
@@ -59,7 +64,7 @@ def _get_client() -> anthropic.Anthropic:
             "Asistentul e dezactivat: lipsește cheia ANTHROPIC_API_KEY din backend/.env. Restul aplicației funcționează normal."
         )
     if _client is None:
-        _client = anthropic.Anthropic()
+        _client = anthropic.Anthropic(timeout=REQUEST_TIMEOUT_S, max_retries=1)
     return _client
 
 
@@ -90,15 +95,19 @@ def run_chat(messages: list[dict], cart_id: str | None = None) -> dict:
     history: list = _clean_history(messages)
     ctx = ToolContext(cart_id=cart_id)
     reply = ""
+    started = time.monotonic()
 
-    for _ in range(MAX_TOOL_ROUNDS):
+    for round_no in range(MAX_TOOL_ROUNDS + 1):
+        # ultima rundă (sau timpul aproape terminat): fără tool-uri, modelul răspunde cu ce a aflat
+        final = round_no == MAX_TOOL_ROUNDS or time.monotonic() - started > TIME_BUDGET_S
         response = client.beta.messages.create(
             model=MODEL,
             max_tokens=16000,
             system=SYSTEM_PROMPT,
             tools=TOOLS,
+            tool_choice={"type": "none"} if final else {"type": "auto"},
             messages=history,
-            output_config={"effort": "medium"},
+            output_config={"effort": "low" if final else "medium"},
             cache_control={"type": "ephemeral"},
             betas=["server-side-fallback-2026-07-01"],
             fallbacks="default",
@@ -114,7 +123,7 @@ def run_chat(messages: list[dict], cart_id: str | None = None) -> dict:
             continue
 
         tool_uses = [b for b in response.content if b.type == "tool_use"]
-        if response.stop_reason != "tool_use" or not tool_uses:
+        if final or response.stop_reason != "tool_use" or not tool_uses:
             reply = _text_of(response.content)
             if response.stop_reason == "max_tokens":
                 reply += "\n\n(Răspunsul a fost tăiat. Cere-mi continuarea.)"
@@ -125,10 +134,9 @@ def run_chat(messages: list[dict], cart_id: str | None = None) -> dict:
             content, is_error = run_tool(ctx, block.name, block.input)
             results.append({"type": "tool_result", "tool_use_id": block.id, "content": content, "is_error": is_error})
         history.append({"role": "user", "content": results})
-    else:
-        reply = _text_of(response.content) or "Am făcut multe căutări și n-am ajuns la un răspuns. Poți reformula mai precis?"
 
-    out: dict = {"reply": reply or "Nu am un răspuns acum. Încearcă din nou.", "actions": ctx.actions}
+    fallback = "Am făcut multe căutări și n-am ajuns la un răspuns. Poți reformula mai precis?"
+    out: dict = {"reply": reply or fallback, "actions": ctx.actions}
     if ctx.cart is not None:
         out["cart"] = ctx.cart
     return out

@@ -58,11 +58,16 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `backend/app/assistant/{agent,tools,stubs}.py`, `backend/app/routers/assistant.py` | Bucla de tool-uri pe Messages API, tool-urile asistentului, date de test fictive și ruta `POST /api/assistant/chat` | da |
 | 2026-12-12 | `frontend/src/components/assistant/{AssistantWidget,RichText}.tsx` | Widget-ul de chat: panou, sugestii, butoane de acțiune, stare de încărcare, accesibilitate, mod dezactivat fără cheie | da |
 | 2026-12-12 | `backend/app/assistant/{tools,agent}.py`, `backend/app/assistant/README.md` | Legarea tool-urilor de serviciile reale ale lui Ayan (erori, camping pe nopți) și lista de cereri către ceilalți | da (testat pe coșul real) |
+| 2026-12-12 | `backend/app/assistant/agent.py` | Limită de timp și rundă finală fără tool-uri, ca răspunsul să încapă în timeout-ul nginx (120s) | da (testat cu client fals) |
+| 2026-12-12 | `backend/app/assistant/tools.py` | Erorile din servicii (ex. dată invalidă) ajung la model ca eroare de tool, nu opresc conversația | da |
 
 ## Onete
 
 | Data | Fișier sau parte | Ce a făcut AI-ul | Verificat |
 |---|---|---|---|
+| 2026-12-12 | `backend/app/data/{places,locations,faq,bookables}.json`, `regulament.md` | Date fictive: 43 de pini, 6 locații, 22 de întrebări, 6 produse, regulamentul | nu |
+| 2026-12-12 | `backend/app/content/store.py`, `backend/app/routers/{places,content,bookings}.py` | Citirea datelor, disponibilitatea pe nopți și pe ore, rutele API | nu |
+| 2026-12-12 | `frontend/src/pages/places/*`, `frontend/src/components/places/*` | Harta (Leaflet, OpenStreetMap), pagina locației, rezervările de camping, mese și padel, FAQ și regulament | nu |
 
 ## Denis
 
