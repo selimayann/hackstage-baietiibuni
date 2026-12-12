@@ -128,6 +128,8 @@ Checkout-ul **nu procesează plăți**. `payment_method` poate fi:
 | POST | `/api/auth/verify` | `{email, code}` | `AuthResult` cu `user`; pornește sesiunea |
 | POST | `/api/auth/resend` | `{email}` | `AuthResult` (cod nou; cel mult o dată la 30 de secunde) |
 | POST | `/api/auth/login` | `{email, password}` | `AuthResult`: cu `user` dacă a intrat, sau `needs_verification: true` dacă emailul nu e confirmat |
+| GET | `/api/demo/accounts` | — | `DemoAccounts` `{enabled, accounts: [{email, first_name, last_name, kind: parent\|child\|adult\|artist\|organizer, label, about}]}`: conturile de demo pentru pagina de intrare; `enabled: false` și listă goală fără `DEMO_SEED=1`. Fără parolă. |
+| POST | `/api/demo/login` | `{email}` | `AuthResult` și cookie-ul de sesiune: intră într-un cont de demo fără parolă. 404 fără `DEMO_SEED=1` sau pentru alt email decât cele de demo. Limită: 20 pe minut. |
 | POST | `/api/auth/logout` | – | `{ok: true}` |
 | GET | `/api/auth/me` | – | `{user: User \| null}` (200 și pentru vizitator) |
 | PATCH | `/api/auth/me` | `{first_name, last_name, phone?}` | `User` |
@@ -418,7 +420,7 @@ Toate întorc lista mea de grupuri (`FriendGroup[]`).
 
 | Metodă | Rută | Ce face |
 |---|---|---|
-| GET | `/planets` | `Galaxy`: galaxia și planetele ei, cu tot cu cele făcute de organizatori în editor (`custom: true`). Planeta principală (**NIBIRU**, slug intern `valuri`) e mereu prima, apoi cele `live`. Fiecare planetă are și `look`, `ring`, `moons` pentru desen. |
+| GET | `/planets` | `Galaxy`: galaxia și planetele ei, cu tot cu cele făcute de organizatori în editor (`custom: true`). Planeta principală (**NIBIRU**, slug intern `valuri`) e mereu prima, apoi cele `live`. Fiecare planetă are și `look`, `ring`, `moons` pentru desen și `logo` (adresa unei imagini din aplicație, desenată în fața planetei; `null` la cele fără). |
 | GET | `/planets/{slug}` | `PlanetDetail`: planeta cu evenimentele ei. 404 dacă nu există. |
 | GET | `/organizer/planets` | Editorul de planete (rol `organizer` sau `artist`). `MyPlanets`: planetele făcute de tine sau primite, `can_create`, `left`, `looks`. |
 | POST | `/organizer/planets` `PlanetInput` | Rol `organizer`. O planetă nouă în galaxie (201, `MyPlanet`). Cel mult 6 de cont. 409 dacă numele există deja. Cu `owner_email`, planeta e dată unui cont de organizator sau de artist, care primește o notificare și o poate schimba; planeta unui artist îl are pe afiș. |

@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse
 # Calea e un prefix, sau un tipar re.compile(...) pentru rutele cu id la mijloc.
 RULES: list[tuple[str | re.Pattern, tuple[str, ...], int, int]] = [
     ("/api/auth/login", ("POST",), 10, 60),
+    ("/api/demo/login", ("POST",), 20, 60),
     ("/api/auth/register", ("POST",), 5, 60),
     ("/api/auth/verify", ("POST",), 10, 60),
     ("/api/auth/resend", ("POST",), 5, 60),

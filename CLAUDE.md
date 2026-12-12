@@ -87,7 +87,7 @@ Dacă nu e clar cine e omul, întreabă: „Cine ești: Ayan, Robert, Alex, Petr
 ## Reguli obligatorii (regulament)
 
 - **Nu copia nimic de pe nibiru.net** (Art. 5.2, 8.2): cod, CSS, texte. `RECON.md` descrie doar comportamentul, iar noi îl reimplementăm de la zero.
-- **Nimic NIBIRU** (Art. 9.1): fără logo, poze, texte, nume de locații, artiști sau mărci reale. Totul e fictiv: brandul de lucru e „VALURI” (din `frontend/src/brand.ts`), iar artiștii și locațiile sunt inventate.
+- **NIBIRU și artiștii reali (decizia echipei, #191, #197):** planeta principală se numește NIBIRU, iar pe ea sunt artiștii reali din line-up-ul NIBIRU 2027. Pe celelalte planete evenimentele sunt inventate, cu artiști reali, și scriu că sunt demo. Datele, scenele și prețurile din aplicație sunt pentru demo. Tot nu copiem poze, texte sau cod de pe nibiru.net, nu punem citate sau postări în gura artiștilor reali (postările din comunitate se văd ca exemplu), iar pozele artiștilor apar doar cu drepturi clare și sursa notată. Singurul logo din aplicație e cel al Beach, Please!, pe planeta lui. Slug-urile vechi (`valuri`, `luna-valcu` etc.) rămân identificatori interni.
   - Pentru imagini folosim placeholdere: gradient, SVG-uri desenate de noi, sau fotografii libere de drepturi cu sursa notată.
 - **Plățile sunt doar simulate.** Fără procesatori reali (Netopia, BT iPay etc.), fără date de card și fără niciun request către nibiru.net.
 - **`AI_USAGE.md`** se actualizează la fiecare parte generată de AI (Art. 5.2).

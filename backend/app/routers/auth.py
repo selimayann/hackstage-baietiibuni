@@ -6,8 +6,8 @@ import os
 
 from fastapi import APIRouter, Depends, Request, Response
 
-from app.core import auth, services
-from app.core.models import AuthResult, ClaimOrderBody, EmailBody, LoginBody, Me, Order, PasswordBody, ProfileBody, RegisterBody, User, VerifyBody
+from app.core import auth, demo, services
+from app.core.models import AuthResult, ClaimOrderBody, DemoAccounts, EmailBody, LoginBody, Me, Order, PasswordBody, ProfileBody, RegisterBody, User, VerifyBody
 
 router = APIRouter(tags=["auth"])
 
@@ -37,6 +37,21 @@ def verify(body: VerifyBody, response: Response):
 @router.post("/auth/resend", response_model=AuthResult)
 def resend(body: EmailBody):
     return auth.resend_code(body.email)
+
+
+@router.get("/demo/accounts", response_model=DemoAccounts)
+def demo_accounts():
+    """Conturile de demo de pe pagina de intrare (doar cu DEMO_SEED=1). Fără parolă: ea rămâne pe server."""
+    return {"enabled": demo.enabled(), "accounts": demo.accounts()}
+
+
+@router.post("/demo/login", response_model=AuthResult)
+def demo_login(body: EmailBody, response: Response):
+    """Intră dintr-un click într-un cont de demo (404 cu demo-ul oprit sau pentru alt email)."""
+    result, token = demo.login(body.email)
+    if token:
+        _set_cookie(response, token)
+    return result
 
 
 @router.post("/auth/login", response_model=AuthResult)

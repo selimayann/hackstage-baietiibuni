@@ -2,11 +2,12 @@
 // Fiecare pagină stă în fișierul ownerului ei (vezi CLAUDE.md).
 import { lazy, Suspense } from 'react'
 import type { ReactNode } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { PageSpinner } from './components/ui'
 import { AuthProvider } from './state/AuthContext'
 import { CartProvider } from './state/CartContext'
 import Layout from './components/layout/Layout'
+import PlanetTheme from './components/galaxy/PlanetTheme'
 // Doar Acasă și Layout intră în pachetul de start; restul paginilor se descarcă la prima deschidere.
 // Robert: descoperire
 import Home from './pages/discovery/Home'
@@ -44,9 +45,7 @@ const Family = lazy(() => import('./pages/family/Family'))
 const Notifications = lazy(() => import('./pages/general/Notifications'))
 // WAVEZ 2 (docs/WAVEZ2.md)
 const Friends = lazy(() => import('./pages/friends/Friends'))
-const Zirka = lazy(() => import('./pages/assistant/Zirka'))
-const Planets = lazy(() => import('./pages/planets/Planets'))
-const PlanetPage = lazy(() => import('./pages/planets/PlanetPage'))
+const Aphelios = lazy(() => import('./pages/assistant/Aphelios'))
 const Discounts = lazy(() => import('./pages/wallet/Discounts'))
 const OrganizerDiscounts = lazy(() => import('./pages/wallet/OrganizerDiscounts'))
 const Privacy = lazy(() => import('./pages/general/Privacy'))
@@ -60,6 +59,8 @@ const page = (el: ReactNode) => <Suspense fallback={<PageSpinner />}>{el}</Suspe
 export default function App() {
   return (
     <BrowserRouter>
+      {/* culoarea de accent a aplicației urmează planeta aleasă */}
+      <PlanetTheme />
       <AuthProvider>
       <CartProvider>
         <Routes>
@@ -99,9 +100,10 @@ export default function App() {
             <Route path="notificari" element={page(<Notifications />)} />
             {/* WAVEZ 2 */}
             <Route path="prieteni" element={page(<Friends />)} />
-            <Route path="zirka" element={page(<Zirka />)} />
-            <Route path="planete" element={page(<Planets />)} />
-            <Route path="planeta/:slug" element={page(<PlanetPage />)} />
+            <Route path="zirka" element={page(<Aphelios />)} />
+            {/* planetele sunt pe Acasă (sistemul solar); adresele vechi trimit acolo */}
+            <Route path="planete" element={<Navigate to={{ pathname: '/', hash: '#galaxie' }} replace />} />
+            <Route path="planeta/:slug" element={<Navigate to={{ pathname: '/', hash: '#galaxie' }} replace />} />
             <Route path="reduceri" element={page(<Discounts />)} />
             <Route path="organizator/reduceri" element={page(<OrganizerDiscounts />)} />
             <Route path="confidentialitate" element={page(<Privacy />)} />

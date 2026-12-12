@@ -1,8 +1,9 @@
-// Owner: Petru. Zirka (WAVEZ 2): numele și acțiunile noi ale asistentului.
+// Owner: Petru. Asistentul cu voce (WAVEZ 2): numele afișat și acțiunile noi. Numele e Aphelios (#195);
+// fișierele, tipurile și ruta /zirka își păstrează numele vechi, ca să nu se strice nimic între noi.
 // Acțiunile `navigate`, `locate` și `discount` vin de la backend (app/assistant/tools.py); tipul e în api/types.ts.
 import type { AssistantAction } from '../../api/types'
 
-export const ASSISTANT_NAME = 'Zirka'
+export const ASSISTANT_NAME = 'Aphelios'
 
 export type ZirkaAction = AssistantAction
 

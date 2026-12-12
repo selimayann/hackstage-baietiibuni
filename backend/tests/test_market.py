@@ -91,7 +91,7 @@ def test_presale_abonatul_cumpara_cel_mult_doua_bilete(in_presale):
     fan, _ = account()
     subscribe(fan)
     p = fan.get(f"/api/events/{EVENT}/presale").json()
-    assert p["eligible"] is True and "abonat la Luna Vâlcu" in p["reason"]
+    assert p["eligible"] is True and "abonat la Irina Rimes" in p["reason"]
 
     cart, r = add(fan, qty=3)
     assert r.status_code == 403 and "cel mult 2 bilete" in r.json()["detail"]
@@ -114,7 +114,7 @@ def test_presale_nivelul_maree_da_acces(in_presale):
     assert add(fan)[1].status_code == 403
     points.award(user["id"], "attendance", 500, "test")
     p = fan.get(f"/api/events/{EVENT}/presale").json()
-    assert p["eligible"] is True and "nivelul Maree" in p["reason"]
+    assert p["eligible"] is True and "500 de puncte" in p["reason"] and "nivel" not in p["reason"]
     assert add(fan)[1].status_code == 200
 
 

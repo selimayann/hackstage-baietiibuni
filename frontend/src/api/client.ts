@@ -62,7 +62,7 @@ import type {
   RegisterRequest,
   Selection,
   Ticket,
-  User,
+  User, DemoAccounts
 } from './types'
 
 export class ApiError extends Error {
@@ -192,6 +192,10 @@ export const register = (body: RegisterRequest) => api<AuthResult>('/auth/regist
 export const verifyCode = (email: string, code: string) => api<AuthResult>('/auth/verify', post({ email, code }))
 export const resendCode = (email: string) => api<AuthResult>('/auth/resend', post({ email }))
 export const login = (email: string, password: string) => api<AuthResult>('/auth/login', post({ email, password }))
+/** Conturile de demo de pe pagina de intrare; `enabled: false` în afara demo-ului */
+export const getDemoAccounts = () => api<DemoAccounts>('/demo/accounts')
+/** Intră dintr-un click într-un cont de demo (404 în afara demo-ului) */
+export const demoLogin = (email: string) => api<AuthResult>('/demo/login', post({ email }))
 export const logout = () => api<{ ok: boolean }>('/auth/logout', post())
 export const getMe = () => api<{ user: User | null }>('/auth/me')
 /** `birth_date`, `language` și `country` se schimbă doar dacă le trimiți. Data nașterii se pune o singură dată. */
@@ -416,9 +420,9 @@ export const setMeetingPoint = (id: string, p: { zone?: string; lat?: number; ln
   api<FriendGroup[]>(`/groups/${id}/meeting-point`, put(p))
 export const clearMeetingPoint = (id: string) => api<FriendGroup[]>(`/groups/${id}/meeting-point`, del())
 
-// Reducerile de la Zirka. Codul se pune în coș cu `applyCoupon(cartId, code)`.
+// Reducerile de la Aphelios. Codul se pune în coș cu `applyCoupon(cartId, code)`.
 export const getMyDiscounts = () => api<Discount[]>('/me/discounts')
-/** același lucru pe care îl face Zirka; un refuz vine cu `granted: false`, nu ca eroare */
+/** același lucru pe care îl face Aphelios; un refuz vine cu `granted: false`, nu ca eroare */
 export const askDiscount = (reason = '') => api<DiscountGrant>('/me/discounts/ask', post({ reason }))
 /** rol `organizer` */
 export const getDiscountSettings = () => api<DiscountSettings>('/organizer/discounts')

@@ -15,7 +15,6 @@ import {
   Gauge,
   HeartHandshake,
   MessagesSquare,
-  Orbit,
   Radar,
   Mic2,
   Search,
@@ -39,7 +38,6 @@ import { OfflineBanner, registerServiceWorker } from './offline'
 import { NotificationsProvider } from './notifications'
 import PageErrorBoundary from './PageErrorBoundary'
 import SearchDialog from './SearchDialog'
-import Sponsors from './Sponsors'
 import Welcome, { welcomePending } from './Welcome'
 import { PermissionHost, isTouchDevice, primeAll } from '../ui/permissions'
 
@@ -58,17 +56,15 @@ const PUBLIC_NAV: NavItem[] = [
   { to: '/calendar', label: 'Calendar', icon: CalendarDays },
   { to: '/comunitate', label: 'Comunitate', icon: MessagesSquare },
   { to: '/harta', label: 'Hartă', icon: MapIcon },
-  // WAVEZ 2: fiecare festival e o planetă (publice, ca evenimentele).
-  { to: '/planete', label: 'Planete', icon: Orbit },
 ]
 
 /** Pentru omul logat. */
 const TICKETS: NavItem = { to: '/biletele-mele', label: 'Bilete', icon: Ticket }
 const WALLET: NavItem = { to: '/portofel', label: 'Portofel', icon: Wallet }
 const FAMILY: NavItem = { to: '/familie', label: 'Familie', icon: HeartHandshake }
-// WAVEZ 2: găsește-ți oamenii (harta-radar) și Zirka, asistentul cu voce.
+// WAVEZ 2: găsește-ți oamenii (harta-radar) și Aphelios (fost Zirka), asistentul cu voce; ruta rămâne /zirka.
 const FRIENDS: NavItem = { to: '/prieteni', label: 'Prietenii', icon: Radar }
-const ZIRKA: NavItem = { to: '/zirka', label: 'Zirka', icon: AudioLines }
+const ZIRKA: NavItem = { to: '/zirka', label: 'Aphelios', icon: AudioLines }
 const PERSONAL_NAV: NavItem[] = [
   FRIENDS,
   ZIRKA,
@@ -91,6 +87,24 @@ function roleNav(user: User | null): NavItem | null {
 
 /** Bara de jos de pe telefon: cele 5 destinații folosite cel mai des, după rol. */
 /** O propoziție pentru fiecare loc din meniu: la ce-ți folosește, spusă ca de la om la om. */
+/** Culoarea fiecărei secțiuni din meniu: punctul, conturul la hover și pastila paginii active. */
+const MENU_COLOR: Record<string, string> = {
+  '/evenimente': 'var(--color-pop-coral)',
+  '/calendar': 'var(--color-pop-coral)',
+  '/comunitate': 'var(--color-pop-coral)',
+  '/harta': 'var(--color-pop-coral)',
+  '/planete': 'var(--color-pop-coral)',
+  '/biletele-mele': 'var(--color-pop-coral)',
+  '/presale': 'var(--color-pop-coral)',
+  '/revanzare': 'var(--color-pop-coral)',
+  '/portofel': 'var(--color-pop-coral)',
+  '/puncte': 'var(--color-pop-coral)',
+  '/reduceri': 'var(--color-pop-coral)',
+  '/prieteni': 'var(--color-pop-coral)',
+  '/familie': 'var(--color-pop-coral)',
+  '/zirka': 'var(--color-pop-coral)',
+}
+
 const HINTS: Record<string, string> = {
   '/evenimente': 'Tot ce cântă vara asta',
   '/calendar': 'Seară de seară',
@@ -301,7 +315,6 @@ function Shell() {
   const firstRender = useRef(true)
 
   // Pe Acasă, header-ul stă transparent peste banner până derulezi (sau deschizi meniul).
-  const isHome = location.pathname === '/'
 
   // La schimbarea paginii: urcăm sus și mutăm focusul pe conținut
   // (cititoarele de ecran află că s-a schimbat pagina).
@@ -340,7 +353,7 @@ function Shell() {
   // Meniul de pe telefon: Esc închide, pagina din spate nu se mai derulează,
   // focusul merge pe primul link la deschidere și înapoi pe buton la închidere.
   const burgerRef = useRef<HTMLButtonElement>(null)
-  const firstMenuLinkRef = useRef<HTMLAnchorElement>(null)
+  const menuRef = useRef<HTMLElement>(null)
   const wasOpen = useRef(false)
   useEffect(() => {
     if (!menuOpen) {
@@ -353,8 +366,9 @@ function Shell() {
     window.addEventListener('keydown', onKey)
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    // După ce panoul a devenit vizibil (visibility se schimbă imediat la deschidere).
-    const t = window.setTimeout(() => firstMenuLinkRef.current?.focus(), 50)
+    // După ce panoul a devenit vizibil: focusul intră în meniu (Tab duce la prima secțiune),
+    // fără să încadreze „Evenimente” de fiecare dată când meniul se deschide.
+    const t = window.setTimeout(() => menuRef.current?.focus(), 50)
     return () => {
       window.removeEventListener('keydown', onKey)
       document.body.style.overflow = prevOverflow
@@ -432,16 +446,17 @@ function Shell() {
       </header>
 
       {/* Meniul: în stânga, locurile festivalului scrise mare; în dreapta, ale tale, ca o listă scurtă cu iconițe. */}
-      <nav id="meniu-mobil" aria-label="Navigare principală" data-open={menuOpen} className="mobile-menu">
+      <nav ref={menuRef} tabIndex={-1} id="meniu-mobil" aria-label="Navigare principală" data-open={menuOpen} className="mobile-menu outline-none">
         <div className="mx-auto grid min-h-full max-w-[1200px] gap-x-16 gap-y-10 px-[var(--m)] pt-6 pb-28 lg:grid-cols-[1.4fr_1fr] lg:pt-12">
           <ul className="flex flex-col">
             {nav.map((n, i) => (
               <li key={n.to} className="mm-item" style={{ '--i': i } as CSSProperties}>
                 <NavLink
-                  ref={i === 0 ? firstMenuLinkRef : undefined}
                   to={n.to}
+                  style={{ '--c': MENU_COLOR[n.to] ?? 'var(--color-pop-coral)' } as CSSProperties}
                   className={({ isActive }) => cn('mm-big group', isActive && 'is-active')}
                 >
+                  <span aria-hidden="true" className="mm-dot" />
                   <span className="mm-big-label">{n.label}</span>
                   {HINTS[n.to] && <span className="mm-big-hint">{HINTS[n.to]}</span>}
                 </NavLink>
@@ -461,14 +476,15 @@ function Shell() {
                         <li key={n.to}>
                           <NavLink
                             to={n.to}
+                            style={{ '--c': MENU_COLOR[n.to] ?? 'var(--color-pop-coral)' } as CSSProperties}
                             className={({ isActive }) =>
                               cn(
                                 'group flex min-h-12 items-center gap-3 rounded-2xl px-3 text-[16px] transition-colors',
-                                isActive ? 'bg-subtle text-primary' : 'text-ink hover:bg-surface',
+                                isActive ? 'bg-[var(--c)] text-[#0a0c05] [&_svg]:text-[#0a0c05]' : 'text-ink hover:bg-[var(--c)] hover:text-[#0a0c05] hover:[&_svg]:text-[#0a0c05]',
                               )
                             }
                           >
-                            <n.icon aria-hidden="true" className="size-[18px] text-muted transition-colors group-hover:text-primary" />
+                            <n.icon aria-hidden="true" className="size-[18px] text-[var(--c)]" />
                             {n.label}
                           </NavLink>
                         </li>
@@ -518,13 +534,6 @@ function Shell() {
         </PageErrorBoundary>
       </main>
 
-      {/* Reclamele fictive, filtrate pe vârstă. Nu le punem în coș, la plată sau la poartă. */}
-      {!/^\/(cos|checkout|poarta)/.test(location.pathname) && !isHome && (
-        <div inert={menuOpen}>
-          <Sponsors />
-        </div>
-      )}
-
       {/* Subsolul: scurt și util. Cine suntem, unde găsești ajutor, ce e simulat. */}
       <footer inert={menuOpen} className="mt-24 bg-surface pb-[var(--bottom-nav-h)] lg:pb-0">
         <div className="mx-auto grid max-w-[1200px] gap-10 px-[var(--m)] py-12 md:grid-cols-[1.3fr_1fr_1fr]">
@@ -536,7 +545,7 @@ function Shell() {
                 Ia-ți bilet
               </Button>
               <Button to="/zirka" size="sm" variant="secondary">
-                Întreab-o pe Zirka
+                Întreabă-l pe Aphelios
               </Button>
             </div>
           </div>

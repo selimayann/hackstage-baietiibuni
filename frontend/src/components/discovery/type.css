@@ -1,23 +1,5 @@
-/* Owner: Robert. Tipografia paginilor mele (clasa .wz pe rădăcina paginii): Inter (SIL OFL, găzduit de noi prin
-   @fontsource, fără request-uri către terți), titluri groase cu litere mari și mici, strânse, ca la site-urile mari
-   de festival. Peste regula globală din index.css (Anton, majuscule), doar unde e pusă clasa. */
-@import "@fontsource-variable/inter/wght.css";
-
-.wz {
-  font-family: "Inter Variable", var(--font-sans);
-  font-feature-settings: "cv11", "ss01", "ss03";
-}
-
-.wz :is(h1, h2) {
-  font-family: "Inter Variable", var(--font-sans);
-  font-weight: 800;
-  text-transform: none;
-  letter-spacing: -0.035em;
-  line-height: 1.04;
-  font-synthesis: none;
-}
-.wz h3 { letter-spacing: -0.02em; }
-
+/* Owner: Robert. Fontul (Inter) și titlurile sunt acum globale, în index.css (Denis, #176).
+   Aici rămân doar câteva piese de stil folosite pe paginile mele. */
 /* eticheta mică de deasupra titlului */
 .wz-eyebrow {
   display: inline-flex;

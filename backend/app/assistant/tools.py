@@ -50,7 +50,7 @@ class ToolError(Exception):
     """Eroare pe care o trimitem modelului ca tool_result cu is_error=true."""
 
 
-# Singurul loc cu paginile în care Zirka te poate duce (cheie -> (ruta, ce găsești acolo)).
+# Singurul loc cu paginile în care Aphelios te poate duce (cheie -> (ruta, ce găsești acolo)).
 ROUTES: dict[str, tuple[str, str]] = {
     "acasa": ("/", "pagina de start"),
     "evenimente": ("/evenimente", "toate evenimentele"),

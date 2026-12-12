@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { WalletMenuItem, WalletTx } from '../../api/types'
 import { formatDateTime, formatRon } from '../../components/checkout/format'
-import { Badge, Button, Card, Dialog, EmptyState, ErrorState, PageSpinner, cn } from '../../components/ui'
+import { Button, Card, Dialog, EmptyState, ErrorState, PageSpinner, Spinner, cn } from '../../components/ui'
 import DemoNotice from '../../components/wallet/DemoNotice'
 import LoginPrompt from '../../components/wallet/LoginPrompt'
 import { messageOf } from '../../components/wallet/backend'
@@ -18,7 +18,7 @@ const QUICK_AMOUNTS = [50, 100, 200]
 const CATEGORIES: { key: WalletMenuItem['category']; label: string; icon: LucideIcon }[] = [
   { key: 'drink', label: 'Băuturi', icon: Coffee },
   { key: 'food', label: 'Mâncare', icon: UtensilsCrossed },
-  { key: 'alcohol', label: 'Băuturi alcoolice', icon: Wine },
+  { key: 'alcohol', label: 'Alcool', icon: Wine },
   { key: 'merch', label: 'Merch', icon: Shirt },
 ]
 
@@ -44,6 +44,99 @@ function TxRow({ tx }: { tx: WalletTx }) {
         {formatRon(Math.abs(tx.amount))}
       </span>
     </li>
+  )
+}
+
+/** Meniul standurilor, compact: categoriile ca taburi, produsele ca plăci (2 pe rând pe telefon, 3 pe desktop). Placa e butonul de plată. */
+function StandMenu({
+  menu,
+  canBuyAlcohol,
+  busy,
+  feedback,
+  onPay,
+}: {
+  menu: WalletMenuItem[]
+  canBuyAlcohol: boolean
+  busy: string | null
+  feedback: Feedback
+  onPay: (m: WalletMenuItem) => void
+}) {
+  const cats = CATEGORIES.filter((c) => menu.some((m) => m.category === c.key))
+  const [cat, setCat] = useState(cats[0]?.key)
+  const active = cats.some((c) => c.key === cat) ? cat : cats[0]?.key
+  const items = menu.filter((m) => m.category === active)
+  const fb = feedback?.sku && menu.some((m) => m.sku === feedback.sku) ? feedback : null
+
+  return (
+    <div className="min-w-0">
+      <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Categorii">
+        {cats.map(({ key, label, icon: Icon }) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={active === key}
+            onClick={() => setCat(key)}
+            className={cn(
+              'inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold ring-1 ring-inset transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+              active === key ? 'bg-primary text-on-primary ring-primary' : 'bg-surface text-ink ring-line hover:ring-line-strong',
+            )}
+          >
+            <Icon className="size-4" aria-hidden /> {label}
+          </button>
+        ))}
+      </div>
+
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {items.map((m) => {
+          const locked = m.adults_only && !canBuyAlcohol
+          return (
+            <li key={m.sku}>
+              <button
+                type="button"
+                disabled={busy !== null}
+                onClick={() => onPay(m)}
+                aria-label={`Plătește ${m.name}, ${formatRon(m.price)}${locked ? ', doar pentru adulți' : ''}`}
+                className={cn(
+                  'flex h-full w-full flex-col items-start gap-1 rounded-2xl p-3 text-left ring-1 ring-inset transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-wait',
+                  locked ? 'bg-subtle/50 ring-line' : 'bg-subtle ring-line hover:ring-primary active:scale-[0.98]',
+                )}
+              >
+                <span className={cn('line-clamp-2 text-sm font-semibold leading-snug', locked ? 'text-muted' : 'text-ink')}>{m.name}</span>
+                <span className="line-clamp-1 text-xs text-muted">{m.vendor}</span>
+                <span className="mt-auto flex w-full items-center justify-between gap-2 pt-1">
+                  <span className="font-bold tabular-nums text-price">{formatRon(m.price)}</span>
+                  {busy === m.sku ? (
+                    <Spinner size="sm" label="Se plătește…" />
+                  ) : locked ? (
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-warning">
+                      <Lock className="size-3" aria-hidden /> 18+
+                    </span>
+                  ) : (
+                    <span className="grid size-7 place-items-center rounded-full bg-primary text-on-primary" aria-hidden>
+                      <Plus className="size-4" />
+                    </span>
+                  )}
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+
+      {fb && (
+        <p
+          role={fb.tone === 'danger' ? 'alert' : 'status'}
+          className={cn(
+            'mt-3 flex items-start gap-2 rounded-2xl px-4 py-3 text-sm font-semibold',
+            fb.tone === 'danger' ? 'bg-danger-soft text-danger ring-1 ring-inset ring-danger/40' : 'bg-success-soft text-success',
+          )}
+        >
+          {fb.tone === 'danger' ? <Lock className="mt-0.5 size-4 shrink-0" aria-hidden /> : <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden />}
+          {fb.text}
+        </p>
+      )}
+      <p className="mt-3 text-xs text-muted">Apeși pe produs și plătești pe loc. Banii sunt simulați.</p>
+    </div>
   )
 }
 
@@ -197,61 +290,13 @@ export default function WalletPage() {
             {w.menu.length === 0 ? (
               <EmptyState title="Meniul standurilor nu e disponibil" description="Încearcă din nou peste câteva minute." />
             ) : (
-              <div className="min-w-0 space-y-6">
-                {CATEGORIES.map(({ key, label, icon: Icon }) => {
-                  const items = w.menu.filter((m) => m.category === key)
-                  if (!items.length) return null
-                  return (
-                    <section key={key} aria-label={label}>
-                      <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-muted">
-                        <Icon className="size-4" aria-hidden /> {label}
-                      </h3>
-                      <ul className="divide-y divide-line">
-                        {items.map((m) => {
-                          const locked = m.adults_only && !wallet.can_buy_alcohol
-                          return (
-                            <li key={m.sku} className="flex flex-wrap items-center gap-3 py-3">
-                              <span className="min-w-0 flex-1">
-                                <span className={cn('block font-semibold', locked ? 'text-muted' : 'text-ink')}>{m.name}</span>
-                                <span className="block text-xs text-muted">{m.vendor}</span>
-                              </span>
-                              {locked && (
-                                <Badge tone="warning">
-                                  <Lock className="size-3" aria-hidden /> Doar pentru adulți
-                                </Badge>
-                              )}
-                              <span className="w-20 text-right font-bold tabular-nums text-price">{formatRon(m.price)}</span>
-                              <Button
-                                size="sm"
-                                variant={locked ? 'secondary' : 'primary'}
-                                loading={busy === m.sku}
-                                disabled={busy !== null}
-                                aria-label={`Plătește ${m.name}, ${formatRon(m.price)}`}
-                                icon={locked ? <Lock className="size-3.5" aria-hidden /> : undefined}
-                                onClick={() => act(m.sku, () => w.pay(m.sku), `Ai plătit ${m.name}: ${formatRon(m.price)}.`, m.sku)}
-                              >
-                                Plătește
-                              </Button>
-                              {feedback?.sku === m.sku && (
-                                <p
-                                  role={feedback.tone === 'danger' ? 'alert' : 'status'}
-                                  className={cn(
-                                    'flex w-full items-start gap-2 rounded-2xl px-4 py-3 text-sm font-semibold',
-                                    feedback.tone === 'danger' ? 'bg-danger-soft text-danger ring-1 ring-inset ring-danger/40' : 'bg-success-soft text-success',
-                                  )}
-                                >
-                                  {feedback.tone === 'danger' ? <Lock className="mt-0.5 size-4 shrink-0" aria-hidden /> : <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden />}
-                                  {feedback.text}
-                                </p>
-                              )}
-                            </li>
-                          )
-                        })}
-                      </ul>
-                    </section>
-                  )
-                })}
-              </div>
+              <StandMenu
+                menu={w.menu}
+                canBuyAlcohol={wallet.can_buy_alcohol}
+                busy={busy}
+                feedback={feedback}
+                onPay={(m) => act(m.sku, () => w.pay(m.sku), `Ai plătit ${m.name}: ${formatRon(m.price)}.`, m.sku)}
+              />
             )}
           </Card>
         </div>

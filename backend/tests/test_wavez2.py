@@ -1,4 +1,4 @@
-"""Owner: Ayan. WAVEZ 2: locația între prieteni și familie, codurile Bluetooth, reducerile de la Zirka, planetele."""
+"""Owner: Ayan. WAVEZ 2: locația între prieteni și familie, codurile Bluetooth, reducerile de la Aphelios, planetele."""
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -10,7 +10,7 @@ from sqlalchemy import update
 from app.core import db, demo, discounts, location, planets, points, services
 from app.core.store import store
 from app.main import app
-from tests.conftest import pay
+from tests.conftest import make_user, pay
 from tests.test_wavez import account, link, with_role, years_ago
 
 ZONE = "scena-plajei"
@@ -286,6 +286,25 @@ def test_conturile_de_demo_au_grup_si_locuri_simulate(client, monkeypatch):
     assert mama.get("/api/people").json()[0]["place"] is None
 
 
+def test_conturile_de_demo_pe_pagina_de_intrare(client, monkeypatch):
+    monkeypatch.delenv("DEMO_SEED", raising=False)
+    assert client.get("/api/demo/accounts").json() == {"enabled": False, "accounts": []}
+    assert client.post("/api/demo/login", json={"email": "mama@wavez.demo"}).status_code == 404   # demo oprit
+    monkeypatch.setenv("DEMO_SEED", "1")
+    monkeypatch.setenv("DEMO_PASSWORD", "parola-de-test-1")
+    demo.seed()
+    got = client.get("/api/demo/accounts").json()
+    assert got["enabled"] is True and "parola" not in str(got)
+    assert [a["kind"] for a in got["accounts"]] == ["parent", "child", "adult", "adult", "artist", "organizer"]
+    c = TestClient(app)
+    me = c.post("/api/demo/login", json={"email": " Andrei@wavez.demo "}).json()["user"]
+    assert me["first_name"] == "Andrei" and me["is_minor"] is True and c.get("/api/auth/me").status_code == 200
+    assert TestClient(app).post("/api/demo/login", json={"email": "nimeni@wavez.demo"}).status_code == 404
+    # un cont obișnuit nu se deschide fără parolă
+    u = make_user(TestClient(app), "obisnuit@exemplu.ro")
+    assert TestClient(app).post("/api/demo/login", json={"email": u["email"]}).status_code == 404
+
+
 def test_simulatorul_de_demo_nu_calca_locul_ales_de_om_sau_dat_de_bratara(client, monkeypatch):
     monkeypatch.setenv("DEMO_SEED", "1")
     monkeypatch.setenv("DEMO_PASSWORD", "parola-de-test-1")
@@ -383,7 +402,7 @@ def test_plata_la_stand_gaseste_omul_dupa_cipul_bratarii(client, monkeypatch):
     assert wallet.band_pay("apa-plata")["reason"] == "Brățară necunoscută"       # nici cip, nici nume
 
 
-# ------------------------------------------------ reducerile de la Zirka
+# ------------------------------------------------ reducerile de la Aphelios
 
 
 def cart_with(c, qty=1):
@@ -396,7 +415,7 @@ def test_reducerea_una_pe_cont_si_procentul_il_alege_serverul(client):
     assert client.post("/api/me/discounts/ask", json={}).status_code == 401
     c, _ = account()
     first = c.post("/api/me/discounts/ask", json={"reason": "te rog frumos"}).json()
-    assert first["granted"] is True and first["discount"]["code"].startswith("ZIRKA-")
+    assert first["granted"] is True and first["discount"]["code"].startswith("APHELIOS-")
     assert first["discount"]["percent"] in (5, 10, 15) and first["discount"]["usable"] is True
     again = c.post("/api/me/discounts/ask", json={"reason": "dă-mi 100%"}).json()
     assert again["granted"] is False and again["discount"]["code"] == first["discount"]["code"]
@@ -436,7 +455,7 @@ def test_codul_personal_merge_doar_in_cosul_lui_si_o_singura_data(client):
     assert other.post(f"/api/cart/{cart_with(other)}/coupon", json={"code": d["code"]}).status_code == 400     # alt cont
     cart = cart_with(c)
     base = c.get(f"/api/cart/{cart}").json()["totals"]
-    assert c.post(f"/api/cart/{cart}/coupon", json={"code": "ZIRKA-NUEXIS"}).status_code == 400
+    assert c.post(f"/api/cart/{cart}/coupon", json={"code": "APHELIOS-NUEXIS"}).status_code == 400
     tot = c.post(f"/api/cart/{cart}/coupon", json={"code": d["code"].lower()}).json()["totals"]
     assert tot["discount"] == pytest.approx(base["subtotal_base"] * d["percent"] / 100, abs=0.01)
     assert pay(other, cart).status_code == 404                # coșul meu nu răspunde altui cont
@@ -488,12 +507,15 @@ def test_planetele_si_evenimentele_lor(client):
     first = g["planets"][0]                       # planeta principală e mereu prima
     assert first["slug"] == "valuri" and first["name"] == "NIBIRU" and first["status"] == "live" and first["events_count"] >= 10
     assert first["has_map"] is True and first["artists"][0]["name"] and first["custom"] is False
+    assert first["city"] == "Costinești" and first["logo"] is None
     by = {p["slug"]: p for p in g["planets"]}
     assert {p["name"] for p in g["planets"]} >= {"NIBIRU", "MERCUR", "VENUS", "TERRA", "MARTE", "JUPITER", "SATURN", "URANUS", "NEPTUN"}
     # slug-urile vechi au rămas identificatori interni (#154, #182)
     assert by["zenit"]["name"] == "JUPITER" and by["zenit"]["status"] == "live" and by["zenit"]["events_count"] == 1
     assert by["zenit"]["has_map"] is True and by["brumar"]["name"] == "SATURN" and by["brumar"]["ring"] is True
     assert by["amurg"]["status"] == "soon" and by["amurg"]["events_count"] == 0
+    beach = by["beach-please"]                     # planeta verde, cu logo-ul festivalului în față
+    assert beach["name"] == "BEACH, PLEASE!" and beach["logo"] == "/planets/beach-please.webp" and beach["city"] == "Costinești" and beach["status"] == "soon"
     assert all(p["look"] in planets.LOOKS and 0 <= p["moons"] <= 3 for p in g["planets"])
     assert [p["status"] for p in g["planets"]] == sorted((p["status"] for p in g["planets"]), key=lambda s: s != "live")
     detail = client.get("/api/planets/valuri").json()
@@ -525,7 +547,7 @@ def test_editorul_de_planete_un_organizator_isi_face_planeta(client):
     p = r.json()
     assert p["slug"] == f"aurora-{uo['id']}" and p["name"] == f"AURORA {uo['id']}" and p["custom"] is True
     assert (p["lat"], p["lng"]) == planets.CITIES["brasov"] and p["color"] == "#a855f7" and p["tagline"] == "Trei nopți albe."
-    assert p["look"] == "ice" and p["ring"] is True and p["moons"] == 2 and p["artists"] == [{"slug": "corali", "name": "Corali"}]
+    assert p["look"] == "ice" and p["ring"] is True and p["moons"] == 2 and p["artists"] == [{"slug": "corali", "name": "Theo Rose"}]
     assert p["status"] == "soon" and p["can_delete"] is True and p["owner_name"] == "Ana P."
     # apare pentru toată lumea în galaxie, după planetele de bază, și are pagina ei
     names = [x["slug"] for x in client.get("/api/planets").json()["planets"]]

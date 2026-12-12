@@ -1,0 +1,467 @@
+/* Owner: Ayan. Galaxia de pe Acasă: planetele (PlanetOrb), secțiunea mare cu favoritele (PlanetHero)
+   și sistemul solar 3D (SolarSystem). Desen propriu. Animațiile folosesc doar transform și opacity;
+   cu prefers-reduced-motion se opresc toate (vezi finalul fișierului). */
+
+@property --gc {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #22d3ee;
+}
+
+/* ------------------------------------------------------------------ planeta */
+
+.gx-orb {
+  position: relative;
+  display: block;
+  flex: none;
+  aspect-ratio: 1;
+}
+.gx-float { animation: gx-float 8s ease-in-out infinite; }
+@keyframes gx-float { 50% { transform: translateY(-3.5%); } }
+
+/* desenul WebGL: canvasul e mai mare decât sfera (atmosferă, inel, sateliți), deci iese din cutie */
+.gx-orb-gl {
+  position: absolute;
+  display: block;
+  max-width: none;
+  pointer-events: none;
+}
+
+/* logo-ul festivalului, plutind în fața planetei */
+.gx-orb-logo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 122%;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+  transform: translate(-50%, -50%) rotate(-5deg);
+  filter: drop-shadow(0 0.5em 0.9em rgb(0 0 0 / 0.6)) drop-shadow(0 0 1.2em color-mix(in oklab, var(--pc) 70%, transparent));
+  animation: gx-logo 7s ease-in-out infinite;
+}
+@keyframes gx-logo {
+  50% { transform: translate(-50%, -54%) rotate(-2deg) scale(1.04); }
+}
+
+/* fără WebGL: o sferă simplă, luminată dintr-o parte */
+.gx-orb-flat {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, color-mix(in oklab, var(--pc) 55%, white) 0%, var(--pc) 42%, color-mix(in oklab, var(--pc) 30%, #05020f) 78%, #05020f 100%);
+  box-shadow: 0 0 40px color-mix(in oklab, var(--pc) 45%, transparent);
+}
+.gx-orb-flat.is-sun {
+  background: radial-gradient(circle at 42% 38%, #fff 0%, #fff3c4 20%, #fbbf24 52%, #f97316 80%, #b4370c 100%);
+  box-shadow: 0 0 50px 14px rgb(251 191 36 / 0.5), 0 0 140px 50px rgb(249 115 22 / 0.25);
+}
+
+/* ------------------------------------------------------------------ fundalul: spațiu, nebuloasă, stele */
+
+.gx-space {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  overflow: clip; /* nu „hidden”: altfel ecranul care rămâne pe loc la aterizare (sticky) nu mai merge */
+  background: var(--color-canvas, #04030d);
+  color: #fff;
+  transition: --gc 900ms ease;
+}
+.gx-part { position: relative; z-index: 2; } /* peste trecerile de sus și de jos */
+/* sus și jos, galaxia iese din culoarea paginii și se stinge înapoi în ea */
+.gx-fade-in {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 200px;
+  background: linear-gradient(to top, transparent, var(--color-canvas, #04030d));
+  pointer-events: none;
+}
+.gx-fade-out {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  height: 240px;
+  background: linear-gradient(to bottom, transparent, var(--color-canvas, #04030d));
+  pointer-events: none;
+}
+.gx-space::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(ellipse 70% 30% at 78% 16%, color-mix(in oklab, var(--gc) 34%, transparent), transparent 70%),
+    radial-gradient(ellipse 60% 28% at 8% 46%, rgb(124 58 237 / 0.26), transparent 70%),
+    radial-gradient(ellipse 65% 30% at 40% 72%, color-mix(in oklab, var(--gc) 20%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--color-canvas, #04030d) 0%, #0a0620 30%, #070414 78%, var(--color-canvas, #04030d) 100%);
+}
+.gx-stars {
+  position: absolute;
+  inset: -320px;
+  z-index: -1;
+  pointer-events: none;
+  /* fiecare stea are propria dală, de altă mărime, ca să nu se vadă o grilă */
+  background-image:
+    radial-gradient(1.4px 1.4px at 23px 41px, #fff 50%, transparent 52%),
+    radial-gradient(1px 1px at 131px 87px, rgb(255 255 255 / 0.85) 50%, transparent 52%),
+    radial-gradient(1.8px 1.8px at 211px 173px, #fff 50%, transparent 52%),
+    radial-gradient(1px 1px at 77px 249px, rgb(255 255 255 / 0.75) 50%, transparent 52%),
+    radial-gradient(1.2px 1.2px at 187px 19px, rgb(186 230 253 / 0.95) 50%, transparent 52%),
+    radial-gradient(1.5px 1.5px at 113px 201px, rgb(254 240 138 / 0.95) 50%, transparent 52%),
+    radial-gradient(1px 1px at 61px 139px, rgb(255 255 255 / 0.7) 50%, transparent 52%),
+    radial-gradient(1.1px 1.1px at 157px 67px, rgb(221 214 254 / 0.9) 50%, transparent 52%);
+  background-size: 331px 277px, 257px 349px, 419px 311px, 293px 233px, 367px 401px, 449px 263px, 211px 383px, 383px 199px;
+  opacity: 0.8;
+  animation: gx-drift 140s linear infinite;
+}
+.gx-stars--far {
+  background-size: 173px 149px, 131px 181px, 223px 163px, 151px 127px, 197px 211px, 239px 137px, 113px 199px, 193px 107px;
+  opacity: 0.4;
+  animation-duration: 260s;
+}
+@keyframes gx-drift { to { transform: translate3d(-320px, 160px, 0); } }
+
+/* ------------------------------------------------------------------ secțiunea mare: favoritele, în 3D */
+
+.gx-flow {
+  --fs: min(72vw, 52vh, 540px);
+  position: relative;
+  height: calc(var(--fs) * 1.24);
+  perspective: 1100px;
+  touch-action: pan-y;
+  user-select: none;
+}
+.gx-flow-item {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--fs);
+  height: var(--fs);
+  margin: calc(var(--fs) / -2) 0 0 calc(var(--fs) / -2);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  transition: transform 900ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 600ms ease, filter 600ms ease;
+  will-change: transform;
+}
+.gx-flow-item:focus-visible { outline: 2px solid #fff; outline-offset: 10px; }
+.gx-arrive { display: block; animation: gx-arrive 1.5s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(var(--i, 0) * 130ms); }
+@keyframes gx-arrive { from { transform: translateY(18%) scale(0.12); opacity: 0; } }
+
+.gx-arrow {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 50%;
+  background: rgb(4 3 13 / 0.55);
+  color: #fff;
+  backdrop-filter: blur(6px);
+}
+.gx-arrow:hover { background: rgb(255 255 255 / 0.14); }
+.gx-arrow:disabled { opacity: 0.25; }
+
+/* numele planetei: la schimbare se răsturnă în față, în 3D */
+.gx-name-wrap { perspective: 900px; }
+.gx-name {
+  display: block;
+  transform-origin: 50% 100%;
+  animation: gx-name-in 800ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  text-shadow: 0 0 40px color-mix(in oklab, var(--gc) 60%, transparent);
+}
+@keyframes gx-name-in { from { transform: rotateX(-82deg) translateY(30%); opacity: 0; } }
+.gx-fade { animation: gx-fade 700ms ease 120ms both; }
+@keyframes gx-fade { from { opacity: 0; transform: translateY(10px); } }
+
+.gx-dot { width: 8px; height: 8px; border-radius: 50%; background: rgb(255 255 255 / 0.3); transition: transform 300ms, background 300ms; }
+.gx-dot.is-on { background: var(--gc); transform: scale(1.5); }
+
+/* ------------------------------------------------------------------ sistemul solar */
+
+.gx-system {
+  position: relative;
+  aspect-ratio: 1 / 1.05;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+}
+.gx-system:active { cursor: grabbing; }
+@media (min-width: 640px) { .gx-system { aspect-ratio: 16 / 10; } }
+
+.gx-orbits { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* planeta principală, în centrul galaxiei */
+.gx-core {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 13%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  transform: translate(-50%, -62%);
+}
+.gx-core .gx-body-name { margin: 0 0 26%; }
+@media (max-width: 639px) { .gx-core { width: 18%; } }
+.gx-core:focus-visible { outline: 2px solid #fff; outline-offset: 6px; border-radius: 12px; }
+.gx-core.is-here .gx-body-name::after { content: ' · aici'; color: #fde68a; }
+
+.gx-body {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  will-change: transform;
+}
+.gx-body:focus-visible { outline: 2px solid #fff; outline-offset: 6px; border-radius: 12px; }
+.gx-body-name {
+  margin-top: 22%;
+  font-size: clamp(9px, 1.35vw, 13px);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.9);
+  transition: opacity 200ms;
+}
+/* planeta aleasă: un cerc subțire în jurul ei, în culoarea planetei */
+.gx-body .gx-orb::after, .gx-core .gx-orb::after {
+  content: '';
+  position: absolute;
+  inset: -16%;
+  border: 1.5px solid color-mix(in oklab, var(--pc) 70%, white);
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity 300ms, transform 300ms;
+}
+.gx-body.is-focus .gx-orb::after, .gx-core.is-focus .gx-orb::after { opacity: 0.85; transform: none; }
+.gx-body.is-focus .gx-body-name { color: #fff; }
+.gx-body.is-here .gx-body-name::after { content: ' · aici'; color: #fde68a; }
+
+.gx-panel {
+  position: relative;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 1.5rem;
+  background: rgb(10 8 28 / 0.72);
+  backdrop-filter: blur(10px);
+}
+
+/* ------------------------------------------------------------------ aterizarea pe planetă (legată de derulare) */
+
+.gx-dive { height: 360vh; }
+.gx-dive-stage {
+  position: sticky;
+  top: 0;
+  display: grid;
+  height: 100vh;
+  height: 100svh;
+  place-items: center;
+  overflow: hidden;
+  perspective: 1000px;
+  perspective-origin: 50% 46%;
+}
+.gx-dive-stage > * { grid-area: 1 / 1; }
+.gx-dive-orb { width: min(58vw, 46vh, 460px); will-change: transform, opacity; }
+.gx-dive-intro {
+  align-self: end;
+  margin-bottom: 7vh;
+  text-align: center;
+  pointer-events: none;
+}
+/* intrarea în atmosferă: ecranul se umple cu lumina planetei */
+.gx-dive-wash {
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 50%, #fff 0%, color-mix(in oklab, var(--pc) 85%, white) 22%, var(--pc) 55%, color-mix(in oklab, var(--pc) 45%, #05020f) 100%);
+  pointer-events: none;
+}
+/* deasupra planetei: orizontul luminat și solul care vine spre tine */
+.gx-dive-ground {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 80% 38% at 50% 52%, color-mix(in oklab, var(--pc) 55%, transparent), transparent 70%),
+    linear-gradient(180deg, #05030f 0%, color-mix(in oklab, var(--pc) 16%, #05030f) 50%, #05030f 100%);
+  pointer-events: none;
+}
+.gx-dive-floor {
+  position: absolute;
+  left: -60%;
+  right: -60%;
+  top: 52%;
+  height: 130%;
+  transform: perspective(520px) rotateX(74deg);
+  transform-origin: 50% 0;
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--pc) 75%, transparent) 2px, transparent 2px),
+    linear-gradient(90deg, color-mix(in oklab, var(--pc) 75%, transparent) 2px, transparent 2px);
+  background-size: 90px 90px;
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 35%, #000 100%);
+}
+.gx-dive-cards { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; pointer-events: none; }
+.gx-dive-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: block;
+  width: min(84vw, 400px);
+  margin: -110px 0 0 calc(min(84vw, 400px) / -2);
+  padding: 1.4rem 1.5rem;
+  border: 1px solid color-mix(in oklab, var(--pc) 55%, transparent);
+  border-radius: 1.5rem;
+  background: rgb(8 6 22 / 0.78);
+  box-shadow: 0 0 60px color-mix(in oklab, var(--pc) 35%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.12);
+  color: #fff;
+  visibility: hidden;
+  backdrop-filter: blur(8px);
+  will-change: transform, opacity;
+}
+.gx-dive-icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--pc);
+  color: #04030d;
+}
+.gx-dive-cta { width: min(92vw, 760px); text-align: center; opacity: 0; visibility: hidden; }
+.gx-dive-skip {
+  place-self: end;
+  margin: 0 1.25rem 1.25rem 0;
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  background: rgb(4 3 13 / 0.55);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: rgb(255 255 255 / 0.7);
+}
+.gx-dive-skip:hover { color: #fff; }
+/* fără animație, opririle sunt o listă obișnuită */
+.gx-part:not(.gx-dive) > div > .gx-dive-card { position: static; width: auto; margin: 0; visibility: visible; }
+
+/* ------------------------------------------------------------------ toată galaxia, pe tot ecranul */
+
+.gx-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  animation: gx-overlay-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes gx-overlay-in { from { opacity: 0; transform: scale(1.06); } }
+.gx-overlay-close {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 90;
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 50%;
+  background: rgb(4 3 13 / 0.6);
+  color: #fff;
+  backdrop-filter: blur(6px);
+}
+.gx-overlay-close:hover { background: rgb(255 255 255 / 0.14); }
+
+/* ------------------------------------------------------------------ asistentul: planeta „glitched” */
+
+.gx-glitch {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  transform: scale(var(--gl-scale, 1));
+  transition: transform 120ms ease-out;
+}
+/* marginile în roșu și albastru: aceeași planetă, „dublată” prin umbre colorate */
+.gx-glitch-core {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(var(--gl-shift) 0 0 rgb(255 40 90 / 0.55)) drop-shadow(calc(var(--gl-shift) * -1) 0 0 rgb(40 220 255 / 0.55));
+  animation: gx-glitch-jolt 4.2s steps(1) infinite;
+}
+.gx-glitch.is-thinking .gx-glitch-core { animation: gx-glitch-jolt 1.1s steps(1) infinite, gx-glitch-hue 2.4s linear infinite; }
+.gx-glitch.is-listening .gx-glitch-core { animation-duration: 1.6s; }
+
+/* benzile: o fâșie din planetă decalată și cu altă culoare (filtrul se aplică peste ce e dedesubt) */
+.gx-glitch-band {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  height: 7%;
+  opacity: 0;
+  backdrop-filter: hue-rotate(150deg) saturate(2.4) brightness(1.3);
+  -webkit-backdrop-filter: hue-rotate(150deg) saturate(2.4) brightness(1.3);
+  border-top: 1px solid rgb(255 255 255 / 0.35);
+  animation: gx-glitch-band 4.2s steps(1) infinite;
+}
+.gx-glitch-band--1 { top: 22%; }
+.gx-glitch-band--2 { top: 51%; height: 4%; animation-delay: -1.3s; }
+.gx-glitch-band--3 { top: 70%; height: 10%; animation-delay: -2.6s; }
+.gx-glitch.is-listening .gx-glitch-band, .gx-glitch.is-thinking .gx-glitch-band { animation-duration: 1.3s; }
+
+/* liniile de scanare, ca pe un ecran vechi, doar pe disc */
+.gx-glitch-scan {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-linear-gradient(180deg, rgb(0 0 0 / 0.22) 0 1px, transparent 1px 3px);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  animation: gx-glitch-roll 6s linear infinite;
+}
+
+@keyframes gx-glitch-jolt {
+  0%, 100% { transform: none; }
+  61% { transform: translate(calc(var(--gl-shift) * 1.4), 0) skewX(-4deg); }
+  63% { transform: translate(calc(var(--gl-shift) * -1), 1px); }
+  65% { transform: none; }
+  88% { transform: translate(0, calc(var(--gl-shift) * -0.6)) scaleY(1.03); }
+  89% { transform: none; }
+}
+@keyframes gx-glitch-band {
+  0%, 100% { opacity: 0; transform: none; }
+  58% { opacity: 1; transform: translateX(calc(var(--gl-shift) * 3)); }
+  62% { opacity: 1; transform: translateX(calc(var(--gl-shift) * -2)); }
+  66% { opacity: 0; transform: none; }
+  86% { opacity: 1; transform: translateX(calc(var(--gl-shift) * 2)); }
+  88% { opacity: 0; }
+}
+@keyframes gx-glitch-hue { to { filter: hue-rotate(360deg) drop-shadow(var(--gl-shift) 0 0 rgb(255 40 90 / 0.55)) drop-shadow(calc(var(--gl-shift) * -1) 0 0 rgb(40 220 255 / 0.55)); } }
+@keyframes gx-glitch-roll { to { background-position: 0 30px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  /* desenul WebGL își oprește singur timpul (planetGL.ts) */
+  .gx-float, .gx-stars, .gx-arrive, .gx-name, .gx-fade, .gx-orb-logo, .gx-overlay,
+  .gx-glitch-core, .gx-glitch-band, .gx-glitch-scan { animation: none !important; }
+  .gx-glitch-band { opacity: 0; }
+  .gx-flow-item, .gx-space, .gx-body .gx-orb::after { transition: none; }
+}

@@ -240,7 +240,7 @@ export type AssistantAction =
   | { type: 'add_to_cart'; sku: string; qty: number; selection?: Selection; label: string }
   | { type: 'open_event'; slug: string; label: string }
   | { type: 'show_place'; slug: string; label: string }
-  // WAVEZ 2 (Zirka): du-mă la o pagină, arată-mi un om pe hartă, reducerea primită
+  // WAVEZ 2 (Aphelios): du-mă la o pagină, arată-mi un om pe hartă, reducerea primită
   | { type: 'navigate'; path: string; label: string }
   | { type: 'locate'; user_id: number; zone?: string | null; label: string }
   | { type: 'discount'; code: string; percent: number; expires_at: ISODate; label: string }
@@ -698,7 +698,7 @@ export interface StudioSummary {
 }
 
 // =====================================================================================================
-// WAVEZ 2 (Ayan): „găsește-ți oamenii”, reducerile de la Zirka și planetele. Contract: docs/API_CONTRACT.md.
+// WAVEZ 2 (Ayan): „găsește-ți oamenii”, reducerile de la Aphelios și planetele. Contract: docs/API_CONTRACT.md.
 // =====================================================================================================
 
 /** O zonă a unei planete (Onete). `x`, `y` și `size` (raza) sunt în procente din desen. */
@@ -787,7 +787,7 @@ export interface FriendGroup {
   meeting_point: MeetingPoint | null
 }
 
-/** Reducere personală primită de la Zirka. Codul se pune în coș cu `applyCoupon`. */
+/** Reducere personală primită de la Aphelios. Codul se pune în coș cu `applyCoupon`. */
 export interface Discount {
   code: string
   percent: number
@@ -851,6 +851,8 @@ export interface Planet {
   ring: boolean
   /** câți sateliți are, 0–3 */
   moons: number
+  /** logo-ul festivalului (adresa imaginii), desenat în fața planetei; null = fără */
+  logo?: string | null
   /** făcută de un organizator în editor (nu e una dintre planetele de bază) */
   custom: boolean
   /** al cui e planeta („Radu S.”), doar la cele din editor */
@@ -908,4 +910,20 @@ export interface Galaxy {
 
 export interface PlanetDetail extends Planet {
   events: EventSummary[]
+}
+
+/** Un cont de demo de pe pagina de intrare (doar cu DEMO_SEED=1 pe server). Fără parolă: ea rămâne pe server. */
+export interface DemoAccount {
+  email: string
+  first_name: string
+  last_name: string
+  kind: 'parent' | 'child' | 'adult' | 'artist' | 'organizer'
+  /** „Părinte”, „Copil”, „Adult”, „Turist”, „Artist”, „Organizator (admin)” */
+  label: string
+  about: string
+}
+
+export interface DemoAccounts {
+  enabled: boolean
+  accounts: DemoAccount[]
 }
