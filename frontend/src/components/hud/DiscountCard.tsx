@@ -7,7 +7,7 @@ import { toast } from '../ui/Toast'
 export interface DiscountOffer {
   code: string
   percent: number
-  valid_until: string
+  expires_at: string
   /** pe ce se aplică, pe înțelesul omului */
   label?: string
 }
@@ -15,11 +15,11 @@ export interface DiscountOffer {
 export default function DiscountCard({ offer, onApply }: { offer: DiscountOffer; /** pune reducerea în coș (Alex/Ayan); lipsă = încă nu se poate */ onApply?: () => Promise<void> }) {
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
-  const until = new Date(offer.valid_until)
+  const until = new Date(offer.expires_at)
   const apply = async () => {
     if (!onApply) {
       void navigator.clipboard?.writeText(offer.code)
-      toast({ title: 'Codul e copiat', body: 'Îl lipești în coș, la „Cod de reducere”.' })
+      toast({ title: 'Codul e copiat', body: 'Pune ceva în coș, apoi lipește codul la „Cod de reducere”.', action: { to: '/evenimente', label: 'Vezi biletele' } })
       return
     }
     setBusy(true)

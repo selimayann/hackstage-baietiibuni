@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom'
 import { addComment, getComments } from '../../api/client'
 import type { Comment } from '../../api/types'
 import { useAuth } from '../../state/AuthContext'
+import { toast } from '../ui/Toast'
 import { fromNow, loginLink, useLoad } from './useCommunity'
 
 export default function Comments({ postId, onAdded, pollMs, className = 'mt-4 border-t border-line pt-4' }: {
@@ -46,6 +47,8 @@ export default function Comments({ postId, onAdded, pollMs, className = 'mt-4 bo
     try {
       const c = await addComment(postId, text.trim())
       list.set((l) => [...l, c])
+      const pts = (c as { points_awarded?: number }).points_awarded ?? 0
+      if (pts > 0) toast({ title: `+${pts} puncte`, body: 'Pentru primul comentariu de azi.', action: { to: '/puncte', label: 'Vezi punctele' }, tone: 'success' })
       setText('')
       onAdded()
     } catch (err) {
