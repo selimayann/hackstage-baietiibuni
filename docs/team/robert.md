@@ -36,6 +36,34 @@ Folosești:
 - **Valul următor, vizibil:** „Prețul crește la 149 RON în 3 zile”, ca să încurajeze cumpărarea.
 - **Filtre clare** în calendar și în listă (zi, locație, gen sau tag) și căutare rapidă.
 
+## WAVEZ 2: task-ul tău nou (12 dec, seara)
+
+**Are prioritate față de tot ce e mai jos, în afară de issue-urile deschise pe numele tău.** Citește întâi `docs/WAVEZ2.md` (ce construim, ordinea, regulile), apoi partea „WAVEZ 2” din `docs/API_CONTRACT.md`. Tipurile și funcțiile din `types.ts` și `client.ts` sunt deja scrise, iar rutele din `App.tsx` sunt înregistrate.
+
+**Tu faci toată interfața nouă: harta-radar, ecranul lui Zirka și planetele.** Stilul e „HUD”: întunecat, cu inele, cifre live și o sferă care pulsează. Desen propriu, în culorile WAVEZ, fără nimic luat din filme.
+
+**Fișierele tale:** `frontend/src/pages/{friends,assistant,planets}/**`, `frontend/src/components/hud/**`.
+
+1. **`/prieteni`, harta-radar.**
+   - Oamenii vin din `getPeople()`, grupurile din `getGroups()`, zonele din `getZones()`.
+   - Fiecare om e un punct în zona lui, cu „văzut acum 2 min” și sursa (`gps`, `relay`, `beacon`, `gate`). Fără loc cunoscut: apare în listă, nu pe hartă.
+   - Se vede clar diferența dintre „live” și „ultimul loc cunoscut”.
+   - Punctul de întâlnire al grupului e pe hartă și rămâne vizibil fără semnal (ține-l în `localStorage`).
+   - Pornirea locației: comutatorul „Împarte locația mea” cheamă `startLocationSharing()` din `src/api/location.ts`, care face restul (GPS, rezerva fără semnal).
+   - Fără GPS sau în demo: omul apasă o zonă și alege „Sunt aici” (`sendLocation({ zone })`).
+2. **Grupurile:** creezi (`createGroup`), intri cu cod (`joinGroup`), ieși (`leaveGroup`), pui punctul de întâlnire (`setMeetingPoint`).
+3. **`/zirka`, ecranul asistentului.** Sfera cu stările „ascultă”, „gândește”, „vorbește”; textul rostit apare și scris; buton mare de microfon. Vocea și conversația le dă Petru printr-un hook din `components/assistant` (cere-i-l prin issue dacă nu există încă). Tu faci doar ecranul.
+4. **Cardul de reducere:** când răspunsul lui Zirka are acțiunea `discount`, arată codul, procentul și până când e valabil, cu butonul „Pune-o în coș”.
+5. **`/planete`, planetele.** `getPlanets()` întoarce festivalurile și concertele mari, fiecare o planetă cu oraș, date și culoare.
+   - Ecranul de alegere: planetele ca un sistem, cea live în față. Alegerea se ține minte (`localStorage`) și se vede în antet (cere-i lui Denis locul din `Layout.tsx` prin issue).
+   - Pagina planetei: programul, harta ei și intrarea în „Găsește-ți oamenii”.
+   - Acasă: planeta aleasă hotărăște ce evenimente apar primele.
+6. **Mișcarea:** fiecare animație are variantă statică pentru `prefers-reduced-motion`, iar textul rămâne lizibil pe fundalul întunecat (WCAG AA).
+
+**Ordinea:** 1 și 2 (intră în demo), apoi 3 și 4, apoi 5. Issue-ul #106 (abonarea vizibilă) rămâne înaintea lor.
+
+**Cum verifici:** două conturi demo în același grup (`ioana`, `lena`); unul pune „Sunt aici” la Scena Plajei, celălalt îl vede acolo în câteva secunde. Oprești rețeaua din DevTools: punctul de întâlnire și ultimele locuri rămân pe ecran.
+
 ## WAVEZ: task-urile tale noi (12 dec)
 
 **Astea au prioritate față de tot ce e mai jos în fișier.** Aplicația devine WAVEZ, locul în care artiștii se întâlnesc cu fanii lor.

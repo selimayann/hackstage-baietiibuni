@@ -41,6 +41,21 @@ Folosești:
 - **Formular simplu:** doar ce trebuie, cu validare pe loc, checkbox-uri cu etichete clare și fără bife ascunse de marketing.
 - **Bilet digital tip portofel:** QR mare, personalizare, check-in și partajare către prieteni prin link `/bilet/:code`.
 
+## WAVEZ 2: task-ul tău nou (12 dec, seara)
+
+**Are prioritate față de tot ce e mai jos, în afară de issue-urile deschise pe numele tău.** Citește întâi `docs/WAVEZ2.md` (ce construim, ordinea, regulile), apoi partea „WAVEZ 2” din `docs/API_CONTRACT.md`. Tipurile și funcțiile din `types.ts` și `client.ts` sunt deja scrise, iar rutele din `App.tsx` sunt înregistrate.
+
+**Tu faci reducerile cap-coadă: cele primite de la Zirka, în coș, și pagina organizatorului.**
+
+**Fișierele tale:** `frontend/src/pages/wallet/**`, `frontend/src/components/wallet/**`, `frontend/src/pages/checkout/**`.
+
+1. **`/reduceri`, „Reducerile mele”** (`pages/wallet/Discounts.tsx`): lista din `getMyDiscounts()`, fiecare cu procent, cod, până când e valabilă și dacă a fost folosită. Buton „Pune-o în coș”. Fără reduceri: un text care trimite la Zirka („Cere-i frumos lui Zirka”).
+2. **În coș:** codul personal se pune cu `applyCoupon(code)`, ca orice cupon. Dacă omul are o reducere nefolosită, coșul i-o propune singur, cu un clic. Serverul o acceptă doar pentru contul care a primit-o și o marchează folosită la plată; mesajele de refuz vin gata de afișat.
+3. **`/organizator/reduceri`** (`pages/wallet/OrganizerDiscounts.tsx`, doar rolul organizator): formular peste `getDiscountSettings()` și `setDiscountSettings()`: pornit/oprit, procentul maxim, câte se dau în total, câte ore e valabilă. Arată câte s-au dat deja.
+4. **Pe telefon:** paginile tale (coș, portofel, bilete) trebuie să arate bine în aplicația de Android: fără derulare pe orizontală la 360 px, cu butoanele deasupra barei de jos a telefonului.
+
+**Cum verifici:** ca `organizator` pui maximum 15%; ca `ioana` îi ceri lui Zirka o reducere, o vezi în `/reduceri`, o pui în coș și plătești. A doua comandă cu același cod e refuzată.
+
 ## WAVEZ: task-urile tale noi (12 dec)
 
 **Astea au prioritate față de tot ce e mai jos în fișier.** Aplicația devine WAVEZ, locul în care artiștii se întâlnesc cu fanii lor.
