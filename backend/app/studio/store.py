@@ -19,6 +19,7 @@ from pathlib import Path
 
 from app.ai.client import ask_json
 from app.ai.translate import translate_many
+from app.core.errors import CoreError
 
 log = logging.getLogger(__name__)
 _SEED = json.loads((Path(__file__).resolve().parent.parent / "data" / "studio_seed.json").read_text(encoding="utf-8"))
@@ -40,12 +41,26 @@ def _pct(a: float, b: float) -> int:
 
 # ---------- cifrele ----------
 
+def _demand(artist_slug: str) -> list[dict]:
+    """Voturile „Vreau concert aici” reale (community.store, Robert), cu votes_last_week din seed (#99).
+    Fără community.store sau pentru un artist necunoscut acolo: datele fixe din seed."""
+    last_week = {c["city"].casefold(): c.get("votes_last_week", c["votes"]) for c in _seed(artist_slug)["demand"]}
+    try:
+        from app.community import store as community
+
+        live = community.demand(artist_slug)
+    except (ImportError, AttributeError, CoreError):
+        live = [{k: c[k] for k in ("city", "country", "lat", "lng", "votes")} for c in _seed(artist_slug)["demand"]]
+    rows = [
+        {k: c[k] for k in ("city", "country", "lat", "lng", "votes")} | {"votes_last_week": last_week.get(c["city"].casefold(), c["votes"])}
+        for c in live
+    ]
+    return sorted(rows, key=lambda c: -c["votes"])
+
+
 def overview(artist_slug: str) -> dict:
     s = _seed(artist_slug)
-    demand = sorted(
-        ({k: c[k] for k in ("city", "country", "lat", "lng", "votes")} | {"voted": False} for c in s["demand"]),
-        key=lambda c: -c["votes"],
-    )
+    demand = [{k: c[k] for k in ("city", "country", "lat", "lng", "votes")} | {"voted": False} for c in _demand(artist_slug)]
     return {
         "artist_slug": artist_slug,
         "followers": s["followers"],
@@ -64,7 +79,7 @@ def _facts(artist_slug: str) -> dict:
     """Faptele calculate în Python, din care pornesc și regulile, și AI-ul (care nu are voie să inventeze cifre)."""
     s = _seed(artist_slug)
     e = s["engagement"]
-    cities = [c | {"growth_pct": _pct(c["votes"], c["votes_last_week"])} for c in s["demand"]]
+    cities = [c | {"growth_pct": _pct(c["votes"], c["votes_last_week"]), "new_votes": c["votes"] - c["votes_last_week"]} for c in _demand(artist_slug)]
     top_city = max(cities, key=lambda c: (c["votes"] - c["votes_last_week"], c["votes"]))
     releases = [
         r | {"save_rate_pct": round(r["saves_first_week"] / r["plays_first_week"] * 100, 1)} for r in s["releases"]
@@ -174,10 +189,11 @@ _INSIGHT_SYSTEM = (
 
 
 def insights(artist_slug: str) -> list[dict]:
-    cached = _insights_cache.get(artist_slug)
+    f = _facts(artist_slug)
+    key = f"{artist_slug}:" + ",".join(f"{c['city']}={c['votes']}" for c in f["cities"])  # un vot nou = recomandări noi
+    cached = _insights_cache.get(key)
     if cached and time.monotonic() - cached[0] < INSIGHTS_TTL_S:
         return cached[1]
-    f = _facts(artist_slug)
     rules = _rule_insights(f)
     ai = ask_json(_INSIGHT_SYSTEM, "Datele artistului (JSON):\n" + json.dumps(f, ensure_ascii=False), _INSIGHT_SCHEMA)
     result = rules
@@ -185,7 +201,7 @@ def insights(artist_slug: str) -> list[dict]:
         by_kind = {i["kind"]: i for i in ai["insights"] if i.get("kind") in ("churn", "tour", "release")}
         if len(by_kind) == 3:
             result = [{"id": k} | by_kind[k] for k in ("churn", "tour", "release")]
-    _insights_cache[artist_slug] = (time.monotonic(), result)
+    _insights_cache[key] = (time.monotonic(), result)
     return result
 
 

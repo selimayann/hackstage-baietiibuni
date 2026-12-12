@@ -65,6 +65,8 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `pages/discovery/Home.tsx`, `pages/discovery/ArtistPage.tsx` | Banda „Pentru tine” a lui Denis pe Acasă (#75); hub-ul verificat cu modulele noi ale lui Ayan (abonare reală care deblochează sneak peek-ul, +10 puncte la vot, urmăriri și voturi salvate în baza de date) | da |
 | 2026-12-12 | `backend/app/community/{store,moderation}.py`, `routers/community.py`, `components/community/{Comments,Clips,PostComposer,FromYourArtists}.tsx`, `ArtistPage.tsx`, `Home.tsx` | WAVEZ P2: comentarii și clipuri trecute prin moderare (422 cu explicația, textul rămâne în câmp), clip aprobat = +50 de puncte, formularul de postare pentru contul artistului cu „în premieră X ore” și notificare către urmăritori, banda „De la artiștii tăi” pe Acasă; nivelurile de abonament redenumite Fan/Superfan; verificat cu Playwright pe desktop și telefon | da |
 | 2026-12-12 | `components/discovery/{PresaleBand.tsx,presale.ts}`, `pages/discovery/EventDetail.tsx` | Banda de presale pe pagina evenimentului (#93): motivul din backend deasupra biletelor, link spre /presale, butonul de coș dezactivat cu motivul lângă el pentru cine nu are acces; verificat cu răspunsuri simulate, pe desktop și telefon | da |
+| 2026-12-12 | `backend/app/data/community.json` | #98: cererile pe orașe ale lui Luna Vâlcu aliniate cu studioul (Clujul primul, 1840), iar concertele din turneu mutate în orașe care nu sunt cerute, ca pasul 2 din demo (votul pentru Cluj) să meargă; verificat ca ioana@wavez.demo | da |
+| 2026-12-12 | `components/community/{ListeningRoom.tsx,partySynth.ts,Comments.tsx,PostCard.tsx}`, `backend/app/community/store.py`, `data/community.json` | WAVEZ P3: camera de listening party (sala de așteptare cu numărătoare, „Ascultă acum” sincronizat după ora de start, egalizator, lista de piese, chat live moderat, reluare, link direct ?party=); sunet generat în browser cu Web Audio, fără muzică reală; o cameră în buclă pentru demo (Corali); verificat cu două conturi, pe desktop și telefon | da |
 
 ## Alex
 
@@ -108,6 +110,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `assistant/tools.py`, `assistant/agent.py` | Fix #74: tool-ul `crowd_status` (harta live, date simulate) și categoria `water` la `find_places`; scris cu Claude Code | da (Claude real: aglomerație în engleză, apă în română) |
 | 2026-12-12 | `pages/studio/Studio.tsx` | Fix #85: h1 ascuns vizual în stările fără studio (fără cont, alt rol, eroare); scris cu Claude Code | da (`npm run build`) |
 | 2026-12-12 | `assistant/tools.py`, `assistant/agent.py` | Fix #96: tool-urile `bus_trips` și `list_lodging`, cursele de noapte în ziua următoare; fix #92: contul omului la `add_item` (presale); scris cu Claude Code | da (pytest; Claude real: dus, bilete și întors în coș) |
+| 2026-12-12 | `studio/store.py` | Fix #99: cererile pe orașe și recomandările iau voturile reale din `community.store.demand`; seed-ul rămâne rezervă și sursa pentru `votes_last_week`; cache-ul recomandărilor se reface la un vot nou; scris cu Claude Code | da (pytest; vot → +1 în studio) |
 
 ## Onete
 
