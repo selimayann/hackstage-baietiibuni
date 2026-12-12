@@ -4,6 +4,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js'
 import type { CrowdLevel } from '../../../api/types'
 import { Glow } from './glow'
+import { planTrip, type RouteMode, type RouteZone, type Trip } from '../crowdRoute'
+import { worldOnPlan } from '../plan'
 import { findPath } from './graph'
 import { Kit, seeded, type Role } from './kit'
 import { MODELS, RADIUS, type ModelName } from './models'
@@ -15,7 +17,7 @@ import { atlas, cellOf } from './nibiru/logos'
 import { drawStand } from './nibiru/models'
 
 /** O zonă cu oameni; `x`, `y`, `size` în procente din desen, ca în GET /zones. */
-export interface CrowdSpot { slug: string; x: number; y: number; size: number; level: CrowdLevel; /** publicul stă exact în forma asta (pixeli din desen), nu într-un cerc */ area?: [number, number][] }
+export interface CrowdSpot { slug: string; x: number; y: number; size: number; level: CrowdLevel; /** câți oameni desenăm, dacă nu după `level` */ fill?: CrowdLevel; /** publicul stă exact în forma asta (pixeli din desen), nu într-un cerc */ area?: [number, number][] }
 
 const FILL: Record<CrowdLevel, number> = { ok: 0.22, busy: 0.5, crowded: 0.8, danger: 1 }
 const RING: Record<CrowdLevel, string> = { ok: '#3ddc84', busy: '#ffc53d', crowded: '#ff7a1a', danger: '#ff3b4e' }
@@ -298,7 +300,7 @@ export class FestivalScene {
       const shape = zone.area?.map(([x, y]) => new THREE.Vector2(X(x), Z(y)))
       const size = shape ? Math.abs(THREE.ShapeUtils.area(shape)) / 2.6 : r * r
       const box = shape && new THREE.Box2().setFromPoints(shape)
-      const full = Math.round(size * (few ? 0.5 : 0.95) * FILL[zone.level])
+      const full = Math.round(size * (few ? 0.5 : 0.95) * FILL[zone.fill ?? zone.level])
       for (let i = 0, n = 0; n < full && i < full * 8; i++) {
         const a = rand() * Math.PI * 2
         const d = Math.sqrt(rand()) * r
@@ -336,12 +338,20 @@ export class FestivalScene {
     this.crowd.add(this.points(phones.flatMap((s) => [s.x, 2.6, s.z]), phones.flatMap(() => [0.85, 0.92, 1]), phones.map(() => 1.7), this.power))
   }
 
-  /** Locul ales: inel pe jos. Ruta: un tub luminos, cu mișcarea spre destinație. Întoarce lungimea drumului, în unități. */
-  setFocus(spot: Spot3D | undefined, from?: Spot3D): number | undefined {
+  /** Locul ales: inel pe jos. Ruta: un tub luminos, cu mișcarea spre destinație. Întoarce drumul, cu minutele și zonele ocolite. */
+  setFocus(spot: Spot3D | undefined, from?: Spot3D, zones: RouteZone[] = [], mode: RouteMode = 'calm'): Trip<THREE.Vector2> | undefined {
     this.empty(this.overlay)
-    const line = spot && from && from !== spot ? findPath(this.walks, new THREE.Vector2(X(from.x), Z(from.y)), new THREE.Vector2(X(spot.x), Z(spot.y))) : undefined
-    if (line) this.flyToRoute(line)
-    else if (spot) this.flyTo(spot)
+    const trip = spot && from && from !== spot
+      ? planTrip<THREE.Vector2>(zones, mode, (cost) => findPath(this.walks, new THREE.Vector2(X(from.x), Z(from.y)), new THREE.Vector2(X(spot.x), Z(spot.y)), cost), (p) => worldOnPlan(p.x, p.y), (a, b) => a.distanceTo(b))
+      : undefined
+    const line = trip?.line
+    // când se schimbă doar aglomerația, drumul se mută, dar camera rămâne unde a pus-o omul
+    const focus = `${from?.slug}>${spot?.slug}`
+    if (focus !== this.focus) {
+      if (line) this.flyToRoute(line)
+      else if (spot) this.flyTo(spot)
+    }
+    this.focus = focus
     if (spot && (RADIUS[spot.model] ?? 5) * (spot.scale ?? 1) < 30) {
       const r = (RADIUS[spot.model] ?? 5) * (spot.scale ?? 1) + 1
       const ring = new THREE.Mesh(new THREE.RingGeometry(r, r + 0.9, 56).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#d6ff3d', transparent: true, depthWrite: false }))
@@ -356,9 +366,10 @@ export class FestivalScene {
         fragmentShader: 'varying vec2 vUv; uniform float uTime; uniform float uLength; void main() { float d = fract(vUv.x * uLength / 5. - uTime * 1.4); gl_FragColor = vec4(mix(vec3(.5,.72,.06), vec3(.95,1.,.6), smoothstep(.45,.6,d)), 1.); }',
       })
       this.overlay.add(new THREE.Mesh(new THREE.TubeGeometry(curve, Math.ceil(length * 1.5), 0.6 * Math.sqrt(this.size), 7), material))
-      return length
     }
+    return trip
   }
+  private focus = ''
 
   private flyTo(spot: Spot3D) {
     const r = Math.min(42, (RADIUS[spot.model] ?? 5) * (spot.scale ?? 1))

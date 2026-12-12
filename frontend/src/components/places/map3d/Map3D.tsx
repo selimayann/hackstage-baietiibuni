@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { House, Minus, Moon, Play, Plus, RotateCw, Square, Sun } from 'lucide-react'
 import { cn } from '../../ui'
 import { CATEGORIES, MINOR } from '../categories'
+import type { RouteMode, RouteZone, Trip } from '../crowdRoute'
 import { THEMES, type Spot3D } from './planets'
 import { hasLogo, logoStyle } from './nibiru/logos'
 import { nibiruWorld } from './nibiru/world'
@@ -22,8 +23,11 @@ interface Props {
   rings?: boolean
   /** locul de plecare: de la el până la cel ales se desenează drumul */
   from?: string | null
-  /** minutele drumului desenat */
-  onRoute?: (minutes: number | null) => void
+  /** zonele de care ține cont drumul și cum îl alegem */
+  routeZones?: RouteZone[]
+  mode?: RouteMode
+  /** drumul desenat: minutele și ce ocolește */
+  onRoute?: (trip: Trip<unknown> | null) => void
   onStats?: (stats: FestivalScene['stats']) => void
   onBroken?: () => void
   className?: string
@@ -31,11 +35,9 @@ interface Props {
 
 /** Cât de sus stă pinul deasupra clădirii. */
 const HEIGHT: Partial<Record<Spot3D['model'], number>> = { mainStage: 29, bowl: 25, ferris: 28, bigTent: 13, hall: 14, sledding: 15, shellStage: 14, lightsCourt: 11, cinema: 10, bigWheel: 36, parkingNorth: 16, parkingSouth: 16, busStation: 11, beachBar: 12, exhibit: 12, arena: 55, centralStage: 33, beerGarden: 15, spaceTheater: 16, foolHall: 13, lidlStore: 11, hypePlay: 14, rides: 14, museum: 17, balloon: 30, wreck: 12, campingField: 9, entrance: 15, ziplineNorth: 26, ziplineSouth: 26, umbrellaRink: 10, hospital: 10, namedStand: 8, vip: 10, gate: 11, terrace: 9, bridge: 11, lanterns: 7, club: 9, arcade: 9 }
-/** Un om face cam 75 m pe minut; o unitate din hartă are aproximativ 2 m. */
-const UNITS_PER_MINUTE = 36
 const rank = (s: Spot3D) => (s.major ? 0 : MINOR.includes(s.category) ? 2 : 1)
 
-export default function Map3D({ planet, spots, shown = () => true, selected, onSelect, crowd, rings = false, from, onRoute, onStats, onBroken, className }: Props) {
+export default function Map3D({ planet, spots, shown = () => true, selected, onSelect, crowd, rings = false, from, routeZones, mode, onRoute, onStats, onBroken, className }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const pins = useRef(new Map<string, HTMLButtonElement>())
   const [scene, setScene] = useState<FestivalScene | null>(null)
@@ -109,9 +111,8 @@ export default function Map3D({ planet, spots, shown = () => true, selected, onS
   useEffect(() => scene?.setNight(night), [scene, night])
   useEffect(() => scene?.setCrowd(crowd ?? [], rings), [scene, crowd, rings])
   useEffect(() => {
-    const length = scene?.setFocus(spots.find((s) => s.slug === selected), spots.find((s) => s.slug === from))
-    onRoute?.(length ? Math.max(1, Math.round(length / UNITS_PER_MINUTE)) : null)
-  }, [scene, spots, selected, from, onRoute])
+    onRoute?.(scene?.setFocus(spots.find((s) => s.slug === selected), spots.find((s) => s.slug === from), routeZones, mode) ?? null)
+  }, [scene, spots, selected, from, routeZones, mode, onRoute])
 
   // turul ghidat: zboară pe rând la reperele mari, până atinge omul harta
   useEffect(() => {

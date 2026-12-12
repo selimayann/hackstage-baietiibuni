@@ -194,6 +194,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-12 | `FestivalArt.tsx`, `FestivalMap.tsx`, `MapPin.tsx`, `Trees.tsx`, `map.css`, `categories.ts`, `MapPage.tsx` | Harta festivalului: pini noi, grupe de culori, desen de seară, etichete și ruta animată (#174, primele două părți) | da |
 | 2026-12-12 | `FestivalMap.tsx`, `MapScroller.tsx`, `PlanImage.tsx`, `plan.ts`, `route.ts`, `map3d/**`, `backend/app/data/{places,locations,zones,faq,bookables}.json` | Planul 2D și rutele pe locurile reale NIBIRU: imaginea planului e fotografiată din harta 3D, zoom cu siglele standurilor, rute pe aleile reale, 171 de locuri cu coordonate; reparații la harta 3D (standuri, muzeu, garduri, camping, epava) | nu |
 | 2026-12-12 | `events.json`, `test_wavez2.py`, `types.ts`, `API_CONTRACT.md` (ale lui Ayan, #213), `zones.json`, `map3d/nibiru/**` | Numele reale ale locurilor în evenimente și teste, coordonatele GPS reale ale zonelor; acoperișurile pensiunilor refăcute, planeta Beach, Please! scoasă din muzeu | nu |
+| 2026-12-12 | `crowdRoute.ts`, `CrowdNote.tsx`, `route.ts`, `map3d/{graph,scene,Map3D,Explorer}`, `MapPage.tsx`, `RoutePanel.tsx`, `ZoneMap.tsx` | Ruta ocolește zonele aglomerate (nivelurile simulate din `/live`, plus zonele care se umplu), cu minute corectate și explicația pe ecran, pe plan și în 3D | nu |
 
 ## Denis
 
