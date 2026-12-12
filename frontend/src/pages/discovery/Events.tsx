@@ -6,6 +6,7 @@ import EventCard from '../../components/discovery/EventCard'
 import { Input, Select } from '../../components/ui'
 import { DemoNotice, Empty, ErrorView, Loading } from '../../components/discovery/StateViews'
 import { useDebounced, useEvents } from '../../components/discovery/useCatalog'
+import '../../components/discovery/type.css'
 
 const FIELDS = ['q', 'location', 'tag', 'from', 'to', 'planet'] as const
 
@@ -86,11 +87,11 @@ export default function Events() {
   const pill = (on: boolean) => `inline-flex min-h-10 shrink-0 snap-start items-center whitespace-nowrap rounded-full border px-4 text-sm font-semibold transition ${on ? 'border-primary bg-primary text-on-primary' : 'border-line-strong text-muted hover:border-ink hover:text-ink'}`
 
   return (
-    <div className="min-h-full bg-canvas text-ink">
+    <div className="wz min-h-full bg-canvas text-ink">
     <section className="mx-auto max-w-7xl px-4 py-12">
       <header className="mb-6">
         <p className="text-xs font-bold uppercase tracking-[0.3em] text-price">Bilete</p>
-        <h1 className="mt-1 text-6xl font-black uppercase leading-none tracking-tighter sm:text-7xl">Evenimente</h1>
+        <h1 className="mt-1 text-6xl font-extrabold leading-none tracking-tight sm:text-7xl">Evenimente</h1>
         <p className="mt-3 text-lg text-muted">Toate prețurile includ comisioanele. Ce vezi e ce plătești.</p>
       </header>
 

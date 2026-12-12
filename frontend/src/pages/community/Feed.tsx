@@ -11,6 +11,7 @@ import PostCard from '../../components/community/PostCard'
 import { loginLink, useLoad } from '../../components/community/useCommunity'
 import { ErrorView, Loading } from '../../components/discovery/StateViews'
 import { useAuth } from '../../state/AuthContext'
+import '../../components/discovery/type.css'
 
 export default function Feed() {
   const { user, loading: authLoading } = useAuth()
@@ -20,17 +21,17 @@ export default function Feed() {
   const posts = feed.data ?? []
 
   return (
-    <div className="min-h-full bg-canvas text-ink">
+    <div className="wz min-h-full bg-canvas text-ink">
       <section className="mx-auto max-w-3xl px-4 py-12">
         <p className="text-xs font-bold uppercase tracking-[0.3em] text-price">Comunitate</p>
-        <h1 className="text-5xl font-black uppercase leading-none tracking-tighter sm:text-7xl">De la artiștii tăi</h1>
+        <h1 className="text-5xl font-extrabold leading-none tracking-tight sm:text-7xl">De la artiștii tăi</h1>
         <p className="mt-3 text-lg text-muted">Noutăți, sneak peek-uri în premieră și listening party-uri, direct de la artiștii pe care îi urmărești.</p>
 
         {/* sus, pentru oricine: de aici se urmărește și se abonează direct (#106) */}
         <HubArtists className="mt-10" narrow hubs={hubs} onChange={feed.reload} title="Artiștii de pe WAVEZ" intro="Urmărește-i ca să le vezi postările aici. Abonează-te ca să asculți primul piesele noi." />
         {hubs.data && <MySubscriptions hubs={hubs.data} onChanged={() => { hubs.reload(); feed.reload() }} />}
 
-        <h2 className="mt-14 text-3xl font-black uppercase tracking-tight">Noutăți</h2>
+        <h2 className="mt-14 text-3xl font-extrabold tracking-tight">Noutăți</h2>
         <div className="mt-4">
           {authLoading || (user && feed.loading) ? (
             <Loading />
@@ -38,7 +39,7 @@ export default function Feed() {
             <div className="rounded-2xl border border-line bg-surface p-6">
               <p className="text-lg font-bold">Intră în cont ca să-ți urmărești artiștii.</p>
               <p className="mt-1 text-muted">Primești postările lor aici, în ordinea în care apar.</p>
-              <Link to={loginLink()} className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-black uppercase tracking-wide text-on-primary hover:bg-primary-hover">
+              <Link to={loginLink()} className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-semibold text-on-primary hover:bg-primary-hover">
                 Intră în cont <ArrowRight size={18} aria-hidden="true" />
               </Link>
             </div>
