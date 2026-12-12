@@ -394,7 +394,7 @@ export interface WalletMenuItem {
 }
 
 // ---------- Puncte și recompense (Ayan ține punctele; Robert le arată)
-export type PointsReason = 'attendance' | 'referral' | 'clip' | 'purchase' | 'subscription' | 'vote' | 'reward'
+export type PointsReason = 'attendance' | 'referral' | 'clip' | 'purchase' | 'subscription' | 'vote' | 'reward' | 'follow' | 'comment'
 
 export interface PointsEntry {
   id: string
