@@ -542,7 +542,7 @@ const entrance: Model = (k) => {
   for (const x of [-6, -3, 0, 3, 6]) { k.rbox(0.7, 2.2, 2.6, '#e8e6f0', x, 0, 0, 0.2, { kind: 'metal' }); k.box(0.5, 0.15, 1.7, '#7ee2a8', x, 2.2, 0, { glow: true }) }
 }
 /** Tirolianele Lidl: turnuri, cablu și oameni care coboară. `at` e turnul de sus. */
-const zipline = (dx: number, dz: number): Model => (k) => {
+export const zipline = (dx: number, dz: number, high: Hex = '#0050aa', low: Hex = '#ffe500'): Model => (k) => {
   const turn = Math.atan2(dx, dz)
   const tower = (x: number, z: number, h: number, roof: Hex) => k.at(x, 0, z, turn, 1, () => {
     for (const a of [-2, 2]) for (const b of [-2, 2]) k.bar([a * 1.25, 0, b * 1.25], [a, h + 4.4, b], 0.24, '#8a5a34', { kind: 'wood' })
@@ -554,10 +554,10 @@ const zipline = (dx: number, dz: number): Model => (k) => {
     for (let i = 0; i < h / 0.9; i++) k.box(1.7, 0.14, 0.7, '#b98a5e', i % 12 < 6 ? (i % 6) * 0.1 : 0, i * 0.9, -3.4)
     for (const s of [-0.9, 0.9]) k.bar([s, 0, -3.5], [s, h + 1, -3.3], 0.09, STEEL)
   })
-  tower(0, 0, 19, '#0050aa')
-  tower(dx, dz, 5, '#ffe500')
+  tower(0, 0, 19, high)
+  tower(dx, dz, 5, low)
   k.bar([0, 23, 0], [dx, 8.8, dz], 0.08, WHITE, { glow: true })
-  k.at(0, 0, 0, turn, 1, () => k.sign('TIROLIANA', 5.4, 1.2, 0, 17.2, 2.9, '#0050aa'))
+  k.at(0, 0, 0, turn, 1, () => k.sign('TIROLIANA', 5.4, 1.2, 0, 17.2, 2.9, high))
   // plasa de sosire
   k.at(dx, 0, dz, turn, 1, () => k.rbox(6, 0.8, 5, '#2f5bd6', 0, 0, 6, 0.3, { kind: 'gloss' }))
   for (const s of [0.16, 0.22]) k.rider([0, 22.2, 0], [dx, 8.2, dz], s, (m) => { m.cyl(0.4, 0.3, 1.1, s > 0.2 ? PINK : '#ffe500', 0, -1.8, 0, 10); m.ball(0.4, WHITE, 0, -0.4, 0, 1); for (const x of [-0.2, 0.2]) m.bar([x, -1.7, 0], [x, -2.5, 0.7], 0.13, '#39405e'); m.bar([0, -0.6, 0], [0, 0.8, 0], 0.06, WHITE) })
@@ -820,7 +820,7 @@ export const rocket = (k: Kit) => {
   k.light(0, 2, 2.5, GOLD, 9)
 }
 
-export { guest, sitter, SHIRTS }
+export { bellTent, guest, igloo, ridge, sitter, SHIRTS, speakers, truss }
 export const NIBIRU_MODELS = {
   starShade, arena, vip, centralStage, beerGarden, spaceTheater, foolHall, lidlStore, hypePlay, umbrellaRink, rides, museum, balloon, domes, hospital, toiletBlock, entrance,
   ziplineNorth: zipline(47, 56), ziplineSouth: zipline(28, 27), basket: beachBasket, wreck, campingField, promoTruck, beachBar,
@@ -836,7 +836,7 @@ const PALETTE: Record<string, Hex[]> = {
 }
 export function drawStand(k: Kit, name: string, category: string, slug: string) {
   const n = [...name].reduce((a, c) => a + c.charCodeAt(0), 0)
-  const list = PALETTE[category] ?? PALETTE.info
+  const list = k.brand?.stands ?? PALETTE[category] ?? PALETTE.info
   const c = brandColor(slug) ?? list[n % list.length]
   const logo = hasLogo(slug)
   const small = category === 'shopping'

@@ -7,12 +7,13 @@ import { Glow } from './glow'
 import { planTrip, type RouteMode, type RouteZone, type Trip } from '../crowdRoute'
 import { worldOnPlan } from '../plan'
 import { findPath } from './graph'
-import { Kit, seeded, type Role } from './kit'
+import { Kit, seeded } from './kit'
+import { MOOD, People, peopleLook, type PeopleLook, type Person } from './people'
 import { MODELS, RADIUS, type ModelName } from './models'
 import type { PlanetTheme, Spot3D } from './planets'
 import { seedOf } from '../../galaxy/PlanetOrb'
 import { S, X, Z, type Walk, type World } from './scenery'
-import { GRAIN, grainTexture, LAMPS, lampUniforms, MAX_LAMPS, NOISE, plainVertex, planetMaterial, screenFragment, surfaceMaterial } from './material'
+import { GRAIN, grainTexture, lampUniforms, MAX_LAMPS, NOISE, plainVertex, planetMaterial, screenFragment, surfaceMaterial } from './material'
 import { atlas, cellOf } from './nibiru/logos'
 import { drawStand } from './nibiru/models'
 
@@ -25,17 +26,24 @@ const FILL_OPACITY: Record<CrowdLevel, number> = { ok: 0.05, busy: 0.12, crowded
 const RING: Record<CrowdLevel, string> = { ok: '#3ddc84', busy: '#ffc53d', crowded: '#ff4d4d', danger: '#d10f2f' }
 /** Unde nu încap oameni într-un loc: [dx, dz, rază]. Restul clădirilor ocupă cam jumătate din raza lor. */
 const SOLID: Partial<Record<ModelName, [number, number, number]>> = {
-  mainStage: [0, -4, 20], bowl: [0, -15, 17], garden: [0, 0, 0], camping: [0, 0, 0], umbrellas: [0, 0, 0], lanterns: [0, 0, 0], lightsCourt: [0, 0, 3], yoga: [0, 0, 0], terrace: [0, 0, 14], sledding: [0, -3, 17],
- exhibit: [0, 0, 5], namedStand: [0, 0, 4.4], museum: [0, 0, 0], campingField: [0, 0, 0], rides: [0, 0, 18], parkingNorth: [0, 0, 43], parkingSouth: [0, 0, 43],
+  garden: [0, 0, 0], camping: [0, 0, 0], yoga: [0, 0, 0], sledding: [0, -3, 17],
+ exhibit: [0, 0, 5], namedStand: [0, 0, 4.4], museum: [0, 0, 0], campingField: [0, 0, 0], rides: [0, 0, 18], parkingNorth: [0, 0, 43], parkingSouth: [0, 0, 43], bpCamping: [0, 0, 0], bpVip: [0, 0, 15], chillZone: [0, 0, 0], helipad: [0, 0, 12],
 }
+/** Scenele mari din orașe au toate aceeași formă: podiumul, regia și turnurile de întârziere */
+const bigStage = (x: number, z: number) => (Math.abs(x) < 37 && z < 10.5) || (Math.abs(x) < 5.4 && Math.abs(z - 44) < 4) || (Math.abs(Math.abs(x) - 17) < 2.4 && Math.abs(z - 34) < 2.4)
 /** Scenele ocupă forme mai complicate decât un cerc; coordonate locale, scena se uită spre +z. */
 const STAGES: Partial<Record<ModelName, (x: number, z: number) => boolean>> = {
   arena: (x, z) => (Math.abs(x) < 53 && z < 13.5) || (Math.abs(x) < 5.8 && z < 31.5) || (Math.abs(x) < 6 && Math.abs(z - 45) < 4.5) || (Math.abs(Math.abs(x) - 21) < 3 && Math.abs(z - 37) < 3),
   centralStage: (x, z) => Math.abs(x) < 41 && z < 10.5,
+  bpMain: (x, z) => (Math.abs(x) < 54 && z < 12) || (Math.abs(x) < 4 && z < 38) || Math.hypot(x, z - 40) < 7.5 || (Math.abs(x) < 6.5 && Math.abs(z - 54.6) < 4.5) || (Math.abs(Math.abs(x) - 21.5) < 3 && Math.abs(z - 46) < 3),
+  ...Object.fromEntries((['satStage', 'jupiterStage', 'neptuneStage', 'marsStage', 'venusStage', 'mercuryStage', 'terraStage', 'uranusStage'] as ModelName[]).map((m) => [m, bigStage])),
+  smallStage: (x, z) => Math.hypot(x, z) < 10,
+  leafStage: (x, z) => Math.hypot(x, z) < 16.5,
+  hallStage: (x, z) => Math.abs(x) < 12 && z < 5.5,
   // mesele rămân libere, doar scena și remorcile sunt ocupate
   beerGarden: (x, z) => z > 11 || Math.abs(x) > 13,
 }
-const SHIRTS = ['#ff7a59', '#5ad8f2', '#ffd84a', '#ff6fae', '#d6ff3d', '#f8fafc', '#a78bfa', '#7ee2a8']
+const SHIRTS = ['#ff7a59', '#5ad8f2', '#f8fafc', '#ffd84a', '#2b2d3a', '#ff6fae', '#3f7d5a', '#f8fafc', '#a78bfa', '#c8202f', '#d6ff3d', '#2f5bd6', '#7ee2a8', '#e0b98a']
 
 const glowVertex = `
 attribute float size; attribute vec3 tint; varying vec3 vTint; uniform float uScale;
@@ -73,8 +81,10 @@ export interface SceneOptions {
 
 /** Latura pătratelor în care se împart copacii, mașinile, umbrelele. */
 const CELL = 80
+/** Modelele repetate care sunt oameni: le desenează people.ts. [ce fac, scara, cât urcă] */
+const CALM: Record<string, [number, number, number]> = { guest: [MOOD.chat, 1, 0.12], sitter: [MOOD.sit, 1, 0.05], fan: [MOOD.cheer, 0.84, 0.1] }
 /** De la ce distanță nu se mai vede un detaliu mic, oricum sub doi pixeli. */
-const DETAILS: Record<string, number> = { tuft: 110, flowers: 250, sunflower: 340, sitter: 190, guest: 190, sunbather: 170, swimmer: 190, bench: 190, lounger: 260, blanket: 260 }
+const DETAILS: Record<string, number> = { tuft: 110, flowers: 250, sunflower: 340, sunbather: 170, swimmer: 190, bench: 190, lounger: 260, blanket: 260 }
 
 /** Câți pixeli desenăm cel mult pe cadru: pe ecrane mari imaginea se mărește puțin, dar mișcarea rămâne fluentă. */
 const PIXELS = 1.7e6
@@ -85,7 +95,7 @@ export class FestivalScene {
   readonly stats = { fps: 0, calls: 0, triangles: 0 }
   private renderer: THREE.WebGLRenderer
   private scene = new THREE.Scene()
-  private camera = new THREE.PerspectiveCamera(36, 1, 2, 1600)
+  private camera = new THREE.PerspectiveCamera(36, 1, 2, 2400)
   private controls: MapControls
   private o: SceneOptions
   /** cât de mare e planeta față de cea obișnuită; după el se potrivesc distanțele */
@@ -107,14 +117,18 @@ export class FestivalScene {
   private stars = new THREE.Group()
   private crowd = new THREE.Group()
   private overlay = new THREE.Group()
-  private people: THREE.Material
-  private person: THREE.BufferGeometry
+  private look: PeopleLook
+  /** oamenii care stau pe loc: se reîmpart în apropiați și depărtați când se mișcă harta */
+  private still: People[] = []
+  private public?: People
   private moving: ((t: number, dt: number) => void)[] = []
   private targets: THREE.Mesh[] = []
   private flight?: { from: THREE.Vector3; to: THREE.Vector3; eye: THREE.Vector3; eyeTo: THREE.Vector3; t: number; time: number }
   private cleanup: (() => void)[] = []
   private visible = true
   private walks: Walk[]
+  /** până la ce distanță au oamenii corpul detaliat */
+  private reach = 95
   /** telefon: mai puține fețe, oameni și umbre mai mici */
   private few = matchMedia('(max-width: 640px), (pointer: coarse)').matches
   private slow = 0
@@ -156,6 +170,7 @@ export class FestivalScene {
     // ---------- planeta
     const kit = new Kit()
     kit.lite = few
+    kit.brand = o.world.brand
     const walks = (this.walks = o.world.ground(kit, o.spots, few))
     for (const s of o.spots) {
       kit.at(X(s.x), 0, Z(s.y), s.ry ?? 0, s.scale ?? 1, () => (s.model === 'namedStand' ? drawStand(kit, s.name, s.category, s.slug) : MODELS[s.model](kit, o.theme)))
@@ -179,23 +194,10 @@ export class FestivalScene {
     this.addParticles(few)
 
     // ---------- oamenii
-    this.person = personGeometry()
-    this.people = new THREE.MeshLambertMaterial({ emissive: '#1c1826', vertexColors: true })
-    this.people.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, this.glow, { uTime: this.time })
-      shader.fragmentShader = `varying vec3 vWorld;\n${LAMPS}\n${shader.fragmentShader}`.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * lamps(vWorld, vec3(0., 1., 0.));')
-      shader.vertexShader = `uniform float uTime; varying vec3 vWorld;\n${shader.vertexShader}`.replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\n transformed.y += abs(sin(uTime * 4.2 + instanceMatrix[3].x * 2.3 + instanceMatrix[3].z * 1.7)) * .45; vWorld = (instanceMatrix * vec4(transformed, 1.)).xyz;',
-      )
-    }
+    this.look = peopleLook(this.time, this.glow, kit.copies.has('pineSnow'), this.reach)
     this.addWalkers(walks, few)
-    for (const [role, items] of kit.cast) {
-      const mesh = new THREE.InstancedMesh(performerGeometry(role), this.people, items.length)
-      items.forEach((x, i) => { mesh.setMatrixAt(i, x.matrix); mesh.setColorAt(i, new THREE.Color(x.color)) })
-      mesh.frustumCulled = false
-      this.scene.add(mesh)
-    }
+    this.addGuests(kit)
+    for (const [role, items] of kit.cast) this.scene.add(new People(this.look, items.map((x) => ({ ...x, mood: MOOD[role] })), 0, 0, true).group)
 
     // ---------- camera
     this.controls = new MapControls(this.camera, canvas)
@@ -248,6 +250,7 @@ export class FestivalScene {
       this.travel(dt)
       this.controls.update()
       this.keepInside()
+      if (frames % 12 === 0) for (const p of [...this.still, ...(this.public ? [this.public] : [])]) p.sort(this.camera)
       for (const d of this.near) d.mesh.visible = d.center.distanceTo(this.camera.position) < d.far
       this.renderer.info.reset()
       this.bloom.render(this.renderer, this.scene, this.camera)
@@ -291,25 +294,34 @@ export class FestivalScene {
   /** Oamenii din fiecare zonă, după cât de aglomerată e. Fără zone, rămân doar cei care se plimbă. */
   setCrowd(zones: CrowdSpot[], rings: boolean) {
     this.empty(this.crowd)
+    this.public?.dispose()
+    this.public = undefined
     const { few } = this
-    const spots: { x: number; z: number; ry: number }[] = []
+    const spots: { x: number; y: number; z: number; ry: number; mood: number }[] = []
     const rand = seeded(99)
+    // un pătrățel ocupat = un om, ca să nu stea unul în altul
+    const taken = new Set<string>()
     for (const zone of zones) {
       const [cx, r] = [X(zone.x * 10), zone.size * 10 * S]
-      // publicul stă în fața scenei, nu în jurul ei
-      const stage = this.o.spots.some((s) => s.slug === zone.slug && s.model === 'mainStage')
-      const cz = Z(zone.y * 6.4) + (stage ? 22 : 0)
+      const cz = Z(zone.y * 6.4)
       const shape = zone.area?.map(([x, y]) => new THREE.Vector2(X(x), Z(y)))
       const size = shape ? Math.abs(THREE.ShapeUtils.area(shape)) / 2.6 : r * r
       const box = shape && new THREE.Box2().setFromPoints(shape)
       const full = Math.round(size * (few ? 0.5 : 0.95) * FILL[zone.fill ?? zone.level])
+      // pe stadioane podeaua e mai sus decât iarba
+      const floor = shape && ['satStage', 'jupiterStage'].includes(this.stageOf(zone.slug).model) ? 0.56 : 0.2
       for (let i = 0, n = 0; n < full && i < full * 8; i++) {
         const a = rand() * Math.PI * 2
         const d = Math.sqrt(rand()) * r
         const [x, z] = box ? [box.min.x + rand() * (box.max.x - box.min.x), box.min.y + rand() * (box.max.y - box.min.y)] : [cx + Math.cos(a) * d, cz + Math.sin(a) * d * 0.9]
         if ((shape && !contains(shape, x, z)) || this.solid(x, z) || this.onLane(x, z)) continue
+        const [gx, gz] = [Math.round(x / 0.75), Math.round(z / 0.75)]
+        if ([-1, 0, 1].some((i) => taken.has(`${gx + i},${gz}`) || taken.has(`${gx},${gz + i}`))) continue
+        taken.add(`${gx},${gz}`)
         // publicul unei scene se uită la ea
-        spots.push({ x, z, ry: shape ? Math.atan2(X(this.stageOf(zone.slug).x) - x, Z(this.stageOf(zone.slug).y) - z) + (rand() - 0.5) * 0.7 : rand() * 6 })
+        const k = (n * 0.618) % 1
+        const mood = shape ? (k < 0.5 ? MOOD.dance : k < 0.74 ? MOOD.cheer : k < 0.88 ? MOOD.film : MOOD.chat) : k < 0.72 ? MOOD.chat : k < 0.9 ? MOOD.dance : MOOD.film
+        spots.push({ x, y: floor, z, mood, ry: shape ? Math.atan2(X(this.stageOf(zone.slug).x) - x, Z(this.stageOf(zone.slug).y) - z) + (rand() - 0.5) * 0.7 : rand() * 6 })
         n++
       }
       if (rings) {
@@ -324,27 +336,27 @@ export class FestivalScene {
       }
     }
     if (!spots.length) return
-    const mesh = new THREE.InstancedMesh(this.person, this.people, spots.length)
     const m = new THREE.Object3D()
-    spots.forEach((s, i) => {
-      m.position.set(s.x, 0.2, s.z)
+    const list = spots.map((s, i): Person => {
+      m.position.set(s.x, s.y, s.z)
       m.rotation.y = s.ry
-      m.scale.setScalar(0.9 + (i % 5) * 0.07)
+      m.scale.setScalar(0.94 + (i % 5) * 0.05)
       m.updateMatrix()
-      mesh.setMatrixAt(i, m.matrix)
-      mesh.setColorAt(i, new THREE.Color(SHIRTS[i % SHIRTS.length]))
+      return { matrix: m.matrix.clone(), color: SHIRTS[i % SHIRTS.length], mood: s.mood }
     })
-    this.crowd.add(mesh)
+    this.public = new People(this.look, list, this.reach, few ? 80 : 210)
+    this.public.sort(this.camera)
+    this.crowd.add(this.public.group)
     // telefoanele ridicate din public
-    const phones = spots.filter((_, i) => i % 7 === 0)
-    this.crowd.add(this.points(phones.flatMap((s) => [s.x, 2.6, s.z]), phones.flatMap(() => [0.85, 0.92, 1]), phones.map(() => 1.7), this.power))
+    const phones = spots.filter((s) => s.mood === MOOD.film)
+    this.crowd.add(this.points(phones.flatMap(({ x, z, ry }) => [x - Math.cos(ry) * 0.35 + Math.sin(ry) * 0.5, 2.55, z + Math.sin(ry) * 0.35 + Math.cos(ry) * 0.5]), phones.flatMap(() => [0.85, 0.92, 1]), phones.map(() => 1.2), this.power))
   }
 
   /** Locul ales: inel pe jos. Ruta: un tub luminos, cu mișcarea spre destinație. Întoarce drumul, cu minutele și zonele ocolite. */
   setFocus(spot: Spot3D | undefined, from?: Spot3D, zones: RouteZone[] = [], mode: RouteMode = 'calm'): Trip<THREE.Vector2> | undefined {
     this.empty(this.overlay)
     const trip = spot && from && from !== spot
-      ? planTrip<THREE.Vector2>(zones, mode, (cost) => findPath(this.walks, new THREE.Vector2(X(from.x), Z(from.y)), new THREE.Vector2(X(spot.x), Z(spot.y)), cost), (p) => worldOnPlan(p.x, p.y), (a, b) => a.distanceTo(b))
+      ? planTrip<THREE.Vector2>(zones, mode, (cost) => findPath(this.walks, doorOf(from), doorOf(spot), cost, this.o.world.blocked), (p) => worldOnPlan(p.x, p.y), (a, b) => a.distanceTo(b), this.o.world.pace)
       : undefined
     const line = trip?.line
     // când se schimbă doar aglomerația, drumul se mută, dar camera rămâne unde a pus-o omul
@@ -421,7 +433,7 @@ export class FestivalScene {
     this.cleanup.forEach((f) => f())
     this.controls.dispose()
     this.empty(this.scene)
-    this.person.dispose()
+    this.look.dispose()
     this.targets.forEach((t) => t.geometry.dispose())
     this.renderer.dispose()
   }
@@ -436,8 +448,9 @@ export class FestivalScene {
   private empty(group: THREE.Object3D) {
     group.traverse((x) => {
       if (!(x instanceof THREE.Mesh || x instanceof THREE.Points)) return
-      if (x.geometry !== this.person) x.geometry.dispose()
-      if (x.material !== this.people) (x.material as THREE.Material).dispose()
+      if (x.material === this.look?.material || x.material === this.look?.shade) return
+      x.geometry.dispose()
+      ;(x.material as THREE.Material).dispose()
       if (x instanceof THREE.InstancedMesh) x.dispose()
     })
     group.clear()
@@ -445,11 +458,11 @@ export class FestivalScene {
 
   private home() {
     const { plate } = this.o.world
-    const view = this.o.world.view ?? { x: 0, z: (plate.top + plate.bottom) / 2 + 2, half: plate.half }
+    const view: NonNullable<World['view']> = this.o.world.view ?? { x: 0, z: (plate.top + plate.bottom) / 2 + 2, half: plate.half }
     const target = new THREE.Vector3(view.x, 0, view.z)
     // pe telefon nu încape toată insula: pornim mai aproape, iar omul o plimbă cu degetul
     const wide = (view.half / 120) * (this.camera.aspect > 1 ? 372 / Math.min(1.7, this.camera.aspect) : 265)
-    return { target, eye: target.clone().add(new THREE.Vector3(0, 0.6, 0.8).setLength(wide)) }
+    return { target, eye: target.clone().add(new THREE.Vector3(0, 0.6, 0.8).setLength(wide).applyAxisAngle(new THREE.Vector3(0, 1, 0), view.turn ?? 0)) }
   }
 
   private fly(to: THREE.Vector3, eyeTo: THREE.Vector3, time: number) {
@@ -512,7 +525,7 @@ export class FestivalScene {
   private age = 0
 
   private stageOf(slug: string) {
-    return this.o.spots.find((s) => s.slug === slug || s.model === { arena: 'arena', central: 'centralStage', berarie: 'beerGarden' }[slug]) ?? this.o.spots[0]
+    return this.o.spots.find((s) => s.slug === slug || s.slug === slug.replace(/^beach-please-/, 'bp-') || s.model === { arena: 'arena', central: 'centralStage', berarie: 'beerGarden' }[slug]) ?? this.o.spots[0]
   }
   /** Aleile rămân libere: publicul nu stă pe drumul de trecere. */
   private onLane(x: number, z: number) {
@@ -685,24 +698,33 @@ export class FestivalScene {
   /** Siglele partenerilor: un singur mesh, o singură imagine. */
   private addLogos(kit: Kit) {
     if (!kit.logos.length) return
-    const map = new THREE.TextureLoader().load(atlas.url)
-    map.colorSpace = THREE.SRGBColorSpace
-    map.anisotropy = 8
-    const boards = kit.logos.map((l) => {
-      const g = new THREE.PlaneGeometry(l.size, l.size)
-      const [col, row] = cellOf(l.slug)
-      const uv = g.attributes.uv as THREE.BufferAttribute
-      for (let i = 0; i < 4; i++) uv.setXY(i, (col + 0.01 + uv.getX(i) * 0.98) / atlas.cols, 1 - (row + 0.99 - uv.getY(i) * 0.98) / atlas.rows)
-      return g.applyMatrix4(l.matrix)
-    })
-    this.scene.add(new THREE.Mesh(mergeGeometries(boards), new THREE.MeshBasicMaterial({ map })))
-    boards.forEach((g) => g.dispose())
-    this.cleanup.push(() => map.dispose())
+    const main = kit.brand?.logo
+    // sigla festivalului are imaginea ei, transparentă și lată 4:3; partenerii stau toți într-un atlas
+    for (const own of [true, false]) {
+      const logos = kit.logos.filter((l) => (l.slug === main) === own)
+      if (!logos.length) continue
+      const map = new THREE.TextureLoader().load(own ? `/planets/${main}.webp` : atlas.url)
+      map.colorSpace = THREE.SRGBColorSpace
+      map.anisotropy = 8
+      const boards = logos.map((l) => {
+        const g = new THREE.PlaneGeometry(l.size, l.size * (own ? 0.753 : 1))
+        if (!own) {
+          const [col, row] = cellOf(l.slug)
+          const uv = g.attributes.uv as THREE.BufferAttribute
+          for (let i = 0; i < 4; i++) uv.setXY(i, (col + 0.01 + uv.getX(i) * 0.98) / atlas.cols, 1 - (row + 0.99 - uv.getY(i) * 0.98) / atlas.rows)
+        }
+        return g.applyMatrix4(l.matrix)
+      })
+      this.scene.add(new THREE.Mesh(mergeGeometries(boards), new THREE.MeshBasicMaterial({ map, alphaTest: own ? 0.4 : 0 })))
+      boards.forEach((g) => g.dispose())
+      this.cleanup.push(() => map.dispose())
+    }
   }
 
   private addCopies(kit: Kit) {
     const c = new THREE.Color()
     for (const [name, { draw, items }] of kit.copies) {
+      if (name in CALM) continue
       const proto = new Kit()
       proto.lite = kit.lite || name === 'car'
       draw(proto)
@@ -867,15 +889,18 @@ export class FestivalScene {
     const rand = seeded(5)
     const total = lanes.reduce((n, w) => n + w.length, 0)
     const who = lanes.flatMap((walk) =>
-      Array.from({ length: Math.round((walk.length / total) * (few ? 80 : 170)) }, () => ({ walk, at: rand() * walk.length, speed: (1.3 + rand() * 1.6) * (rand() > 0.5 ? 1 : -1), side: (rand() - 0.5) * 2.6 })),
+      Array.from({ length: Math.round((walk.length / total) * (few ? 80 : 170)) }, () => ({ walk, at: rand() * walk.length, speed: (1.3 + rand() * 1.6) * (rand() > 0.5 ? 1 : -1), side: (rand() - 0.5) * 2.6, ry: 0 })),
     )
-    const mesh = new THREE.InstancedMesh(this.person, this.people, who.length)
-    mesh.frustumCulled = false
-    who.forEach((_, i) => mesh.setColorAt(i, new THREE.Color(SHIRTS[(i * 3) % SHIRTS.length])))
+    // unii merg câte doi, unul lângă altul
+    who.forEach((w, i) => i % 3 === 1 && Object.assign(w, { walk: who[i - 1].walk, at: who[i - 1].at, speed: who[i - 1].speed, side: who[i - 1].side + 1.7 }))
+    const list = who.map((w, i): Person => ({ matrix: new THREE.Matrix4(), color: SHIRTS[(i * 3) % SHIRTS.length], mood: MOOD.walk, pace: Math.abs(w.speed) }))
+    const people = new People(this.look, list, this.reach, few ? 20 : 50)
     const m = new THREE.Object3D()
     const step = (_: number, dt: number) => {
       who.forEach((w, i) => {
-        w.at = (w.at + w.speed * dt + w.walk.length) % w.walk.length
+        // la capătul aleii se întorc
+        w.at += w.speed * dt
+        if (w.at < 0 || w.at > w.walk.length) { w.speed *= -1; w.at = THREE.MathUtils.clamp(w.at, 0, w.walk.length) }
         const { line } = w.walk
         let left = w.at
         let n = 1
@@ -889,18 +914,38 @@ export class FestivalScene {
         const t = Math.min(1, left / d)
         const [dx, dz] = [(b.x - a.x) / d, (b.y - a.y) / d]
         m.position.set(a.x + (b.x - a.x) * t - dz * w.side * 0.5, 0.3, a.y + (b.y - a.y) * t + dx * w.side * 0.5)
-        m.rotation.y = Math.atan2(dx, dz)
+        const to = Math.atan2(dx, dz) + (w.speed < 0 ? Math.PI : 0)
+        const turn = Math.atan2(Math.sin(to - w.ry), Math.cos(to - w.ry))
+        w.ry += dt ? turn * Math.min(1, dt * 7) : turn
+        m.rotation.y = w.ry
         m.updateMatrix()
-        mesh.setMatrixAt(i, m.matrix)
+        list[i].matrix.copy(m.matrix)
       })
-      mesh.instanceMatrix.needsUpdate = true
+      people.sort(this.camera, true)
     }
     step(0, 0)
     this.moving.push(step)
-    this.scene.add(mesh)
+    this.scene.add(people.group)
+  }
+
+  /** Cei de la cozi, de pe bănci și din tribune. */
+  private addGuests(kit: Kit) {
+    const list: Person[] = []
+    const fit = new THREE.Matrix4()
+    for (const [name, [mood, scale, up]] of Object.entries(CALM)) {
+      for (const x of kit.copies.get(name)?.items ?? []) {
+        const i = list.length
+        list.push({ matrix: x.matrix.clone().multiply(fit.makeScale(scale, scale, scale).setPosition(0, up, 0)), color: name === 'fan' ? x.color : SHIRTS[(i * 5) % SHIRTS.length], mood: mood === MOOD.cheer && i % 3 ? MOOD.dance : mood })
+      }
+    }
+    if (!list.length) return
+    const people = new People(this.look, list, this.reach, this.few ? 40 : 110)
+    this.still.push(people)
+    this.scene.add(people.group)
   }
 }
 
+const doorOf = (s: Spot3D) => new THREE.Vector2(X(s.door?.[0] ?? s.x), Z(s.door?.[1] ?? s.y))
 const contains = (poly: THREE.Vector2[], x: number, z: number) => poly.reduce((on, p, i) => {
   const q = poly[(i + 1) % poly.length]
   return p.y > z !== q.y > z && x < ((q.x - p.x) * (z - p.y)) / (q.y - p.y) + p.x ? !on : on
@@ -912,36 +957,4 @@ function outline(poly: THREE.Vector2[]) {
     return new THREE.PlaneGeometry(p.distanceTo(q) + 0.8, 0.8).rotateX(-Math.PI / 2).rotateY(-Math.atan2(q.y - p.y, q.x - p.x)).translate((p.x + q.x) / 2, 0, (p.y + q.y) / 2)
   })
   return mergeGeometries(parts)
-}
-
-/** Un artist: ca un om, dar cu poză de scenă. */
-function performerGeometry(role: Role) {
-  const kit = new Kit()
-  const skin = '#e8b890'
-  for (const s of [-1, 1]) kit.bar([s * 0.15, 0.9, 0], [s * (role === 'dancer' ? 0.5 : 0.28), 0, role === 'dancer' ? s * 0.2 : 0], 0.15, '#2b2544')
-  kit.cyl(0.42, 0.28, 1, '#ffffff', 0, 0.85, 0, 10)
-  kit.ball(0.3, skin, 0, 2.12, 0, 1)
-  kit.ball(0.32, '#2a1c18', 0, 2.2, -0.07, 1)
-  const arm = (a: [number, number, number], b: [number, number, number], c: [number, number, number]) => { kit.bar(a, b, 0.11, '#ffffff'); kit.bar(b, c, 0.09, skin) }
-  if (role === 'singer') {
-    arm([0.4, 1.7, 0], [0.75, 2.2, 0.1], [0.8, 2.9, 0.1]); arm([-0.4, 1.7, 0], [-0.6, 1.4, 0.4], [-0.12, 1.85, 0.5])
-    kit.bar([-0.12, 1.7, 0.55], [-0.05, 2, 0.4], 0.08, '#15131c')
-  } else if (role === 'dancer') { arm([0.4, 1.7, 0], [0.95, 1.9, 0], [1, 2.6, 0.1]); arm([-0.4, 1.7, 0], [-0.95, 1.8, 0], [-1.3, 1.3, 0.2]) }
-  else if (role === 'guitar') {
-    arm([0.4, 1.7, 0], [0.7, 1.3, 0.2], [0.2, 1.1, 0.45]); arm([-0.4, 1.7, 0], [-0.8, 1.4, 0.2], [-0.9, 1.5, 0.45])
-    kit.box(0.8, 0.6, 0.16, '#ff7a2a', 0.15, 0.85, 0.42, { rz: 0.3 }); kit.bar([0, 1.2, 0.45], [-1.2, 1.65, 0.45], 0.06, '#5a3a20')
-  } else { arm([0.4, 1.7, 0], [0.7, 1.3, 0.3], [0.5, 1.2, 0.8]); arm([-0.4, 1.7, 0], [-0.7, 2.3, 0.1], [-0.6, 2.9, 0.2]); kit.geo(new THREE.TorusGeometry(0.34, 0.07, 6, 14, Math.PI), '#ff4fa3', 0, 2.15, 0) }
-  return (kit.build(new THREE.MeshBasicMaterial(), new THREE.MeshBasicMaterial()).children[0] as THREE.Mesh).geometry
-}
-
-/** Un om: tricou colorat (culoarea vine din instanță) și cap. */
-function personGeometry() {
-  const kit = new Kit()
-  // puține fețe: pe hartă sunt peste o mie de oameni
-  kit.box(0.46, 0.78, 0.26, '#39405e')
-  kit.geo(new THREE.CylinderGeometry(0.4, 0.28, 0.9, 6, 1, true), '#ffffff', 0, 1.2, 0)
-  kit.geo(new THREE.IcosahedronGeometry(0.29, 0), '#f0c9a8', 0, 1.86, 0.03)
-  kit.geo(new THREE.ConeGeometry(0.33, 0.3, 6), '#3a2a24', 0, 2.1, -0.03)
-  const mesh = kit.build(new THREE.MeshBasicMaterial(), new THREE.MeshBasicMaterial()).children[0] as THREE.Mesh
-  return mesh.geometry
 }

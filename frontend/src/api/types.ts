@@ -30,8 +30,11 @@ export interface Product {
   sold_out: boolean
   wave?: { current: string; next_price?: number; next_starts_at?: ISODate }
   installments?: { max_count: number; fee_percent: number }
-  /** ce trebuie ales înainte de adăugarea în coș */
-  needs_selection?: 'day' | 'range' | 'slot' | null
+  /**
+   * ce trebuie ales înainte de adăugarea în coș. `bus` (autobuze, #276): `selection` are `date`, `stop` și
+   * `kind` (`seat` | `free` | `standing`), plus `run` și `time` pe o cursă anume și `seat` la locul numerotat.
+   */
+  needs_selection?: 'day' | 'range' | 'slot' | 'bus' | null
 }
 
 export interface Artist {
@@ -157,6 +160,10 @@ export interface Ticket {
   assigned_to?: number | null
   /** activat pe un telefon: la poartă intră doar QR-ul viu, semnat de telefon (VALURI2) */
   device_bound?: boolean
+  /** autobuze (#276): cursa pe care e valabil biletul. Lipsește la biletul fără loc rezervat (orice cursă din zi). */
+  run_id?: string | null
+  /** autobuze: locul numerotat. Cu `run_id` și fără `seat`, biletul e „în picioare”. */
+  seat?: string | null
 }
 
 export interface Order {
@@ -261,8 +268,12 @@ export interface User {
   last_name: string
   phone?: string | null
   created_at: string
-  /** WAVEZ: rolul contului. Implicit `fan`. */
-  role: Role
+  /**
+   * WAVEZ: rolul contului. Implicit `fan`. Serverul trimite și `driver` (șoferul de autobuz, #276): tipul de aici
+   * rămâne la cele trei roluri cu etichetă în `Layout.tsx` (al lui Denis) până când `ROLE_LABEL` de acolo primește
+   * și `driver`. Până atunci, șoferul se recunoaște cu `isDriver(user)` din `client.ts`.
+   */
+  role: Exclude<Role, 'driver'>
   /** doar pentru `role: 'artist'`: artistul pe care îl administrează */
   artist_slug?: string | null
   /** true sub 18 ani: fără alcool în portofel, fără reclame la pariuri, alcool sau tutun */
@@ -299,7 +310,8 @@ export interface RegisterRequest {
 // WAVEZ (docs/WAVEZ.md și docs/API_CONTRACT.md, partea „WAVEZ”). Ownerul fiecărei zone e trecut în titlu.
 // =====================================================================================================
 
-export type Role = 'fan' | 'artist' | 'organizer'
+/** `driver` e șoferul de autobuz („Modul șofer” al lui Robert). Nu e șoferul verificat din carpooling: acela rămâne `fan`. */
+export type Role = 'fan' | 'artist' | 'organizer' | 'driver'
 
 // ---------- Notificări (Ayan)
 export type NotificationKind = 'gate' | 'family' | 'community' | 'wallet' | 'presale' | 'resale' | 'points' | 'safety' | 'system'
@@ -1097,8 +1109,8 @@ export interface DemoAccount {
   email: string
   first_name: string
   last_name: string
-  kind: 'parent' | 'child' | 'adult' | 'artist' | 'organizer'
-  /** „Părinte”, „Copil”, „Adult”, „Turist”, „Artist”, „Organizator (admin)” */
+  kind: 'parent' | 'child' | 'adult' | 'artist' | 'organizer' | 'driver'
+  /** „Părinte”, „Copil”, „Adult”, „Turist”, „Artist”, „Organizator (admin)”, „Șofer” */
   label: string
   about: string
 }

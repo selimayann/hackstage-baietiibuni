@@ -2,6 +2,7 @@
 
 price_total = base_price + comision de emitere (procent, rotunjit la leu) + comision de platformă (fix), pe bucată.
 Produsele cu `fees` explicite în seed (de ex. bookables.json) folosesc acele comisioane.
+La autobuze (needs_selection „bus”, #276) prețul de bază vine din tabelul `prices` al produsului, după ce s-a ales.
 """
 from __future__ import annotations
 
@@ -36,10 +37,19 @@ def nights(selection: dict | None) -> int:
     return (date.fromisoformat(selection["to"]) - date.fromisoformat(selection["from"])).days
 
 
+def selection_price(product: dict, selection: dict | None) -> float | None:
+    """Autobuze: prețul de bază din `prices[stația de urcare][felul locului]`. None dacă produsul nu are
+    tabel de prețuri sau nu s-a ales încă nimic (atunci rămâne `base_price`, prețul „de la” din catalog)."""
+    if product.get("needs_selection") != "bus" or not selection:
+        return None
+    return (product.get("prices") or {}).get(selection.get("stop"), {}).get(selection.get("kind"))
+
+
 def unit_price(product: dict, fee_policy: dict, selection: dict | None = None) -> tuple[float, list[dict]]:
     """Prețul de bază și comisioanele pentru o bucată (pentru camping: pe tot intervalul ales)."""
     mult = nights(selection) if product.get("needs_selection") == "range" else 1
-    base = r2(product["base_price"] * mult)
+    chosen = selection_price(product, selection)
+    base = r2((product["base_price"] if chosen is None else chosen) * mult)
     if product.get("fees"):
         fees = [
             {"type": f["type"], "label": f.get("label") or FEE_LABELS[f["type"]], "amount": r2(f["amount"] * mult)}
