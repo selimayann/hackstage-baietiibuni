@@ -99,11 +99,21 @@ def health() -> dict:
 # Local, aplicația e servită de Vite (dev) sau de nginx (docker compose). La deploy (Dockerfile din rădăcină),
 # STATIC_DIR arată spre build-ul de frontend și îl servim de aici, cu index.html pentru orice rută de pagină.
 mimetypes.add_type("application/manifest+json", ".webmanifest")
+class ImmutableStatic(StaticFiles):
+    """#299: /assets/* au hash în nume și nu se schimbă niciodată: browserul le ține un an (ca nginx.conf local)."""
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        if response.status_code == 200:
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
+
+
 _static = Path(os.environ.get("STATIC_DIR", "")) if os.environ.get("STATIC_DIR") else None
 if _static and (_static / "index.html").is_file():
     _root = _static.resolve()
     if (_root / "assets").is_dir():
-        app.mount("/assets", StaticFiles(directory=_root / "assets"), name="assets")
+        app.mount("/assets", ImmutableStatic(directory=_root / "assets"), name="assets")
 
     @app.get("/{path:path}", include_in_schema=False)
     def spa(path: str):
