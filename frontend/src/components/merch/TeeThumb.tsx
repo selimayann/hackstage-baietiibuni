@@ -15,8 +15,8 @@ const COLOR_IDS: Record<string, string> = { '#141414': 'negru', '#f2efe8': 'alb'
 const PHOTOS = import.meta.glob('./photos/*.webp', { query: '?url', import: 'default', eager: true }) as Record<string, string>
 /** Unde cade printul în poză (fracții din lățime/înălțime), măsurat pe masca hainei din fiecare poză. */
 const PRINT_BOX: Record<MerchProduct, { left: number; top: number; width: number }> = {
-  tricou: { left: 0.33, top: 0.29, width: 0.34 },
-  hanorac: { left: 0.31, top: 0.24, width: 0.36 },
+  tricou: { left: 0.31, top: 0.27, width: 0.38 },
+  hanorac: { left: 0.29, top: 0.22, width: 0.40 },
 }
 
 const pct = (n: number) => `${(n * 100).toFixed(2)}%`

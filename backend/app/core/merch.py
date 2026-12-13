@@ -513,19 +513,20 @@ def my_orders(user: dict) -> list[dict]:
 # acordul lui Andrei Șelaru, CEO Beach, Please!). Pe ele: numele artistului, festivalul și ora din live, fără
 # sloganuri puse în gura artiștilor și fără poze reale (#281).
 DEMO_DESIGNS = [   # doar artiștii cu succes global, câte un design fiecare
-    ("demo-dua", "dua-lipa", "23:05", "chrome", "hanorac", "ocean", ("#21d4fd", "#b721ff", "#fffb7d")),
-    ("demo-weeknd", "the-weeknd", "23:40", "neon", "tricou", "negru", ("#ff2e3b", "#ff8a00", "#ffffff")),
-    ("demo-garrix", "martin-garrix", "00:30", "poster", "tricou", "negru", ("#00f5d4", "#f15bb5", "#fee440")),
-    ("demo-calvin", "calvin-harris", "22:50", "duotone", "tricou", "alb", ("#ff4d2e", "#1d3557", "#ffb703")),
-    ("demo-imagine", "imagine-dragons", "21:30", "grunge", "hanorac", "negru", ("#ff6b35", "#f7c548", "#f2efe8")),
-    ("demo-coldplay", "coldplay", "22:30", "neon", "hanorac", "negru", ("#ffd23f", "#21d4fd", "#ff3d9a")),
-    ("demo-guetta", "david-guetta", "01:10", "chrome", "tricou", "ocean", ("#21d4fd", "#ff3d9a", "#fffb7d")),
-    ("demo-sheeran", "ed-sheeran", "21:55", "halftone", "tricou", "nisip", ("#1f3a5a", "#e63971", "#141414")),
-    ("demo-billie", "billie-eilish", "22:10", "duotone", "hanorac", "nisip", ("#2d6a4f", "#141414", "#b7e4c7")),
-    ("demo-muse", "muse", "23:20", "poster", "hanorac", "ocean", ("#e63946", "#a8dadc", "#ffbe0b")),
+    # (cheia, artistul, ora din live, stilul, șablonul desenului, produsul, culoarea hainei, culorile printului)
+    ("demo-dua", "dua-lipa", "23:05", "chrome", "synth", "hanorac", "ocean", ("#ff4fd8", "#1b1035", "#ffe66d")),
+    ("demo-weeknd", "the-weeknd", "23:40", "neon", "neonsign", "tricou", "negru", ("#ff2e3b", "#ff8a00", "#ffffff")),
+    ("demo-garrix", "martin-garrix", "00:30", "poster", "gigposter", "tricou", "negru", ("#00f5d4", "#0b0b12", "#fee440")),
+    ("demo-calvin", "calvin-harris", "22:50", "duotone", "arch", "tricou", "alb", ("#1d3557", "#ff4d2e", "#ffb703")),
+    ("demo-imagine", "imagine-dragons", "21:30", "grunge", "stack", "hanorac", "negru", ("#ff6b35", "#f7c548", "#f2efe8")),
+    ("demo-coldplay", "coldplay", "22:30", "neon", "badge", "hanorac", "negru", ("#ffd23f", "#ff3d9a", "#21d4fd")),
+    ("demo-guetta", "david-guetta", "01:10", "chrome", "neonsign", "tricou", "ocean", ("#21d4fd", "#ff3d9a", "#ffffff")),
+    ("demo-sheeran", "ed-sheeran", "21:55", "halftone", "badge", "tricou", "nisip", ("#1f3a5a", "#e63971", "#f4a261")),
+    ("demo-billie", "billie-eilish", "22:10", "duotone", "stack", "hanorac", "nisip", ("#14532d", "#22c55e", "#141414")),
+    ("demo-muse", "muse", "23:20", "poster", "gigposter", "hanorac", "ocean", ("#ffbe0b", "#0b0b12", "#e63946")),
 ]
 # Crește când se schimbă desenul: modelele de demo deja puse primesc printul nou (vânzările rămân).
-DEMO_VERSION = 4
+DEMO_VERSION = 5
 # Fontul Anton (SIL OFL 1.1, data/fonts/) e pus în SVG: o imagine SVG nu poate folosi fonturile paginii.
 _FONT = "WZAnton, Anton, Impact, 'Arial Black', sans-serif"
 _logo_cache: str | None = None
@@ -624,84 +625,192 @@ def _distress(key: str, n: int = 90) -> str:
             f'<g fill="#000">{spots}{scratches}</g></mask>')
 
 
-def _demo_svg(key: str, name: str, time: str, style: str, colors: tuple[str, str, str]) -> str:
-    """Printul unui model de demo: 900×1200, fundal transparent, ca designurile salvate din browser."""
-    a, b, c = colors
-    r = _rnd(key)
-    title = _xml(name.upper())
-    live = f"LIVE · {time}"
-    defs = _distress(key)
-    if style == "neon":
-        defs += ('<filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6" result="b"/>'
-                 '<feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>')
-        beams = "".join(f'<path d="M450 420 L{450 + dx - 26} 40 L{450 + dx + 26} 40 Z" fill="{col}" opacity=".28"/>'
-                        for dx, col in ((-300, a), (-150, b), (0, c), (150, b), (300, a)))
-        art = (_logo(450, 70, 560, c, 'filter="url(#glow)"') + beams
-               + f'<g fill="none" stroke-width="12" filter="url(#glow)"><circle cx="450" cy="470" r="230" stroke="{a}"/>'
-               f'<circle cx="450" cy="470" r="175" stroke="{b}"/></g>'
-               + _performer(450, 590, .62, "#0b0b12")
-               + _name(title, 870, "#ffffff", a)
-               + _caption(live, 940, c) + _caption("COSTINEȘTI · 2027", 1000, b, 28, 14))
-    elif style == "halftone":
-        dots = ""
-        for y in range(240, 720, 22):
-            for x in range(170, 740, 22):
-                d = ((x - 450) ** 2 + (y - 470) ** 2) ** .5
-                if d < 260:
-                    rad = 2 + 9 * ((y - 240) / 480) * (1 - d / 330)
-                    dots += f'<circle cx="{x + (11 if (y // 22) % 2 else 0)}" cy="{y}" r="{rad:.1f}"/>'
-        palms = "".join(
-            f'<g transform="translate({px} 720) scale({sx} 1)" fill="{c}"><path d="M0 0 C6 -120 14 -220 4 -300 L16 -300 C26 -220 20 -120 14 0 Z"/>'
+def _fit(title: str, width: float, base: int) -> int:
+    """Mărimea de font la care numele (Anton, litere ~0,47 din mărime) încape pe `width`."""
+    return int(min(base, width / max(1, len(title)) / 0.47))
+
+
+def _sparkle(x: float, y: float, r: float, fill: str) -> str:
+    return (f'<path d="M{x} {y - r} Q{x + r * .18} {y - r * .18} {x + r} {y} Q{x + r * .18} {y + r * .18} {x} {y + r} '
+            f'Q{x - r * .18} {y + r * .18} {x - r} {y} Q{x - r * .18} {y - r * .18} {x} {y - r}Z" fill="{fill}"/>')
+
+
+def _tpl_badge(key, title, time, a, b, c):
+    """Emblemă rotundă: inel cu text pe cerc, soare în dungi peste valuri, panglică cu numele."""
+    cx, cy = 450, 470
+    stripes = "".join(f'<rect x="0" y="{470 + i * 26 + i * i * 2}" width="900" height="{5 + i * 3}" fill="#000"/>'
+                      for i in range(6))
+    waves = "".join(f'<path d="M250 {600 + i * 26} q50 -18 100 0 t100 0 t100 0 t100 0" fill="none" stroke="{a}" '
+                    f'stroke-width="{9 - i * 2}" stroke-linecap="round"/>' for i in range(3))
+    ring_txt = f"NIBIRU FESTIVAL • COSTINEȘTI 2027 • LIVE {time} • "
+    size = _fit(title, 560, 120)
+    return (
+        f'<defs><path id="ring" d="M{cx - 262} {cy} a262 262 0 1 1 524 0 a262 262 0 1 1 -524 0"/>'
+        f'<linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{c}"/>'
+        f'<stop offset="1" stop-color="{b}"/></linearGradient>'
+        f'<mask id="cut"><rect width="900" height="1200" fill="#fff"/>{stripes}</mask>'
+        f'<clipPath id="in"><circle cx="{cx}" cy="{cy}" r="228"/></clipPath></defs>'
+        f'<circle cx="{cx}" cy="{cy}" r="318" fill="none" stroke="{a}" stroke-width="12"/>'
+        f'<circle cx="{cx}" cy="{cy}" r="232" fill="none" stroke="{a}" stroke-width="4"/>'
+        f'<text font-family="{_FONT}" font-size="40" letter-spacing="6" fill="{a}">'
+        f'<textPath href="#ring" startOffset="0">{_xml(ring_txt * 2)}</textPath></text>'
+        f'<g clip-path="url(#in)"><circle cx="{cx}" cy="560" r="170" fill="url(#sun)" mask="url(#cut)"/>{waves}</g>'
+        + _logo(cx, 300, 300, a)
+        + f'<path d="M120 690 L780 690 L750 760 L780 830 L120 830 L150 760 Z" fill="{b}"/>'
+          f'<path d="M120 690 L70 720 L120 830 Z M780 690 L830 720 L780 830 Z" fill="{a}" opacity=".85"/>'
+        + f'<text x="{cx}" y="{760 + size * .36:.0f}" text-anchor="middle" font-family="{_FONT}" font-size="{size}" '
+          f'letter-spacing="3" fill="{c}">{title}</text>'
+        + _sparkle(170, 230, 26, c) + _sparkle(740, 220, 20, c) + _sparkle(770, 960, 16, a)
+        + _caption(f"LIVE • {time}", 950, a, 44, 14)
+    ), (130, 975)
+
+
+def _tpl_arch(key, title, time, a, b, c):
+    """Numele pe arc, peste un apus în dungi, cu palmieri și valuri; logo-ul NIBIRU dedesubt."""
+    size = _fit(title, 700, 130)
+    stripes = "".join(f'<rect x="0" y="{560 + i * 22 + i * i * 2}" width="900" height="{4 + i * 3}" fill="#000"/>'
+                      for i in range(7))
+    palm = ('<path d="M0 0 C6 -120 14 -220 4 -300 L16 -300 C26 -220 20 -120 14 0 Z"/>'
             '<path d="M10 -300 C-40 -330 -100 -320 -140 -280 C-90 -300 -40 -298 10 -290 Z"/>'
             '<path d="M10 -300 C60 -340 120 -330 150 -290 C100 -305 55 -300 10 -290 Z"/>'
             '<path d="M10 -300 C-10 -360 -60 -390 -100 -380 C-50 -365 -20 -335 10 -295 Z"/>'
-            '<path d="M10 -300 C40 -370 90 -390 120 -372 C80 -360 45 -335 10 -295 Z"/></g>'
-            for px, sx in ((230, 1), (690, -1)))
-        art = (_logo(450, 90, 520, a) + f'<g fill="{b}">{dots}</g>' + palms
-               + f'<rect x="150" y="720" width="600" height="10" fill="{c}"/>'
-               + _name(title, 880, a) + _caption(live, 960, b) + _caption("COSTINEȘTI · 2027", 1018, c, 28, 14))
-    elif style == "duotone":
-        cuts = "".join(f'<rect x="170" y="{470 + i * 40 + i * i * 3}" width="560" height="{6 + i * 5}" fill="#000"/>'
-                       for i in range(7))
-        defs += f'<mask id="sun"><rect width="900" height="1200" fill="#fff"/>{cuts}</mask>'
-        defs += (f'<linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{c}"/>'
-                 f'<stop offset="1" stop-color="{a}"/></linearGradient>')
-        waves = "".join(f'<path d="M150 {760 + i * 34} q75 -28 150 0 t150 0 t150 0 t150 0" fill="none" stroke="{b}" '
-                        f'stroke-width="{12 - i * 2}" stroke-linecap="round"/>' for i in range(4))
-        art = (_logo(450, 80, 600, b)
-               + '<circle cx="450" cy="500" r="270" fill="url(#sg)" mask="url(#sun)"/>' + waves
-               + _name(title, 960, b) + _caption(f"{live} · COSTINEȘTI 2027", 1030, a, 30, 8))
-    elif style == "chrome":
-        defs += (f'<linearGradient id="ch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/>'
-                 f'<stop offset=".42" stop-color="{a}"/><stop offset=".5" stop-color="#0b0b20"/><stop offset=".58" stop-color="{b}"/>'
-                 f'<stop offset="1" stop-color="{c}"/></linearGradient>'
-                 f'<radialGradient id="pl" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/>'
-                 f'<stop offset=".35" stop-color="{a}"/><stop offset="1" stop-color="{b}"/></radialGradient>')
-        stars = "".join(f'<path d="M{x:.0f} {y - s:.0f} L{x + s / 4:.0f} {y:.0f} L{x:.0f} {y + s:.0f} L{x - s / 4:.0f} {y:.0f} Z" fill="{c}"/>'
-                        for x, y, s in ((r() * 700 + 100, r() * 460 + 120, 8 + r() * 18) for _ in range(14)))
-        ring = ('<ellipse cx="450" cy="420" rx="330" ry="70" fill="none" stroke="url(#ch)" stroke-width="22" '
-                'transform="rotate(-14 450 420)"{}/>')
-        defs += '<clipPath id="front"><rect x="0" y="420" width="900" height="400" transform="rotate(-14 450 420)"/></clipPath>'
-        art = (stars + ring.format("") + '<circle cx="450" cy="420" r="190" fill="url(#pl)"/>'
-               + ring.format(' clip-path="url(#front)"')
-               + _logo(450, 720, 520, c)
-               + _name(title, 960, "url(#ch)", "#0b0b20") + _caption(live, 1030, a) + _caption("COSTINEȘTI · 2027", 1084, c, 28, 14))
-    elif style == "poster":
-        lines = "".join(f'<rect x="120" y="{300 + i * 26}" width="660" height="12" fill="{[a, b, c][i % 3]}"/>' for i in range(9))
-        art = (f'<rect x="100" y="60" width="700" height="1040" fill="none" stroke="{c}" stroke-width="10"/>'
-               + _logo(450, 110, 620, c) + lines
-               + _performer(450, 640, .55, "#0b0b12")
-               + f'<rect x="120" y="680" width="660" height="210" fill="{a}"/>'
-               + _name(title, 840, "#0b0b12", None, 620)
-               + _caption(live, 960, c, 40, 12) + _caption("COSTINEȘTI · LITORAL · 2027", 1030, b, 28, 10))
-    else:  # grunge
-        stack = "".join(_logo(450, 80 + i * 70, 640, [a, b, c][i % 3], f'opacity="{1 - i * .22:.2f}"') for i in range(4))
-        art = (stack + f'<path d="M170 760 L450 330 L730 760 Z" fill="none" stroke="{a}" stroke-width="30" stroke-linejoin="round"/>'
-               + f'<path d="M300 760 L450 520 L600 760 Z" fill="{b}"/>'
-               + _crowd(r, 790, c)
-               + _name(title, 1000, c, None) + _caption(live, 1080, a, 38, 14))
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200">'
-            f'{_font_face()}<defs>{defs}</defs><g mask="url(#wear)">{art}</g></svg>')
+            '<path d="M10 -300 C40 -370 90 -390 120 -372 C80 -360 45 -335 10 -295 Z"/>')
+    waves = "".join(f'<path d="M170 {735 + i * 30} q70 -24 140 0 t140 0 t140 0 t140 0" fill="none" stroke="{a}" '
+                    f'stroke-width="{10 - i * 2}" stroke-linecap="round"/>' for i in range(4))
+    return (
+        f'<defs><path id="arc" d="M110 560 A340 340 0 0 1 790 560"/>'
+        f'<linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{c}"/>'
+        f'<stop offset="1" stop-color="{b}"/></linearGradient>'
+        f'<mask id="cut"><rect width="900" height="1200" fill="#fff"/>{stripes}<rect x="0" y="712" width="900" height="500" fill="#000"/></mask></defs>'
+        f'<text font-family="{_FONT}" font-size="{size}" letter-spacing="4" fill="{a}" text-anchor="middle">'
+        f'<textPath href="#arc" startOffset="50%">{title}</textPath></text>'
+        f'<circle cx="450" cy="600" r="210" fill="url(#sun)" mask="url(#cut)"/>'
+        f'<g transform="translate(240 712)" fill="{a}">{palm}</g>'
+        f'<g transform="translate(660 712) scale(-1 1)" fill="{a}">{palm}</g>'
+        f'<rect x="150" y="706" width="600" height="8" fill="{a}"/>' + waves
+        + _logo(450, 880, 440, a)
+        + _caption(f"COSTINEȘTI • 2027 • LIVE {time}", 1010, b, 34, 10)
+    ), (170, 1030)
+
+
+def _tpl_stack(key, title, time, a, b, c):
+    """Numele repetat în stivă: contur, contur, plin cu degrade, contur, contur."""
+    size = _fit(title, 720, 150)
+    step = int(size * .92)
+    y0 = 300
+    rows = ""
+    for i in range(5):
+        y = y0 + i * step
+        if i == 2:
+            rows += (f'<text x="450" y="{y}" text-anchor="middle" font-family="{_FONT}" font-size="{size}" '
+                     f'letter-spacing="3" fill="url(#fillg)" stroke="{c}" stroke-width="3" paint-order="stroke">{title}</text>')
+        else:
+            op = 1 - abs(i - 2) * .3
+            rows += (f'<text x="450" y="{y}" text-anchor="middle" font-family="{_FONT}" font-size="{size}" '
+                     f'letter-spacing="3" fill="none" stroke="{a}" stroke-width="3" opacity="{op:.2f}">{title}</text>')
+    bottom = y0 + 4 * step
+    return (
+        f'<defs><linearGradient id="fillg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{a}"/>'
+        f'<stop offset="1" stop-color="{b}"/></linearGradient></defs>'
+        + _logo(450, 70, 480, c)
+        + rows
+        + f'<rect x="150" y="{bottom + 50}" width="600" height="4" fill="{a}"/>'
+        + _caption(f"LIVE {time} • COSTINEȘTI • 2027", bottom + 110, c, 38, 10)
+        + f'<rect x="150" y="{bottom + 140}" width="600" height="4" fill="{a}"/>'
+        + _sparkle(130, 220, 22, b) + _sparkle(780, 250, 16, b)
+    ), (60, bottom + 150)
+
+
+def _tpl_synth(key, title, time, a, b, c):
+    """Synthwave: soare în dungi, munți, podea cu grilă în perspectivă, numele cromat."""
+    stripes = "".join(f'<rect x="0" y="{400 + i * 26 + i * i * 2}" width="900" height="{4 + i * 3}" fill="#000"/>'
+                      for i in range(7))
+    hz = 600
+    grid = "".join(f'<line x1="{450 + (x - 450) * .18:.0f}" y1="{hz}" x2="{x}" y2="830" stroke="{a}" stroke-width="3"/>'
+                   for x in range(-150, 1051, 100))
+    grid += "".join(f'<line x1="110" y1="{hz + d:.0f}" x2="790" y2="{hz + d:.0f}" stroke="{a}" stroke-width="3"/>'
+                    for d in (6, 16, 30, 50, 78, 116, 166, 230))
+    mountains = (f'<path d="M110 {hz} L230 470 L300 540 L400 430 L470 520 L560 450 L660 540 L720 490 L790 {hz} Z" '
+                 f'fill="{b}" stroke="{a}" stroke-width="4" stroke-linejoin="round"/>')
+    size = _fit(title, 720, 150)
+    return (
+        f'<defs><linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{c}"/>'
+        f'<stop offset="1" stop-color="{a}"/></linearGradient>'
+        f'<mask id="cut"><rect width="900" height="1200" fill="#fff"/>{stripes}</mask>'
+        f'<linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/>'
+        f'<stop offset=".48" stop-color="{c}"/><stop offset=".52" stop-color="{a}"/><stop offset="1" stop-color="#ffffff"/></linearGradient>'
+        f'<clipPath id="floor"><path d="M110 {hz} L790 {hz} L790 830 L110 830 Z"/></clipPath></defs>'
+        + _logo(450, 70, 460, c)
+        + f'<circle cx="450" cy="430" r="220" fill="url(#sun)" mask="url(#cut)"/>' + mountains
+        + f'<g clip-path="url(#floor)">{grid}</g>'
+        + _name(title, 830 + int(size * .72), "url(#chrome)", b, 720, size)
+        + _caption(f"LIVE {time} • COSTINEȘTI 2027", 1080, c, 34, 12)
+        + _sparkle(160, 200, 22, c) + _sparkle(760, 260, 16, c) + _sparkle(720, 160, 10, a)
+    ), (60, 1090)
+
+
+def _tpl_neonsign(key, title, time, a, b, c):
+    """Firmă de neon: rama dublă, numele din tuburi, logo-ul aprins deasupra."""
+    size = _fit(title, 640, 170)
+    y = 600 + int(size * .36)
+    tube = (f'font-family="{_FONT}" font-size="{size}" letter-spacing="6" text-anchor="middle"')
+    return (
+        '<defs><filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7" result="b"/>'
+        '<feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>'
+        f'<g filter="url(#glow)" fill="none"><rect x="110" y="250" width="680" height="560" rx="60" stroke="{b}" stroke-width="10"/>'
+        f'<rect x="140" y="280" width="620" height="500" rx="44" stroke="{b}" stroke-width="3"/></g>'
+        + _logo(450, 330, 380, c, 'filter="url(#glow)"')
+        + f'<g filter="url(#glow)"><text x="450" y="{y}" {tube} fill="none" stroke="{a}" stroke-width="12">{title}</text></g>'
+        + f'<text x="450" y="{y}" {tube} fill="none" stroke="#ffffff" stroke-width="3">{title}</text>'
+        + f'<g filter="url(#glow)">' + _caption(f"LIVE • {time}", 735, b, 46, 16) + '</g>'
+        + _caption("COSTINEȘTI • 2027", 900, c, 36, 18)
+        + _sparkle(120, 220, 24, c) + _sparkle(800, 860, 20, a) + _sparkle(770, 210, 12, b)
+    ), (195, 915)
+
+
+def _tpl_gigposter(key, title, time, a, b, c):
+    """Afiș de concert: bloc plin, cerc din puncte, numele uriaș, rânduri de informații, cod de bare."""
+    r = _rnd(key)
+    dots = "".join(f'<circle cx="{x}" cy="{y}" r="{3 + 7 * (1 - (((x - 450) ** 2 + (y - 450) ** 2) ** .5) / 220):.1f}"/>'
+                   for x in range(240, 661, 20) for y in range(240, 661, 20)
+                   if (x - 450) ** 2 + (y - 450) ** 2 < 210 ** 2)
+    size = _fit(title, 600, 170)
+    bars = ""
+    x = 600
+    while x < 760:
+        w = 2 + int(r() * 6)
+        bars += f'<rect x="{x}" y="1010" width="{w}" height="60" fill="{b}"/>'
+        x += w + 3 + int(r() * 4)
+    return (
+        f'<rect x="130" y="60" width="640" height="1040" rx="18" fill="{a}"/>'
+        + _logo(450, 100, 420, b)
+        + f'<g fill="{b}">{dots}</g>'
+        + _performer(450, 640, .5, c)
+        + f'<rect x="130" y="700" width="640" height="10" fill="{b}"/>'
+        + f'<text x="450" y="{710 + int(size * .95)}" text-anchor="middle" font-family="{_FONT}" font-size="{size}" '
+          f'letter-spacing="2" fill="{b}">{title}</text>'
+        + f'<rect x="130" y="{730 + int(size * 1.0)}" width="640" height="10" fill="{b}"/>'
+        + f'<text x="170" y="985" font-family="{_FONT}" font-size="40" letter-spacing="4" fill="{b}">LIVE {time}</text>'
+        + f'<text x="730" y="985" text-anchor="end" font-family="{_FONT}" font-size="40" letter-spacing="4" fill="{b}">2027</text>'
+        + f'<text x="170" y="1062" font-family="{_FONT}" font-size="34" letter-spacing="6" fill="{c}" '
+          f'stroke="{b}" stroke-width="2" paint-order="stroke">COSTINEȘTI</text>' + bars
+    ), (55, 1105)
+
+
+_TEMPLATES = {"badge": _tpl_badge, "arch": _tpl_arch, "stack": _tpl_stack, "synth": _tpl_synth,
+              "neonsign": _tpl_neonsign, "gigposter": _tpl_gigposter}
+
+
+def _demo_svg(key: str, name: str, time: str, template: str, colors: tuple[str, str, str]) -> str:
+    """Printul unui model de demo: 900×1200, fundal transparent, ca designurile salvate din browser."""
+    a, b, c = colors
+    art, (top, bottom) = _TEMPLATES[template](key, _xml(name.upper()), time, a, b, c)
+    # încadrăm pe desen (3:4, cel puțin lățimea lui), ca printul să umple zona de pe piept
+    h = max(1040.0, bottom - top + 60)
+    w = h * .75
+    vb = f"{450 - w / 2:.0f} {(top + bottom) / 2 - h / 2:.0f} {w:.0f} {h:.0f}"
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="{vb}">'
+            f'{_font_face()}<defs>{_distress(key, 50)}</defs><g mask="url(#wear)">{art}</g></svg>')
 
 
 def seed_demo(owner_id: int) -> int:
@@ -718,14 +827,14 @@ def seed_demo(owner_id: int) -> int:
                 docstore.delete(DESIGNS, d["id"])
             changed += 1
     base = _now() - timedelta(hours=len(DEMO_DESIGNS))
-    for i, (key, slug, time, style, product, color, colors) in enumerate(DEMO_DESIGNS):
+    for i, (key, slug, time, style, template, product, color, colors) in enumerate(DEMO_DESIGNS):
         artist = store.artists.get(slug)
         if not artist:
             continue
         old = docstore.get(DESIGNS, key)
         if old and (not old.get("demo") or old.get("demo_version") == DEMO_VERSION):
             continue
-        svg = _demo_svg(key, artist["name"], time, style, colors)
+        svg = _demo_svg(key, artist["name"], time, template, colors)
         when = _iso(base + timedelta(hours=i))
         d = {
             "id": key, "owner_id": owner_id, "designer": "WAVEZ AI", "demo": True, "demo_version": DEMO_VERSION,
