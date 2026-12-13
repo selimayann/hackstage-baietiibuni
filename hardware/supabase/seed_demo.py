@@ -62,6 +62,7 @@ parser = argparse.ArgumentParser(description="Populează baza WAVEZ cu date de d
 parser.add_argument("--fans", type=int, default=600, help="câți fani inventați (implicit 600)")
 parser.add_argument("--orders", type=int, default=0, help="câte comenzi (implicit 1,5 × fani)")
 parser.add_argument("--force", action="store_true", help="rulează chiar dacă baza a mai fost populată")
+parser.add_argument("--resume", action="store_true", help="continuă o rulare căzută (după comenzi)")
 parser.add_argument("--seed", type=int, default=2026, help="sămânța generatorului (aceleași date la fiecare rulare)")
 args = parser.parse_args()
 
@@ -72,6 +73,7 @@ os.environ["ANTHROPIC_API_KEY"] = ""   # fără apeluri AI din seed (moderare, v
 sys.path.insert(0, str(BACKEND))
 
 from sqlalchemy import insert, select, update  # noqa: E402
+from sqlalchemy.exc import OperationalError  # noqa: E402
 
 from app.core import auth, db, demo, docstore, family, location, resale, services, subscriptions  # noqa: E402
 from app.core.store import store  # noqa: E402
@@ -129,10 +131,24 @@ def ago(max_days: float, min_days: float = 0) -> datetime:
     return NOW - timedelta(seconds=rnd.uniform(min_days * 86400, max_days * 86400))
 
 
+def retry(fn, tries: int = 6):
+    """Internetul spre Supabase mai cade o clipă (DNS, Wi-Fi): reîncercăm în loc să pierdem tot."""
+    for i in range(tries):
+        try:
+            return fn()
+        except OperationalError as exc:
+            if i == tries - 1:
+                raise
+            print(f"[seed]   fără legătură cu baza ({type(exc.orig).__name__}), reîncerc în {3 * (i + 1)}s", flush=True)
+            time.sleep(3 * (i + 1))
+
+
 def bulk(table, rows: list[dict], chunk: int = 1000) -> int:
-    with store.engine.begin() as conn:
-        for i in range(0, len(rows), chunk):
-            conn.execute(insert(table), rows[i:i + chunk])
+    def run():
+        with store.engine.begin() as conn:
+            for i in range(0, len(rows), chunk):
+                conn.execute(insert(table), rows[i:i + chunk])
+    retry(run)
     return len(rows)
 
 
@@ -150,100 +166,128 @@ with store.engine.connect() as conn:
     demo_ids = dict(conn.execute(select(db.users.c.email, db.users.c.id).where(db.users.c.email.like("%@wavez.demo"))).all())
 done(t, f"{len(demo_ids)} conturi demo")
 
-# ------------------------------------------------------------------ 1. fanii
-t = step(f"{FANS} fani inventați")
-pw_hash = auth.hash_password(secrets.token_urlsafe(24))
-batch = f"{NOW:%m%d%H%M}"
-users = []
-for i in range(FANS):
-    if rnd.random() < 0.12:
-        first, last, lang, country = rnd.choice(FOREIGN)
-    else:
-        first, last, lang, country = rnd.choice(FIRST_RO), rnd.choice(LAST_RO), "ro", "RO"
-    minor = rnd.random() < 0.16
-    born = (datetime(2009, 1, 1) + timedelta(days=rnd.randint(0, 1400))) if minor else \
-        (datetime(1972, 1, 1) + timedelta(days=rnd.randint(0, 12000)))
-    plain = re.sub(r"[^a-z]", "", first.lower().translate(str.maketrans("ăâîșțéó", "aaistéo")))
-    plain_last = re.sub(r"[^a-z]", "", last.lower().translate(str.maketrans("ăâîșțéóćí", "aaisteoci")))
-    users.append({
-        "email": f"{plain}.{plain_last}.{batch}{i}@fan.wavez.demo", "password_hash": pw_hash,
-        "first_name": first, "last_name": last, "phone": f"07{rnd.randint(20000000, 99999999)}",
-        "verified": True, "created_at": ago(400, 2), "role": "fan", "artist_slug": None,
-        "birth_date": born.date().isoformat(), "language": lang, "country": country,
-    })
-bulk(db.users, users)
-with store.engine.connect() as conn:
-    rows = conn.execute(select(db.users).where(db.users.c.email.like(f"%.{batch}%@fan.wavez.demo"))).mappings().all()
-fans = [dict(r) for r in rows]
-adults = [u for u in fans if not auth.is_minor(u["birth_date"])]
-minors = [u for u in fans if auth.is_minor(u["birth_date"])]
-done(t, f"{len(fans)} fani ({len(minors)} minori)")
+if not args.resume:
+    # ------------------------------------------------------------------ 1. fanii
+    t = step(f"{FANS} fani inventați")
+    pw_hash = auth.hash_password(secrets.token_urlsafe(24))
+    batch = f"{NOW:%m%d%H%M}"
+    users = []
+    for i in range(FANS):
+        if rnd.random() < 0.12:
+            first, last, lang, country = rnd.choice(FOREIGN)
+        else:
+            first, last, lang, country = rnd.choice(FIRST_RO), rnd.choice(LAST_RO), "ro", "RO"
+        minor = rnd.random() < 0.16
+        born = (datetime(2009, 1, 1) + timedelta(days=rnd.randint(0, 1400))) if minor else \
+            (datetime(1972, 1, 1) + timedelta(days=rnd.randint(0, 12000)))
+        plain = re.sub(r"[^a-z]", "", first.lower().translate(str.maketrans("ăâîșțéó", "aaistéo")))
+        plain_last = re.sub(r"[^a-z]", "", last.lower().translate(str.maketrans("ăâîșțéóćí", "aaisteoci")))
+        users.append({
+            "email": f"{plain}.{plain_last}.{batch}{i}@fan.wavez.demo", "password_hash": pw_hash,
+            "first_name": first, "last_name": last, "phone": f"07{rnd.randint(20000000, 99999999)}",
+            "verified": True, "created_at": ago(400, 2), "role": "fan", "artist_slug": None,
+            "birth_date": born.date().isoformat(), "language": lang, "country": country,
+        })
+    bulk(db.users, users)
+    with store.engine.connect() as conn:
+        rows = conn.execute(select(db.users).where(db.users.c.email.like(f"%.{batch}%@fan.wavez.demo"))).mappings().all()
+    fans = [dict(r) for r in rows]
+    adults = [u for u in fans if not auth.is_minor(u["birth_date"])]
+    minors = [u for u in fans if auth.is_minor(u["birth_date"])]
+    done(t, f"{len(fans)} fani ({len(minors)} minori)")
 
-# ------------------------------------------------------------------ 2. familiile
-t = step("familii (părinte → copii)")
-links, parents = [], []
-pool = minors[:]
-rnd.shuffle(pool)
-for parent in rnd.sample(adults, min(len(adults), max(1, len(pool) * 2 // 3))):
-    if not pool:
-        break
-    kids = [pool.pop() for _ in range(min(len(pool), rnd.choice([1, 1, 1, 2, 2, 3])))]
-    parents.append((parent, kids))
-    links += [{"parent_id": parent["id"], "child_id": k["id"], "created_at": ago(60, 1)} for k in kids]
-bulk(db.family_links, links)
-done(t, f"{len(parents)} părinți, {len(links)} legături")
+    # ------------------------------------------------------------------ 2. familiile
+    t = step("familii (părinte → copii)")
+    links, parents = [], []
+    pool = minors[:]
+    rnd.shuffle(pool)
+    for parent in rnd.sample(adults, min(len(adults), max(1, len(pool) * 2 // 3))):
+        if not pool:
+            break
+        kids = [pool.pop() for _ in range(min(len(pool), rnd.choice([1, 1, 1, 2, 2, 3])))]
+        parents.append((parent, kids))
+        links += [{"parent_id": parent["id"], "child_id": k["id"], "created_at": ago(60, 1)} for k in kids]
+    bulk(db.family_links, links)
+    done(t, f"{len(parents)} părinți, {len(links)} legături")
 
-# ------------------------------------------------------------------ 3. brățările
-t = step("brățări")
-with store.engine.connect() as conn:
-    used_keys = {r[0] for r in conn.execute(select(db.wristbands.c.name_key))}
-    max_ble = conn.execute(select(db.wristbands.c.ble_id).order_by(db.wristbands.c.ble_id.desc())).scalar() or 0
-bands, ble = [], max(100, max_ble + 1)
-for u in rnd.sample(fans, int(len(fans) * 0.7)):
-    name = f"{u['first_name']}{rnd.randint(10, 9999)}"
-    if name.lower() in used_keys:
-        continue
-    used_keys.add(name.lower())
-    bands.append({"user_id": u["id"], "display_name": name, "name_key": name.lower(), "ble_id": ble,
-                  "rfid_uid": secrets.token_hex(4).upper()})
-    ble += 1
-bulk(db.wristbands, bands)
-band_of = {b["user_id"]: b for b in bands}
-done(t, f"{len(bands)} brățări")
+    # ------------------------------------------------------------------ 3. brățările
+    t = step("brățări")
+    with store.engine.connect() as conn:
+        used_keys = {r[0] for r in conn.execute(select(db.wristbands.c.name_key))}
+        max_ble = conn.execute(select(db.wristbands.c.ble_id).order_by(db.wristbands.c.ble_id.desc())).scalar() or 0
+    bands, ble = [], max(100, max_ble + 1)
+    for u in rnd.sample(fans, int(len(fans) * 0.7)):
+        name = f"{u['first_name']}{rnd.randint(10, 9999)}"
+        if name.lower() in used_keys:
+            continue
+        used_keys.add(name.lower())
+        bands.append({"user_id": u["id"], "display_name": name, "name_key": name.lower(), "ble_id": ble,
+                      "rfid_uid": secrets.token_hex(4).upper()})
+        ble += 1
+    bulk(db.wristbands, bands)
+    band_of = {b["user_id"]: b for b in bands}
+    done(t, f"{len(bands)} brățări")
 
-# ------------------------------------------------------------------ 4. comenzile și biletele (prin checkout-ul aplicației)
-t = step(f"{ORDERS} comenzi prin checkout (plată simulată)")
-buyable = [p for p in store.products.values()
-           if not p.get("needs_selection") and p.get("kind") in ("ticket", "pass", "camping")]
-orders_made, tickets_by_user, failed = [], {}, 0
-parent_buyers = [p for p, _ in parents]
-kids_of = {p["id"]: kids for p, kids in parents}   # întâi părinții, ca să aibă bilete de dat copiilor
-for n in range(ORDERS):
-    buyer = parent_buyers[n] if n < len(parent_buyers) else rnd.choice(adults)
-    try:
-        cart = services.create_cart()["id"]
-        for p in rnd.sample(buyable, rnd.choice([1, 1, 1, 2])):
-            qty = 1 + len(kids_of.get(buyer["id"], [])) if n < len(parent_buyers) else rnd.choice([1, 1, 2, 2, 3, 4])
-            services.add_item(cart, p["sku"], qty, user_id=buyer["id"])
-        contact = {"email": buyer["email"], "first_name": buyer["first_name"], "last_name": buyer["last_name"],
-                   "phone": buyer["phone"]}
-        o = services.checkout(cart, contact, True, "mock_card", user_id=buyer["id"])
-        orders_made.append(o["number"])
-        tickets_by_user.setdefault(buyer["id"], []).extend(t_["code"] for t_ in o["tickets"])
-    except Exception:
-        failed += 1
-    if n and n % 100 == 0:
-        print(f"[seed]   {n}/{ORDERS} comenzi ({failed} refuzate: stoc, presale)", flush=True)
+    # ------------------------------------------------------------------ 4. comenzile și biletele (prin checkout-ul aplicației)
+    t = step(f"{ORDERS} comenzi prin checkout (plată simulată)")
+    buyable = [p for p in store.products.values()
+               if not p.get("needs_selection") and p.get("kind") in ("ticket", "pass", "camping")]
+    orders_made, tickets_by_user, failed = [], {}, 0
+    parent_buyers = [p for p, _ in parents]
+    kids_of = {p["id"]: kids for p, kids in parents}   # întâi părinții, ca să aibă bilete de dat copiilor
+    for n in range(ORDERS):
+        buyer = parent_buyers[n] if n < len(parent_buyers) else rnd.choice(adults)
+        try:
+            cart = services.create_cart()["id"]
+            for p in rnd.sample(buyable, rnd.choice([1, 1, 1, 2])):
+                qty = 1 + len(kids_of.get(buyer["id"], [])) if n < len(parent_buyers) else rnd.choice([1, 1, 2, 2, 3, 4])
+                services.add_item(cart, p["sku"], qty, user_id=buyer["id"])
+            contact = {"email": buyer["email"], "first_name": buyer["first_name"], "last_name": buyer["last_name"],
+                       "phone": buyer["phone"]}
+            o = services.checkout(cart, contact, True, "mock_card", user_id=buyer["id"])
+            orders_made.append(o["number"])
+            tickets_by_user.setdefault(buyer["id"], []).extend(t_["code"] for t_ in o["tickets"])
+        except Exception:
+            failed += 1
+        if n and n % 100 == 0:
+            print(f"[seed]   {n}/{ORDERS} comenzi ({failed} refuzate: stoc, presale)", flush=True)
+else:
+    # --resume: o rulare anterioară a căzut (de exemplu fără internet); refacem starea din bază și continuăm
+    t = step("reiau din baza de date")
+    with store.engine.connect() as conn:
+        fans = [dict(r) for r in conn.execute(select(db.users).where(db.users.c.email.like("%@fan.wavez.demo"))).mappings()]
+        ids = {u["id"] for u in fans}
+        kids_by_parent: dict[int, list[int]] = {}
+        for pid, cid in conn.execute(select(db.family_links.c.parent_id, db.family_links.c.child_id)):
+            if pid in ids:
+                kids_by_parent.setdefault(pid, []).append(cid)
+        band_of = {r["user_id"]: dict(r) for r in conn.execute(select(db.wristbands)).mappings() if r["user_id"] in ids}
+        recent = NOW - timedelta(hours=12)
+        orders_made = [r[0] for r in conn.execute(select(db.orders.c.number).where(
+            db.orders.c.email.like("%@fan.wavez.demo"), db.orders.c.created_at > recent))]
+        tickets_by_user = {}
+        for uid, c in conn.execute(select(db.orders.c.user_id, db.tickets.c.code)
+                                   .select_from(db.tickets.join(db.orders, db.tickets.c.order_number == db.orders.c.number))
+                                   .where(db.orders.c.email.like("%@fan.wavez.demo"), db.tickets.c.status != "cancelled")):
+            tickets_by_user.setdefault(uid, []).append(c)
+    by_id = {u["id"]: u for u in fans}
+    adults = [u for u in fans if not auth.is_minor(u["birth_date"])]
+    minors = [u for u in fans if auth.is_minor(u["birth_date"])]
+    parents = [(by_id[p], [by_id[k] for k in ks if k in by_id]) for p, ks in kids_by_parent.items()]
+    done(t, f"{len(fans)} fani, {len(parents)} părinți, {len(band_of)} brățări, {len(orders_made)} comenzi de pus în timp")
+
 # orele comenzilor, împrăștiate pe ultimele 75 de zile (pentru graficele de vânzări)
-with store.engine.begin() as conn:
-    for number in orders_made:
-        when = ago(75, 0.2)
-        row = conn.execute(select(db.orders.c.data).where(db.orders.c.number == number)).scalar()
-        data = dict(row or {})
-        if "created_at" in data:
-            data["created_at"] = when.isoformat()
-        conn.execute(update(db.orders).where(db.orders.c.number == number).values(created_at=when, data=data))
-done(t, f"{len(orders_made)} comenzi, {sum(map(len, tickets_by_user.values()))} bilete, {failed} refuzate")
+def spread_orders():
+    with store.engine.begin() as conn:
+        for number in orders_made:
+            when = ago(75, 0.2)
+            row = conn.execute(select(db.orders.c.data).where(db.orders.c.number == number)).scalar()
+            data = dict(row or {})
+            if "created_at" in data:
+                data["created_at"] = when.isoformat()
+            conn.execute(update(db.orders).where(db.orders.c.number == number).values(created_at=when, data=data))
+retry(spread_orders)
+done(t, f"{len(orders_made)} comenzi, {sum(map(len, tickets_by_user.values()))} bilete" + ("" if args.resume else f", {failed} refuzate"))
 
 # ------------------------------------------------------------------ 5. biletele date copiilor, validări, revânzare
 t = step("bilete date copiilor, intrări validate, revânzare")
@@ -277,9 +321,14 @@ done(t, f"{given} date copiilor, {checked} validate, {listed} la revânzare")
 t = step("abonamente")
 with_tiers = [(a, subscriptions.tiers(a)) for a in store.artists]
 with_tiers = [(a, ts) for a, ts in with_tiers if ts]
+with store.engine.connect() as conn:
+    have_subs = {(r[0], r[1]) for r in conn.execute(select(db.subscriptions.c.user_id, db.subscriptions.c.artist_slug))}
 subs = []
 for u in rnd.sample(adults, int(len(adults) * 0.55)):
     for a, ts in rnd.sample(with_tiers, min(len(with_tiers), rnd.choice([1, 1, 2]))):
+        if (u["id"], a) in have_subs:
+            continue
+        have_subs.add((u["id"], a))
         subs.append({"user_id": u["id"], "artist_slug": a, "tier_id": rnd.choice(ts)["id"],
                      "since": ago(180, 1), "active": rnd.random() < 0.88})
 bulk(db.subscriptions, subs)
