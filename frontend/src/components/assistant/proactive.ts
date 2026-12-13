@@ -45,6 +45,6 @@ export function pageNudge(pathname: string): Nudge | null {
   if (page === 'artist') return N('Vrei să știi când cântă?', 'Când și unde cântă artistul ăsta și cât costă biletele?')
   if (page === 'harta') return N('Caut ceva pe hartă?', 'Unde e cel mai apropiat punct de apă și cea mai apropiată toaletă?')
   if (page === 'prieteni') return N('Îți caut prietenii?', 'Unde sunt prietenii mei acum?')
-  if (page === 'cazare' || page === 'transport') return N('Te ajut cu drumul?', 'Ce autobuze sunt spre festival și cât costă?')
+  if (page === 'cazare' || page === 'transport' || page === 'drum') return N('Te ajut cu autobuzul?', 'Când pleacă următorul autobuz spre festival din stația mea și cât costă?')
   return null
 }

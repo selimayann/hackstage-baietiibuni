@@ -20,7 +20,7 @@ import { usePressToTalk } from './pressToTalk'
 import { spokenStream } from './spokenStream'
 import VoicePicker from './VoicePicker'
 import EventActionCard from './EventActionCard'
-import { crowdNudge, pageNudge, showNudge } from './proactive'
+import { crowdNudge, pageNudge, showNudge, type Nudge } from './proactive'
 
 const SPEECH_LANG: Record<string, string> = { ro: 'ro-RO', en: 'en-US', de: 'de-DE', fr: 'fr-FR', it: 'it-IT', es: 'es-ES', hu: 'hu-HU' }
 
@@ -187,13 +187,20 @@ export default function AssistantWidget() {
   // Helios vorbește primul: o avertizare din /live sau o întrebare potrivită paginii, lângă bulă
   const [live, setLive] = useState<LiveStatus | null>(null)
   const [show, setShow] = useState<HeliosShowNudge | null>(null)
+  const [bus, setBus] = useState<Nudge | null>(null)
   const [seenNudges, setSeenNudges] = useState<string[]>(() => JSON.parse(sessionStorage.getItem('helios-vazute') ?? '[]') as string[])
   useEffect(() => {
     if (open) return
     let alive = true
     const load = () => {
       getLive().then((l) => alive && setLive(l)).catch(() => {})
-      getHeliosNudge().then((n) => alive && setShow(n.show)).catch(() => {})
+      getHeliosNudge()
+        .then((n) => {
+          if (!alive) return
+          setShow(n.show)
+          setBus(n.bus ? { ...n.bus, urgent: true } : null) // autobuzul tău vine: pe primul loc
+        })
+        .catch(() => {})
     }
     load()
     const t = window.setInterval(load, 30000)
@@ -202,8 +209,8 @@ export default function AssistantWidget() {
       window.clearInterval(t)
     }
   }, [open])
-  // întâi siguranța (aglomerația), apoi concertul care începe, apoi întrebarea paginii
-  const nudge = [crowdNudge(live), showNudge(show)].find((n) => n && !seenNudges.includes(n.id)) ?? pageNudge(pathname)
+  // întâi autobuzul tău, apoi siguranța (aglomerația), apoi concertul care începe, apoi întrebarea paginii
+  const nudge = [bus, crowdNudge(live), showNudge(show)].find((n) => n && !seenNudges.includes(n.id)) ?? pageNudge(pathname)
   // pe telefon, oferta lui Helios apare lângă bulă la fiecare pagină nouă și se retrage singură după 9 secunde.
   // Nu și pe Acasă: acolo ar sta peste butonul „Bilete” din primul ecran, iar pagina are deja plăcuța „Helios”.
   const [hintFresh, setHintFresh] = useState(pathname !== '/')

@@ -93,7 +93,25 @@ def chat_stream(req: ChatRequest, user: dict | None = Depends(optional_user)) ->
 def nudge(user: dict | None = Depends(optional_user)) -> dict:
     """Ce îi spune Helios omului fără să fie întrebat: concertul care începe curând (cu prioritate cele la care are
     bilet) și câte minute are de mers. `{"show": null}` dacă nu începe nimic în 45 de minute. Fără AI, deci ieftin."""
-    return {"show": next_show(user["id"] if user else None)}
+    return {"show": next_show(user["id"] if user else None), "bus": _next_bus(user)}
+
+
+def _next_bus(user: dict | None) -> dict | None:
+    """Autobuzul omului ajunge în stația lui în cel mult 30 de minute: Helios i-o spune primul."""
+    if not user:
+        return None
+    from app.buses import bookings, live
+
+    for b in bookings.mine(user["id"]):
+        if b["status"] != "paid" or not b["run_id"]:
+            continue
+        eta = live.eta(b["run_id"], b["stop"])
+        if eta and eta["minutes"] <= 30:
+            when = "e în stație" if eta["minutes"] == 0 else f"ajunge la {b['stop_name']} în {eta['minutes']} minute"
+            seat = f", locul {b['seat']}" if b["seat"] else ""
+            return {"id": f"autobuz:{b['code']}:{eta['minutes'] // 10}", "text": f"Autobuzul tău {when}{seat}.",
+                    "prompt": "Unde e autobuzul meu acum?", "to": "/drum?tab=autobuze", "minutes": eta["minutes"]}
+    return None
 
 
 class TtsRequest(BaseModel):
