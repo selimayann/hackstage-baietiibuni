@@ -269,5 +269,44 @@ def scan(token: str, run_id: str | None, driver: dict) -> dict:
     return {"ok": True, "reason": f"{what} · {b['first_name'] or 'pasager'} · urcă la {b['stop_name']}", "booking": view(b)}
 
 
+def bus_occupancy(r: dict, bus: int) -> dict:
+    """Cât e de plin un autobuz al plecării: scaune rezervate și locuri în picioare (vândute), plus câți au urcat
+    cu bilet nerezervat (scanați de șofer pe cursa asta). `level`: liber, se-umple, aproape-plin, plin."""
+    from app.buses.store import bus_run
+    from app.core import bus as core_bus
+
+    cfg = sc.data()["bus"]
+    legacy = _active(run_id=r["id"])
+    occ = core_bus.occupancy(bus_run(r["id"], bus))
+    reserved = len(occ["seats_taken"]) + len([b for b in legacy if b["kind"] == "reserved" and (b.get("bus") or 1) == bus])
+    standing = occ["standing"] + (len([b for b in legacy if b["kind"] == "standing"]) if bus == 1 else 0)
+    free_on = len([b for b in docstore.find(COL, kind="free", used_run=r["id"]) if b["status"] == "used"]) if bus == 1 else 0
+    unreserved = cfg["seats"] - cfg["reserved_seats"]
+    cap = cfg["reserved_seats"] + cfg["standing"]
+    share = (reserved + standing) / cap if cap else 0
+    level = "plin" if share >= 0.95 else "aproape-plin" if share >= 0.75 else "se-umple" if share >= 0.4 else "liber"
+    return {"reserved": reserved, "reserved_total": cfg["reserved_seats"], "standing": standing,
+            "standing_total": cfg["standing"], "free_on_board": free_on, "free_total": unreserved,
+            "share": round(share, 2), "level": level}
+
+
 def passengers(run_id: str) -> list[dict]:
-    return [view(b) for b in _active(run_id=run_id)]
+    """Pasagerii cu loc pe plecare: rezervările vechi și biletele din coșul comun (pe toate autobuzele ei)."""
+    from app.buses.store import departure_of
+    from app.core import bus as core_bus
+    from app.core.store import store as core_store
+
+    out = [view(b) for b in _active(run_id=run_id)]
+    with core_store.lock:
+        codes = [t["code"] for t in core_store.tickets.values()
+                 if (t.get("run_id") or "").split("~")[0] == run_id and t["status"] != "cancelled"]
+    for code in codes:
+        t = core_bus.ticket(code)
+        dep = departure_of(t) or {}
+        r = dep.get("run")
+        st = sc.stop(r["line"], t.get("stop") or "") if r else None
+        out.append({"code": code, "source": "cart", "kind": "reserved" if t.get("seat") else "standing",
+                    "bus": dep.get("bus"), "seat": int(t["seat"]) if str(t.get("seat") or "").isdigit() else None,
+                    "stop_name": (st or {}).get("name", t.get("stop")), "at": dep.get("at"),
+                    "first_name": t.get("holder_name"), "status": "used" if t["status"] == "checked_in" else "paid"})
+    return sorted(out, key=lambda p: (p.get("bus") or 1, p.get("seat") or 99))

@@ -147,6 +147,9 @@ def test_prin_cosul_comun_locul_biletul_si_scanarea(at_noon):
     driver.post("/api/bus/driver/start", json={"run_id": rid})
     ok = driver.post("/api/bus/driver/scan", json={"token": t["qr_payload"]}).json()
     assert ok["ok"] and "locul 5" in ok["reason"], ok
+    state = driver.get("/api/bus/driver").json()
+    assert [(p["seat"], p["status"]) for p in state["passengers"] if p.get("source") == "cart"] == [(5, "used")]
+    assert state["occupancy"][0]["reserved"] == 1 and state["occupancy"][0]["reserved_total"] == 20
     assert not driver.post("/api/bus/driver/scan", json={"token": t["qr_payload"]}).json()["ok"]
 
 

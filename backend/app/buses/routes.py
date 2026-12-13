@@ -178,7 +178,8 @@ class ScanBody(BaseModel):
 def driver_state(user: dict = Depends(_driver)) -> dict:
     rid = live.driving(user)
     r = bookings.run(rid) if rid else None
-    return {"run": r, "passengers": bookings.passengers(rid) if rid else []}
+    occupancy = [{"bus": k, **bookings.bus_occupancy(r, k)} for k in range(1, r["buses"] + 1)] if r else []
+    return {"run": r, "passengers": bookings.passengers(rid) if rid else [], "occupancy": occupancy}
 
 
 @router.post("/bus/driver/start")
