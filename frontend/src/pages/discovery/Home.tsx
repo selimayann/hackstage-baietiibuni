@@ -7,6 +7,7 @@ import {
   CalendarDays,
   HeartHandshake,
   Map as MapIcon,
+  Megaphone,
   Radar,
   Ticket,
   Wallet,
@@ -122,7 +123,7 @@ export default function Home() {
           <RoleBand />
         </div>
 
-        <News posts={posts} notes={notes} events={data ?? []} signedIn={!!user} />
+        <News posts={posts} notes={notes} events={data ?? []} signedIn={!!user} fan={!!user && (!user.role || user.role === 'fan')} />
 
         <DemoNotice show={demo} />
         {error && <ErrorView message={error} />}
@@ -270,7 +271,7 @@ function QuickTiles({ signedIn }: { signedIn: boolean }) {
 
 type Item = { id: string; tag: string; color: string; title: string; who: string; img: string; to: string; at: string }
 
-function News({ posts, notes, events, signedIn }: { posts: Post[] | null; notes: AppNotification[] | null; events: EventSummary[]; signedIn: boolean }) {
+function News({ posts, notes, events, signedIn, fan }: { posts: Post[] | null; notes: AppNotification[] | null; events: EventSummary[]; signedIn: boolean; fan: boolean }) {
   const items: Item[] = useMemo(() => {
     const out: Item[] = []
     for (const n of (notes ?? []).filter((n) => !n.read).slice(0, 3))
@@ -315,6 +316,14 @@ function News({ posts, notes, events, signedIn }: { posts: Post[] | null; notes:
         <Link to="/autentificare" className="mt-3 flex items-center gap-3 rounded-[24px] bg-surface p-4 text-[15px] hover:bg-subtle">
           <Bell size={18} aria-hidden="true" className="text-primary" />
           Intră în cont și primești pe loc anunțurile artiștilor tăi.
+        </Link>
+      )}
+      {/* „Vreau concert aici”: votul fanului, fără să caute pagina fiecărui artist (cardul din Comunitate) */}
+      {fan && (
+        <Link to="/comunitate#vreau-concert" className="group mt-3 flex items-center gap-3 rounded-[24px] bg-surface p-4 text-[15px] hover:bg-subtle">
+          <Megaphone size={18} aria-hidden="true" className="shrink-0 text-primary" />
+          <span className="min-w-0 flex-1">Vrei concert în orașul tău? Votează și artistul vede unde e așteptat.</span>
+          <ArrowRight size={16} aria-hidden="true" className="shrink-0 transition-transform group-hover:translate-x-1" />
         </Link>
       )}
     </section>

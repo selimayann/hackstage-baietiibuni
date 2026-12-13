@@ -102,3 +102,77 @@ def test_postarile_demo_au_raspunsuri_ca_sa_nu_para_goale():
     assert len(poll["poll"]["options"]) == 3 and poll["poll"]["total"] is None  # fără vot nu se vede rezultatul
     g = next(p for p in TestClient(app).get("/api/artists/corali/hub").json()["posts"] if p["id"] == "corali-g1")
     assert g["giveaway"]["entries"] > 100 and g["giveaway"]["winners"] is None
+
+
+# ------------------------------------------------------------------ celelalte widgeturi
+
+
+def test_quizul_arata_varianta_corecta_doar_dupa_raspuns():
+    artist, _ = artist_account()
+    quiz = post_as(artist, kind="quiz", title="În ce an am lansat „Visele”?", options=["2014", "2016", "2018"], answer=1)
+    assert c_post_fails(artist, kind="quiz", title="Fără răspuns corect", options=["a", "b"])
+    fan, _ = account()
+    before = fan.get(f"/api/posts/{quiz['id']}").json()["quiz"]
+    assert before["correct"] is None and before["votes"] is None
+    after = fan.post(f"/api/posts/{quiz['id']}/vote", json={"option": 0}).json()["quiz"]
+    assert after["my_answer"] == 0 and after["correct"] == 1 and after["right_pct"] == 0
+
+
+def test_sliderul_numara_si_da_media_dupa_raspuns():
+    artist, _ = artist_account()
+    s = post_as(artist, kind="slider", title="Cât de pregătiți sunteți?", emoji="🔥")
+    a, _ = account()
+    b, _ = account()
+    assert a.get(f"/api/posts/{s['id']}").json()["slider"]["average"] is None
+    a.post(f"/api/posts/{s['id']}/slide", json={"value": 100})
+    out = b.post(f"/api/posts/{s['id']}/slide", json={"value": 50}).json()["slider"]
+    assert out["average"] == 75 and out["my_value"] == 50 and out["votes"] == 2 and out["emoji"] == "🔥"
+    assert b.post(f"/api/posts/{s['id']}/slide", json={"value": 10}).status_code == 409
+
+
+def test_numaratoarea_si_intalnirea_se_bifeaza_si_se_anuleaza():
+    artist, _ = artist_account()
+    c = post_as(artist, kind="countdown", title="Concertul începe în", starts_at="2027-07-10T21:00:00+03:00")
+    m = post_as(artist, kind="meetup", title="Autografe", place_slug="help-desk", starts_at="2027-07-10T18:00:00+03:00")
+    assert c_post_fails(artist, kind="meetup", title="Nicăieri", place_slug="nu-exista", starts_at="2027-07-10T18:00:00+03:00")
+    assert m["meetup"]["place"] == {"slug": "help-desk", "name": "Help Desk"} and c["countdown"]["at"].startswith("2027-07-10")
+    fan, _ = account()
+    on = fan.post(f"/api/posts/{m['id']}/rsvp").json()["meetup"]
+    assert on["mine"] is True and on["count"] == 1
+    assert fan.post(f"/api/posts/{m['id']}/rsvp").json()["meetup"]["count"] == 0  # a doua apăsare anulează
+    assert fan.post(f"/api/posts/{c['id']}/rsvp").json()["countdown"]["mine"] is True
+
+
+def test_biletele_reactiile_si_provocarea():
+    artist, _ = artist_account()
+    ev = post_as(artist, kind="event", title="Ne vedem pe Promenadă", event_slug="luna-valcu-faleza-10-iul")
+    assert ev["event"]["slug"] == "luna-valcu-faleza-10-iul" and ev["event"]["min_price"] > 0
+    assert c_post_fails(artist, kind="event", title="Fals", event_slug="nu-exista")
+
+    r = post_as(artist, kind="reactions", title="Cum sună?")
+    fan, _ = account()
+    assert fan.post(f"/api/posts/{r['id']}/react", json={"emoji": "🔥"}).json()["reactions"]["counts"]["🔥"] == 1
+    swapped = fan.post(f"/api/posts/{r['id']}/react", json={"emoji": "❤️"}).json()["reactions"]
+    assert swapped["mine"] == "❤️" and swapped["counts"]["🔥"] == 0 and swapped["counts"]["❤️"] == 1
+    assert fan.post(f"/api/posts/{r['id']}/react", json={"emoji": "🍕"}).status_code == 400
+
+    ch = post_as(artist, kind="challenge", title="Cântați refrenul", hashtag="#Vara Cu Irina!")
+    assert ch["challenge"]["hashtag"] == "VaraCuIrina"
+    assert c_post_fails(artist, kind="challenge", title="Fără hashtag", hashtag="###")
+    out = fan.post(f"/api/posts/{ch['id']}/challenge", json={"url": "https://www.tiktok.com/@fan/video/123456789"})
+    assert out.status_code == 200, out.text
+    assert out.json()["challenge"]["entered"] is True and out.json()["challenge"]["entries"] == 1
+    assert fan.post(f"/api/posts/{ch['id']}/challenge", json={"url": "https://www.tiktok.com/@fan/video/987"}).status_code == 409
+    # un id de clip cu multe cifre la fel nu e „spam”: repetițiile se caută doar în text, nu în link
+    other, _ = account()
+    ok = other.post(f"/api/posts/{ch['id']}/challenge", json={"url": "https://www.tiktok.com/@ioana/video/7300000000000000001"})
+    assert ok.status_code == 200, ok.text
+
+
+def test_toate_cele_10_widgeturi_au_cate_o_postare_demo():
+    kinds = set()
+    for slug in ("luna-valcu", "echo-delta", "corali", "tudor-ancora"):
+        for p in TestClient(app).get(f"/api/artists/{slug}/hub").json()["posts"]:
+            if p["id"].split("-")[0] in ("luna", "echo", "corali", "tudor"):
+                kinds.add(p["kind"])
+    assert {"question", "poll", "giveaway", "quiz", "slider", "countdown", "event", "meetup", "reactions", "challenge"} <= kinds

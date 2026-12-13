@@ -507,7 +507,7 @@ export const getComments = (postId: string) => api<Comment[]>(`/posts/${postId}/
 /** 422 cu `detail` dacă moderarea AI oprește mesajul */
 export const addComment = (postId: string, body: string) => api<Comment>(`/posts/${postId}/comments`, post({ body }))
 /** doar contul artistului */
-export const createPost = (artistSlug: string, body: { kind: PostKind; title: string; body: string; media_url?: string; early_access_hours?: number; starts_at?: string; options?: string[]; winners?: number }) =>
+export const createPost = (artistSlug: string, body: { kind: PostKind; title: string; body: string; media_url?: string; early_access_hours?: number; starts_at?: string; options?: string[]; winners?: number; answer?: number; emoji?: string; event_slug?: string; place_slug?: string; hashtag?: string }) =>
   api<Post>(`/artists/${artistSlug}/posts`, post(body))
 // Interacțiunile artist–fani: întrebarea anonimă, sondajul, concursul. Fiecare întoarce postarea actualizată.
 export const answerQuestion = (postId: string, body: string) => api<Post>(`/posts/${postId}/answers`, post({ body }))
@@ -518,6 +518,12 @@ export const shareAnswer = (postId: string, answerId: string, body: { shared: bo
 export const votePoll = (postId: string, option: number) => api<Post>(`/posts/${postId}/vote`, post({ option }))
 export const enterGiveaway = (postId: string) => api<Post>(`/posts/${postId}/enter`, post())
 export const drawGiveaway = (postId: string) => api<Post>(`/posts/${postId}/draw`, post())
+/** quiz-ul folosește `votePoll` */
+export const slidePost = (postId: string, value: number) => api<Post>(`/posts/${postId}/slide`, post({ value }))
+/** „Amintește-mi” (numărătoare) și „Vin și eu” (întâlnire); a doua oară anulează */
+export const rsvpPost = (postId: string) => api<Post>(`/posts/${postId}/rsvp`, post())
+export const reactPost = (postId: string, emoji: string) => api<Post>(`/posts/${postId}/react`, post({ emoji }))
+export const enterChallenge = (postId: string, url: string) => api<Post>(`/posts/${postId}/challenge`, post({ url }))
 export const getClips = (artistSlug: string) => api<Clip[]>(`/clips${qs({ artist: artistSlug })}`) // public
 export const addClip = (body: { artist_slug: string; event_slug?: string; title: string; url: string }) => api<Clip>('/clips', post(body))
 /** calendarul unic: concertele de pe WAVEZ și cele din alte orașe */

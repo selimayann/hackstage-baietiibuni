@@ -389,6 +389,13 @@ Content-Type: application/json
 | POST | `/posts/{id}/vote` `{option}` | **Sondajul** (`kind: "poll"`, 2–4 variante): un vot de om, 409 la al doilea. Voturile (`poll.options[].votes`) vin doar după vot sau pentru artist. |
 | POST | `/posts/{id}/enter` | **Concursul** (`kind: "giveaway"`): participă doar abonații (403 altfel). |
 | POST | `/posts/{id}/draw` | Doar artistul: trage la sorți `winners` câștigători dintre participanți, o singură dată (409 apoi); câștigătorii primesc o notificare. |
+| POST | `/posts/{id}/vote` `{option}` (quiz) | Același vot și la **quiz** (`kind: "quiz"`, cu `answer` = varianta corectă la creare): `quiz.correct` și procentele vin doar după răspuns. |
+| POST | `/posts/{id}/slide` `{value 0–100}` | **Sliderul cu emoji** (`kind: "slider"`, `emoji` la creare): o valoare de om (409 la a doua); `slider.average` vine după răspuns. |
+| POST | `/posts/{id}/rsvp` | **Numărătoarea inversă** (`kind: "countdown"`, `starts_at` = momentul zero) — „Amintește-mi”; **întâlnirea pe hartă** (`kind: "meetup"`, `place_slug` și `starts_at`) — „Vin și eu”. A doua apăsare anulează. |
+| POST | `/posts/{id}/react` `{emoji}` | **Reacții** (`kind: "reactions"`): 🔥 ❤️ 😂 😮 😭 🤘, una de om; aceeași a doua oară o scoate. |
+| POST | `/posts/{id}/challenge` `{url}` | **Provocarea** (`kind: "challenge"`, `hashtag` la creare): linkul clipului fanului, prin moderarea clipurilor (apare la clipurile artistului după aprobare); 409 la al doilea. |
+
+**Biletele** (`kind: "event"`, `event_slug` la creare) n-au acțiune: postarea întoarce `event` cu evenimentul și prețul de pornire tot inclus. Textul (`body`) e opțional la orice postare: formularul are un singur câmp, iar prima frază devine titlul.
 | POST | `/artists/{slug}/posts` | Doar contul artistului. `early_access_hours` îl ține în premieră pentru abonați. |
 | GET | `/clips?artist=` | public. Doar clipurile aprobate. |
 | POST | `/clips` `{artist_slug, event_slug?, title, url}` | Doar un link (nu urcăm fișiere). Trece prin moderare; aprobat dă puncte. |
