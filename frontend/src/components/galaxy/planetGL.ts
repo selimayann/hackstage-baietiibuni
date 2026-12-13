@@ -23,7 +23,7 @@ export type OrbParams = {
   off: boolean
 }
 
-type Item = { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; get: () => OrbParams; visible: boolean; n: number }
+type Item = { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; get: () => OrbParams; visible: boolean; n: number; css: number; last: number }
 
 const VERT = 'attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }'
 
@@ -34,7 +34,7 @@ precision highp float;
 precision mediump float;
 #endif
 uniform vec2 uRes;
-uniform float uTime, uSpin, uSeed, uLook, uRing, uAura, uMoons, uR, uSun, uDetail;
+uniform float uTime, uSpin, uSeed, uLook, uRing, uAura, uMoons, uR, uSun, uDetail, uOct, uMax;
 uniform vec3 uColor, uLight;
 
 float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -44,7 +44,8 @@ float noise(vec3 x) {
   return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
              mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
-float fbm(vec3 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 6; i++) { s += a * noise(p); p = p * 2.03 + vec3(1.7, 9.2, 3.1); a *= 0.5; } return s; }
+// uOct: 4–6 octave; pe o planetă mică ultimele două ar fi sub un pixel, deci nu le mai calculăm
+float fbm(vec3 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 6; i++) { if (float(i) >= uOct) break; s += a * noise(p); p = p * 2.03 + vec3(1.7, 9.2, 3.1); a *= 0.5; } return s; }
 float fbm3(vec3 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 3; i++) { s += a * noise(p); p = p * 2.07 + vec3(4.1, 2.3, 7.7); a *= 0.5; } return s; }
 mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
 
@@ -91,6 +92,8 @@ void main() {
   float d = length(uv);
   float px = 2.0 / (uRes.x * uR);
   float edge = 1.0 / uR;
+  // dincolo de uMax nu se desenează nimic (nici atmosferă, nici inel, nici sateliți): pixelul rămâne gol
+  if (d > uMax) { gl_FragColor = vec4(0.0); return; }
 
   if (uSun > 0.5) {
     vec4 acc = vec4(0.0);
@@ -265,7 +268,7 @@ void main() {
 }
 `
 
-const UNIFORMS = ['uRes', 'uTime', 'uSpin', 'uSeed', 'uLook', 'uRing', 'uAura', 'uMoons', 'uR', 'uSun', 'uDetail', 'uColor', 'uLight'] as const
+const UNIFORMS = ['uRes', 'uTime', 'uSpin', 'uSeed', 'uLook', 'uRing', 'uAura', 'uMoons', 'uR', 'uSun', 'uDetail', 'uOct', 'uMax', 'uColor', 'uLight'] as const
 const DEFAULT_LIGHT = [-0.55, 0.5, 0.67]
 
 let state: null | false | { cv: HTMLCanvasElement; gl: WebGLRenderingContext; u: Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null> } = null
@@ -275,7 +278,13 @@ let frame = 0
 let lastTick = 0
 let slow = 0
 let quality = 1 // scade pe un dispozitiv care nu ține pasul
+let pace = 0 // ms între două desene ale aceleiași planete; crește dacă nici la rezoluția minimă nu ține pasul
 let counter = 0
+const reduceMotion = typeof window !== 'undefined' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null
+// telefon (inclusiv aplicația de Android): planetele se rotesc încet, deci 30 de cadre pe secundă arată la fel,
+// iar desenul costă jumătate; pe desktop rămân 60
+const mobile = typeof window !== 'undefined' && (window.matchMedia('(pointer: coarse)').matches || / WavezApp\//.test(navigator.userAgent))
+const BASE_PACE = mobile ? 33 : 0
 
 function init() {
   if (state !== null) return state
@@ -319,30 +328,52 @@ export function planetsSupported(): boolean {
   return typeof document !== 'undefined' && !!init()
 }
 
+/** Cât de departe de centru (în raze ale sferei) ajunge desenul; dincolo, shader-ul iese imediat. */
+function reach(o: OrbParams): number {
+  if (o.sun || o.aura > 1.5) return o.k
+  if (o.aura > 0.5) return 2.3
+  if (o.ring) return 2.22
+  if (o.moons > 0) return 1.92
+  return 1.32
+}
+
 function tick(now: number) {
   raf = items.size ? requestAnimationFrame(tick) : 0
   const s = state
   if (!s || document.hidden) return
   frame++
-  // dacă două cadre din trei durează peste 30 ms, desenăm la o rezoluție mai mică
+  // dacă două cadre din trei durează peste 30 ms, desenăm la o rezoluție mai mică, apoi mai rar
   if (lastTick && now - lastTick < 250) slow = now - lastTick > 30 ? slow + 2 : Math.max(0, slow - 1)
   lastTick = now
-  if (slow > 40 && quality > 0.5) { quality = Math.max(0.5, quality * 0.8); slow = 0 }
-  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (slow > 24) {
+    if (quality > 0.5) quality = Math.max(0.5, quality * 0.8)
+    else if (pace < 50) pace = Math.max(BASE_PACE, pace) + 8
+    slow = 0
+  }
+  const still = reduceMotion?.matches ?? false
   const t = still ? 20 : now / 1000
-  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  const dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2)
   const cap = Math.round((window.innerWidth < 700 ? 900 : 1536) * quality)
+  const interval = Math.max(BASE_PACE, pace)
+  // galaxia deschisă pe tot ecranul acoperă pagina: planetele de dedesubt nu se mai desenează
+  const top = document.querySelector('.gx-overlay')
   const { gl, u, cv } = s
   for (const it of items) {
     if (!it.visible) continue
     const o = it.get()
     if (o.off) continue
-    const css = it.canvas.clientWidth
+    const css = it.css
     if (css < 2) continue
-    if (css < 170 && (frame + it.n) % 2) continue // cele mici se redesenează la fiecare al doilea cadru
+    if (top && !top.contains(it.canvas)) continue
+    const small = css < 170
+    if (interval) {
+      if (now - it.last < (small ? interval * 1.5 : interval) - 4) continue // cele mici, și mai rar
+    } else if (small && (frame + it.n) % 2) continue // cele mici se redesenează la fiecare al doilea cadru
+    it.last = now
     const size = Math.max(16, Math.min(cap, Math.round(css * dpr * quality)))
     if (it.canvas.width !== size) it.canvas.width = it.canvas.height = size
     if (cv.width < size) cv.width = cv.height = Math.min(1536, Math.ceil(size / 128) * 128)
+    const detail = Math.min(1, Math.max(0, (size / o.k - 140) / 360)) // diametrul sferei: sub 140 px fără detaliu fin, peste 500 px tot
     gl.viewport(0, 0, size, size)
     gl.uniform2f(u.uRes, size, size)
     gl.uniform1f(u.uTime, t % 3600)
@@ -354,7 +385,9 @@ function tick(now: number) {
     gl.uniform1f(u.uMoons, o.moons)
     gl.uniform1f(u.uR, 1 / o.k)
     gl.uniform1f(u.uSun, o.sun ? 1 : 0)
-    gl.uniform1f(u.uDetail, Math.min(1, Math.max(0, (size / o.k - 140) / 360))) // diametrul sferei: sub 140 px fără detaliu fin, peste 500 px tot
+    gl.uniform1f(u.uDetail, detail)
+    gl.uniform1f(u.uOct, 4 + Math.round(detail * 2))
+    gl.uniform1f(u.uMax, reach(o))
     gl.uniform3f(u.uColor, o.rgb[0], o.rgb[1], o.rgb[2])
     const l = o.light ?? DEFAULT_LIGHT
     gl.uniform3f(u.uLight, l[0], l[1], l[2])
@@ -368,12 +401,15 @@ function tick(now: number) {
 export function mountPlanet(canvas: HTMLCanvasElement, get: () => OrbParams): () => void {
   const ctx = canvas.getContext('2d')
   if (!ctx || !init()) return () => {}
-  const it: Item = { canvas, ctx, get, visible: true, n: counter++ }
+  const it: Item = { canvas, ctx, get, visible: true, n: counter, css: canvas.clientWidth, last: performance.now() - ((counter++ * 17) % 50) } // desenele planetelor, decalate pe cadre diferite
   const io = new IntersectionObserver(([e]) => { it.visible = e.isIntersecting }, { rootMargin: '80px' })
   io.observe(canvas)
+  // mărimea vine de la ResizeObserver: citită la fiecare cadru (clientWidth), ar forța browserul să recalculeze stilurile
+  const ro = new ResizeObserver(([e]) => { it.css = e.contentRect.width })
+  ro.observe(canvas)
   items.add(it)
   if (!raf) raf = requestAnimationFrame(tick)
-  return () => { io.disconnect(); items.delete(it) }
+  return () => { io.disconnect(); ro.disconnect(); items.delete(it) }
 }
 
 export function hexToRgb(hex: string): [number, number, number] {

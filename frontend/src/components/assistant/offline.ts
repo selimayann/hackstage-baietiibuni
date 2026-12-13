@@ -251,3 +251,12 @@ export function capabilities() {
     '**ce ai voie să aduci** și **întrebările frecvente**.'
   )
 }
+
+/** Următorii pași după un răspuns: ce n-a întrebat încă omul. Fără semnal, doar ce merge offline. */
+export function nextPrompts(asked: string[], pagePrompts: string[], online: boolean): string[] {
+  const done = new Set(asked.map((a) => a.trim()))
+  const offline = OFFLINE_SUGGESTIONS.map((o) => o.prompt).filter((p) => !done.has(p))
+  if (!online) return offline.slice(0, 4)
+  const page = pagePrompts.filter((p) => !done.has(p))
+  return [...new Set([...page.slice(0, 2), ...offline.slice(1, 3)])].slice(0, 4)
+}

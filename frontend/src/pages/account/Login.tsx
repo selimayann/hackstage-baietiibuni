@@ -1,7 +1,7 @@
 // Owner: Ayan. Intrarea în cont. Dacă emailul nu e încă confirmat, urmează pasul cu codul.
 // Cu demo-ul pornit pe server (DEMO_SEED=1), sub formular sunt conturile de demo: părinte, copil, adult, turist,
-// artist, organizator. Intri dintr-un click; parola rămâne pe server.
-import { Baby, BadgeCheck, Globe2, HeartHandshake, Loader2, Mic2, ShieldCheck, User as UserIcon, type LucideIcon } from 'lucide-react'
+// artist, organizator, șofer. Intri dintr-un click; parola rămâne pe server.
+import { Baby, BadgeCheck, Bus, Globe2, HeartHandshake, Loader2, Mic2, ShieldCheck, User as UserIcon, type LucideIcon } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { getDemoAccounts } from '../../api/client'
@@ -10,7 +10,7 @@ import CodeStep from '../../components/account/CodeStep'
 import { AuthCard, errorText, Field, FormError, linkClass, primaryButton, safeNext } from '../../components/account/ui'
 import { useAuth } from '../../state/AuthContext'
 
-const KIND_ICON: Record<DemoAccount['kind'], LucideIcon> = { parent: HeartHandshake, child: Baby, adult: UserIcon, artist: Mic2, organizer: ShieldCheck }
+const KIND_ICON: Record<DemoAccount['kind'], LucideIcon> = { parent: HeartHandshake, child: Baby, adult: UserIcon, artist: Mic2, organizer: ShieldCheck, driver: Bus }
 
 function DemoAccounts({ onPick, busy }: { onPick: (email: string) => void; busy: string | null }) {
   const [list, setList] = useState<DemoAccount[]>([])

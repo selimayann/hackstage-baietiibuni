@@ -98,7 +98,9 @@ function nativeRecognitionCtor(): RecognitionCtor | null {
 function recognitionCtor(): RecognitionCtor | null {
   if (typeof window === 'undefined') return null
   const w = window as unknown as { SpeechRecognition?: RecognitionCtor; webkitSpeechRecognition?: RecognitionCtor }
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? nativeRecognitionCtor()
+  // În aplicația de Android puntea are prioritate: WebView-ul are `webkitSpeechRecognition`, dar nu merge
+  // (cade imediat cu „not-allowed” sau „network”), deci Helios nu auzea nimic în aplicație.
+  return nativeRecognitionCtor() ?? w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null
 }
 
 /** Bucăți de cel mult ~220 de caractere, tăiate la final de frază, ca rostirea să nu fie oprită la jumătate. */

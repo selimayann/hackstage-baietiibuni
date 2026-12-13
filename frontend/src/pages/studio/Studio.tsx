@@ -20,6 +20,7 @@ import BarList from "../../components/studio/BarList";
 import BroadcastPanel from "../../components/studio/BroadcastPanel";
 import DailySummary from "../../components/studio/DailySummary";
 import InsightCard from "../../components/studio/InsightCard";
+import PendingMerchCard from "../../components/studio/PendingMerchCard";
 
 const DemandMap = lazy(() => import("../../components/studio/DemandMap"));
 
@@ -136,6 +137,8 @@ export default function Studio() {
       </header>
 
       <DailySummary />
+
+      <PendingMerchCard />
 
       <section aria-label="Pe scurt" className="grid gap-4 sm:grid-cols-3">
         <Stat label="Urmăritori" value={num(o.followers)} />

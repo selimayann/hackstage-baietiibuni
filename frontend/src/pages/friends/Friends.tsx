@@ -10,6 +10,8 @@ import {
 import { getPeopleOffline, onNearby, startLocationSharing, stopLocationSharing, type LocationProblem, type Nearby } from '../../api/location'
 import type { FriendGroup, LocationStatus, Person, Zone } from '../../api/types'
 import RadarMap, { type RadarDot } from '../../components/hud/RadarMap'
+import BluetoothNearby from './BluetoothNearby'
+import { toPoints } from './mapPoints'
 import type { LivePerson } from '../../components/livemap/LiveMap3D'
 import { PLANETS_3D, zoneLabel } from '../../components/livemap/zones'
 import '../../components/hud/hud.css'
@@ -23,6 +25,8 @@ import '../../components/discovery/type.css'
 
 // Harta 3D a lui Onete, cu oamenii pe ea (Ayan, 12 dec). Radarul rămâne rezerva: fără WebGL sau pe o planetă fără hartă 3D.
 const LiveMap3D = lazy(() => import('../../components/livemap/LiveMap3D'))
+// harta reală (străzi, ca Find My), implicită; harta festivalului rămâne la un buton distanță
+const FriendsRealMap = lazy(() => import('./FriendsRealMap'))
 const NEAR_LABEL: Record<Nearby['distance'], string> = { 'very-close': 'chiar lângă tine', close: 'aproape de tine', around: 'prin zonă' }
 
 const zonesKey = (planet: string) => `wavez-zone-${planet}` // ultimele zone, ca radarul să se vadă și fără semnal
@@ -76,6 +80,8 @@ export default function Friends() {
   const [routeTo, setRouteTo] = useState<string | null>(null)
   const [minutes, setMinutes] = useState<number | null>(null)
   const [no3d, setNo3d] = useState(false)
+  const [view, setView] = useState<'real' | 'festival'>('real')
+  const [recenter, setRecenter] = useState(0)
   // doar în aplicația de Android: oamenii mei auziți acum prin Bluetooth, și fără internet
   const [near, setNear] = useState<Nearby[]>([])
   useEffect(() => onNearby((friends) => setNear(friends)), [])
@@ -187,6 +193,7 @@ export default function Friends() {
   ]
   const routeTarget = routeTo ? onMap.find((x) => x.id === routeTo) : undefined
   const showRoute = (id: string) => {
+    setView('festival') // drumul pe jos se desenează pe harta festivalului
     setSelected(null)
     setPicked(id === 'meet' ? null : id)
     setRouteTo(id)
@@ -255,12 +262,29 @@ export default function Friends() {
           </div>
         )}
 
+        {/* doar în aplicația de Android: prietenii auziți direct prin Bluetooth, și fără internet */}
+        <BluetoothNearby />
+
         <AddFriends groups={groups} active={group} onActive={setActiveId} onGroups={keepGroups}
           startOpen={params.get('adauga') === '1'} prefill={params.get('cod') ?? ''} />
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div id="harta-prieteni" className="flex scroll-mt-24 flex-col items-center rounded-[28px] bg-surface p-4 sm:p-6">
-            {use3d && (zones.length > 0 || planet === 'valuri') ? (
+            <div className="mb-3 flex w-full gap-1 rounded-full bg-canvas p-1 text-sm font-semibold" role="tablist" aria-label="Harta">
+              {([['real', 'Harta reală'], ['festival', 'Harta festivalului']] as const).map(([k, label]) => (
+                <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => setView(k)}
+                  className={`min-h-10 flex-1 rounded-full px-3 transition-colors ${view === k ? 'bg-ink text-canvas' : 'text-muted hover:text-ink'}`}>{label}</button>
+              ))}
+            </div>
+            {view === 'real' ? (
+              <div className="relative h-[60dvh] min-h-[26rem] w-full overflow-hidden rounded-[22px] bg-canvas ring-1 ring-line-strong ring-inset">
+                <Suspense fallback={<p className="grid size-full place-items-center text-muted">Se încarcă harta…</p>}>
+                  <FriendsRealMap points={toPoints(status?.place, people, now, (p) => online && !stale && !!p.place?.live)}
+                    focus={focusId} onFocus={(id) => { if (id !== 'me') setPicked(id) }}
+                    recenter={recenter} onRecenter={() => setRecenter((n) => n + 1)} />
+                </Suspense>
+              </div>
+            ) : use3d && (zones.length > 0 || planet === 'valuri') ? (
               <div className="relative h-[60dvh] min-h-[26rem] w-full overflow-hidden rounded-[22px] bg-canvas ring-1 ring-line-strong ring-inset">
                 <Suspense fallback={<p className="grid size-full place-items-center text-muted">Se pregătește harta…</p>}>
                   <LiveMap3D
@@ -294,7 +318,7 @@ export default function Friends() {
               <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full border-2 border-dashed border-muted" aria-hidden="true" /> ultimul loc</span>
               <span className="flex items-center gap-1.5"><Star size={13} className="fill-pop-sun text-pop-sun" aria-hidden="true" /> întâlnire</span>
             </div>
-            {selected && (
+            {view === 'festival' && selected && (
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                 <button type="button" onClick={imHere} className="flex min-h-11 items-center gap-2 rounded-full bg-pop-cyan px-5 text-sm font-semibold text-canvas transition-transform active:scale-95">
                   <MapPin size={16} aria-hidden="true" /> Sunt aici: {use3d ? place3d(selected) : zoneName(selected)}

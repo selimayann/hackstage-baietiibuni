@@ -198,6 +198,24 @@ def test_alt_telefon_aude_codul_si_ii_da_locul(client):
     assert client.post("/api/location/sightings", json={"codes": [code]}).status_code == 401
 
 
+def test_mai_multi_martori_dau_un_loc_mai_precis(client):
+    lost, ul = account()
+    friend, _ = account()
+    near, _ = account()       # aude semnalul tare: e la un metru
+    far, _ = account()        # aude semnalul slab, la ~60 m distanță de primul
+    group_of(lost, friend)
+    code = share(lost)["beacons"][0]
+    other = {"lat": GPS["lat"] + 0.00054, "lng": GPS["lng"]}           # ~60 m spre nord
+    near.post("/api/location/sightings", json={"codes": [code], "rssi": [-58], **GPS, "accuracy": 5})
+    far.post("/api/location/sightings", json={"codes": [code], "rssi": [-88], **other, "accuracy": 5})
+    place = person(friend, ul)["place"]
+    assert place["source"] == "relay" and "2 telefoane" in place["label"]
+    d_near = location._meters(place["lat"], place["lng"], GPS["lat"], GPS["lng"])
+    d_far = location._meters(place["lat"], place["lng"], other["lat"], other["lng"])
+    assert d_near < 5 < 55 < d_far                                      # trage spre martorul care aude tare
+    assert location.rssi_meters(-59) == 1.0 and location.rssi_meters(None) == 10.0
+
+
 def test_codul_nu_merge_fara_acord_si_nici_pe_propriul_cont(client):
     a, ua = account()
     b, _ = account()
@@ -296,7 +314,7 @@ def test_conturile_de_demo_pe_pagina_de_intrare(client, monkeypatch):
     demo.seed()
     got = client.get("/api/demo/accounts").json()
     assert got["enabled"] is True and "parola" not in str(got)
-    assert [a["kind"] for a in got["accounts"]] == ["parent", "child", "adult", "artist", "organizer"]
+    assert [a["kind"] for a in got["accounts"]] == ["parent", "child", "adult", "artist", "organizer", "driver"]   # ultimul: șoferul (#276)
     assert "Lena" not in str(got)   # contul Lenei există, dar nu e pe pagina de intrare
     c = TestClient(app)
     me = c.post("/api/demo/login", json={"email": " Andrei@wavez.demo "}).json()["user"]

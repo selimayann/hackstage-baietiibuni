@@ -75,7 +75,7 @@ def check_password(password: str, stored: str) -> bool:
 _DUMMY_HASH = hash_password("parola-care-nu-exista-0")
 
 
-ROLES = ("fan", "artist", "organizer")
+ROLES = ("fan", "artist", "organizer", "driver")   # driver: șoferul de autobuz (#276)
 ADULT_AGE = 18
 
 
@@ -322,7 +322,7 @@ def require_user(request: Request) -> dict:
     return user
 
 
-_ROLE_NAMES = {"fan": "fan", "artist": "artist", "organizer": "organizator"}
+_ROLE_NAMES = {"fan": "fan", "artist": "artist", "organizer": "organizator", "driver": "șofer"}
 
 
 def require_role(*roles: str):

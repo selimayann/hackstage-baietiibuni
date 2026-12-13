@@ -2,13 +2,15 @@
 // Sfera arată starea (ascultă, gândește, vorbește), tot ce se spune apare și scris, iar butonul mare pornește microfonul.
 // Răspunsurile vin din asistentul lui Petru (chat), iar vocea din hook-ul lui (useZirkaVoice, cu „Hei, Helios”).
 // Acțiunile din răspuns: navigate (o pagină), locate (omul pe /prieteni), discount (cardul de reducere).
-import { ArrowRight, ArrowUp, Keyboard, Mic, Square } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+// 13 dec (Denis): aceleași propuneri ca fereastra de chat: „Merge și fără semnal”, „Te mai pot ajuta cu” după
+// fiecare răspuns, bannerul fără semnal și câmpul de scris care crește cu textul.
+import { ArrowRight, ArrowUp, Keyboard, Mic, Square, WifiOff } from 'lucide-react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useZirkaVoice } from '../../components/assistant/useZirkaVoice'
 import { useCart } from '../../state/CartContext'
 import { chatStream, getLive } from '../../api/client'
-import { isOffline, offlineAnswer, warmOffline } from '../../components/assistant/offline'
+import { isOffline, nextPrompts, offlineAnswer, warmOffline } from '../../components/assistant/offline'
 import { usePressToTalk } from '../../components/assistant/pressToTalk'
 import { spokenStream } from '../../components/assistant/spokenStream'
 import VoicePicker from '../../components/assistant/VoicePicker'
@@ -18,6 +20,7 @@ import ZirkaOrb, { type ZirkaOrbState } from '../../components/assistant/ZirkaOr
 import DiscountCard from '../../components/hud/DiscountCard'
 import EventActionCard from '../../components/assistant/EventActionCard'
 import { crowdNudge } from '../../components/assistant/proactive'
+import { FollowUps, OfflineTiles } from '../../components/assistant/Suggestions'
 
 const SUGGESTIONS = ['Unde e Lena?', 'Cine cântă acum?', 'Unde găsesc apă?', 'Am vreo reducere la mâncare?']
 const CHIP_DOTS = ['bg-pop-lime', 'bg-pop-cyan', 'bg-pop-coral', 'bg-pop-pink']
@@ -52,6 +55,17 @@ export default function Helios() {
   useEffect(() => {
     if (navigator.onLine) void warmOffline(true)
   }, [])
+  const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine)
+  useEffect(() => {
+    const on = () => setOnline(true)
+    const off = () => setOnline(false)
+    window.addEventListener('online', on)
+    window.addEventListener('offline', off)
+    return () => {
+      window.removeEventListener('online', on)
+      window.removeEventListener('offline', off)
+    }
+  }, [])
   const voiceRef = useRef<{ speak: (t: string, append?: boolean) => void; setThinking: (on: boolean) => void } | null>(null)
   const { cart, applyCoupon } = useCart()
 
@@ -65,7 +79,7 @@ export default function Helios() {
     try {
       // ce caută acum („Caut pe hartă”), arătat sub soare; fără semnal răspunde din ce a salvat pe telefon
       const talk = voiceRef.current ? spokenStream(voiceRef.current) : null // citește răspunsul cât vine
-      const r = await chatStream(next, {
+      const r = !navigator.onLine ? await offlineAnswer(q) : await chatStream(next, {
         context: { path: '/zirka' },
         onStatus: (st) => {
           setLiveStatus(st)
@@ -74,6 +88,7 @@ export default function Helios() {
         onText: (t) => talk?.onText(t),
       }).catch((e) => {
         if (!isOffline(e)) throw e
+        setOnline(false)
         return offlineAnswer(q)
       })
       setLiveStatus(null)
@@ -99,6 +114,13 @@ export default function Helios() {
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight })
   }, [messages, voice.interim])
+  // întrebarea vine de pe o placă de jos: pagina urcă la conversație, ca omul să vadă răspunsul
+  const asked = messages.filter((m) => m.role === 'user').length
+  useEffect(() => {
+    if (!asked) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    logRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' })
+  }, [asked])
 
   const state: ZirkaOrbState = voice.listening ? 'listening' : thinking ? 'thinking' : voice.speaking ? 'speaking' : 'idle'
   const voiceError = voice.error
@@ -130,10 +152,26 @@ export default function Helios() {
     const t = window.setTimeout(() => voice.stop(), 12000 + lastReply.length * 90)
     return () => window.clearTimeout(t)
   }, [voice, voice.speaking, lastReply])
-  const send = (e: FormEvent) => {
-    e.preventDefault()
+  const send = (e?: FormEvent) => {
+    e?.preventDefault()
+    if (!text.trim() || thinking) return
     void ask(text)
     setText('')
+  }
+  // câmpul de scris crește cu textul, până la ~6 rânduri
+  const inputRef = useRef<HTMLTextAreaElement>(null)
+  useLayoutEffect(() => {
+    const el = inputRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${Math.min(el.scrollHeight, 168)}px`
+    el.style.overflowY = el.scrollHeight > 168 ? 'auto' : 'hidden'
+  }, [text, typing])
+  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      send()
+    }
   }
   const last = [...messages].reverse().find((m) => m.role === 'assistant')
   const active = voice.listening || voice.speaking
@@ -173,6 +211,15 @@ export default function Helios() {
           {state === 'thinking' && liveStatus ? `${liveStatus}…` : LABEL[state]}
         </p>
 
+        {!online && (
+          <div role="status" className="zirka-msg mt-6 flex w-full items-start gap-3 rounded-[20px] bg-warning-soft px-4 py-3 text-left text-[15px] text-ink">
+            <WifiOff className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
+            <p>
+              <strong>Fără semnal.</strong> Îți răspund din ce am salvat pe telefon: urgențe, apă, toalete, prieteni, program, bilete și autobuze.
+            </p>
+          </div>
+        )}
+
         {/* #210: dacă e o avertizare de aglomerație sau de căldură, Helios o spune primul */}
         {crowdTip && (
           <div role="status" className="zirka-msg mt-8 flex w-full justify-start text-left">
@@ -197,7 +244,7 @@ export default function Helios() {
           {messages.slice(-4).map((m, i) => (
             <div key={`${messages.length}-${i}`} className={`zirka-msg flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
               <div
-                className={`max-w-[88%] px-4 py-2.5 text-[15px] ${
+                className={`max-w-[88%] px-4 py-2.5 text-base leading-relaxed ${
                   m.role === 'user'
                     ? 'rounded-[22px] rounded-br-md bg-primary font-medium text-on-primary'
                     : 'rounded-[22px] rounded-tl-md bg-surface text-ink'
@@ -223,6 +270,13 @@ export default function Helios() {
             <p className="text-right text-[15px] text-wave italic">{voice.interim}…</p>
           )}
         </div>
+        {!thinking && last && messages[messages.length - 1]?.role === 'assistant' && (
+          <FollowUps
+            className="mt-4 w-full text-left"
+            items={nextPrompts(messages.filter((m) => m.role === 'user').map((m) => m.content), SUGGESTIONS, online)}
+            onPick={(p) => void ask(p)}
+          />
+        )}
         {(error || voiceError) && (
           <p role="alert" className="mt-3 rounded-2xl bg-danger-soft px-4 py-2.5 text-sm text-danger">
             {error ?? voiceError}
@@ -274,17 +328,18 @@ export default function Helios() {
         {voice.canSpeak && <div className="mt-4"><VoicePicker wide onSample={voice.speak} /></div>}
 
         {(typing || !voice.canListen) && (
-          <form onSubmit={send} className="zirka-msg mt-5 flex w-full max-w-md items-center gap-1.5 rounded-[24px] bg-surface p-1.5 ring-2 ring-transparent focus-within:ring-wave/60">
+          <form onSubmit={send} className="zirka-msg mt-5 flex w-full max-w-lg items-end gap-1.5 rounded-[24px] bg-surface p-1.5 ring-2 ring-transparent focus-within:ring-wave/60">
             <label htmlFor="zirka-text" className="sr-only">Întreabă-l pe Helios</label>
-            <input id="zirka-text" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder="Întreabă-l pe Helios…"
-              className="min-h-11 flex-1 bg-transparent px-4 text-[15px] placeholder:text-faint focus:outline-none" />
+            <textarea id="zirka-text" ref={inputRef} rows={1} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKeyDown} maxLength={500}
+              placeholder={online ? 'Întreabă-l pe Helios…' : 'Întreabă-mă, merge și offline'}
+              className="min-h-11 flex-1 resize-none overflow-hidden bg-transparent px-4 py-2.5 text-base leading-6 placeholder:text-faint focus:outline-none" />
             <button type="submit" disabled={!text.trim() || thinking} className="grid size-11 place-items-center rounded-full bg-primary text-on-primary active:scale-90 disabled:bg-line-strong disabled:text-faint">
               <ArrowUp size={20} aria-hidden="true" /><span className="sr-only">Trimite</span>
             </button>
           </form>
         )}
         {messages.length === 0 && (
-          <div className="mt-6 flex flex-wrap justify-center gap-2">
+          <div className={`mt-6 flex flex-wrap justify-center gap-2 ${online ? '' : 'order-last'}`}>
             {SUGGESTIONS.map((s, i) => (
               <button key={s} type="button" onClick={() => void ask(s)}
                 className="zirka-chip flex items-center gap-2 rounded-full bg-surface py-2.5 pr-4 pl-3 text-sm font-medium hover:bg-subtle focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none">
@@ -292,6 +347,11 @@ export default function Helios() {
                 {s}
               </button>
             ))}
+          </div>
+        )}
+        {messages.length === 0 && (
+          <div className="mt-8 w-full text-left">
+            <OfflineTiles onPick={(p) => void ask(p)} />
           </div>
         )}
         {last && !voice.canSpeak && <p className="mt-4 text-sm text-faint">Browserul tău nu are voce: răspunsul e doar scris.</p>}

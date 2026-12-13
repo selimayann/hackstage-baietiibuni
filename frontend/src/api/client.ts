@@ -28,6 +28,7 @@ import type {
   Presale,
   ResaleListing,
   Reward,
+  Role,
   StudioInsight,
   StudioOverview,
   StudioSummary,
@@ -207,7 +208,8 @@ export const chat = (messages: ChatMessage[], cart_id?: string) =>
   api<ChatResponse>('/assistant/chat', post({ messages, cart_id }))
 
 /** Ce îi spune Helios fără să fie întrebat: concertul care începe în 45 de minute (null = nimic curând). */
-export const getHeliosNudge = () => api<{ show: HeliosShowNudge | null }>('/assistant/nudge')
+export const getHeliosNudge = () =>
+  api<{ show: HeliosShowNudge | null; bus?: { id: string; text: string; prompt: string; to: string; minutes: number } | null }>('/assistant/nudge')
 export interface HeliosShowNudge {
   id: string
   text: string
@@ -281,6 +283,8 @@ export const getDemoAccounts = () => api<DemoAccounts>('/demo/accounts')
 export const demoLogin = (email: string) => api<AuthResult>('/demo/login', post({ email }))
 export const logout = () => api<{ ok: boolean }>('/auth/logout', post())
 export const getMe = () => api<{ user: User | null }>('/auth/me')
+/** Contul e de șofer de autobuz (rolul `driver`, #276)? Vezi nota de la `User.role` din types.ts. */
+export const isDriver = (user: User | null | undefined): boolean => (user?.role as Role | undefined) === 'driver'
 /** `birth_date`, `language` și `country` se schimbă doar dacă le trimiți. Data nașterii se pune o singură dată. */
 export const updateProfile = (body: { first_name: string; last_name: string; phone?: string; birth_date?: string; language?: string; country?: string }) =>
   api<User>('/auth/me', { method: 'PATCH', body: JSON.stringify(body) })

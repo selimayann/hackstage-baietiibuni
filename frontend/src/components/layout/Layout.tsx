@@ -186,7 +186,8 @@ function CartLink() {
   )
 }
 
-const ROLE_LABEL: Record<User['role'], string> = { fan: 'Fan', artist: 'Artist', organizer: 'Organizator' }
+// #287: `driver` (șoferul de autobuz) e trecut aici înainte să intre în `User['role']`, ca build-ul să meargă și înainte, și după
+const ROLE_LABEL: Record<User['role'] | 'driver', string> = { fan: 'Fan', artist: 'Artist', organizer: 'Organizator', driver: 'Șofer' }
 
 /** Contul: fără cont e un link; cu cont, un meniu cu paginile personale. */
 function AccountMenu() {
@@ -388,6 +389,8 @@ function Shell() {
       return
     }
     wasOpen.current = true
+    // cât e meniul deschis, ce plutește peste pagină (bula lui Helios) se ascunde: vezi `html[data-menu]` în index.css
+    document.documentElement.dataset.menu = 'open'
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpenFor(null)
     window.addEventListener('keydown', onKey)
     const prevOverflow = document.body.style.overflow
@@ -398,6 +401,7 @@ function Shell() {
     return () => {
       window.removeEventListener('keydown', onKey)
       document.body.style.overflow = prevOverflow
+      delete document.documentElement.dataset.menu
       window.clearTimeout(t)
     }
   }, [menuOpen])

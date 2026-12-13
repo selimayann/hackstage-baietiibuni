@@ -204,7 +204,7 @@ Povestea, rolurile și prioritățile sunt în `docs/WAVEZ.md`. Aici e doar cont
 
 **Reguli comune**
 - **Cont:** tot ce e sub `/me`, `/family`, `/wallet`, `/studio`, `/organizer` și orice `POST` / `DELETE` cere cont (401 fără). Rutele marcate „public” merg și fără cont; cu cont, răspunsul ține seama de om (`following`, `locked`, `eligible`, `voted`).
-- **Roluri:** `User.role` e `fan` (implicit), `artist` sau `organizer`. `/studio/*` cere `artist`, `/organizer/*` cere `organizer` (403 altfel).
+- **Roluri:** `User.role` e `fan` (implicit), `artist`, `organizer` sau `driver` (șoferul de autobuz, vezi „Autobuze”). `/studio/*` cere `artist`, `/organizer/*` cere `organizer` (403 altfel).
 - **Minori:** `User.is_minor` rezultă din data nașterii. Fără dată a nașterii, contul e tratat ca adult.
 - **Bani simulați:** portofel, abonamente, revânzare. Nicio rută nu primește date de card.
 - **Rutele care nu sunt gata** răspund 404. Paginile arată o stare goală, nu o eroare.
@@ -222,7 +222,7 @@ Povestea, rolurile și prioritățile sunt în `docs/WAVEZ.md`. Aici e doar cont
 - **Data nașterii se pune o singură dată** (la înregistrare sau din cont). După aceea, `PATCH` cu altă dată răspunde 400: altfel un minor ar deveni „adult” din două clickuri.
 - **Conturile demo** (`…@wavez.demo`: `ioana`, `mama`, `andrei`, `lena`, `artist`, `organizator`) apar cu `DEMO_SEED=1` și cu parola din `DEMO_PASSWORD`. `andrei` are 15 ani și e legat de `mama`; `artist` administrează `luna-valcu`; `lena` are limba `de` și e abonată la `luna-valcu`.
 
-Rolurile `artist` și `organizer` nu se pot alege la înregistrare. Le au doar conturile demo (`DEMO_SEED=1`).
+Rolurile `artist`, `organizer` și `driver` nu se pot alege la înregistrare. Le au doar conturile demo (`DEMO_SEED=1`); șoferul de demo e `sofer@wavez.demo`.
 
 ### Familie, brățară, poartă și notificări (Ayan)
 
@@ -548,6 +548,117 @@ notify_gate_queue(gate, better, gate_slug=None, better_slug=None, minutes=None) 
 - `stopLocationSharing()`: oprește acordul.
 - `getPeopleOffline()`: ca `getPeople()`, dar fără semnal întoarce lista ținută minte, cu `stale: true`.
 
+## Drumul cu mașina: carpooling și NIBIRU Certified (Ayan)
+
+Server: `core/carpool.py`, `routers/carpool.py`. Pagini: `/drum?tab=carpooling` (`pages/drum/Carpool.tsx`) și `/drum?tab=ridesharing` (`pages/drum/RideShare.tsx`), ambele cu `components/carpool/**`. Tipuri și funcții: `src/api/carpool.ts`. Plățile sunt simulate, din portofel.
+
+**Două feluri de curse** (`kind`): `carpool` (un fan împarte costurile drumului lui; preț plafonat pe kilometru, cel mult 2 curse pe zi) și `certified` (șofer certificat de organizator; tarif fix pe loc, sub estimarea de ride-hailing; un grup plătește cel mult 85% din ea; loc rezervat în parcarea NIBIRU).
+
+**Două etichete** (`tag` pe șofer, calculat de server): `driver` („Șofer verificat”, pentru carpooling) și `certified` („Șofer certificat NIBIRU”, pentru ride sharing). Nu sunt roluri de cont. Eticheta `certified` cere, peste `driver`, dosarul pe care OUG 49/2019 îl cere șoferilor de transport alternativ (cel puțin 21 de ani, atestat profesional ARR, cazier fără înscrieri, aviz medical și psihologic, copie conformă pentru mașină, mașină de cel mult 15 ani și 5 locuri, ITP în ultimele 6 luni) și întâlnirea față în față cu organizatorul.
+
+**Verificarea șoferului.** Amenzile și starea permisului nu sunt publice. Șoferul încarcă poza permisului și PDF-ul „Istoric sancțiuni rutiere” pe care și-l scoate singur din HUB MAI (semnat electronic). Claude scoate faptele din documente, iar regulile le aplică serverul. Documentele și lista de sancțiuni nu se păstrează: rămân doar verificările trecute. Pasagerii văd insignele, niciodată motivele.
+
+| Metodă | Rută | Ce face |
+|---|---|---|
+| GET | `/carpool` | `CarpoolOptions`: localitățile cu distanțe și prețuri, regulile, `demo_cases` (doar în demo). Public. |
+| POST | `/carpool/driver/verify` `{licence?, history?, vehicle, declared, demo_case?}` | Verifică șoferul. `licence` e o imagine, `history` un PDF, ambele ca data URL. Întoarce `{driver, reasons}`; `reasons` apare doar aici. 409 dacă serverul nu poate citi documente. Cel mult 4 pe minut. |
+| POST | `/carpool/driver/certified` `{atestat?, cazier?, aviz?, copie?, car_year, itp_on, demo_case?}` | Dosarul de șofer certificat (imagini sau PDF-uri, ca data URL). Cere eticheta `driver`. Întoarce `{driver, reasons}`; `driver.pro.status` e `pending` (trecut, așteaptă organizatorul) sau `refused`. |
+| GET | `/carpool/rides?kind&direction&place&day` | Cursele deschise, cu șoferul public (`PublicDriver`). `plate` e `null` până ai loc confirmat. Public. |
+| POST | `/carpool/rides` `{kind, direction, place, departs_at, seats, price?, instant?, pickup?, notes?}` | Publică o cursă. Doar șofer verificat; `certified` doar șofer certificat (prețul îl pune serverul). |
+| DELETE | `/carpool/rides/{id}` | Șoferul anulează: toți pasagerii își primesc banii înapoi. |
+| POST | `/carpool/rides/{id}/book` `{seats}` | Rezervă și plătește din portofel (409 fără bani sau fără locuri; 403 sub 18 ani). Întoarce `MyCarpool`. |
+| POST | `/carpool/rides/{id}/board` `{pin}` | Șoferul introduce codul de urcare al pasagerului: abia acum primește banii. |
+| POST | `/carpool/bookings/{id}/decide` `{accept}` | Șoferul acceptă sau refuză o cerere (la cursele cu `instant: false`). |
+| DELETE | `/carpool/bookings/{id}` | Pasagerul renunță: toți banii înapoi devreme, jumătate târziu (24 de ore la carpooling, 2 la certificate). |
+| POST | `/carpool/bookings/{id}/rate` `{stars, comment?}` | Nota pasagerului, după drum. Cu 3 note și media de cel mult 3, șoferul nu mai publică. |
+| POST | `/carpool/bookings/{id}/report` `{reason}` | Sesizare către organizator. |
+| GET | `/me/carpool` | `MyCarpool`: starea de șofer, cursele mele cu pasagerii, locurile mele (cu `pin`), vârfurile (șoferi certificați). |
+| GET | `/carpool/admin` | Organizator: șoferii (fără documente și fără motive), sesizările, vârfurile, parcarea. |
+| POST | `/carpool/admin/drivers/{user_id}/certify` `{approve, identity, car, contract}` | Organizatorul dă eticheta `certified` unui șofer cu dosarul trecut (toate cele trei bife) sau i-o retrage. |
+| POST | `/carpool/admin/peaks` `{kind: "exit" \| "arrival", minutes}` | Demo: simulează un vârf; șoferii certificați sunt anunțați. |
+
+**Vârfurile** vin din program (sosiri cu o oră înaintea primului concert al serii, plecări la sfârșitul ultimului). Șoferii certificați primesc o notificare cu două ore înainte, o singură dată pe vârf. Nu există proces de fundal: verificarea se face când cineva deschide pagina.
+
+## Autobuze (#276; nucleu: Ayan, rute și pagini: Robert)
+
+Liniile, orarul, cursele, harta și „Modul șofer” sunt ale lui Robert (`app/buses/**`, `routers/buses.py`, deja înregistrat cu prefixul `/api`). Nucleul dă produsul din coș, biletul, locurile ocupate și pozițiile. Rutele HTTP de autobuz le scrie Robert; aici e ce are la îndemână.
+
+**Rolul `driver` și contul de demo**
+- `User.role` poate fi `driver`: șoferul de autobuz. Rutele lui se păzesc cu `auth.require_role("driver")` (401 fără cont, 403 cu alt rol).
+- Contul de demo e `sofer@wavez.demo` (Mihai Dobre), cu aceeași parolă de demo. Pe pagina de intrare are `kind: "driver"`.
+- **Nu e același lucru cu șoferul din carpooling.** Acolo, „șofer verificat” și „NIBIRU Certified” sunt etichete calculate din verificarea documentelor și le poate avea orice cont, oricare i-ar fi rolul. Mihai le are pe amândouă: rolul `driver` pentru autobuz și verificarea pentru mașină. Una nu rezultă din cealaltă.
+- În pagină: `isDriver(user)` din `src/api/client.ts`. Tipul `User.role` din `types.ts` primește `driver` după ce `ROLE_LABEL` din `Layout.tsx` (Denis) are și el eticheta.
+
+**Produsele: `backend/app/data/buses.json` (al lui Robert)**
+
+Nucleul citește doar cheia `products`; restul fișierului (linii, stații, orar) e al lui Robert. Dacă fișierul lipsește, aplicația pornește fără produse de autobuz. Un produs greșit oprește pornirea, ca la `bookables.json`.
+
+```json
+{
+  "lines": [],
+  "products": [{
+    "sku": "bus-nord", "name": "Autobuz, linia Nord", "kind": "transport", "needs_selection": "bus",
+    "base_price": 7, "stock": 100000, "line": "nord", "seats": 50, "standing_max": 15,
+    "prices": {
+      "mamaia": {"seat": 60, "free": 30},
+      "eforie-sud": {"seat": 30, "free": 14, "standing": 7}
+    }
+  }]
+}
+```
+- **Un produs pe linie, nu un SKU pe stație și fel de loc.** Prețul de bază se ia din `prices[stația de urcare][felul locului]`, după `selection`. Comisioanele se adaugă ca la orice produs (`fees` din produs sau politica generală).
+- `base_price` e prețul „de la” arătat în catalog. `stock` e cerut de formatul comun, dar nu se scade: locurile se numără pe cursă.
+- O stație fără `standing` în tabel nu vinde locuri în picioare. `seats` (implicit 50) e numărul de locuri numerotate, `standing_max` (implicit 15) e limita de locuri în picioare pe cursă. Un autobuz suplimentar e o cursă cu alt id.
+
+**`selection` în coș** (`addItem(sku, qty, selection)`, toate valorile sunt text)
+
+| Felul locului | `selection` |
+|---|---|
+| scaun nerezervat, orice cursă din zi | `{date, stop, kind: "free"}` |
+| în picioare, pe o cursă | `{date, time, run, stop, kind: "standing"}` |
+| scaun rezervat, numerotat | `{date, time, run, stop, kind: "seat", seat}` |
+
+- `date` e `AAAA-LL-ZZ`, `time` e ora plecării din stație (`HH:MM`), `run` e id-ul cursei (cel mult 60 de caractere), `seat` e numărul locului.
+- 400 dacă lipsește ceva sau stația nu vinde acel fel de loc. 409 dacă locul e deja luat (plătit sau ținut în alt coș) ori nu mai sunt locuri în picioare. Un loc numerotat se cumpără câte unul pe linie de coș.
+- Locul din coș e ținut cât ține rezervarea coșului (10 minute).
+- **Regulile lui Robert** (cursa există și e pe linia produsului, ora se potrivește, rezervarea se închide cu o oră înainte): dacă `app/buses/store.py` are `check_availability(sku, qty, selection)`, coșul o cheamă la adăugare, la schimbarea cantității și încă o dată la plată. Ridică `Invalid` (400) sau `Conflict` (409) din `app.core.errors`.
+
+**Biletul**
+
+Biletul de autobuz e un `Ticket` obișnuit: apare în comandă și în `/me/orders`, are QR, se activează pe telefon cu `POST /tickets/{code}/device-key` și se poate da copilului. În plus:
+- `run_id`: cursa (lipsește la scaunul nerezervat);
+- `seat`: locul numerotat (cu `run_id` și fără `seat`, biletul e „în picioare”);
+- `valid_on`: `AAAA-LL-ZZ HH:MM` pe o cursă, `AAAA-LL-ZZ` la scaunul nerezervat. Rămâne o dată, ca paginile de bilet să o arate ca până acum.
+
+**`app/core/bus.py` (Ayan), pentru rutele lui Robert**
+```python
+price_table(sku) -> dict                 # {stație: {fel: {base_price, fees, price_total}}}
+occupancy(run_id) -> dict                # {run_id, seats_taken, seats_held, standing, standing_held}
+free_tickets(day, sku=None) -> int       # bilete fără loc rezervat valabile în ziua aceea
+ticket(code) -> dict                     # {code, status, checked_in_at, holder_name, sku, product_name, line, run_id, seat,
+                                         #  kind, stop, date, time, valid_on, owner_id, assigned_to}
+tickets_of(user_id) -> list[dict]        # biletele de autobuz ale contului, ca ticket()
+board(qr_payload, run_id, day, line=None) -> dict   # urcarea: verifică QR-ul ca poarta și marchează biletul folosit
+claim_seats(run_id, seats, ticket_codes=None, user_id=None)   # ocupă locuri, toate sau niciunul; Conflict dacă unul e luat
+release_seats(run_id, seats) -> int
+set_position(run_id, lat, lng, heading=None, speed=None) -> dict   # {run_id, lat, lng, heading, speed, at}
+position(run_id) -> dict | None
+positions(max_age_seconds=None) -> list[dict]
+clear_position(run_id)
+```
+- `board` acceptă QR-ul viu (`VALURI2`, semnat de telefon) și pe cel fix doar pentru un bilet neactivat, exact ca la poartă; o copie ajunge ca alertă la organizator și la proprietar. Biletul cu cursă urcă doar pe cursa lui. Cel fără loc rezervat urcă pe orice cursă din ziua lui și, dacă dai `line`, doar pe linia lui. Erori: `Invalid` (QR greșit, alt fel de bilet), `Conflict` (altă cursă, altă zi, deja folosit), `NotFound`.
+- La plată, nucleul ocupă singur locurile numerotate. `claim_seats` e pentru un loc dat pe loc de șofer.
+- Pozițiile: se păstrează doar ultima pe cursă, fără istoric.
+
+**Tabele (`app/core/db.py`)**
+- `bus_positions`: `run_id` (cheie), `lat`, `lng`, `heading`, `speed`, `at`.
+- `bus_seats`: `run_id` + `seat` (cheia primară, deci unice împreună), `ticket_code`, `user_id`, `created_at`.
+- `tickets` are două coloane noi, `run_id` și `seat`. Bazele existente le primesc singure la pornire.
+
+**Limite (`ratelimit.py`):** `POST /api/bus/position` 30 pe minut, `POST /api/bus/scan` 60 pe minut, pe IP.
+
+**Legătura cu carpooling:** `carpool.seats_leaving(start, end) -> int` din `app/core/carpool.py`: câte locuri oferă cursele deschise care pleacă din festival (direcția `from`) în fereastra `[start, end)`. `start` și `end` sunt `datetime` sau text ISO. Se numără locurile oferite, nu cele rămase libere.
+
 ## Interfața Python internă (pentru tool-urile asistentului)
 
 Petru nu apelează HTTP-ul propriu, ci importă direct funcțiile de mai jos.
@@ -656,3 +767,27 @@ galaxy() -> dict                             # {name, tagline, planets}
 ## Tipurile
 
 Lista completă e în `frontend/src/api/types.ts`. Câmpurile JSON sunt în snake_case și sunt identice pe backend și pe frontend.
+
+## Drum: autobuze (Robert, #276)
+
+Liniile prin stațiuni spre NIBIRU (Costinești) și înapoi, din `backend/app/data/buses.json`. Plecări la 30 de minute,
+mai dese și cu mai multe autobuze la orele aglomerate; autobuze suplimentate când rezervările trec de 80%.
+Prețul depinde de stație: **scaun rezervat** = dublu, **nerezervat** = prețul stației (orice cursă a zilei),
+**în picioare** = jumătate (doar din stațiile la cel mult 30 de minute). Rezervare până cu o oră înainte,
+anulare gratuită cu cel puțin 2 ore înainte. Plata e simulată; până la #276 rezervările stau în docstore (`bus.bookings`).
+Rutele sunt incluse din `routers/community.py` până le înregistrează Ayan.
+
+| Metodă | Cale | Corp | Răspuns |
+|---|---|---|---|
+| GET | `/api/bus/lines` | — | linii, stații (`minutes`, `prices`, `standing`), festivalul, regulile |
+| GET | `/api/bus/departures?line=&stop=&direction=to\|back&day=` | — | plecările zilei din stație: `at`, `arrives_at`, `buses`, `planned_buses`, `reserved_left`, `standing_left`, `bookable`; plus `prices`, `free_left` |
+| GET | `/api/bus/runs/{id}` | — | cursa cu stațiile și orele, `taken` = `[autobuz, loc]` ocupate |
+| GET | `/api/bus/live` | — | `buses[]`: autobuzele pe drum acum (după orar sau GPS-ul șoferului, `live`), cu stația următoare |
+| POST | `/api/bus/book` | `{line, direction, stop, kind: reserved\|free\|standing, run_id?, day?, bus?, seat?}` | rezervarea plătită (simulat), cu `qr` (`WZB.<cod>.<semnătură>`) |
+| GET | `/api/me/bus` | — | biletele mele de autobuz, cu `eta` (când ajunge autobuzul în stația mea) |
+| DELETE | `/api/me/bus/{code}` | — | anulează (gratuit cu cel puțin 2 ore înainte) |
+| GET / POST | `/api/bus/driver`, `/driver/start {run_id}`, `/driver/position {lat, lng, heading?, speed?}`, `/driver/finish`, `/driver/scan {token}` | | modul șofer: rol `driver` (de la Ayan, #276) sau `organizer` |
+
+Helios: `bus_departures`, `my_bus`, `book_bus` (deschide `/drum?tab=autobuze&linie=&statie=&sens=&zi=&cursa=&fel=`),
+iar `GET /api/assistant/nudge` are și `bus` („Autobuzul tău ajunge la Mamaia în 13 minute, locul 7”).
+

@@ -1,7 +1,7 @@
-// Ruta pe planul NIBIRU: pe aleile reale (map3d/nibiru/lanes.ts), până la cel mai apropiat loc cerut. Totul se calculează în browser.
-import { LANES, RINGS } from './map3d/nibiru/lanes'
+// Ruta pe planul festivalului: pe aleile lui reale (NIBIRU sau unul din map3d/sites.ts), până la cel mai apropiat loc cerut. Totul se calculează în browser.
+import { LANES, RINGS, type Lane } from './map3d/nibiru/lanes'
 import { planTrip, type RouteMode, type RouteZone, type Trip } from './crowdRoute'
-import { onPlan, planDistance } from './plan'
+import { onPlan, planDistance, worldOf } from './plan'
 
 export type Point = [number, number]
 /** Orice are un loc pe desen: un loc de pe hartă sau o zonă. `map_xy` e în procente. */
@@ -9,6 +9,8 @@ export interface Spot {
   slug: string
   name: string
   map_xy?: [number, number]
+  /** pe unde se intră, dacă nu prin mijlocul locului */
+  door_xy?: [number, number]
 }
 /** Curbe cubice: punctul de start, apoi câte trei puncte (control, control, capăt), în viewBox 1000 × 640. */
 export type Curve = Point[]
@@ -42,34 +44,50 @@ function smooth(points: Point[]): Point[] {
 
 // Aleile se opresc la marginea rondurilor, iar cercul din jurul lor le leagă
 const PX = 0.24
-const LINES: Point[][] = [
-  ...LANES.flatMap(({ at }) => {
+const WALL = 1300 // prin ziduri și clădiri nu se trece
+type Cut = (a: Point, b: Point) => number
+interface Graph { nodes: Point[]; edges: [number, number][][]; cut: Cut }
+/** Aleile de la Costinești, pe desenul planului. */
+export const laneLines = (lanes: Lane[]): Point[][] => [
+  ...lanes.flatMap(({ at }) => {
     const parts: Point[][] = [[]]
     for (const p of smooth(at)) if (RINGS.some(([x, y, r]) => dist(p, [x, y]) < (r * 0.74) / PX)) parts.push([]); else parts[parts.length - 1].push(p)
     return parts.filter((p) => p.length > 1)
   }),
   ...RINGS.map(([x, y, r]) => Array.from({ length: 17 }, (_, i): Point => [x + (Math.cos(i * 0.3927) * r * 0.78) / PX, y + (Math.sin(i * 0.3927) * r * 0.78) / PX])),
 ].map((line) => line.map(onPlan))
-
-const NODES = LINES.flat()
-const EDGES: [number, number][][] = NODES.map(() => [])
-const link = (a: number, b: number) => {
-  const d = dist(NODES[a], NODES[b])
-  EDGES[a].push([b, d])
-  EDGES[b].push([a, d])
-}
-{
-  const starts = LINES.map((_, i) => LINES.slice(0, i).reduce((n, l) => n + l.length, 0))
-  LINES.forEach((line, i) => line.slice(1).forEach((_, k) => link(starts[i] + k, starts[i] + k + 1)))
+function graphOf(lines: Point[][], blocked?: Lanes['blocked']): Graph {
+  const cut: Cut = (a, b) => (blocked?.(worldOf(a), worldOf(b)) ? WALL : 0)
+  const nodes = lines.flat()
+  const edges: [number, number][][] = nodes.map(() => [])
+  const link = (a: number, b: number, wall = 0) => {
+    const d = dist(nodes[a], nodes[b]) + wall
+    edges[a].push([b, d])
+    edges[b].push([a, d])
+  }
+  let start = 0
+  for (const line of lines) {
+    line.slice(1).forEach((_, k) => link(start + k, start + k + 1))
+    start += line.length
+  }
   // unde două alei se ating sau se încrucișează, se trece de pe una pe alta
-  NODES.forEach((a, i) => { for (let j = i + 2; j < NODES.length; j++) if (dist(a, NODES[j]) < JOIN) link(i, j) })
+  nodes.forEach((a, i) => { for (let j = i + 2; j < nodes.length; j++) if (dist(a, nodes[j]) < JOIN) link(i, j, cut(a, nodes[j])) })
+  return { nodes, edges, cut }
 }
+/** Aleile unui festival. Graful se face o singură dată, la prima rută. */
+export interface Lanes { slug: string; lines: () => Point[][]; /** vezi World.pace */ pace?: number; /** vezi World.blocked; în unități 3D */ blocked?: (a: Point, b: Point) => boolean }
+const NIBIRU: Lanes = { slug: 'valuri', lines: () => laneLines(LANES) }
+const graphs: Record<string, Graph> = {}
+const graphFor = (site: Lanes) => (graphs[site.slug] ??= graphOf(site.lines(), site.blocked))
 
-const toPoint = (p: Spot): Point | null => (p.map_xy ? [p.map_xy[0] * 10, p.map_xy[1] * 6.4] : null)
+const toPoint = (p: Spot): Point | null => {
+  const at = p.door_xy ?? p.map_xy
+  return at ? [at[0] * 10, at[1] * 6.4] : null
+}
 
 /** Drumul cel mai ieftin între două puncte din desen, pe alei. `factor` scumpește bucățile aglomerate. */
-function walk(from: Point, to: Point, factor: (a: Point, b: Point) => number): Point[] {
-  const cost = NODES.map((n) => dist(from, n) * OFF_PATH)
+function walk({ nodes: NODES, edges: EDGES, cut }: Graph, from: Point, to: Point, factor: (a: Point, b: Point) => number): Point[] {
+  const cost = NODES.map((n) => dist(from, n) * OFF_PATH + cut(from, n))
   const prev = NODES.map(() => -1)
   const open = new Set(NODES.keys())
   while (open.size) {
@@ -84,12 +102,14 @@ function walk(from: Point, to: Point, factor: (a: Point, b: Point) => number): P
       }
     }
   }
-  let best = { line: [from, to], cost: dist(from, to) * OFF_PATH }
+  let best = { line: [from, to], cost: dist(from, to) * OFF_PATH + cut(from, to) }
   let last = -1
   NODES.forEach((n, i) => {
     const total = cost[i] + dist(n, to) * OFF_PATH
-    if (total < best.cost) {
-      best = { line: [], cost: total }
+    if (total >= best.cost) return
+    const all = total + cut(n, to)
+    if (all < best.cost) {
+      best = { line: [], cost: all }
       last = i
     }
   })
@@ -107,18 +127,18 @@ export interface Route extends Trip<Point> {
 }
 
 interface Options {
-  /** aleile sunt doar pe planul NIBIRU; pe celelalte planete mergem drept */
-  alleys?: boolean
+  /** pe aleile cui mergem; pe planetele fără plan propriu (`null`) mergem drept */
+  site?: Lanes | null
   zones?: RouteZone[]
   mode?: RouteMode
 }
 
 /** Ruta între două locuri, pe lângă zonele aglomerate. */
-export function routeBetween(from: Spot, to: Spot, { alleys = true, zones = [], mode = 'calm' }: Options = {}): Route | undefined {
+export function routeBetween(from: Spot, to: Spot, { site = NIBIRU, zones = [], mode = 'calm' }: Options = {}): Route | undefined {
   const start = toPoint(from)
   const end = toPoint(to)
   if (!start || !end || dist(start, end) < 1) return undefined
-  return { from, to, ...planTrip(zones, mode, (cost) => (alleys ? walk(start, end, cost) : [start, end]), (p) => p, planDistance) }
+  return { from, to, ...planTrip(zones, mode, (cost) => (site ? walk(graphFor(site), start, end, cost) : [start, end]), (p) => p, planDistance, site?.pace) }
 }
 
 /** Ruta până la locul din `targets` la care ajungi cel mai repede, cu tot cu aglomerația de pe drum. */

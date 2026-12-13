@@ -41,7 +41,7 @@ def people(user: dict = Depends(auth.require_user)) -> list[dict]:
 @router.post("/location/sightings", status_code=204)
 def sightings(body: SightingsBody, user: dict = Depends(auth.require_user)) -> Response:
     """Răspunsul e mereu gol: nu spunem al cui e un cod și nici dacă există."""
-    location.sightings(user["id"], body.codes, body.lat, body.lng, body.accuracy, body.zone)
+    location.sightings(user["id"], body.codes, body.lat, body.lng, body.accuracy, body.zone, body.rssi)
     return Response(status_code=204)
 
 
