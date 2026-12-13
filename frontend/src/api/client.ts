@@ -20,6 +20,7 @@ import type {
   GateEventKind,
   GateOverview,
   LiveStatus,
+  StandsNow,
   Lodging,
   ModerationResult,
   PointsSummary,
@@ -502,6 +503,8 @@ export const getTrips = (f: { date?: string; from?: string } = {}) => api<Transp
 export const getLodging = () => api<Lodging[]>('/lodging') // public
 /** harta live pentru vizitatori: aglomerație pe zone și avertizări */
 export const getLive = () => api<LiveStatus>('/live') // public
+/** ce se vinde la standuri și cât se stă la coadă acum (simulat) */
+export const getStands = () => api<StandsNow>('/stands') // public
 /** tabloul organizatorului, cu estimarea pe 30 de minute (rol `organizer`) */
 export const getOrganizerLive = () => api<LiveStatus>('/organizer/live')
 /** demo: pornește un scenariu simulat (rol `organizer`) */

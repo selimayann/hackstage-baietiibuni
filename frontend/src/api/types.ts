@@ -763,6 +763,31 @@ export interface SafetyAlert {
   created_at: ISODate
 }
 
+/** un produs căutat la standuri (GET /stands) */
+export interface StandProduct { slug: string; name: string; adults_only: boolean }
+
+/** Un stand și coada de acum (simulată). `slug` e și locul de pe hartă. */
+export interface Stand {
+  slug: string
+  name: string
+  map_xy: [number, number]
+  /** slug-urile produselor; primul e cel principal */
+  products: string[]
+  /** de unde știm coada; `none`: standul n-are cum s-o spună sau nu vrea s-o arate */
+  source: 'orders' | 'payments' | 'none'
+  level: 'ok' | 'busy' | 'crowded' | 'unknown'
+  /** doar din comenzi */
+  wait_minutes: number | null
+  pending: number | null
+  /** cu câte minute crește coada pe minut */
+  growth: number
+  /** minutele cu care o comparăm cu celelalte, cu tot cu nesiguranța */
+  expected: number
+  /** cât de plin e în jur, indiferent de coadă */
+  area: CrowdLevel
+}
+export interface StandsNow { products: StandProduct[]; stands: Stand[] }
+
 /** Datele sunt SIMULATE (nu avem senzori reali). */
 export interface LiveStatus {
   updated_at: ISODate

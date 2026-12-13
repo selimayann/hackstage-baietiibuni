@@ -399,6 +399,7 @@ Content-Type: application/json
 | GET | `/lodging` | public. `Lodging[]`, cu `verified` și `verified_checks`. |
 | GET | `/live` | public. `LiveStatus` pentru vizitatori: aglomerația pe zone și avertizările care îi privesc. Fără estimare. |
 | GET | `/organizer/live` | Rol `organizer`. `LiveStatus` cu estimarea pe 30 de minute și toate avertizările. |
+| GET | `/stands` | public. `StandsNow`: `products` (ce se caută la standuri, cu `adults_only`) și `stands`, fiecare cu produsele lui și coada de acum (simulată). `source` spune de unde știm coada: `orders` (are `wait_minutes` și `pending`), `payments` (doar `level`) sau `none` (`level: unknown`). `growth` și `expected` sunt pentru ordonare; `area` e cât de plin e în jur, separat de coadă. `GET /places` nu trimite coada. |
 | POST | `/organizer/simulate` `{scenario}` | Rol `organizer`. `normal`, `surge` (o zonă se umple) sau `heat` (caniculă). Pentru demo. |
 
 - **Datele live sunt simulate** și pagina spune asta. `level`: `ok` sub 60% din capacitate, `busy` sub 80%, `crowded` sub 95%, `danger` peste.
