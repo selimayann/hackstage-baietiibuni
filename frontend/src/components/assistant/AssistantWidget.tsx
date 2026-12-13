@@ -705,18 +705,12 @@ export default function AssistantWidget() {
           )}
 
           {onlyGreeting && (
-            <div className="zirka-msg flex items-center gap-4 px-1 pt-2 lg:gap-6 lg:pt-6">
-              <span className="shrink-0">
-                <ZirkaOrb state={orbState} level={voice.level} size={76} />
-              </span>
-              <div className="min-w-0">
-                <p className="font-display text-[28px] leading-none font-bold tracking-tight lg:text-[44px]">
-                  {user?.first_name ? `${hello()}, ${user.first_name}.` : `${hello()}.`} Sunt <span className="text-wave">{ASSISTANT_NAME}</span>
-                </p>
-                <p className="mt-2 max-w-[52ch] text-[15px] leading-relaxed text-muted lg:text-base">
-                  Îți fac un plan cu buget, îți găsesc prietenii, te duc unde ai nevoie în aplicație și te ajut și fără semnal. Ține apăsat pe soare ca să-mi vorbești, de pe orice pagină.
-                </p>
-              </div>
+            // soarele e deja în antet: aici doar salutul și o propoziție, ca propunerile să încapă fără derulare
+            <div className="zirka-msg px-1 pt-2 lg:pt-4">
+              <p className="font-display text-[26px] leading-tight font-bold tracking-tight lg:text-[36px]">
+                {user?.first_name ? `${hello()}, ${user.first_name}.` : `${hello()}.`} Cu ce te ajut?
+              </p>
+              <p className="mt-1.5 text-[14px] text-muted">Scrie, sau ține apăsat pe soare și vorbește.</p>
             </div>
           )}
 
