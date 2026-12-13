@@ -293,6 +293,15 @@
       "image_url": null
     },
     {
+      "slug": "ian",
+      "name": "Ian",
+      "genres": [
+        "hip-hop"
+      ],
+      "bio": "A cântat la Beach, Please! (concertul din „Captură live”, reluare demo).",
+      "image_url": null
+    },
+    {
       "slug": "ian-azteca",
       "name": "Ian x Azteca",
       "genres": [

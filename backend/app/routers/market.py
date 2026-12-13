@@ -66,6 +66,8 @@ class MerchAnalyzeBody(BaseModel):
     artist_slug: str | None = Field(None, max_length=60)
     # cadru dintr-un live video: doar cu artistul clar în cadru (nu lumini, ecrane sau public)
     live: bool = False
+    # cum arată artistul la concertul ăsta (haine, păr), ca AI-ul să nu aleagă alt om de pe scenă
+    look: str | None = Field(None, max_length=160)
 
 
 class MerchStylizeBody(BaseModel):
@@ -109,7 +111,7 @@ def merch_options():
 
 @router.post("/merch/analyze")
 def merch_analyze(body: MerchAnalyzeBody, user: dict = Depends(auth.require_user)):
-    return merch.analyze(user, body.image, body.width, body.height, body.artist_slug, live=body.live)
+    return merch.analyze(user, body.image, body.width, body.height, body.artist_slug, live=body.live, look=body.look)
 
 
 @router.post("/merch/stylize")

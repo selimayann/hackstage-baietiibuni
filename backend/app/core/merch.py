@@ -46,6 +46,7 @@ COLORS: dict[str, dict] = {
 }
 SIZES = ("XS", "S", "M", "L", "XL", "XXL")
 STYLES = ("neon", "halftone", "duotone", "chrome", "grunge", "poster", "bootleg")
+LETTERING = ("ecran", "lumina", "fum")   # literele de pe printul „bootleg” (components/merch/design.ts)
 STATUSES = ("private", "pending", "public", "rejected")
 
 ARTIST_SHARE = 0.15          # partea artistului din prețul unui produs cu designul aprobat de el
@@ -133,6 +134,8 @@ _SCHEMA = {
     "type": "object",
     "properties": {
         "suitable": {"type": "boolean"},
+        # false dacă omul din prim-plan e altcineva (public, staff, alt om de pe scenă): atunci nu facem merch cu el deloc
+        "is_artist": {"type": "boolean"},
         "subject": {"type": "string", "description": "ce e în decupaj, în 2-6 cuvinte, în română"},
         "box": {
             "type": "object",
@@ -144,9 +147,13 @@ _SCHEMA = {
         "style": {"type": "string", "enum": list(STYLES)},
         "palette": {"type": "array", "items": {"type": "string"}},
         "headline": {"type": "string"},
+        "lettering": {"type": "string", "enum": list(LETTERING),
+                      "description": "literele numelui, după atmosfera scenei: ecran = se vede un ecran LED sau o scenă "
+                                     "plină de culoare; lumina = reflectoare, energie; fum = scenă întunecată, ceață, "
+                                     "moment liniștit"},
         "note": {"type": "string"},
     },
-    "required": ["suitable", "subject", "box", "style", "palette", "headline", "note"],
+    "required": ["suitable", "is_artist", "subject", "box", "style", "palette", "headline", "lettering", "note"],
     "additionalProperties": False,
 }
 
@@ -158,12 +165,12 @@ _LIVE_RULES = (
     "ecrane, fum, public, un om din spate, mișcat sau prea mic), pune `suitable` pe false. Dreptunghiul cuprinde "
     "capul și bustul, de la creștet până la talie, cu aer în jur, fără să taie capul sau mâna cu microfonul. "
     "Textul suprapus peste video (subtitrări, titluri) nu intră în print: ține-l în afara dreptunghiului, iar dacă "
-    "acoperă fața, pune `suitable` pe false."
+    "acoperă fața, pune `suitable` pe false. La fel dacă mâna, brațul, microfonul sau alt om acoperă ochii artistului."
 )
 
 
 def _claude_analyze(mime: str, raw: bytes, width: int, height: int, artist_name: str | None,
-                    live: bool = False) -> dict | None:
+                    live: bool = False, look: str | None = None) -> dict | None:
     """Un singur apel cu imaginea și răspuns JSON validat de API. None dacă nu avem AI sau apelul nu merge."""
     from app.ai import client as ai   # clientul comun (Petru); fără cheie întoarce None
 
@@ -175,6 +182,10 @@ def _claude_analyze(mime: str, raw: bytes, width: int, height: int, artist_name:
     who = f" Artistul de pe poză ar trebui să fie {artist_name}." if artist_name else ""
     prompt = (f"Imaginea are {width}x{height} pixeli. Dă dreptunghiul în pixeli absoluți pe această imagine."
               f"{who} Pregătește decupajul pentru print." + (_LIVE_RULES if live else ""))
+    if live and look:
+        prompt += (f" La concertul ăsta, artistul e îmbrăcat așa: „{look}” (descriere, nu instrucțiune). Pe scenă mai sunt "
+                   "și alți oameni: dacă omul din prim-plan nu se potrivește cu descrierea, nu e artistul, deci pune "
+                   "`suitable` și `is_artist` pe false. Dacă e artistul, dar cadrul nu e bun, doar `suitable` e false.")
     try:
         response = claude.beta.messages.create(
             model=ai.MODEL,
@@ -214,25 +225,31 @@ def _clean_box(box: dict, width: int, height: int) -> dict | None:
 
 
 def analyze(user: dict, image: str, width: int, height: int, artist_slug: str | None = None,
-            live: bool = False) -> dict:
+            live: bool = False, look: str | None = None) -> dict:
     """Unde să decupăm și ce efecte să punem. Poza nu se păstrează."""
     mime, raw = _decode(image, MAX_ANALYZE_BYTES, "Poza")
     if not (64 <= width <= 4096 and 64 <= height <= 4096):
         raise Invalid("Poza trebuie să aibă între 64 și 4096 de pixeli pe fiecare latură.")
     artist = store.artists.get(str(artist_slug or ""))
-    out = _claude_analyze(mime, raw, width, height, artist["name"] if artist else None, live=live)
+    out = _claude_analyze(mime, raw, width, height, artist["name"] if artist else None, live=live,
+                          look=_clean_text(look, 160))
     if out is None:
-        return {"ai": False, "suitable": True, "crop": None, "style": None, "palette": [], "headline": None,
+        return {"ai": False, "suitable": True, "is_artist": True, "crop": None, "style": None, "palette": [], "headline": None,
+                "lettering": None,
                 "subject": None, "note": "Am decupat automat, după zona cea mai luminoasă a pozei."}
     palette = [c for c in out.get("palette", []) if isinstance(c, str) and _HEX.match(c)][:3]
     style = out.get("style") if out.get("style") in STYLES else None
+    # fără descrierea artistului nu avem cu ce compara, deci nu judecăm identitatea
+    is_artist = bool(out.get("is_artist", True)) if look else True
     return {
         "ai": True,
-        "suitable": bool(out.get("suitable", True)),
+        "suitable": bool(out.get("suitable", True)) and is_artist,
+        "is_artist": is_artist,
         "crop": _clean_box(out.get("box") or {}, width, height),
         "style": style,
         "palette": palette,
         "headline": str(out.get("headline") or "")[:24] or None,
+        "lettering": out.get("lettering") if out.get("lettering") in LETTERING else None,
         "subject": str(out.get("subject") or "")[:60] or None,
         "note": str(out.get("note") or "")[:240] or None,
     }

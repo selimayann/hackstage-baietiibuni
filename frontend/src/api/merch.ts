@@ -28,10 +28,14 @@ export interface MerchAnalysis {
   /** false: fără AI pe server, pagina decupează singură */
   ai: boolean
   suitable: boolean
+  /** false: omul din cadru e altcineva (public, staff), deci nu se face merch cu el nici la cerere */
+  is_artist: boolean
   crop: CropBox | null
   style: MerchStyle | null
   palette: string[]
   headline: string | null
+  /** cum arată literele la „Bootleg rap”, după atmosfera cadrului (doar la cadrele din live) */
+  lettering: 'ecran' | 'lumina' | 'fum' | null
   subject: string | null
   note: string | null
 }
@@ -84,7 +88,7 @@ const post = (body?: unknown): RequestInit => ({ method: 'POST', body: body === 
 
 export const getMerchOptions = () => api<MerchOptions>('/merch') // public
 /** cere cont. Poza nu se păstrează. */
-export const analyzeMerchPhoto = (body: { image: string; width: number; height: number; artist_slug?: string; live?: boolean }) =>
+export const analyzeMerchPhoto = (body: { image: string; width: number; height: number; artist_slug?: string; live?: boolean; look?: string }) =>
   api<MerchAnalysis>('/merch/analyze', post(body))
 /** cere cont și `MerchOptions.stylize`. Întoarce un PNG/WebP transparent (data URL), nepăstrat pe server. */
 export const stylizeMerch = (body: { image: string; style: MerchStyle; palette: string[] }) =>
