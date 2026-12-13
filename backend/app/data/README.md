@@ -9,6 +9,7 @@ Fiecare fișier are un singur owner. Nimic NIBIRU: nume, texte, poze și artișt
 | `lodging.json` | Onete | cazările verificate |
 | `zones.json` | Onete | zonele fiecărei planete: rază pentru GPS, locul pe desen, aglomerația obișnuită |
 | `places.json` | Onete | pinii de pe hartă |
+| `nibiru-logo.svg` | Alex | logo-ul NIBIRU, public pe nibiru.net, cu acordul lui Andrei Șelaru (CEO Beach, Please!); pe printurile de merch de demo |
 | `products.json` | Onete | ce se găsește la standuri și cât de căutate sunt (demo, nu meniurile reale) |
 | `locations.json` | Onete | locațiile (scene, curte, faleză, camping, padel) |
 | `faq.json` | Onete | întrebări frecvente |
