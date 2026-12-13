@@ -51,7 +51,7 @@ export function FollowUps({ items, onPick, className = '' }: { items: string[]; 
   if (!items.length) return null
   return (
     <div className={`zirka-msg ${className}`}>
-      <p className="mb-2 text-xs font-bold text-faint">Te mai pot ajuta cu</p>
+      <p className="mb-2 text-xs font-bold text-faint">Vă mai pot ajuta cu</p>
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
         {items.map((p) => (
           <button
