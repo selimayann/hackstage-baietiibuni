@@ -85,7 +85,7 @@ export default function Buses() {
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="lg:sticky lg:top-20">
         <Suspense fallback={<div className="aspect-square w-full rounded-2xl bg-surface" />}>
-          <BusMap lines={lines} stop={stop} runId={nextMine?.run_id} />
+          <BusMap lines={lines} line={line} stop={stop} runId={nextMine?.run_id} />
         </Suspense>
       </div>
       <div className="flex min-w-0 flex-col gap-6">
