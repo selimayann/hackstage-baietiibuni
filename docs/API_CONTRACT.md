@@ -659,6 +659,25 @@ clear_position(run_id)
 
 **Legătura cu carpooling:** `carpool.seats_leaving(start, end) -> int` din `app/core/carpool.py`: câte locuri oferă cursele deschise care pleacă din festival (direcția `from`) în fereastra `[start, end)`. `start` și `end` sunt `datetime` sau text ISO. Se numără locurile oferite, nu cele rămase libere.
 
+## Conturile de șofer de autobuz și schița autobuzului (Ayan)
+
+Server: `core/staff.py`, rutele din `routers/auth.py`. Pagini: `/organizator/soferi` (`pages/account/OrganizerDrivers.tsx`) și `/sofer` (`pages/account/DriverHome.tsx`). Tipuri și funcții: `src/api/staff.ts`.
+
+Șoferul nu își face singur cont. Organizatorul îl adaugă, contul primește rolul `driver` (cel cerut de „Modul șofer” din `app/buses`), iar șoferul intră cu un link de o singură folosire (72 de ore), fără parolă. Linkul e `/sofer?cod=<token>`. Rezervările și scanările rămân în `app/buses` (Robert); de aici doar se citesc.
+
+| Metodă | Rută | Ce face |
+|---|---|---|
+| GET | `/organizer/drivers` | Organizator: lista `DriverAccount` (activ sau dezactivat, ultima intrare, link nefolosit, autobuzul lui). |
+| POST | `/organizer/drivers` `{first_name, last_name, email, phone?, note?}` | Cont nou de șofer. Întoarce `{driver, link: {token, expires_at}}`. 409 dacă emailul are deja cont. |
+| PATCH | `/organizer/drivers/{id}` `{first_name?, last_name?, phone?, note?, active?, seats?, standing?}` | Modifică. `active: false` scoate rolul, sesiunile și linkurile; contul rămâne în listă. |
+| POST | `/organizer/drivers/{id}/link` | Link nou de intrare; cel vechi nu mai merge. |
+| DELETE | `/organizer/drivers/{id}` | Șterge contul făcut din tablou. Un cont care exista dinainte pierde doar rolul. Întoarce `{deleted, drivers}`. |
+| POST | `/auth/driver-link` `{token}` | Șoferul intră cu linkul: pune cookie-ul de sesiune și întoarce `AuthResult`. 401 dacă linkul e folosit, expirat sau anulat. |
+| GET | `/me/driver/bus?bus=1` | Șofer: `BusView`. Scaunele cursei pornite din „Modul șofer” (`free`, `expected`, `boarded`, `open-taken`), cu prenumele și stația, treptele de ocupare (`levels`), cei în picioare, avertizări. |
+| PUT | `/me/driver/bus` `{seats?, standing?}` | Șoferul își setează autobuzul (8–90 de scaune). Schimbă schița, nu și câte locuri se vând pe cursă. |
+
+Pentru `app/buses`: `staff.bus_settings(user)` întoarce `{seats, standing, numbered, custom}` pentru șoferul dat.
+
 ## Interfața Python internă (pentru tool-urile asistentului)
 
 Petru nu apelează HTTP-ul propriu, ci importă direct funcțiile de mai jos.

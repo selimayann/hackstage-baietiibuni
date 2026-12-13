@@ -25,7 +25,7 @@ const COUNTRIES = [
 /** Lista, plus valoarea contului dacă nu e în ea (ca să nu se piardă la salvare). */
 const options = (list: string[][], current: string) =>
   (current && !list.some(([v]) => v === current) ? [...list, [current, current]] : list).map(([value, label]) => ({ value, label }))
-const ROLE_LABEL: Record<string, string> = { artist: 'Cont de artist', organizer: 'Cont de organizator' }
+const ROLE_LABEL: Record<string, string> = { artist: 'Cont de artist', organizer: 'Cont de organizator', driver: 'Cont de șofer' }
 
 export default function Account() {
   const { user, loading, logout, updateProfile } = useAuth()
@@ -112,6 +112,20 @@ export default function Account() {
           Ieși din cont
         </Button>
       </div>
+
+      {/* șoferul de autobuz își setează aici autobuzul; organizatorul ține de aici conturile de șoferi */}
+      {user.role === 'driver' && (
+        <Card className="mt-6 flex flex-wrap items-center justify-between gap-4">
+          <p className="text-muted"><strong className="text-ink">Autobuzul meu.</strong> Setează câte scaune are și vezi cine stă pe fiecare loc.</p>
+          <Button to="/sofer">Deschide autobuzul meu</Button>
+        </Card>
+      )}
+      {user.role === 'organizer' && (
+        <Card className="mt-6 flex flex-wrap items-center justify-between gap-4">
+          <p className="text-muted"><strong className="text-ink">Șoferii de autobuz.</strong> Adaugă, modifică sau șterge conturile lor și dă-le linkul de intrare.</p>
+          <Button to="/organizator/soferi" variant="secondary">Conturile de șoferi</Button>
+        </Card>
+      )}
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_340px]">
         <section aria-labelledby="comenzi">
