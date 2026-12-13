@@ -9,6 +9,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEve
 import { Link, useNavigate } from 'react-router-dom'
 import { useZirkaVoice } from '../../components/assistant/useZirkaVoice'
 import { useCart } from '../../state/CartContext'
+import { useAuth } from '../../state/AuthContext'
 import { chatStream, getLive } from '../../api/client'
 import { isOffline, nextPrompts, offlineAnswer, warmOffline } from '../../components/assistant/offline'
 import { usePressToTalk } from '../../components/assistant/pressToTalk'
@@ -54,9 +55,11 @@ export default function Helios() {
   const crowdTip = tip && { text: tip.text, to: tip.to }
   const [liveStatus, setLiveStatus] = useState<string | null>(null)
   const navigate = useNavigate()
+  // biletele și prietenii se salvează pentru folosirea offline doar pentru un cont logat (#322: altfel 401 în consolă)
+  const { user } = useAuth()
   useEffect(() => {
-    if (navigator.onLine) void warmOffline(true)
-  }, [])
+    if (navigator.onLine) void warmOffline(!!user)
+  }, [user])
   const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine)
   useEffect(() => {
     const on = () => setOnline(true)
