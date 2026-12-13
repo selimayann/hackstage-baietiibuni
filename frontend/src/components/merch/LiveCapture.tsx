@@ -11,13 +11,14 @@ import { Clapperboard, FastForward, Film, ListVideo, MonitorPlay, Radio, Sparkle
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError } from '../../api/client'
 import {
-  analyzeMerchPhoto, createMerchDesign, stylizeMerch,
+  analyzeMerchPhoto, checkMerchFrames, createMerchDesign, stylizeMerch,
   type CropBox, type MerchDesign, type MerchOptions, type MerchProduct, type MerchStyle,
 } from '../../api/merch'
 import { useAuth } from '../../state/AuthContext'
 import { Badge, Button, Card, cn, Input, Select } from '../ui'
 import { autoCrop, cropToDataUrl, exportDesign, type Lettering, loadDesignFonts, PALETTES, renderDesign, STYLE_LABEL, type DesignSpec } from './design'
 import { demoMoments } from './moments'
+import MerchPreview, { type PreviewItem } from './MerchPreview'
 import TeeThumb from './TeeThumb'
 import { cutoutPerson, findPerson, loadPersonGate, type Person, personRank, type Silhouette } from './personGate'
 import type { PoseLandmarker } from '@mediapipe/tasks-vision'
@@ -238,6 +239,7 @@ export default function LiveCapture({ options, onSent }: { options: MerchOptions
   const [working, setWorking] = useState<string | null>(null)
   const [made, setMade] = useState<Made[]>([])
   const [spares, setSpares] = useState<Spare[]>([])
+  const [preview, setPreview] = useState<PreviewItem | null>(null)
   const [extra, setExtra] = useState(false)
   const [log, setLog] = useState<LogLine[]>([])
 
@@ -411,17 +413,20 @@ export default function LiveCapture({ options, onSent }: { options: MerchOptions
         const tries = pool.current.splice(0)
         let asked = 0
         let done = false
+        const held: [Candidate, string | null][] = []   // cadrele bune nefolosite, verificate la final de moment
         if (!tries.length) say(`La ${clock(m.at)} artistul nu se vede destul de bine. Trec mai departe.`, 'warn')
         for (const c of tries) {
           // după un refuz, cadrele aproape la fel (același plan cu publicul) nu mai merită un apel
-          if (done || asked >= TRIES || kept.current.some((x) => diff(x, c.print) < MIN_DIFF)) { spare(c, null); continue }
+          if (done || asked >= TRIES || kept.current.some((x) => diff(x, c.print) < MIN_DIFF)) { held.push([c, null]); continue }
           asked += 1
           refusal.current = null
           done = await makeDesign(c)
           if (!alive()) return
           if (done) setMarks((l) => [...l, { t: c.t!, kind: 'prins' }])
-          else spare(c, refusal.current)
+          else held.push([c, refusal.current])
         }
+        await keepSpares(held)
+        if (!alive()) return
         setWorking(null)
       }
       await skipTo(at, CONCERT.duration)
@@ -474,6 +479,34 @@ export default function LiveCapture({ options, onSent }: { options: MerchOptions
     pool.current.push({ frame: still, print, score: rank, at: new Date(), person, t, song: m && m.song_on_print !== false ? m.song : null })
     pool.current.sort((a, b) => b.score - a.score)
     pool.current.length = Math.min(pool.current.length, 4)
+  }
+
+  /**
+   * Din cadrele nefolosite ale unui moment, le păstrează doar pe cele cu artistul: întâi detectorul (fața liberă,
+   * filmat de aproape), apoi Claude, o singură dată pentru tot momentul (publicul și planurile largi ies).
+   */
+  async function keepSpares(held: [Candidate, string | null][]) {
+    const list = held
+      .filter(([c]) => !c.person || (c.person.close >= 0.22 && c.person.face >= 0.5))
+      .sort((a, b) => b[0].score - a[0].score)
+      .slice(0, 8)
+    if (!list.length) return
+    setWorking('Claude verifică celelalte cadre din moment…')
+    let ok: (boolean | null)[] = list.map(() => null)
+    try {
+      const thumbs = list.map(([c]) => {
+        const k = Math.min(1, 512 / Math.max(c.frame.width, c.frame.height))
+        const t = document.createElement('canvas')
+        t.width = Math.round(c.frame.width * k)
+        t.height = Math.round(c.frame.height * k)
+        t.getContext('2d')!.drawImage(c.frame, 0, 0, t.width, t.height)
+        return t.toDataURL('image/jpeg', 0.8)
+      })
+      ok = (await checkMerchFrames({ images: thumbs, artist_slug: cfg.current.artist, look: list[0][0].t === null ? undefined : CONCERT.look })).artist
+    } catch { /* fără verificare: rămân doar cadrele filmate de aproape */ }
+    for (const [i, [c, note]] of list.entries()) {
+      if (ok[i] === true || (ok[i] === null && (c.person?.close ?? 0) >= 0.35)) spare(c, note)
+    }
   }
 
   /** Pune deoparte un cadru bun nefolosit, ca omul să poată face tricou și din el. */
@@ -668,10 +701,11 @@ export default function LiveCapture({ options, onSent }: { options: MerchOptions
             <h2 id="modele-live" className="mb-3 text-2xl">Modelele făcute din live</h2>
             <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
               {made.map((m) => (
-                <Card as="li" key={m.id} padding="sm">
-                  <div className="rounded-2xl bg-canvas p-3">
+                <Card as="li" key={m.id} padding="sm" interactive>
+                  <button type="button" className="block w-full rounded-2xl bg-canvas p-3" aria-label={`Previzualizează ${m.title}`}
+                    onClick={() => setPreview({ title: m.title, image: m.image, product, color: cfg.current.color, subtitle: 'Așteaptă la organizator, apoi merge la artist.' })}>
                     <TeeThumb product={product} color={colorHex} image={m.image} className="mx-auto aspect-[29/34] w-full" label={m.title} />
-                  </div>
+                  </button>
                   <p className="mt-2 px-1 text-sm font-semibold leading-tight">{m.title}</p>
                   <div className="mt-1 flex flex-wrap gap-1 px-1">
                     <Badge tone="accent">La organizator</Badge>
@@ -683,10 +717,12 @@ export default function LiveCapture({ options, onSent }: { options: MerchOptions
           </section>
         )}
 
+        <MerchPreview item={preview} options={options} onClose={() => setPreview(null)} />
+
         {spares.length > 0 && (
           <section aria-labelledby="cadre-bune">
             <h2 id="cadre-bune" className="text-2xl">Alte cadre din concert</h2>
-            <p className="mb-3 mt-1 text-sm text-muted">Nu au ajuns pe tricou. Alege unul care îți place: Claude verifică întâi că în el e artistul, nu altcineva.</p>
+            <p className="mb-3 mt-1 text-sm text-muted">Nu au ajuns pe tricou, dar Claude a verificat că în ele e artistul. Alege unul care îți place și fă tricou din el.</p>
             <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">
               {spares.map((s) => (
                 <Card as="li" key={s.id} padding="none" className="flex flex-col overflow-hidden">

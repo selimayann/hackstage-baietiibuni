@@ -6,7 +6,7 @@ import { makeRng } from '../clipstudio/rng'
 
 export const DESIGN_W = 900
 export const DESIGN_H = 1200
-/** Printul „Bootleg rap” se desenează de două ori mai mare (1800 x 2400), ca textul și fața să iasă clare la tipar. */
+/** Printul se desenează de două ori mai mare (1800 x 2400), ca textul și fața să iasă clare la tipar. */
 const HD = 2
 
 export type Shape = 'arc' | 'circle' | 'fade' | 'square' | 'torn' | 'none'
@@ -67,7 +67,13 @@ export interface DesignSpec {
   song?: string | null
 }
 
-export type Lettering = 'ecran' | 'lumina' | 'fum'
+/** Cum arată literele numelui. Primele trei le alege AI-ul la „Bootleg rap”, după cadru; restul vin din stil. */
+export type Lettering = 'ecran' | 'lumina' | 'fum' | 'plin' | 'crom' | 'grunge'
+
+/** Literele fiecărui stil (la „Bootleg rap” le alege AI-ul după atmosfera cadrului). */
+const STYLE_LETTERING: Record<Exclude<MerchStyle, 'bootleg'>, Lettering> = {
+  neon: 'lumina', halftone: 'ecran', duotone: 'plin', poster: 'plin', chrome: 'crom', grunge: 'grunge',
+}
 
 // ------------------------------------------------ culori
 
@@ -205,6 +211,8 @@ function processArt(spec: DesignSpec, w: number, h: number): HTMLCanvasElement {
     return Math.sqrt(gx * gx + gy * gy)
   }
 
+  // efectele au fost gândite pentru o lățime de ~560 px; la rezoluție mare le creștem pe măsură
+  const sc = w / 560
   switch (spec.style) {
     case 'duotone':
       for (let i = 0; i < n; i++) set(i, mix(dark, light, L[i]), 1)
@@ -225,32 +233,36 @@ function processArt(spec: DesignSpec, w: number, h: number): HTMLCanvasElement {
       }
       break
     case 'chrome':
+      // argintiu: umbre reci, lumini aproape albe, cu o dungă de reflexie în tonurile medii
       for (let i = 0; i < n; i++) {
-        const t = 0.5 + 0.5 * Math.sin(L[i] * Math.PI * (2.2 + spec.intensity * 2))
-        const c = t < 0.5 ? mix(dark, light, t * 2) : mix(light, mix(accent, [255, 255, 255], 0.5), (t - 0.5) * 2)
-        set(i, c, 1)
+        const t = smooth(0, 1, L[i])
+        const steel: RGB = mix([18, 20, 28], mix(light, [200, 205, 215], 0.6), t)
+        const shine = Math.exp(-(((t - 0.62) / 0.07) ** 2)) * 0.45
+        set(i, mix(t > 0.85 ? mix(steel, [255, 255, 255], (t - 0.85) * 4) : steel, mix(accent, [255, 255, 255], 0.5), shine), 1)
       }
       break
     case 'grunge':
+      // tipar în trei tonuri (cerneală plină, cerneală rară, tricoul gol), cu marginile roase de zgomot
       for (let i = 0; i < n; i++) {
-        const noise = rng.next() * 0.22 - 0.11
-        const ink = smooth(0.42, 0.5, L[i] + noise)
-        set(i, mix(light, accent, L[i] > 0.85 ? 0.35 : 0), ink)
+        const v = L[i] + rng.next() * 0.08 - 0.04
+        if (v > 0.6) set(i, light, 1)
+        else if (v > 0.32) set(i, mix(light, dark, 0.45), 0.55 + rng.next() * 0.3)
+        else set(i, dark, 0)
       }
       break
     case 'bootleg':
       for (let i = 0; i < n; i++) set(i, mix(dark, light, L[i]), 1)
       break
     case 'halftone': {
-      // fundal estompat, apoi puncte desenate deasupra (mai jos)
-      for (let i = 0; i < n; i++) set(i, mix(dark, light, L[i] * 0.5), 0.55)
+      // poza în două culori dedesubt (fața rămâne lizibilă), apoi punctele deasupra (mai jos)
+      for (let i = 0; i < n; i++) set(i, mix(dark, light, L[i] * 0.8), 1)
       break
     }
   }
 
   // aberație cromatică la neon și crom: roșul și albastrul ușor decalate
-  if (spec.style === 'neon' || spec.style === 'chrome') {
-    const shift = Math.round(2 + spec.intensity * 5)
+  if (spec.style === 'neon') {
+    const shift = Math.round((2 + spec.intensity * 5) * sc)
     const copy = new Uint8ClampedArray(o)
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
@@ -263,7 +275,7 @@ function processArt(spec: DesignSpec, w: number, h: number): HTMLCanvasElement {
   ctx.putImageData(out, 0, 0)
 
   if (spec.style === 'halftone') {
-    const cell = Math.round(14 - spec.intensity * 5)
+    const cell = Math.max(6, Math.round((w / 105) * (1.15 - spec.intensity * 0.3)))
     ctx.save()
     ctx.translate(w / 2, h / 2)
     ctx.rotate(Math.PI / 4)
@@ -274,8 +286,8 @@ function processArt(spec: DesignSpec, w: number, h: number): HTMLCanvasElement {
         const py = Math.round(gx * Math.sin(-Math.PI / 4) + gy * Math.cos(-Math.PI / 4) + h / 2)
         if (px < 0 || py < 0 || px >= w || py >= h) continue
         const v = L[py * w + px]
-        const r = (cell / 2) * Math.sqrt(v) * 1.15
-        if (r < 0.6) continue
+        const r = (cell / 2) * Math.sqrt(v) * 0.95
+        if (r < 0.8 || v < 0.35) continue
         const col = mix(accent, light, v)
         ctx.fillStyle = `rgb(${col[0] | 0},${col[1] | 0},${col[2] | 0})`
         ctx.beginPath()
@@ -289,9 +301,9 @@ function processArt(spec: DesignSpec, w: number, h: number): HTMLCanvasElement {
   // grăunțe fine peste tot, ca la un print serigrafiat
   const grain = 0.05 + spec.intensity * 0.07
   ctx.globalCompositeOperation = 'destination-out'
-  for (let i = 0; i < (w * h) / 90; i++) {
+  for (let i = 0; i < (w * h) / (90 * sc * sc); i++) {
     ctx.globalAlpha = rng.next() * grain * 3
-    ctx.fillRect(rng.next() * w, rng.next() * h, 1.5, 1.5)
+    ctx.fillRect(rng.next() * w, rng.next() * h, 1.5 * sc, 1.5 * sc)
   }
   ctx.globalAlpha = 1
   ctx.globalCompositeOperation = 'source-over'
@@ -302,7 +314,7 @@ function processArt(spec: DesignSpec, w: number, h: number): HTMLCanvasElement {
     glow.width = w
     glow.height = h
     const g = glow.getContext('2d')!
-    g.filter = `blur(${8 + spec.intensity * 14}px)`
+    g.filter = `blur(${(8 + spec.intensity * 14) * sc}px)`
     g.drawImage(c, 0, 0)
     g.filter = 'none'
     g.globalCompositeOperation = 'lighter'
@@ -702,6 +714,20 @@ function stageTitle(spec: DesignSpec, text: string, light: RGB, top: number, hei
   } else if (look === 'ecran') {
     g.addColorStop(0, css(mix(light, WHITE, 0.35)))
     g.addColorStop(1, css(light))
+  } else if (look === 'plin') {
+    // tipar plin, ca la un poster serigrafiat: o singură culoare, aproape fără degrade
+    g.addColorStop(0, css(mix(light, WHITE, 0.12)))
+    g.addColorStop(1, css(light))
+  } else if (look === 'crom') {
+    // metal lustruit: alb sus, linia orizontului la mijloc, reflexia închisă dedesubt
+    g.addColorStop(0, css(mix(light, WHITE, 0.95)))
+    g.addColorStop(0.46, css(mix(light, WHITE, 0.55)))
+    g.addColorStop(0.5, css(mix(light, [10, 10, 20], 0.55)))
+    g.addColorStop(0.62, css(mix(light, [10, 10, 20], 0.25)))
+    g.addColorStop(1, css(mix(light, WHITE, 0.8)))
+  } else if (look === 'grunge') {
+    g.addColorStop(0, css(mix(light, WHITE, 0.25)))
+    g.addColorStop(1, css(mix(light, WHITE, 0.05)))
   } else {
     g.addColorStop(0, css(mix(light, WHITE, 0.75), 0.95))
     g.addColorStop(1, css(mix(light, WHITE, 0.3), 0.5))
@@ -746,6 +772,32 @@ function stageTitle(spec: DesignSpec, text: string, light: RGB, top: number, hei
     }
   }
 
+  if (look === 'grunge') {
+    // cerneală tocită: zgârieturi și pete mari care mușcă din litere, ca un tricou spălat de multe ori
+    l.globalCompositeOperation = 'destination-out'
+    l.fillStyle = '#000'
+    for (let i = 0; i < 80; i++) {
+      l.globalAlpha = 0.45 + rng.next() * 0.45
+      const x = rng.next() * DESIGN_W, y = top + rng.next() * (bottom - top), len = 15 + rng.next() * 70
+      l.save()
+      l.translate(x, y)
+      l.rotate((rng.next() - 0.5) * 0.5)
+      l.fillRect(0, 0, len, 0.8 + rng.next() * 1.4)
+      l.restore()
+    }
+    for (let i = 0; i < 28; i++) {
+      l.globalAlpha = 0.3 + rng.next() * 0.4
+      const x = rng.next() * DESIGN_W, y = top + rng.next() * (bottom - top), rad = 3 + rng.next() * 10
+      l.beginPath()
+      for (let k = 0; k < 9; k++) {
+        const a = (k / 9) * Math.PI * 2, rr = rad * (0.5 + rng.next() * 0.7)
+        l.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr)
+      }
+      l.fill()
+    }
+    l.globalAlpha = 1
+  }
+
   // aceeași textură de print ca la poză: puncte mici rămase fără cerneală
   l.globalCompositeOperation = 'destination-out'
   l.fillStyle = '#000'
@@ -764,8 +816,23 @@ function stageTitle(spec: DesignSpec, text: string, light: RGB, top: number, hei
     ctx.drawImage(letters, 0, 0, DESIGN_W, DESIGN_H)
     ctx.restore()
   }
+  // umbra plină, decalată: literele de poster stau pe un strat închis, ca la tiparul în două culori
+  const drop = (dx: number, dy: number, color: string) => {
+    const t = document.createElement('canvas')
+    t.width = letters.width
+    t.height = letters.height
+    const tc = t.getContext('2d')!
+    tc.drawImage(letters, 0, 0)
+    tc.globalCompositeOperation = 'source-in'
+    tc.fillStyle = color
+    tc.fillRect(0, 0, t.width, t.height)
+    ctx.drawImage(t, dx, dy, DESIGN_W, DESIGN_H)
+  }
   if (look === 'fum') { halo(38, 0.8); halo(12, 0.55); ctx.filter = `blur(${1.6 * HD}px)`; ctx.drawImage(letters, 0, 0, DESIGN_W, DESIGN_H); ctx.filter = 'none' }
   else if (look === 'ecran') { halo(22, 0.5); ctx.drawImage(letters, 0, 0, DESIGN_W, DESIGN_H) }
+  else if (look === 'plin') { drop(10, 10, css(mix(light, [0, 0, 0], 0.78))); ctx.drawImage(letters, 0, 0, DESIGN_W, DESIGN_H) }
+  else if (look === 'crom') { halo(14, 0.35); drop(0, 6, 'rgba(0,0,0,0.65)'); ctx.drawImage(letters, 0, 0, DESIGN_W, DESIGN_H) }
+  else if (look === 'grunge') { ctx.drawImage(letters, 0, 0, DESIGN_W, DESIGN_H) }
   else { halo(34, 0.75); halo(9, 0.6); ctx.drawImage(letters, 0, 0, DESIGN_W, DESIGN_H) }
   return c
 }
@@ -773,7 +840,35 @@ function stageTitle(spec: DesignSpec, text: string, light: RGB, top: number, hei
 /** Portretul se lucrează la 1,5x: decupajul dintr-un cadru 1080p are cam atâția pixeli. */
 const ART = 1.5
 
+/** Culoarea literelor: la „Bootleg rap”, lumina scenei; la celelalte stiluri, cea mai vie culoare din paleta stilului. */
+function titleLight(spec: DesignSpec): RGB {
+  if (spec.style === 'bootleg') return stageLight(spec)
+  const sat = (c: RGB) => Math.max(...c) - Math.min(...c) + Math.max(...c) * 0.25
+  const best = fullPalette(spec.palette).reduce((a, b) => (sat(b) > sat(a) ? b : a))
+  // aprinsă, ca să se vadă pe un tricou închis
+  const hi = Math.max(...best), lo = Math.min(...best)
+  return hi - lo < 30 ? [235, 235, 235] : best.map((v) => 40 + ((v - lo) / Math.max(1, hi - lo)) * 215) as RGB
+}
+
+/**
+ * Așezarea comună tuturor stilurilor: printul mare, numele uriaș în spatele artistului (sau pe piept, când mâna e
+ * ridicată), piesa și momentul dedesubt. Stilul schimbă doar tratamentul pozei și literele.
+ */
 function renderBootleg(spec: DesignSpec, ctx: CanvasRenderingContext2D, text: string, sub: string) {
+  const look: Lettering = spec.style === 'bootleg' ? spec.lettering ?? 'lumina' : STYLE_LETTERING[spec.style]
+  spec = { ...spec, lettering: look }
+  // poza din spate și artistul din față: la Bootleg colajul albastru și portretul cald, altfel efectul stilului
+  let styled: HTMLCanvasElement | null = null
+  const styleArt = (w: number, h: number) => (styled && styled.width === w && styled.height === h ? styled : (styled = processArt(spec, w, h)))
+  const backArt = (w: number, h: number) => (spec.style === 'bootleg' ? bootlegArt(spec, w, h) : styleArt(w, h))
+  const frontArt = (w: number, h: number) => {
+    if (spec.style === 'bootleg') return airbrush(spec, w, h)
+    const c = document.createElement('canvas')
+    c.width = w
+    c.height = h
+    c.getContext('2d')!.drawImage(styleArt(w, h), 0, 0)
+    return c
+  }
   const hasText = text.length > 0
   const song = (spec.song ?? '').trim().toLocaleUpperCase('ro-RO')
   // două așezări: numele sus, cu artistul peste el, sau (dacă mâna ori marginea cadrului strică asta) numele jos, pe piept
@@ -782,7 +877,7 @@ function renderBootleg(spec: DesignSpec, ctx: CanvasRenderingContext2D, text: st
   const ah = hasText ? 880 : 1120
   const aw = Math.min(840, Math.round(ah * (hasText ? 0.82 : 0.75)))
   const ax = Math.round((DESIGN_W - aw) / 2)
-  const light = stageLight(spec)
+  const light = titleLight(spec)
   const layer = document.createElement('canvas')
   layer.width = DESIGN_W * HD
   layer.height = DESIGN_H * HD
@@ -802,7 +897,7 @@ function renderBootleg(spec: DesignSpec, ctx: CanvasRenderingContext2D, text: st
     const w = spec.ai.width * k, h = spec.ai.height * k
     lctx.drawImage(spec.ai, ax + (aw - w) / 2, ay + (ah - h) / 2, w, h)
   } else {
-    art(bootlegArt(spec, Math.round(aw * ART), Math.round(ph * ART)))
+    art(backArt(Math.round(aw * ART), Math.round(ph * ART)))
     // marginile se pierd în tricou, ca la un print airbrush
     if (behind || !hasText) shapeMask(lctx, 'fade', ax, ay, aw, ah, spec.seed)
     else {
@@ -826,7 +921,7 @@ function renderBootleg(spec: DesignSpec, ctx: CanvasRenderingContext2D, text: st
     if (behind && spec.cutout) {
       ctx.drawImage(stageTitle(spec, text, light, TITLE.top, TITLE.height), 0, 0, DESIGN_W, DESIGN_H)
       // artistul încă o dată, decupat pe contur, peste nume
-      const front = airbrush(spec, Math.round(aw * ART), Math.round(ph * ART))
+      const front = frontArt(Math.round(aw * ART), Math.round(ph * ART))
       const f = front.getContext('2d')!
       f.globalCompositeOperation = 'destination-in'
       f.imageSmoothingQuality = 'high'
@@ -894,7 +989,8 @@ function renderBootleg(spec: DesignSpec, ctx: CanvasRenderingContext2D, text: st
 // ------------------------------------------------ totul la un loc
 
 export function renderDesign(spec: DesignSpec, canvas: HTMLCanvasElement) {
-  const hd = spec.style === 'bootleg' ? HD : 1
+  const poster = !spec.ai   // fără varianta redesenată de AI, toate stilurile folosesc așezarea mare
+  const hd = poster ? HD : 1
   canvas.width = DESIGN_W * hd
   canvas.height = DESIGN_H * hd
   const ctx = canvas.getContext('2d')!
@@ -903,7 +999,7 @@ export function renderDesign(spec: DesignSpec, canvas: HTMLCanvasElement) {
   ctx.clearRect(0, 0, DESIGN_W, DESIGN_H)
   const text = (FONTS[spec.font].upper ? spec.text.toLocaleUpperCase('ro-RO') : spec.text).trim()
   const sub = spec.subtitle.trim().toLocaleUpperCase('ro-RO')
-  if (spec.style === 'bootleg') {
+  if (poster) {
     renderBootleg({ ...spec, font: 'anton' }, ctx, text.toLocaleUpperCase('ro-RO'), sub)
     return
   }
