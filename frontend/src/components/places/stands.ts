@@ -2,34 +2,14 @@
 // Coada vine din comenzile sau plățile standului (GET /stands, simulate), nu din câți oameni sunt în zonă.
 // Aceeași regulă ca în backend (festival/stands.py), folosită de asistent.
 import { useMemo, useState } from 'react'
-import { api } from '../../api/client'
-import type { CrowdLevel } from '../../api/types'
+import type { Stand, StandsNow } from '../../api/types'
 import type { BadgeTone } from '../ui/Badge'
 import type { RouteZone } from './crowdRoute'
 import { routeBetween, type Spot } from './route'
 import { plural } from './utils'
 
-// Rămân aici până intră în src/api (Ayan).
-export interface StandProduct { slug: string; name: string; adults_only: boolean }
-export interface Stand extends Spot {
-  map_xy: [number, number]
-  /** slug-urile produselor; primul e cel principal */
-  products: string[]
-  /** de unde știm coada; `none`: standul n-are cum s-o spună sau nu vrea s-o arate */
-  source: 'orders' | 'payments' | 'none'
-  level: 'ok' | 'busy' | 'crowded' | 'unknown'
-  /** doar din comenzi */
-  wait_minutes: number | null
-  pending: number | null
-  /** cu câte minute crește coada pe minut */
-  growth: number
-  /** minutele cu care o comparăm cu celelalte, cu tot cu nesiguranța */
-  expected: number
-  /** cât de plin e în jur, indiferent de coadă */
-  area: CrowdLevel
-}
-export interface StandsNow { products: StandProduct[]; stands: Stand[] }
-export const getStands = () => api<StandsNow>('/stands')
+export { getStands } from '../../api/client'
+export type { Stand, StandProduct, StandsNow } from '../../api/types'
 
 /** Minute. Sub atât nu merită să trimitem omul în altă parte, iar recomandarea nu se schimbă la fiecare citire. */
 const WORTH = 3

@@ -27,7 +27,7 @@ def pdf(raw: bytes) -> str:
 def _curat(monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.setenv("DEMO_SEED", "1")
-    for collection in (carpool.DRIVERS, carpool.RIDES, carpool.BOOKINGS, carpool.REPORTS, carpool.PEAKS):
+    for collection in (carpool.DRIVERS, carpool.RIDES, carpool.BOOKINGS, carpool.REPORTS, carpool.PEAKS, carpool.WAITS):
         for key in docstore.keys(collection):
             docstore.delete(collection, key)
 
@@ -157,7 +157,7 @@ def test_rezervare_cod_de_urcare_bani_la_sofer_si_nota():
     mine = fan.post(f"/api/carpool/rides/{rid}/book", json={"seats": 2})
     assert mine.status_code == 200, mine.text
     b = mine.json()["bookings"][0]
-    assert b["status"] == "confirmed" and b["total"] == 60 and len(b["pin"]) == 4 and b["ride"]["plate"] == "B123ABC"
+    assert b["status"] == "confirmed" and b["total"] == 60 and len(b["pin"]) == 6 and b["ride"]["plate"] == "B123ABC"
     assert balance(fan) == 440 and balance(driver) == 0                 # banii stau până la urcare
     assert fan.post(f"/api/carpool/rides/{rid}/book", json={"seats": 1}).status_code == 409    # are deja loc
     assert TestClient(app).get("/api/carpool/rides").json()[0]["seats_left"] == 1
@@ -374,3 +374,60 @@ def test_locurile_care_pleaca_din_festival_pentru_autobuze():
     assert other.delete(f"/api/carpool/rides/{leaving['id']}").status_code in (403, 404)       # nu e cursa lui
     assert driver.delete(f"/api/carpool/rides/{leaving['id']}").status_code == 200
     assert carpool.seats_leaving(*window) == 4                # cursa anulată nu se mai numără
+
+
+def test_carpooling_ca_la_blablacar_pasageri_preferinte_si_sosirea():
+    ratelimit.reset()
+    driver, _ = account("Dan", "Ionescu")
+    verify(driver)
+    r = ride(driver, seats=2, prefs=["fara_fumat", "max2_spate", "inventat"]).json()
+    assert r["prefs"] == ["max2_spate", "fara_fumat"]                 # doar preferințele cunoscute, în ordinea lor
+    assert r["arrives_at"] > r["departs_at"]                         # ora de sosire, din distanță
+    assert ride(driver, place="constanta", seats=4, price=5).status_code == 200
+    q = TestClient(app).get("/api/carpool/rides?kind=carpool&seats=3").json()
+    assert [x["place"] for x in q] == ["constanta"]                  # doar cursele cu loc pentru 3
+    assert any(p["id"] == "animale" for p in TestClient(app).get("/api/carpool").json()["prefs"])
+
+
+def test_ride_sharing_ca_la_bolt_o_masina_impartiti_sau_asteptati():
+    ratelimit.reset()
+    d1, _, _ = certified_driver("Mihai", "Dobre")
+    d2, _, _ = certified_driver("Radu", "Stan")
+    ratelimit.reset()
+    ride(d1, kind="certified", direction="from", place="constanta", seats=3, departs_at=soon(1))
+    ride(d2, kind="certified", direction="from", place="constanta", seats=2, departs_at=soon(1.5))
+    fan, _ = account("Ioana", "Pop")
+    topup(fan)
+    base = "/api/carpool/match?direction=from&place=constanta"
+
+    m = fan.get(f"{base}&passengers=2").json()
+    assert m["together"]["seats"] == 2 and m["split"] is None        # încap toți în prima mașină
+
+    m = fan.get(f"{base}&passengers=5").json()
+    assert m["together"] is None and m["split"]["cars"] == 2         # niciuna nu are 5 locuri: vă împărțiți
+    assert [x["seats"] for x in m["split"]["legs"]] == [3, 2]
+    assert fan.get(f"{base}&passengers=9").status_code == 400
+
+    # așteaptă: un șofer publică o mașină cu loc pentru toți și grupul e anunțat
+    four = fan.get(f"{base}&passengers=4").json()
+    assert four["together"] is None and four["split"]["cars"] == 2
+    w = fan.post("/api/carpool/waits", json={"direction": "from", "place": "constanta", "passengers": 4})
+    assert w.status_code == 200 and w.json()["waits"][0]["status"] == "waiting"
+    assert fan.post("/api/carpool/waits", json={"direction": "from", "place": "constanta", "passengers": 4}).status_code == 409
+    ratelimit.reset()
+    d3, _, _ = certified_driver("Ion", "Marin")
+    big = ride(d3, kind="certified", direction="from", place="constanta", seats=4, departs_at=soon(2)).json()
+    waits = fan.get("/api/me/carpool").json()["waits"]
+    assert waits[0]["status"] == "notified" and waits[0]["ride_id"] == big["id"]
+    assert any("tot grupul" in n["title"] for n in fan.get("/api/me/notifications").json())
+
+    # împărțiți: ori toate locurile, ori niciunul
+    before = balance(fan)
+    legs = [{"ride_id": x["ride"]["id"], "seats": x["seats"]} for x in m["split"]["legs"]]
+    assert fan.post("/api/carpool/book-group", json={"legs": [legs[0], {**legs[1], "seats": 3}]}).status_code == 409
+    assert balance(fan) == before                                    # nimic plătit când o mașină nu are loc
+    mine = fan.post("/api/carpool/book-group", json={"legs": legs}).json()
+    assert len(mine["bookings"]) == 2 and len({b["group"] for b in mine["bookings"]}) == 1
+    assert {b["pin"] is not None for b in mine["bookings"]} == {True}  # un cod de urcare pentru fiecare mașină
+    assert balance(fan) == round(before - m["split"]["total"], 2)
+    assert mine["waits"] == []                                        # are mașini: nu mai așteaptă

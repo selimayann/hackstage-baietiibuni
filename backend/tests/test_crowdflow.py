@@ -10,6 +10,7 @@ from tests.test_wavez import account, with_role
 @pytest.fixture(autouse=True)
 def fresh():
     crowdflow._last_sent.clear()
+    crowdflow._held.clear()
     # Testele de aici numără oamenii dintr-o zonă, deci pornesc cu harta goală. Conturile de demo create de alte
     # teste își împart locul și se mută la 10 minute prin zone: când unul nimerea în „fata-scenei”, oferta
     # ajungea la 2 oameni în loc de 1 și testul pica doar în unele rulări. La sfârșit, locurile se pun la loc.
@@ -181,3 +182,24 @@ def test_oferta_pe_un_singur_produs_se_aplica_doar_la_el():
     assert fan.post("/api/wallet/pay", json={"sku": "limonada", "qty": 1}).json()["discount_percent"] == 0
     r = fan.post("/api/wallet/pay", json={"sku": "apa-plata", "qty": 1}).json()
     assert r["discount_percent"] == c["percent"] and r["charged"] == round(8 * (100 - c["percent"]) / 100, 2)
+
+
+def test_sugestia_pornita_nu_dispare_la_o_scadere_mica(monkeypatch):
+    """#315: histereza, ca la avertizări."""
+    from datetime import datetime, timedelta, timezone
+
+    t0 = datetime(2027, 7, 16, 20, 0, tzinfo=timezone.utc)
+    hold: dict = {}
+    full = [zone("fata-scenei", "Fața scenei", 0.80, 0.90, "crowded", "crowded"), zone("faleza", "Faleza", 0.2, 0.2),
+            zone("curtea-cu-nuci", "Curtea cu Nuci", 0.25, 0.25)]
+    first = crowdflow.plan(full, 30, hold, t0)
+    assert [(p["from"]["slug"], p["to"]["slug"]) for p in first] == [("fata-scenei", "faleza")]
+    dip = [zone("fata-scenei", "Fața scenei", 0.78, 0.79, "busy", "busy"), zone("faleza", "Faleza", 0.3, 0.3),
+           zone("curtea-cu-nuci", "Curtea cu Nuci", 0.22, 0.22)]
+    # la un minut după, oferta a coborât zona puțin sub 80%: sugestia rămâne, cu aceeași țintă
+    assert [(p["from"]["slug"], p["to"]["slug"]) for p in crowdflow.plan(dip, 30, hold, t0 + timedelta(minutes=1))] == [("fata-scenei", "faleza")]
+    # după 3 minute, tot la 0,79 (peste 0,75): încă rămâne
+    assert crowdflow.plan(dip, 30, hold, t0 + timedelta(minutes=4))
+    calm = [zone("fata-scenei", "Fața scenei", 0.6, 0.6), zone("faleza", "Faleza", 0.3, 0.3)]
+    assert crowdflow.plan(calm, 30, hold, t0 + timedelta(minutes=5)) == [] and hold == {}
+    assert crowdflow.plan(dip, 30) == []   # fără memorie, ca înainte

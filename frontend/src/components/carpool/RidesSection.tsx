@@ -3,14 +3,16 @@
 // - `certified` (tab-ul „Ride sharing”): șoferi cu eticheta „Șofer certificat NIBIRU”, tarif fix pe loc.
 // Plățile sunt SIMULATE, din portofelul de festival. Contract: backend/app/core/carpool.py.
 // Aspectul (Petru): o frază despre tab, cursele pe zile ca rânduri de orar, filtrele pe un rând lângă titlu.
-import { BadgeCheck, Car, ChevronDown, ShieldCheck } from 'lucide-react'
+// Carpooling ca la BlaBlaCar: câți pasageri sunteți, sortare, doar rezervare instantă. Ride sharing ca la
+// ride-hailing: „Cere o mașină” pentru tot grupul (RideRequest), deasupra orarului.
+import { BadgeCheck, Car, ChevronDown, ShieldCheck, Users, Zap } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   getCarpoolOptions, getMyCarpool, searchRides,
   type CarpoolOptions, type MyCarpool, type Ride, type RideDirection, type RideKind,
 } from '../../api/carpool'
-import { Button, Card, cn, EmptyState, ErrorState, PageSpinner } from '../ui'
+import { Button, Card, cn, EmptyState, ErrorState, PageSpinner, QuantityStepper } from '../ui'
 import { toast } from '../ui/Toast'
 import { useAuth } from '../../state/AuthContext'
 import CertifiedApply from './CertifiedApply'
@@ -19,16 +21,24 @@ import MyTrips from './MyTrips'
 import OrganizerPanel from './OrganizerPanel'
 import PublishRide from './PublishRide'
 import RideCard, { DriverTagBadge } from './RideCard'
+import RideRequest from './RideRequest'
 import { dateOf, dayOf, lei, TAB } from './format'
 
-/** cursele, pe zile, în ordinea plecării: [„lun., 14 dec.”, curse] */
-function byDay(rides: Ride[]): [string, Ride[]][] {
+type Sort = 'devreme' | 'ieftin' | 'nota'
+const SORTS: Record<Sort, (a: Ride, b: Ride) => number> = {
+  devreme: (a, b) => a.departs_at.localeCompare(b.departs_at),
+  ieftin: (a, b) => a.price - b.price || a.departs_at.localeCompare(b.departs_at),
+  nota: (a, b) => (b.driver.rating ?? 0) - (a.driver.rating ?? 0) || a.departs_at.localeCompare(b.departs_at),
+}
+
+/** cursele, pe zile (zilele în ordine), iar într-o zi după sortarea aleasă: [„lun., 14 dec.”, curse] */
+function byDay(rides: Ride[], sort: Sort = 'devreme'): [string, Ride[]][] {
   const out = new Map<string, Ride[]>()
-  for (const r of [...rides].sort((a, b) => a.departs_at.localeCompare(b.departs_at))) {
+  for (const r of [...rides].sort(SORTS.devreme)) {
     const d = dayOf(r.departs_at)
     out.set(d, [...(out.get(d) ?? []), r])
   }
-  return [...out]
+  return [...out].map(([d, list]) => [d, list.sort(SORTS[sort])])
 }
 
 type View = 'cauta' | 'ale-mele' | 'sofer' | 'organizator'
@@ -64,6 +74,9 @@ export default function RidesSection({ kind }: { kind: RideKind }) {
   const [place, setPlace] = useState('')
   const [day, setDay] = useState('')
   const [reverify, setReverify] = useState(false)
+  const [passengers, setPassengers] = useState(1)
+  const [sort, setSort] = useState<Sort>('devreme')
+  const [onlyInstant, setOnlyInstant] = useState(false)
 
   const certified = kind === 'certified'
   const organizer = user?.role === 'organizer'
@@ -75,8 +88,8 @@ export default function RidesSection({ kind }: { kind: RideKind }) {
   const go = (v: View, tab = TAB[kind]) => setParams({ tab, vezi: v }, { replace: true })
 
   const loadRides = useCallback(() => {
-    searchRides({ kind, direction, place, day }).then(setRides, setError)
-  }, [kind, direction, place, day])
+    searchRides({ kind, direction, place, day, seats: kind === 'carpool' ? passengers : undefined }).then(setRides, setError)
+  }, [kind, direction, place, day, passengers])
   const loadMine = useCallback(() => {
     if (user) getMyCarpool().then(setMine, () => setMine(null))
     else setMine(null)
@@ -93,6 +106,7 @@ export default function RidesSection({ kind }: { kind: RideKind }) {
   const driver = mine?.driver ?? null
   const example = options.places.find((p) => p.slug === 'constanta') ?? options.places[0]
   const places = options.places.filter((p) => !certified || p.local || rides?.some((x) => x.place === p.slug))
+  const shown = rides && (onlyInstant ? rides.filter((x) => x.instant) : rides)
 
   return (
     <div className="space-y-6">
@@ -121,11 +135,14 @@ export default function RidesSection({ kind }: { kind: RideKind }) {
 
       {views.length > 1 && <Chips label="Ce vrei să faci" value={view} onChange={(v) => go(v)} items={views} />}
 
+      {view === 'cauta' && certified && <RideRequest options={options} mine={mine} onMine={(m) => { setMine(m); loadRides() }} />}
+
       {view === 'cauta' && (
         <section aria-labelledby="curse-h" className="space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
             <h2 id="curse-h" className="text-2xl font-semibold text-ink">
-              {rides ? `${rides.length} ${rides.length === 1 ? 'cursă' : 'curse'}` : 'Curse'}
+              {shown ? `${shown.length} ${shown.length === 1 ? 'cursă' : 'curse'}` : 'Curse'}
+              {certified && <span className="text-base font-normal text-muted"> în orar</span>}
             </h2>
             <div className="flex flex-wrap items-center gap-2">
               <Chips label="Sensul" value={direction} onChange={setDirection} items={[['', 'Ambele sensuri'], ['to', 'Spre festival'], ['from', 'De la festival']]} />
@@ -143,21 +160,36 @@ export default function RidesSection({ kind }: { kind: RideKind }) {
                 <input type="date" aria-label="Ziua" value={day} onChange={(e) => setDay(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0" />
               </label>
               {day && <button type="button" onClick={() => setDay('')} className="min-h-11 px-2 text-sm font-semibold text-muted hover:text-ink">Orice zi</button>}
+              {!certified && (
+                <span className="flex min-h-11 items-center gap-2 rounded-full bg-subtle py-1 pr-1 pl-4 text-sm font-semibold text-ink">
+                  <Users className="size-4" aria-hidden /><span className="sr-only">Câți pasageri sunteți</span>
+                  <QuantityStepper value={passengers} onChange={setPassengers} min={1} max={r.carpool_max_seats} label="pasageri" size="sm" />
+                </span>
+              )}
             </div>
           </div>
-          {!rides ? <div className="h-48 rounded-3xl bg-surface" aria-hidden /> : rides.length === 0 ? (
+          {!certified && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Chips label="Sortează" value={sort} onChange={setSort} items={[['devreme', 'Cea mai devreme'], ['ieftin', 'Cel mai ieftin'], ['nota', 'Cea mai bună notă']]} />
+              <button type="button" role="switch" aria-checked={onlyInstant} onClick={() => setOnlyInstant(!onlyInstant)}
+                className={cn('flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition', onlyInstant ? 'bg-ink text-canvas' : 'bg-subtle text-ink hover:bg-line-strong')}>
+                <Zap className="size-4" aria-hidden /> Rezervare instantă
+              </button>
+            </div>
+          )}
+          {!shown ? <div className="h-48 rounded-3xl bg-surface" aria-hidden /> : shown.length === 0 ? (
             <EmptyState level={2} icon={<Car className="size-8" aria-hidden />} title="Nicio cursă pentru ce cauți"
-              description={certified ? 'Schimbă ziua sau localitatea. Șoferii certificați publică mai multe curse înaintea vârfurilor.' : 'Schimbă ziua sau localitatea. Dacă ai mașină, oferă tu o cursă.'}
+              description={certified ? 'Schimbă ziua sau localitatea, sau cere o mașină mai sus: te anunțăm când apare.' : passengers > 1 ? `Nicio cursă cu ${passengers} locuri libere. Încearcă cu mai puțini pasageri sau altă zi.` : 'Schimbă ziua sau localitatea. Dacă ai mașină, oferă tu o cursă.'}
               action={user && !certified ? <Button onClick={() => go('sofer')}>Oferă o cursă</Button> : undefined} />
           ) : (
             <div className="space-y-6">
-              {byDay(rides).map(([d, list]) => (
+              {byDay(shown, certified ? 'devreme' : sort).map(([d, list]) => (
                 <section key={d} aria-label={d} className="space-y-2">
                   <h3 className="text-sm font-semibold text-muted first-letter:uppercase">{d}</h3>
                   <ul className="overflow-hidden rounded-3xl bg-surface">
                     {list.map((ride, i) => (
                       <li key={ride.id} className={i ? 'border-t border-line' : ''}>
-                        <RideCard ride={ride} options={options} onBooked={(m) => {
+                        <RideCard ride={ride} options={options} passengers={certified ? 1 : passengers} onBooked={(m) => {
                           setMine(m)
                           loadRides()
                           toast({ title: ride.instant ? 'Ai loc în mașină' : 'Cererea a plecat la șofer', body: 'Codul de urcare e în „Cursele mele”.', tone: 'success' })

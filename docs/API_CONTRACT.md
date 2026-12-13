@@ -94,6 +94,9 @@ Spre deosebire de original, cronometrul nu pornește cu coșul gol.
 | GET | `/api/tickets/{code}` | – | `Ticket`. `can_manage` spune dacă ești cumpărătorul |
 | POST | `/api/tickets/{code}/personalize` | `{holder_name}` | `Ticket`. Doar pentru cumpărător, altfel 403 |
 | POST | `/api/tickets/{code}/checkin` | – | `Ticket` (`status: "checked_in"`). Doar pentru cumpărător, altfel 403 |
+| POST | `/api/tickets/{code}/upgrade` | `{to_sku}` | `Ticket` cu noua categorie și același cod. Diferența e plătită simulat. `to_sku` e cel din `Ticket.upgrade`; 409 dacă oferta s-a schimbat sau biletul e la revânzare |
+| POST | `/api/tickets/{code}/refund` | – | `Ticket` (`status: "cancelled"`). Banii înapoi pe asigurare, în portofelul contului care are comanda (la plata în rate, doar ratele scadente până azi; restul ratelor biletului se anulează). Punctele primite pentru bilet se iau înapoi; 409 fără asigurare, după începerea evenimentului sau la o comandă fără cont |
+| PUT | `/api/cart/{id}/insurance` | `{selected}` | `Cart`. Asigurarea biletelor la evenimente (5%, oprită din start): `Cart.insurance {available, percent, amount, selected}`, iar linia apare în `totals.fees` cu `type: "insurance"` |
 | POST | `/api/me/orders/claim` | `{number, token}` | `Order`. Leagă de contul logat o comandă de vizitator |
 
 Checkout-ul **nu procesează plăți**. `payment_method` poate fi:
@@ -405,6 +408,7 @@ Content-Type: application/json
 | GET | `/lodging` | public. `Lodging[]`, cu `verified` și `verified_checks`. |
 | GET | `/live` | public. `LiveStatus` pentru vizitatori: aglomerația pe zone și avertizările care îi privesc. Fără estimare. |
 | GET | `/organizer/live` | Rol `organizer`. `LiveStatus` cu estimarea pe 30 de minute și toate avertizările. |
+| GET | `/stands` | public. `StandsNow`: `products` (ce se caută la standuri, cu `adults_only`) și `stands`, fiecare cu produsele lui și coada de acum (simulată). `source` spune de unde știm coada: `orders` (are `wait_minutes` și `pending`), `payments` (doar `level`) sau `none` (`level: unknown`). `growth` și `expected` sunt pentru ordonare; `area` e cât de plin e în jur, separat de coadă. `GET /places` nu trimite coada. |
 | POST | `/organizer/simulate` `{scenario}` | Rol `organizer`. `normal`, `surge` (o zonă se umple) sau `heat` (caniculă). Pentru demo. |
 
 - **Datele live sunt simulate** și pagina spune asta. `level`: `ok` sub 60% din capacitate, `busy` sub 80%, `crowded` sub 95%, `danger` peste.

@@ -54,18 +54,47 @@ def pick_target(zones: list[dict], crowded_slug: str) -> dict | None:
     return min(free, key=lambda z: z.get("forecast_density", z["density"]), default=None)
 
 
-def plan(zones: list[dict], max_percent: int) -> list[dict]:
-    """Ce oferte ar trebui trimise acum, fără să trimită nimic (pur, pentru teste și pentru tabloul organizatorului)."""
+# #315: o sugestie pornită nu dispare la următoarea citire doar pentru că oferta a scăzut puțin aglomerația
+HOLD_MINUTES = 3     # rămâne cel puțin atât
+HOLD_CLEAR = 0.75    # și până când zona (și prognoza ei) coboară sub atât
+_held: dict[str, dict] = {}   # zona plină → {"to": zona-țintă, "since": de când}
+
+
+def plan(zones: list[dict], max_percent: int, hold: dict[str, dict] | None = None,
+         now: datetime | None = None) -> list[dict]:
+    """Ce oferte ar trebui trimise acum, fără să trimită nimic.
+
+    Fără `hold`, e pur (pentru teste). Cu `hold` (memoria lui `_held`), are histereză, ca avertizările (#258):
+    o sugestie pornită rămâne cel puțin HOLD_MINUTES și până când zona coboară sub HOLD_CLEAR, iar zona-țintă
+    rămâne aceeași cât timp e încă liberă, ca rândul din tablou să nu se schimbe sub mouse."""
+    now = now or _now()
+    by_slug = {z["slug"]: z for z in zones}
     out = []
     for z in sorted(zones, key=lambda z: -z.get("forecast_density", z["density"])):
         fd = max(z.get("forecast_density", 0.0), z["density"])
+        held = hold.get(z["slug"]) if hold is not None else None
         if fd < CROWDED:
-            continue
-        to = pick_target(zones, z["slug"])
+            if not held:
+                continue
+            if now - held["since"] >= timedelta(minutes=HOLD_MINUTES) and fd < HOLD_CLEAR:
+                continue
+        kept = by_slug.get(held["to"]) if held else None
+        to = kept if kept and kept["slug"] in STANDS and kept.get("level") == "ok" else pick_target(zones, z["slug"])
         if not to:
             continue
-        out.append({"from": z, "to": to, "stand": STANDS[to["slug"]], "percent": percent_for(fd, max_percent)})
+        if hold is not None:
+            hold[z["slug"]] = {"to": to["slug"], "since": held["since"] if held else now}
+        out.append({"from": z, "to": to, "stand": STANDS[to["slug"]], "percent": percent_for(max(fd, CROWDED), max_percent)})
+    if hold is not None:
+        for slug in [k for k in hold if k not in {p["from"]["slug"] for p in out}]:
+            del hold[slug]
     return out
+
+
+def held_plan(zones: list[dict], max_percent: int) -> list[dict]:
+    """`plan` cu memoria comună (bucla automată și tabloul organizatorului văd aceleași sugestii)."""
+    with _lock:
+        return plan(zones, max_percent, _held)
 
 
 def tick(status: dict | None = None) -> list[dict]:
@@ -82,7 +111,9 @@ def tick(status: dict | None = None) -> list[dict]:
         return []
     sent = []
     now = _now()
-    for p in plan(status["zones"], s["max_percent"]):
+    for p in held_plan(status["zones"], s["max_percent"]):
+        if max(p["from"].get("forecast_density", 0.0), p["from"]["density"]) < CROWDED:
+            continue  # ținută doar pe ecran (#315): zona s-a mai golit, deci nu trimitem singuri încă o ofertă
         key = p["from"]["slug"]
         with _lock:
             if key in _last_sent and now - _last_sent[key] < timedelta(minutes=REPEAT_MINUTES):
@@ -316,7 +347,7 @@ def overview() -> dict:
               "density": z["density"], "audience": len(discounts.people_in_zone(z["slug"])), "stand": STANDS.get(z["slug"])}
              for z in st["zones"]]
     suggestions = [{"from_zone": p["from"]["slug"], "to_zone": p["to"]["slug"], "stand": p["stand"], "percent": p["percent"]}
-                   for p in plan(st["zones"], s["max_percent"])]
+                   for p in held_plan(st["zones"], s["max_percent"])]
     return {"zones": zones, "suggestions": suggestions, "campaigns": campaigns(), "revenue": revenue(),
             "outside": len(discounts.not_inside_ticket_holders()), "inside": len(discounts.people_in_zone(None)),
             "auto": s.get("crowd_enabled", True), "max_percent": s["max_percent"]}

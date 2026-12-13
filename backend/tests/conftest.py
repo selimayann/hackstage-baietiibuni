@@ -3,6 +3,7 @@ import os
 
 os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL", "sqlite://")
 os.environ["OTP_DEMO"] = "1"
+os.environ["DEMO_SEED"] = "0"  # #283: conturile demo se mută singure prin zone și strică numărătorile din teste
 os.environ.setdefault("TICKET_SECRET", "secret-de-test")
 
 import pytest  # noqa: E402
