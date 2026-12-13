@@ -98,14 +98,17 @@ const ORGANIZER_NAV: NavItem[] = [
 ]
 /** Artistul nu cumpără bilete și nu-și caută gașca prin festival (#254, #256): are Studio (din roleNav) și Helios. */
 const ARTIST_NAV: NavItem[] = [MERCH_LIVE, ZIRKA]
-const isFan = (user: User | null) => user?.role !== 'organizer' && user?.role !== 'artist'
+/** Șoferul nu cumpără bilete: are autobuzul lui (din roleNav) și Helios. */
+const DRIVER_NAV: NavItem[] = [ZIRKA]
+const isFan = (user: User | null) => user?.role !== 'organizer' && user?.role !== 'artist' && user?.role !== 'driver'
 const personalNav = (user: User | null): NavItem[] =>
-  user?.role === 'organizer' ? ORGANIZER_NAV : user?.role === 'artist' ? ARTIST_NAV : PERSONAL_NAV
+  user?.role === 'organizer' ? ORGANIZER_NAV : user?.role === 'artist' ? ARTIST_NAV : user?.role === 'driver' ? DRIVER_NAV : PERSONAL_NAV
 
 /** Pagina rolului: artistul are studioul, organizatorul tabloul live. */
 function roleNav(user: User | null): NavItem | null {
   if (user?.role === 'artist') return { to: '/studio', label: 'Studio', icon: Mic2 }
   if (user?.role === 'organizer') return { to: '/organizator', label: 'Tablou live', icon: Gauge }
+  if (user?.role === 'driver') return { to: '/sofer', label: 'Autobuzul meu', icon: Bus }
   return null
 }
 
@@ -151,6 +154,7 @@ const HINTS: Record<string, string> = {
   '/revanzare': 'La preț corect',
   '/studio': 'Fanii tăi',
   '/organizator': 'În timp real',
+  '/sofer': 'Cursa de azi',
   '/organizator/reduceri': 'Oferte, mulțime și puncte',
   '/organizator/clipuri': 'Clipurile de verificat',
   '/clipuri-virale': 'Puncte din TikTok',
@@ -359,15 +363,27 @@ function Shell() {
   // (cititoarele de ecran află că s-a schimbat pagina).
   useEffect(() => {
     // Link cu ancoră (ex. /despre#credite-foto): derulăm la secțiune, și la prima încărcare.
-    const target = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null
-    if (firstRender.current) {
-      firstRender.current = false
-      target?.scrollIntoView()
-      return
+    const id = location.hash ? decodeURIComponent(location.hash.slice(1)) : ''
+    const target = id ? document.getElementById(id) : null
+    const first = firstRender.current
+    firstRender.current = false
+    if (!first) mainRef.current?.focus({ preventScroll: true })
+    if (target) return target.scrollIntoView()
+    if (!first) window.scrollTo(0, 0)
+    if (!id) return
+    // pagina e încărcată leneș: secțiunea apare abia după Suspense, deci o așteptăm puțin
+    const obs = new MutationObserver(() => {
+      const el = document.getElementById(id)
+      if (!el) return
+      obs.disconnect()
+      el.scrollIntoView()
+    })
+    obs.observe(document.body, { childList: true, subtree: true })
+    const stop = window.setTimeout(() => obs.disconnect(), 5000)
+    return () => {
+      obs.disconnect()
+      window.clearTimeout(stop)
     }
-    mainRef.current?.focus({ preventScroll: true })
-    if (target) target.scrollIntoView()
-    else window.scrollTo(0, 0)
   }, [location.pathname, location.hash])
 
   // Scurtături: „/” (când nu scrii într-un câmp) sau Ctrl/⌘+K deschid căutarea.

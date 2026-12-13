@@ -24,7 +24,7 @@ export default function CrowdOffer() {
   // după o notificare „safety” (oferta nouă) sau „wallet” (oferta folosită), lista se cere imediat
   const mine = usePoll(user ? getMyDiscounts : null, 30000, ['safety', 'wallet'])
   const offer = mine.data
-    ?.filter((d) => d.usable && parse(d.reason))
+    ?.filter((d) => d.usable && parse(d.reason) && Date.parse(d.expires_at) > Date.now())
     .sort((a, b) => b.percent - a.percent)[0]
   if (!offer) return null
   const where = parse(offer.reason)!
