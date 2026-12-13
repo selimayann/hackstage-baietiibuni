@@ -383,6 +383,12 @@ Content-Type: application/json
 | POST | `/posts/{id}/like` | Like sau anulare. Întoarce `Post`. |
 | GET | `/posts/{id}/comments` | public. `Comment[]`. |
 | POST | `/posts/{id}/comments` `{body}` | Trece prin moderarea AI. **422 cu explicația în `detail` dacă mesajul e oprit.** |
+| POST | `/posts/{id}/answers` `{body ≤200}` | **Întrebarea** artistului (`kind: "question"`): răspuns **anonim**, prin moderare, cel mult 3 de om (409 apoi). Întoarce `Post` (`question`: câte răspunsuri, câte ai trimis, ce a ales artistul să arate). |
+| GET | `/posts/{id}/answers` | Doar artistul postării: toate răspunsurile **fără nume sau cont**, plus cele mai cerute (`top`). |
+| POST | `/posts/{id}/answers/{answer_id}/share` `{shared, reply?}` | Doar artistul: arată răspunsul pe postare (tot anonim), cu un răspuns al lui; cel care l-a scris primește o notificare. |
+| POST | `/posts/{id}/vote` `{option}` | **Sondajul** (`kind: "poll"`, 2–4 variante): un vot de om, 409 la al doilea. Voturile (`poll.options[].votes`) vin doar după vot sau pentru artist. |
+| POST | `/posts/{id}/enter` | **Concursul** (`kind: "giveaway"`): participă doar abonații (403 altfel). |
+| POST | `/posts/{id}/draw` | Doar artistul: trage la sorți `winners` câștigători dintre participanți, o singură dată (409 apoi); câștigătorii primesc o notificare. |
 | POST | `/artists/{slug}/posts` | Doar contul artistului. `early_access_hours` îl ține în premieră pentru abonați. |
 | GET | `/clips?artist=` | public. Doar clipurile aprobate. |
 | POST | `/clips` `{artist_slug, event_slug?, title, url}` | Doar un link (nu urcăm fișiere). Trece prin moderare; aprobat dă puncte. |
