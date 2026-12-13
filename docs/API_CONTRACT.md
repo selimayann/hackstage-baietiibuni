@@ -95,7 +95,7 @@ Spre deosebire de original, cronometrul nu pornește cu coșul gol.
 | POST | `/api/tickets/{code}/personalize` | `{holder_name}` | `Ticket`. Doar pentru cumpărător, altfel 403 |
 | POST | `/api/tickets/{code}/checkin` | – | `Ticket` (`status: "checked_in"`). Doar pentru cumpărător, altfel 403 |
 | POST | `/api/tickets/{code}/upgrade` | `{to_sku}` | `Ticket` cu noua categorie și același cod. Diferența e plătită simulat. `to_sku` e cel din `Ticket.upgrade`; 409 dacă oferta s-a schimbat sau biletul e la revânzare |
-| POST | `/api/tickets/{code}/refund` | – | `Ticket` (`status: "cancelled"`). Banii înapoi pe asigurare, în portofelul contului care are comanda; 409 fără asigurare, după începerea evenimentului sau la o comandă fără cont |
+| POST | `/api/tickets/{code}/refund` | – | `Ticket` (`status: "cancelled"`). Banii înapoi pe asigurare, în portofelul contului care are comanda (la plata în rate, doar ratele scadente până azi; restul ratelor biletului se anulează). Punctele primite pentru bilet se iau înapoi; 409 fără asigurare, după începerea evenimentului sau la o comandă fără cont |
 | PUT | `/api/cart/{id}/insurance` | `{selected}` | `Cart`. Asigurarea biletelor la evenimente (5%, oprită din start): `Cart.insurance {available, percent, amount, selected}`, iar linia apare în `totals.fees` cu `type: "insurance"` |
 | POST | `/api/me/orders/claim` | `{number, token}` | `Order`. Leagă de contul logat o comandă de vizitator |
 

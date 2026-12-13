@@ -1,4 +1,5 @@
 """#219: asigurarea biletului (banii înapoi) și upgrade-ul la categoria superioară."""
+from app.core import points
 from app.core.store import store
 from tests.conftest import pay
 from tests.test_market import add, buy
@@ -70,3 +71,33 @@ def test_upgrade_nu_se_ofera_la_categoria_cea_mai_mare_sau_fara_stoc():
         assert buy(c, GA)["tickets"][0]["upgrade"]["to_sku"] == "IS0828-GC"
     finally:
         store.stock[VIP] = left
+
+
+def test_rambursarea_ia_inapoi_punctele_biletului():
+    c, user = account()
+    cart, _r = add(c, GA, 2)
+    c.put(f"/api/cart/{cart}/insurance", json={"selected": True})
+    start = points.balance(user["id"]), points.lifetime(user["id"])
+    order = pay(c, cart).json()
+    earned = points.balance(user["id"]) - start[0]
+    assert earned == int(order["totals"]["grand_total"] // points.LEI_PER_POINT) > 0
+    a, b = (t["code"] for t in order["tickets"])
+    c.post(f"/api/tickets/{a}/refund")
+    assert points.balance(user["id"]) - start[0] == earned // 2
+    c.post(f"/api/tickets/{b}/refund")
+    assert (points.balance(user["id"]), points.lifetime(user["id"])) == start
+
+
+def test_la_plata_in_rate_se_da_inapoi_doar_ce_s_a_incasat():
+    c, _ = account()
+    cart, r = add(c, "BR27-GA3")
+    listed = r.json()["totals"]["grand_total"]
+    view = c.put(f"/api/cart/{cart}/insurance", json={"selected": True}).json()
+    n = view["installment_options"][-1]["count"]
+    order = pay(c, cart, payment_method="mock_installments", installments_count=n).json()
+    before = balance(c)
+    c.post(f"/api/tickets/{order['tickets'][0]['code']}/refund")
+    assert abs(balance(c) - before - listed / n) < 0.02                           # doar prima rată e plătită
+    after = c.get(f"/api/orders/{order['number']}").json()["installments"]["schedule"]
+    cut = sum(x["amount"] for x in order["installments"]["schedule"]) - sum(x["amount"] for x in after)
+    assert after[0] == order["installments"]["schedule"][0] and abs(cut - listed * (n - 1) / n) < 0.05

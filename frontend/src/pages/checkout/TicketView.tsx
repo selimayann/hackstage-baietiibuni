@@ -351,7 +351,7 @@ export default function TicketView() {
         title={confirm === 'refund' ? 'Anulezi biletul?' : `Treci la ${ticket.upgrade?.to_name ?? 'categoria superioară'}?`}
         description={
           confirm === 'refund'
-            ? 'Biletul nu mai poate fi folosit. Cât ai plătit pe el, fără asigurare, intră în portofelul tău WAVEZ.'
+            ? 'Biletul nu mai poate fi folosit. Cât ai plătit pe el până acum, fără asigurare, intră în portofelul tău WAVEZ, iar ratele rămase pentru el se anulează. Punctele primite pentru bilet se iau înapoi.'
             : `Plătești doar diferența, ${formatRon(ticket.upgrade?.price_diff ?? 0)} (plată simulată). Codul biletului rămâne același.`
         }
         size="sm"

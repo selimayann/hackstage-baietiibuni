@@ -708,8 +708,24 @@ def upgrade_ticket(code: str, to_sku: str) -> dict:
         return _ticket_view(t)
 
 
+def _collected(order: dict, base: float) -> float:
+    """Cât s-a încasat deja din prețul `base` al unui bilet. La plata în rate, doar ratele scadente până azi; partea
+    biletului din ratele care urmează se scoate din grafic, deci omul nu mai plătește pe un bilet anulat."""
+    inst = order.get("installments")
+    if not inst:
+        return pricing.r2(base)
+    today = _now().date().isoformat()
+    later = [r for r in inst["schedule"] if r["due_date"] > today]
+    collected = pricing.r2(base * (1 - len(later) / len(inst["schedule"])))
+    cut = pricing.r2(base - collected)
+    order["installments"] = {**inst, "schedule": [
+        {**r, "amount": max(0.0, pricing.r2(r["amount"] - cut / len(later)))} if r["due_date"] > today else r
+        for r in inst["schedule"]]}
+    return collected
+
+
 @_persist
-def _cancel_insured(code: str) -> tuple[int, float, dict]:
+def _cancel_insured(code: str) -> tuple[int, float, dict, str, float]:
     with store.lock:
         t = store.tickets.get(code.upper())
         if not t:
@@ -722,16 +738,26 @@ def _cancel_insured(code: str) -> tuple[int, float, dict]:
         info = ticket_purchase(t["code"])
         if not info["owner_id"]:
             raise Conflict("Banii ajung în portofelul WAVEZ: intră în cont și leagă comanda de el, apoi încearcă din nou.")
+        order, base = store.orders[t["order"]], info["paid"] - info["upgrade_paid"]
+        amount = pricing.r2(_collected(order, base) + info["upgrade_paid"])  # diferența de upgrade se plătește pe loc
+        refunded = pricing.r2(order.get("refunded", 0.0) + base)
+        order["refunded"] = refunded
+        tot = order["totals"]
+        goods = tot["grand_total"] - tot.get("installment_fee", 0) - sum(
+            f["amount"] for f in tot["fees"] if f["type"] == "insurance")
+        kept = max(0.0, 1 - refunded / goods) if goods > 0 else 0.0
         t["status"], t["assigned_to"] = "cancelled", None
         store.stock[t["sku"]] += 1
-        return info["owner_id"], info["paid"], _ticket_view(t)
+        return info["owner_id"], amount, _ticket_view(t), order["number"], kept
 
 
 def refund_insured(code: str) -> dict:
-    """Asigurarea: biletul se anulează, iar cât s-a plătit pe el (fără asigurare) intră în portofelul cumpărătorului."""
-    from app.core import wallet
+    """Asigurarea: biletul se anulează, iar cât s-a încasat pe el (fără asigurare) intră în portofelul cumpărătorului.
+    Punctele primite pentru bilet se iau înapoi."""
+    from app.core import points, wallet
 
-    owner, amount, view = _cancel_insured(code)
+    owner, amount, view, number, kept = _cancel_insured(code)
+    points.take_back_order(owner, number, kept)
     wallet.credit(owner, amount, f"Bani înapoi pe asigurare: {view['event_title']}, {view['product_name']}")
     return view
 
@@ -988,6 +1014,7 @@ def ticket_purchase(code: str) -> dict:
             "order_number": o["number"], "owner_id": o.get("user_id"),
             "product": p, "event": e, "valid_on": t["valid_on"], "selection": line.get("selection"),
             "face_value": pricing.r2(face + extra), "paid": pricing.r2(face * ratio + extra),
+            "upgrade_paid": pricing.r2(extra),
             "resalable": p["kind"] in TICKET_KINDS and not _by_slot(p),
             "started": bool(e) and _now() >= e["_start"],
         }
