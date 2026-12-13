@@ -16,7 +16,7 @@ import {
 } from '../../api/merch'
 import { useAuth } from '../../state/AuthContext'
 import { Badge, Button, Card, cn, Input, Select } from '../ui'
-import { autoCrop, cropToDataUrl, exportDesign, fitCrop, loadDesignFonts, PALETTES, renderDesign, STYLE_LABEL, type DesignSpec } from './design'
+import { autoCrop, cropToDataUrl, exportDesign, loadDesignFonts, PALETTES, renderDesign, STYLE_LABEL, type DesignSpec } from './design'
 import { demoMoments } from './moments'
 import TeeThumb from './TeeThumb'
 // Clipul oficial Beach, Please! (Ian x Azteca), servit de noi; sursa e în ./media/SURSA.md
@@ -96,8 +96,25 @@ function scoreFrame(frame: HTMLCanvasElement, prev: Float32Array | null): { scor
   // ecran negru sau alb complet: nu e un moment
   if (mean < 0.06 || mean > 0.94) return { score: 0, thumb }
   const k = (v: number) => Math.min(1, v)
-  const score = k(contrast * 3) * 0.4 + k(color * 3) * 0.3 + lights * 0.2 + k(change * 4) * 0.1
+  const score = k(contrast * 3) * 0.5 + k(color * 3) * 0.3 + lights * 0.05 + k(change * 4) * 0.15
   return { score, thumb }
+}
+
+/**
+ * Decupajul 3:4 pentru un cadru din live. Pornim de la înălțimea dată de Claude (creștet → talie) și tăiem
+ * din lățime, nu invers: altfel zona se lungește în jos și prinde subtitrarea scrisă peste video.
+ * Cel puțin 38% din înălțimea cadrului, ca printul să nu fie un detaliu neclar.
+ */
+function liveCrop(box: CropBox, imgW: number, imgH: number, aspect = 3 / 4): CropBox {
+  let h = Math.max(box.h, 0.38) * imgH
+  let w = h * aspect
+  if (w > imgW) { w = imgW; h = w / aspect }
+  if (h > imgH) { h = imgH; w = h * aspect }
+  const cx = (box.x + box.w / 2) * imgW
+  const x = Math.min(Math.max(0, cx - w / 2), imgW - w)
+  // ținem creștetul unde l-a pus Claude, cu puțin aer deasupra
+  const y = Math.min(Math.max(0, box.y * imgH - h * 0.04), imgH - h)
+  return { x: x / imgW, y: y / imgH, w: w / imgW, h: h / imgH }
 }
 
 function diff(a: Float32Array, b: Float32Array) {
@@ -336,14 +353,14 @@ export default function LiveCapture({ options, onSent }: { options: MerchOptions
     let subject: string | null = null
     let viaClaude = false
     try {
-      const a = await analyzeMerchPhoto({ image: small.toDataURL('image/jpeg', 0.85), width: small.width, height: small.height, artist_slug: slug })
+      const a = await analyzeMerchPhoto({ image: small.toDataURL('image/jpeg', 0.85), width: small.width, height: small.height, artist_slug: slug, live: true })
       if (a.ai && !a.suitable) {
         say(`Cadrul de la ${at} sărit: ${a.note ?? 'nu e potrivit pentru un print'}`, 'warn')
         kept.current.push(c.print)   // nu-l mai propunem
         return
       }
       viaClaude = a.ai
-      if (a.crop) crop = fitCrop(a.crop, c.frame.width, c.frame.height)
+      if (a.crop) crop = liveCrop(a.crop, c.frame.width, c.frame.height)
       if (a.style) style = a.style
       if (a.palette.length >= 2) palette = a.palette
       headline = a.headline
