@@ -964,9 +964,16 @@ def _bus_departures(ctx: ToolContext, stop: str, direction: str, day: str | None
         if len(out) >= 10:
             break
     return {"line": line, "stop": st["name"], "stop_slug": st["slug"], "direction": direction, "day": d.isoformat(),
-            "minutes_to_festival": st["minutes"], "prices_lei": {k: bus_sc.price(line, st["slug"], k) for k in bus_sc.KINDS},
+            "minutes_to_festival": st["minutes"], "prices_lei_cu_comisioane": _bus_prices(line, st["slug"]),
             "standing_allowed": bus_sc.standing_allowed(line, st["slug"]),
             "free_tickets_left": bus_bk.free_left(line, direction, d), "departures": out}
+
+
+def _bus_prices(line: str, stop: str) -> dict:
+    """Aceleași prețuri ca în pagina /drum: finale, cu comisioanele aplicației."""
+    from app.buses.routes import _prices
+
+    return _prices(line, stop)
 
 
 def _my_bus(ctx: ToolContext):

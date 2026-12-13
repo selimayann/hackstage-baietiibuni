@@ -10,7 +10,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from app.buses import bookings, live, schedule as sc
+from app.buses import store as bus_store
 from app.core import auth
+from app.core.errors import CoreError
 
 router = APIRouter(tags=["buses"])
 
@@ -62,10 +64,22 @@ def departures(line: str, stop: str, direction: str = Query("to", pattern="^(to|
             "bookable": at - now >= deadline,
         })
     return {
-        "line": line, "stop": stop, "direction": direction, "day": day.isoformat(),
-        "prices": {k: sc.price(line, stop, k) for k in sc.KINDS}, "standing_ok": sc.standing_allowed(line, stop),
+        "line": line, "stop": stop, "direction": direction, "day": day.isoformat(), "sku": bus_store.sku_of(line),
+        "prices": _prices(line, stop), "standing_ok": sc.standing_allowed(line, stop),
         "free_left": bookings.free_left(line, direction, day), "departures": out,
     }
+
+
+def _prices(line: str, stop: str) -> dict:
+    """Prețul final, cu comisioanele aplicației (din coșul comun); fără produs în catalog, prețul de bază."""
+    from app.core import bus as core_bus
+
+    try:
+        table = core_bus.price_table(bus_store.sku_of(line)).get(stop, {})
+    except CoreError:
+        table = {}
+    names = {"reserved": "seat", "free": "free", "standing": "standing"}
+    return {k: table[names[k]]["price_total"] if names[k] in table else sc.price(line, stop, k) for k in sc.KINDS}
 
 
 @router.get("/bus/runs/{run_id}")
@@ -104,11 +118,33 @@ def book(body: BookBody, user: dict = Depends(auth.require_user)) -> dict:
 
 @router.get("/me/bus")
 def my_bookings(user: dict = Depends(auth.require_user)) -> list[dict]:
-    out = []
-    for b in bookings.mine(user["id"]):
+    """Biletele mele de autobuz: cele din coșul comun (cu QR-ul viu pe pagina biletului) și rezervările vechi."""
+    out = [*_core_tickets(user), *bookings.mine(user["id"])]
+    for b in out:
         if b["run_id"] and b["status"] == "paid":
             b["eta"] = live.eta(b["run_id"], b["stop"])
-        out.append(b)
+    return sorted(out, key=lambda b: (b["service_date"] or "", b["at"] or "99"))
+
+
+def _core_tickets(user: dict) -> list[dict]:
+    from app.core import bus as core_bus
+
+    out = []
+    for t in core_bus.tickets_of(user["id"]):
+        line = t.get("line") or ""
+        if not sc.line(line):
+            continue
+        dep = bus_store.departure_of(t)
+        stop = sc.stop(line, t.get("stop") or "") or {}
+        out.append({
+            "code": t["code"], "source": "cart", "line": line, "line_name": sc.line(line)["name"],
+            "direction": dep["run"]["direction"] if dep else None, "service_date": t.get("date"),
+            "run_id": dep["run"]["id"] if dep else None, "stop": t.get("stop"), "stop_name": stop.get("name", t.get("stop")),
+            "at": dep["at"] if dep else None, "kind": {"seat": "reserved"}.get(t.get("kind"), t.get("kind")),
+            "bus": dep["bus"] if dep else None, "seat": int(t["seat"]) if str(t.get("seat") or "").isdigit() else None,
+            "price": None, "status": "used" if t["status"] == "checked_in" else "paid", "used_at": t.get("checked_in_at"),
+            "qr": None, "ticket_url": f"/bilet/{t['code']}",
+        })
     return out
 
 
@@ -169,4 +205,36 @@ def driver_finish(user: dict = Depends(_driver)) -> dict:
 
 @router.post("/bus/driver/scan")
 def driver_scan(body: ScanBody, user: dict = Depends(_driver)) -> dict:
-    return bookings.scan(body.token, live.driving(user), user)
+    """Biletele din coșul comun (QR `VALURI…`, verificat ca la poartă, în nucleu) sau rezervările vechi (`WZB.`)."""
+    token = body.token.strip()
+    if token.upper().startswith("VALURI"):
+        return _scan_core(token, live.driving(user))
+    return bookings.scan(token, live.driving(user), user)
+
+
+def _scan_core(token: str, run_id: str | None) -> dict:
+    from app.core import bus as core_bus
+
+    r = bookings.run(run_id) if run_id else None
+    if not r:
+        return {"ok": False, "reason": "Pornește întâi cursa."}
+    parts = token.split(".")
+    run_for_ticket = run_id
+    try:
+        t = core_bus.ticket(parts[1]) if len(parts) > 1 else None
+    except CoreError:
+        t = None
+    if t and t.get("run_id") and bus_store.split_run(t["run_id"])[0] == run_id:
+        run_for_ticket = t["run_id"]  # alt autobuz al aceleiași plecări: e tot cursa asta
+    try:
+        t = core_bus.board(token, run_for_ticket, r["service_date"], r["line"])
+    except CoreError as e:
+        return {"ok": False, "reason": str(e)}
+    dep = bus_store.departure_of(t)
+    stop = (sc.stop(r["line"], t.get("stop") or "") or {}).get("name", t.get("stop"))
+    who = t.get("holder_name") or "pasager"
+    what = f"Autobuzul {dep['bus']}, locul {t['seat']}" if t.get("seat") else ("În picioare" if t.get("run_id") else "Scaun nerezervat")
+    booking = {"code": t["code"], "kind": {"seat": "reserved"}.get(t.get("kind"), t.get("kind")),
+               "bus": dep["bus"] if dep else None, "seat": int(t["seat"]) if str(t.get("seat") or "").isdigit() else None,
+               "stop_name": stop, "first_name": who, "status": "used"}
+    return {"ok": True, "reason": f"{what} · {who} · urcă la {stop}", "booking": booking}
