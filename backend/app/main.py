@@ -98,6 +98,29 @@ def health() -> dict:
     return {"ok": True}
 
 
+def _entry() -> str | None:
+    """Scriptul principal al build-ului de frontend servit de aici (se schimbă la fiecare deploy)."""
+    import re
+
+    root = os.environ.get("STATIC_DIR")
+    try:
+        html = (Path(root) / "index.html").read_text(encoding="utf-8") if root else ""
+    except OSError:
+        return None
+    m = re.search(r"/assets/index-[A-Za-z0-9_-]+\.js", html)
+    return m.group(0) if m else None
+
+
+_ENTRY = _entry()
+
+
+@app.get("/api/version")
+def version() -> JSONResponse:
+    """Versiunea publicată a aplicației (`src/state/newVersion.ts`): un tab rămas pe alta se reîncarcă singur.
+    `entry` e null când frontend-ul nu e servit de aici (dev cu Vite, docker compose cu nginx)."""
+    return JSONResponse({"entry": _ENTRY}, headers={"Cache-Control": "no-store"})
+
+
 # ------------------------------------------------ deploy într-un singur container
 # Local, aplicația e servită de Vite (dev) sau de nginx (docker compose). La deploy (Dockerfile din rădăcină),
 # STATIC_DIR arată spre build-ul de frontend și îl servim de aici, cu index.html pentru orice rută de pagină.

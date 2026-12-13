@@ -6,6 +6,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { PageSpinner } from './components/ui'
 import { AuthProvider } from './state/AuthContext'
 import { lazyPage } from './state/lazyPage'
+import { NewVersionWatcher } from './state/newVersion'
 import { CartProvider } from './state/CartContext'
 import Layout from './components/layout/Layout'
 import PlanetTheme from './components/galaxy/PlanetTheme'
@@ -68,6 +69,8 @@ const page = (el: ReactNode) => <Suspense fallback={<PageSpinner />}>{el}</Suspe
 export default function App() {
   return (
     <BrowserRouter>
+      {/* tab-urile deschise dinainte de un deploy trec singure pe versiunea nouă */}
+      <NewVersionWatcher />
       {/* culoarea de accent a aplicației urmează planeta aleasă */}
       <PlanetTheme />
       <AuthProvider>
