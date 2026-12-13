@@ -535,7 +535,7 @@ def test_planetele_si_evenimentele_lor(client):
     assert by["zenit"]["has_map"] is True and by["brumar"]["name"] == "SATURN" and by["brumar"]["ring"] is True
     assert by["amurg"]["status"] == "soon" and by["amurg"]["events_count"] == 0
     beach = by["beach-please"]                     # planeta verde, cu logo-ul festivalului în față
-    assert beach["name"] == "BEACH, PLEASE!" and beach["logo"] == "/planets/beach-please.webp" and beach["city"] == "Costinești" and beach["status"] == "soon"
+    assert beach["name"] == "BEACH, PLEASE!" and beach["logo"] == "/planets/beach-please.webp" and beach["city"] == "Costinești" and beach["status"] == "live"   # BEACH, PLEASE! 2027 (demo)
     assert all(p["look"] in planets.LOOKS and 0 <= p["moons"] <= 3 for p in g["planets"])
     # ordinea din galaxie (și a favoritelor de pe Acasă): NIBIRU, apoi Beach, Please!, apoi restul, cele cu bilete întâi
     order = [p["slug"] for p in g["planets"]]

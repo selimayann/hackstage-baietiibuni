@@ -158,7 +158,7 @@ export function timeAgo(iso: string, now = Date.now()) {
   const d = new Date(iso)
   const s = Math.max(0, Math.round((now - d.getTime()) / 1000))
   if (s < 45) return 'chiar acum'
-  if (s < 3600) return `acum ${Math.round(s / 60)} min`
+  if (s < 3600) return `acum ${Math.min(59, Math.round(s / 60))} min`
   const hm = d.toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })
   if (s < 86400 && new Date(now).getDate() === d.getDate()) return `azi, ${hm}`
   return `${d.toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' })}, ${hm}`

@@ -454,9 +454,9 @@ export const decideViralClip = (id: string, approve: boolean, views?: number) =>
 /** codul unui prieten: amândoi primiți puncte */
 export const claimReferral = (code: string) => api<PointsSummary>('/referral/claim', post({ code }))
 
-// Abonamente (Ayan). Plată simulată.
+// Abonarea la artiști (Ayan). Gratuită: un singur nivel, fără plată.
 export const getTiers = (artistSlug: string) => api<SubscriptionTier[]>(`/artists/${artistSlug}/tiers`) // public
-export const subscribe = (artistSlug: string, tierId: string) => api<Subscription>(`/artists/${artistSlug}/subscribe`, post({ tier_id: tierId }))
+export const subscribe = (artistSlug: string) => api<Subscription>(`/artists/${artistSlug}/subscribe`, post({}))
 export const unsubscribe = (artistSlug: string) => api<{ ok: boolean }>(`/artists/${artistSlug}/subscribe`, del())
 export const getMySubscriptions = () => api<Subscription[]>('/me/subscriptions')
 

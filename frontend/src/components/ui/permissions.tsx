@@ -149,11 +149,25 @@ function next(granted: boolean, answer: Answer) {
 
 async function allow() {
   if (!current || current.busy) return
-  const kind = current.kinds[current.step]
-  current = { ...current, busy: true }
+  const flow = current
+  const kind = flow.kinds[flow.step]
+  current = { ...flow, busy: true }
   emit()
   const ok = await askSystem(kind)
+  // între timp omul a sărit pasul (Esc) sau a ieșit: răspunsul nu se pune pe alt pas
+  if (!current || current.resolve !== flow.resolve || current.step !== flow.step) return
   next(ok, ok ? 'granted' : 'denied')
+}
+
+/** „Ce facem cu datele tale”: pasul de acum e sărit, iar restul nu mai apar peste pagina de confidențialitate. */
+function leave() {
+  if (!current) return
+  const done = current
+  const kind = done.kinds[done.step]
+  saveAnswer(kind, 'skipped')
+  current = null
+  done.resolve({ ...done.results, [kind]: false })
+  emit()
 }
 
 export function PermissionHost() {
@@ -165,7 +179,7 @@ export function PermissionHost() {
   return (
     <Dialog
       open
-      onClose={() => next(false, 'skipped')}
+      onClose={() => !p.busy && next(false, 'skipped')}
       size="sm"
       title={c.title}
       description={many ? `Pasul ${p.step + 1} din ${p.kinds.length}` : undefined}
@@ -189,7 +203,7 @@ export function PermissionHost() {
         {kind === 'bluetooth' && (
           <p className="text-xs text-muted">În browser nu e nimic de aprobat; în aplicația de Android, telefonul îți va cere voie.</p>
         )}
-        <Link to="/confidentialitate" onClick={() => next(false, 'skipped')} className="link text-sm">
+        <Link to="/confidentialitate" onClick={leave} className="link text-sm">
           Ce facem cu datele tale
         </Link>
       </div>

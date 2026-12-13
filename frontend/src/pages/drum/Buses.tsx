@@ -131,7 +131,15 @@ export default function Buses() {
 
   return (
     <div className="flex flex-col gap-10">
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      {/* harta mare, pe toată lățimea: autobuzele și cât sunt de pline */}
+      {/* pe PC iese din lățimea paginii (până la 1400 px), centrată: harta are nevoie de loc */}
+      <section aria-label="Autobuzele pe hartă" className="lg:relative lg:left-1/2 lg:w-[min(calc(100vw-4rem),1400px)] lg:-translate-x-1/2">
+        <Suspense fallback={<div className="h-[70vh] min-h-[24rem] w-full rounded-3xl bg-surface lg:h-[min(78vh,820px)]" />}>
+          <BusMap lines={lines} line={line} stop={stop} runId={nextMine?.run_id} />
+        </Suspense>
+      </section>
+
+      <div className="grid items-start gap-8">
         <div className="flex min-w-0 flex-col gap-6">
           {/* drumul: de unde, încotro, pe ce linie, în ce zi */}
           <section aria-label="Drumul tău" className="flex flex-col gap-3 rounded-3xl bg-surface p-3 sm:p-4">
@@ -262,12 +270,6 @@ export default function Buses() {
           </section>
         </div>
 
-        {/* pe PC harta stă pe loc lângă orar; pe telefon vine după el */}
-        <aside aria-label="Autobuzele pe hartă" className="lg:sticky lg:top-20">
-          <Suspense fallback={<div className="aspect-square w-full rounded-3xl bg-surface" />}>
-            <BusMap lines={lines} line={line} stop={stop} runId={nextMine?.run_id} />
-          </Suspense>
-        </aside>
       </div>
 
       {user && <MyBusTickets items={mine} onChange={loadMine} />}

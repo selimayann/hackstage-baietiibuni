@@ -300,6 +300,213 @@
       ],
       "bio": "Au cântat împreună la Beach, Please! 2026 (clipul oficial din „Captură live”).",
       "image_url": null
+    },
+    {
+      "slug": "yeat",
+      "name": "Yeat",
+      "genres": [
+        "hip-hop"
+      ],
+      "bio": "În line-up-ul BEACH, PLEASE! (eveniment de demo în aplicație).",
+      "image_url": null
+    },
+    {
+      "slug": "playboi-carti",
+      "name": "Playboi Carti",
+      "genres": [
+        "hip-hop"
+      ],
+      "bio": "În line-up-ul BEACH, PLEASE! (eveniment de demo în aplicație).",
+      "image_url": null
+    },
+    {
+      "slug": "future",
+      "name": "Future",
+      "genres": [
+        "hip-hop"
+      ],
+      "bio": "În line-up-ul BEACH, PLEASE! (eveniment de demo în aplicație).",
+      "image_url": null
+    },
+    {
+      "slug": "don-toliver",
+      "name": "Don Toliver",
+      "genres": [
+        "hip-hop"
+      ],
+      "bio": "În line-up-ul BEACH, PLEASE! (eveniment de demo în aplicație).",
+      "image_url": null
+    },
+    {
+      "slug": "quavo",
+      "name": "Quavo",
+      "genres": [
+        "hip-hop"
+      ],
+      "bio": "În line-up-ul BEACH, PLEASE! (eveniment de demo în aplicație).",
+      "image_url": null
+    },
+    {
+      "slug": "killa-fonic",
+      "name": "Killa Fonic",
+      "genres": [
+        "hip-hop"
+      ],
+      "bio": "În line-up-ul BEACH, PLEASE! (eveniment de demo în aplicație).",
+      "image_url": null
+    },
+    {
+      "slug": "satra-b-e-n-z",
+      "name": "Șatra B.E.N.Z.",
+      "genres": [
+        "manele"
+      ],
+      "bio": "În line-up-ul BEACH, PLEASE! (eveniment de demo în aplicație).",
+      "image_url": null
+    },
+    {
+      "slug": "candyboii",
+      "name": "CANDYBOII",
+      "genres": [
+        "hip-hop"
+      ],
+      "bio": "În line-up-ul BEACH, PLEASE! (eveniment de demo în aplicație).",
+      "image_url": null
+    },
+    {
+      "slug": "albert-nbn",
+      "name": "Albert NBN",
+      "genres": [
+        "hip-hop"
+      ],
+      "bio": "În line-up-ul BEACH, PLEASE! (eveniment de demo în aplicație).",
+      "image_url": null
+    },
+    {
+      "slug": "petre-stefan",
+      "name": "Petre Ștefan",
+      "genres": [
+        "pop"
+      ],
+      "bio": "În line-up-ul BEACH, PLEASE! (eveniment de demo în aplicație).",
+      "image_url": null
+    },
+    {
+      "slug": "tania",
+      "name": "Tania",
+      "genres": [
+        "pop"
+      ],
+      "bio": "În line-up-ul BEACH, PLEASE! (eveniment de demo în aplicație).",
+      "image_url": null
+    },
+    {
+      "slug": "m-g-l",
+      "name": "M.G.L.",
+      "genres": [
+        "hip-hop"
+      ],
+      "bio": "În line-up-ul BEACH, PLEASE! (eveniment de demo în aplicație).",
+      "image_url": null
+    },
+    {
+      "slug": "hvnds",
+      "name": "HVNDS",
+      "genres": [
+        "electronic"
+      ],
+      "bio": "În line-up-ul BEACH, PLEASE! (eveniment de demo în aplicație).",
+      "image_url": null
+    },
+    {
+      "slug": "dj-moon",
+      "name": "DJ Moon",
+      "genres": [
+        "electronic"
+      ],
+      "bio": "În line-up-ul BEACH, PLEASE! (eveniment de demo în aplicație).",
+      "image_url": null
+    },
+    {
+      "slug": "antonia",
+      "name": "Antonia",
+      "genres": [
+        "pop"
+      ],
+      "bio": "Artist Global Records (eveniment de demo în aplicație).",
+      "image_url": null
+    },
+    {
+      "slug": "carla-s-dreams",
+      "name": "Carla's Dreams",
+      "genres": [
+        "pop"
+      ],
+      "bio": "Artist Global Records (eveniment de demo în aplicație).",
+      "image_url": null
+    },
+    {
+      "slug": "the-motans",
+      "name": "The Motans",
+      "genres": [
+        "pop"
+      ],
+      "bio": "Artist Global Records (eveniment de demo în aplicație).",
+      "image_url": null
+    },
+    {
+      "slug": "minelli",
+      "name": "Minelli",
+      "genres": [
+        "pop"
+      ],
+      "bio": "Artist Global Records (eveniment de demo în aplicație).",
+      "image_url": null
+    },
+    {
+      "slug": "holy-molly",
+      "name": "Holy Molly",
+      "genres": [
+        "dance"
+      ],
+      "bio": "Artist Global Records (eveniment de demo în aplicație).",
+      "image_url": null
+    },
+    {
+      "slug": "dj-project",
+      "name": "DJ Project",
+      "genres": [
+        "dance"
+      ],
+      "bio": "Artist Global Records (eveniment de demo în aplicație).",
+      "image_url": null
+    },
+    {
+      "slug": "gran-error",
+      "name": "Gran Error",
+      "genres": [
+        "dance"
+      ],
+      "bio": "Artist Global Records (eveniment de demo în aplicație).",
+      "image_url": null
+    },
+    {
+      "slug": "sickotoy",
+      "name": "SICKOTOY",
+      "genres": [
+        "dance"
+      ],
+      "bio": "Artist Global Records (eveniment de demo în aplicație).",
+      "image_url": null
+    },
+    {
+      "slug": "olivia-addams",
+      "name": "Olivia Addams",
+      "genres": [
+        "pop"
+      ],
+      "bio": "Artist Global Records (eveniment de demo în aplicație).",
+      "image_url": null
     }
   ],
   "events": [
@@ -1536,6 +1743,321 @@
             "max_count": 3,
             "fee_percent": 3.0
           }
+        }
+      ],
+      "faq_category": "bilete"
+    },
+    {
+      "slug": "beach-please-2027-demo",
+      "planet": "beach-please",
+      "title": "BEACH, PLEASE! 2027",
+      "short_description": "Trei nopți de hip-hop pe plaja din Costinești, cu Playboi Carti, Future și Yeat.",
+      "description": "<p>Cel mai mare festival de hip-hop de pe litoral, trei nopți pe plajă, de la apus până dimineața.</p><p>Eveniment de demo în aplicație: artiștii sunt reali, iar datele, scenele și prețurile sunt pentru demo.</p>",
+      "starts_at": "2027-07-07T18:00:00+03:00",
+      "ends_at": "2027-07-10T05:00:00+03:00",
+      "location_slug": "scena-plajei",
+      "location_name": "Plaja din Costinești",
+      "poster_url": null,
+      "tags": [
+        "festival",
+        "hip-hop",
+        "trap"
+      ],
+      "is_featured": true,
+      "rules": [
+        "Minorii sub 14 ani nu au acces.",
+        "Minorii între 14 și 18 ani au nevoie de acordul părinților, semnat.",
+        "Biletul e valabil împreună cu un act de identitate.",
+        "Nu sunt permise sticla, obiectele ascuțite și băuturile aduse din afară."
+      ],
+      "age_policy": "Acces de la 14 ani; 14–18 ani cu acordul părinților.",
+      "artists": [
+        "yeat",
+        "playboi-carti",
+        "future",
+        "don-toliver",
+        "quavo",
+        "killa-fonic",
+        "satra-b-e-n-z",
+        "candyboii",
+        "albert-nbn",
+        "petre-stefan",
+        "tania",
+        "m-g-l",
+        "hvnds",
+        "dj-moon"
+      ],
+      "happenings": [
+        {
+          "title": "M.G.L.",
+          "starts_at": "2027-07-07T19:00:00+03:00",
+          "ends_at": "2027-07-07T20:10:00+03:00",
+          "stage": "Main Stage"
+        },
+        {
+          "title": "CANDYBOII",
+          "starts_at": "2027-07-07T20:25:00+03:00",
+          "ends_at": "2027-07-07T21:35:00+03:00",
+          "stage": "Main Stage"
+        },
+        {
+          "title": "Killa Fonic",
+          "starts_at": "2027-07-07T21:50:00+03:00",
+          "ends_at": "2027-07-07T23:00:00+03:00",
+          "stage": "Main Stage"
+        },
+        {
+          "title": "Yeat",
+          "starts_at": "2027-07-07T23:15:00+03:00",
+          "ends_at": "2027-07-08T00:25:00+03:00",
+          "stage": "Main Stage"
+        },
+        {
+          "title": "HVNDS",
+          "starts_at": "2027-07-08T19:00:00+03:00",
+          "ends_at": "2027-07-08T20:10:00+03:00",
+          "stage": "Main Stage"
+        },
+        {
+          "title": "Albert NBN",
+          "starts_at": "2027-07-08T20:25:00+03:00",
+          "ends_at": "2027-07-08T21:35:00+03:00",
+          "stage": "Main Stage"
+        },
+        {
+          "title": "Șatra B.E.N.Z.",
+          "starts_at": "2027-07-08T21:50:00+03:00",
+          "ends_at": "2027-07-08T23:00:00+03:00",
+          "stage": "Main Stage"
+        },
+        {
+          "title": "Playboi Carti",
+          "starts_at": "2027-07-08T23:15:00+03:00",
+          "ends_at": "2027-07-09T00:25:00+03:00",
+          "stage": "Main Stage"
+        },
+        {
+          "title": "Quavo",
+          "starts_at": "2027-07-09T00:40:00+03:00",
+          "ends_at": "2027-07-09T01:50:00+03:00",
+          "stage": "Main Stage"
+        },
+        {
+          "title": "DJ Moon",
+          "starts_at": "2027-07-09T19:00:00+03:00",
+          "ends_at": "2027-07-09T20:10:00+03:00",
+          "stage": "Main Stage"
+        },
+        {
+          "title": "Petre Ștefan",
+          "starts_at": "2027-07-09T20:25:00+03:00",
+          "ends_at": "2027-07-09T21:35:00+03:00",
+          "stage": "Main Stage"
+        },
+        {
+          "title": "Tania",
+          "starts_at": "2027-07-09T21:50:00+03:00",
+          "ends_at": "2027-07-09T23:00:00+03:00",
+          "stage": "Main Stage"
+        },
+        {
+          "title": "Don Toliver",
+          "starts_at": "2027-07-09T23:15:00+03:00",
+          "ends_at": "2027-07-10T00:25:00+03:00",
+          "stage": "Main Stage"
+        },
+        {
+          "title": "Future",
+          "starts_at": "2027-07-10T00:40:00+03:00",
+          "ends_at": "2027-07-10T01:50:00+03:00",
+          "stage": "Main Stage"
+        }
+      ],
+      "products": [
+        {
+          "sku": "BP27-GA",
+          "name": "Abonament general, 3 zile",
+          "kind": "pass",
+          "base_price": 549,
+          "perks": [
+            "Acces toate cele 3 nopți"
+          ],
+          "zones": [
+            "General"
+          ],
+          "stock": 20000,
+          "needs_selection": null
+        },
+        {
+          "sku": "BP27-DAY",
+          "name": "Bilet de o zi",
+          "kind": "ticket",
+          "base_price": 259,
+          "perks": [
+            "O noapte la alegere, la intrare"
+          ],
+          "zones": [
+            "General"
+          ],
+          "stock": 8000,
+          "needs_selection": null
+        },
+        {
+          "sku": "BP27-VIP",
+          "name": "VIP, 3 zile",
+          "kind": "pass",
+          "base_price": 1199,
+          "perks": [
+            "Zona VIP cu vedere la scenă",
+            "Intrare separată",
+            "Baruri dedicate"
+          ],
+          "zones": [
+            "VIP"
+          ],
+          "stock": 1500,
+          "needs_selection": null,
+          "badge": "Cel mai aproape de scenă",
+          "highlight_color": "#f59e0b"
+        }
+      ],
+      "faq_category": "bilete"
+    },
+    {
+      "slug": "global-records-night-2027-demo",
+      "planet": "terra",
+      "title": "Global Records Night",
+      "short_description": "O seară cu artiștii Global Records: Antonia, Carla's Dreams, The Motans și alții.",
+      "description": "<p>Artiștii casei de discuri Global Records pe aceeași scenă, o seară întreagă de pop și dance.</p><p>Eveniment fictiv, făcut pentru demo, cu artiști reali.</p>",
+      "starts_at": "2027-10-09T19:00:00+03:00",
+      "ends_at": "2027-10-10T01:30:00+03:00",
+      "location_slug": "arena-zenit",
+      "location_name": "Arena Națională, București",
+      "poster_url": null,
+      "tags": [
+        "concert",
+        "pop",
+        "dance"
+      ],
+      "is_featured": true,
+      "rules": [
+        "Minorii între 14 și 18 ani au nevoie de acordul părinților, semnat.",
+        "Biletul e valabil împreună cu un act de identitate.",
+        "Nu sunt permise sticla, obiectele ascuțite și băuturile aduse din afară."
+      ],
+      "age_policy": "Acces de la 14 ani; sub 14 ani doar însoțiți.",
+      "artists": [
+        "antonia",
+        "carla-s-dreams",
+        "the-motans",
+        "minelli",
+        "holy-molly",
+        "dj-project",
+        "gran-error",
+        "sickotoy",
+        "olivia-addams"
+      ],
+      "happenings": [
+        {
+          "title": "Olivia Addams",
+          "starts_at": "2027-10-09T19:15:00+03:00",
+          "ends_at": "2027-10-09T20:00:00+03:00",
+          "stage": "Scena Global"
+        },
+        {
+          "title": "Holy Molly",
+          "starts_at": "2027-10-09T20:15:00+03:00",
+          "ends_at": "2027-10-09T21:00:00+03:00",
+          "stage": "Scena Global"
+        },
+        {
+          "title": "Minelli",
+          "starts_at": "2027-10-09T21:15:00+03:00",
+          "ends_at": "2027-10-09T22:00:00+03:00",
+          "stage": "Scena Global"
+        },
+        {
+          "title": "The Motans",
+          "starts_at": "2027-10-09T22:15:00+03:00",
+          "ends_at": "2027-10-09T23:00:00+03:00",
+          "stage": "Scena Global"
+        },
+        {
+          "title": "Antonia",
+          "starts_at": "2027-10-09T23:15:00+03:00",
+          "ends_at": "2027-10-10T00:00:00+03:00",
+          "stage": "Scena Global"
+        },
+        {
+          "title": "Carla's Dreams",
+          "starts_at": "2027-10-10T00:15:00+03:00",
+          "ends_at": "2027-10-10T01:00:00+03:00",
+          "stage": "Scena Global"
+        },
+        {
+          "title": "Gran Error",
+          "starts_at": "2027-10-09T22:00:00+03:00",
+          "ends_at": "2027-10-09T22:40:00+03:00",
+          "stage": "After Global"
+        },
+        {
+          "title": "SICKOTOY",
+          "starts_at": "2027-10-09T22:55:00+03:00",
+          "ends_at": "2027-10-09T23:35:00+03:00",
+          "stage": "After Global"
+        },
+        {
+          "title": "DJ Project",
+          "starts_at": "2027-10-09T23:50:00+03:00",
+          "ends_at": "2027-10-10T00:30:00+03:00",
+          "stage": "After Global"
+        }
+      ],
+      "products": [
+        {
+          "sku": "GR1009-GA",
+          "name": "Acces general",
+          "kind": "ticket",
+          "base_price": 149,
+          "perks": [
+            "În picioare"
+          ],
+          "zones": [
+            "General"
+          ],
+          "stock": 6000,
+          "needs_selection": null
+        },
+        {
+          "sku": "GR1009-TRIB",
+          "name": "Tribună",
+          "kind": "ticket",
+          "base_price": 229,
+          "perks": [
+            "Loc pe scaun"
+          ],
+          "zones": [
+            "Tribună"
+          ],
+          "stock": 2000,
+          "needs_selection": null
+        },
+        {
+          "sku": "GR1009-VIP",
+          "name": "VIP",
+          "kind": "ticket",
+          "base_price": 399,
+          "perks": [
+            "Lojă",
+            "Intrare separată"
+          ],
+          "zones": [
+            "VIP"
+          ],
+          "stock": 300,
+          "needs_selection": null,
+          "badge": "Cele mai bune locuri",
+          "highlight_color": "#f59e0b"
         }
       ],
       "faq_category": "bilete"

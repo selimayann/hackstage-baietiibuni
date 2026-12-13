@@ -30,7 +30,7 @@ export default function PostComposer({ artistSlug, onPosted }: { artistSlug: str
       onPosted(p)
       setTitle('')
       setBody('')
-      setMsg({ ok: true, text: hours ? `Publicat. Abonații îl văd acum, ceilalți peste ${hours} h.` : 'Publicat. Urmăritorii tăi au primit o notificare.' })
+      setMsg({ ok: true, text: hours ? `Publicat. Abonații îl văd acum, ceilalți peste ${hours} h.` : 'Publicat. Abonații tăi au primit o notificare.' })
     } catch (err) {
       setMsg({ ok: false, text: err instanceof Error ? err.message : 'Postarea n-a mers.' })
     } finally {

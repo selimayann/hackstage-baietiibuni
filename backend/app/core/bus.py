@@ -152,7 +152,12 @@ def check(cart: dict, sku: str, extra: int, sel: dict, exclude_uid: str | None =
                            else f"Mai sunt doar {left} locuri în picioare pe cursa asta.")
     hook = _hook()
     if hook:
-        hook(sku, mine + extra, dict(sel))
+        # #313 (Robert): regulile primesc și coșul (contul și ce mai e în el), dacă le cer, pentru limitele pe cont
+        import inspect
+
+        wants = inspect.signature(hook).parameters
+        extra_kw = {k: v for k, v in (("cart", cart), ("exclude_uid", exclude_uid)) if k in wants}
+        hook(sku, mine + extra, dict(sel), **extra_kw)
 
 
 # ------------------------------------------------ locurile ocupate (tabelul bus_seats)

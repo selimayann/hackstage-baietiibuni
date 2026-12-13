@@ -35,7 +35,7 @@ interface Turn extends ChatMessage {
 const STORAGE_KEY = 'assistant_history'
 const GREETING: Turn = {
   role: 'assistant',
-  content: `Bună ziua. Sunt ${ASSISTANT_NAME}, asistentul ${BRAND.name}. Vă fac un plan cu buget, vă găsesc prietenii, vă duc unde aveți nevoie în aplicație și răspund la întrebări din regulament.`,
+  content: `Salut! Sunt ${ASSISTANT_NAME}, asistentul ${BRAND.name}. Îți fac un plan cu buget, îți găsesc prietenii, te duc unde ai nevoie în aplicație și răspund la întrebări din regulament.`,
 }
 // Câte mesaje trimitem serverului: el primește cel mult 50, fiecare de cel mult 4000 de caractere
 const MAX_TURNS = 20
@@ -580,9 +580,9 @@ export default function AssistantWidget() {
           <div role="status" className={`helios-hud ${corner}`}>
             <span className="helios-hud-label">
               <LevelBars level={voice.level} />
-              Vă ascult
+              Te ascult
             </span>
-            <span className="helios-hud-text">{voice.transcript || 'Spuneți, vă ascult…'}</span>
+            <span className="helios-hud-text">{voice.transcript || 'Zi, te ascult…'}</span>
           </div>
         ) : talk ? (
           // ce a înțeles și ce răspunde; atins, deschide conversația întreagă
@@ -622,7 +622,7 @@ export default function AssistantWidget() {
             onClick={() => setOpen(true)}
             className={`zirka-hint rounded-full ${corner} bg-ink px-3.5 py-2 font-display text-sm font-bold tracking-tight text-canvas shadow-lg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none ${hintFresh ? '' : 'max-sm:hidden'}`}
           >
-            {online ? 'Cu ce vă pot ajuta?' : 'Fără semnal? Vă ajut eu'}
+            {online ? 'Cu ce te ajut?' : 'Fără semnal? Te ajut eu'}
           </button>
         )}
         <button
@@ -714,7 +714,7 @@ export default function AssistantWidget() {
                   {user?.first_name ? `${hello()}, ${user.first_name}.` : `${hello()}.`} Sunt <span className="text-wave">{ASSISTANT_NAME}</span>
                 </p>
                 <p className="mt-2 max-w-[52ch] text-[15px] leading-relaxed text-muted lg:text-base">
-                  Vă fac un plan cu buget, vă găsesc prietenii, vă duc unde aveți nevoie în aplicație și vă ajut și fără semnal. Țineți apăsat pe soare ca să-mi vorbiți, de pe orice pagină.
+                  Îți fac un plan cu buget, îți găsesc prietenii, te duc unde ai nevoie în aplicație și te ajut și fără semnal. Ține apăsat pe soare ca să-mi vorbești, de pe orice pagină.
                 </p>
               </div>
             </div>
@@ -809,8 +809,8 @@ export default function AssistantWidget() {
 
           {onlyGreeting && !busy && !disabledReason && (
             <div className={`flex flex-col gap-6 pt-1 ${online ? '' : 'flex-col-reverse'}`}>
-              <section aria-label="Vă pot ajuta cu">
-                <h3 className="mb-2.5 px-1 text-sm font-bold text-muted">Vă pot ajuta cu</h3>
+              <section aria-label="Te pot ajuta cu">
+                <h3 className="mb-2.5 px-1 text-sm font-bold text-muted">Te pot ajuta cu</h3>
                 <div className="grid gap-2 lg:grid-cols-2">
                   {suggestionsFor(pathname, user).map((s, i) => (
                     <button
@@ -896,10 +896,10 @@ export default function AssistantWidget() {
 }
 
 const STATUS: Record<ZirkaOrbState, string> = {
-  idle: 'La dispoziția dumneavoastră',
-  listening: 'Vă ascult…',
+  idle: 'Sunt aici',
+  listening: 'Te ascult…',
   thinking: 'Procesez…',
-  speaking: 'Vă răspund',
+  speaking: 'Îți răspund',
 }
 
 const CHIP_DOTS = ['bg-pop-lime', 'bg-pop-cyan', 'bg-pop-coral', 'bg-pop-pink']

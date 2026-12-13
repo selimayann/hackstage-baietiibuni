@@ -11,6 +11,7 @@ import FriendsCard, { friendsOf } from '../../components/community/FriendsCard'
 import HubArtists, { ArtistStories } from '../../components/community/HubArtists'
 import { useHubs } from '../../components/community/hubs'
 import MySubscriptions from '../../components/community/MySubscriptions'
+import PhotoCredits from '../../components/community/PhotoCredit'
 import PostCard, { KIND_TONE } from '../../components/community/PostCard'
 import { POST_KIND, compact, loginLink, useLoad } from '../../components/community/useCommunity'
 import { ErrorView, Loading } from '../../components/discovery/StateViews'
@@ -104,9 +105,9 @@ export default function Feed() {
                         <ArtistAvatar slug={h.artist.slug} name={h.artist.name} className="size-11 text-lg" />
                         <span className="min-w-0 flex-1">
                           <span className="block font-semibold">{h.artist.name}</span>
-                          <span className="block text-[13px] text-faint">Artist · {compact(h.followers)} urmăritori</span>
+                          <span className="block text-[13px] text-faint">Artist · {compact(h.followers)} fani</span>
                         </span>
-                        {h.following && <span className="rounded-full bg-subtle px-3 py-1 text-[12px] text-muted">Urmărești</span>}
+                        {h.subscribed && <span className="rounded-full bg-subtle px-3 py-1 text-[12px] text-muted">Abonat</span>}
                       </Link>
                     </li>
                   ))}
@@ -149,13 +150,13 @@ export default function Feed() {
                 <div className="rounded-[28px] bg-surface px-6 py-12 text-center">
                   <Search className="mx-auto text-faint" size={26} aria-hidden="true" />
                   <p className="mt-3 font-display text-xl font-bold">{searching ? `Nimic pentru „${q.trim()}”` : 'Liniște deocamdată'}</p>
-                  <p className="mt-1 text-muted">{searching ? 'Încearcă alt nume sau alt cuvânt.' : 'Urmărește câțiva artiști și postările lor apar aici.'}</p>
+                  <p className="mt-1 text-muted">{searching ? 'Încearcă alt nume sau alt cuvânt.' : 'Abonează-te gratuit la câțiva artiști și postările lor apar aici.'}</p>
                 </div>
               ) : (
                 <div className="space-y-4">
                   {!user && !searching && (
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-[28px] bg-primary px-5 py-4 text-on-primary">
-                      <p className="font-display text-lg font-bold">Urmărește artiștii și fă-ți feed-ul tău.</p>
+                      <p className="font-display text-lg font-bold">Abonează-te gratuit la artiști și fă-ți feed-ul tău.</p>
                       <Link to={loginLink()} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-canvas px-5 text-sm font-semibold text-ink transition-transform active:scale-95">
                         <LogIn size={16} aria-hidden="true" /> Intră în cont
                       </Link>
@@ -173,6 +174,9 @@ export default function Feed() {
             {hubs.data && <MySubscriptions hubs={hubs.data} onChanged={() => { hubs.reload(); feed.reload() }} />}
           </aside>
         </div>
+        {/* creditele fotografiilor de artist arătate pe pagină (avatare și postări): autor, licență, sursă */}
+        <PhotoCredits className="mt-10"
+          artists={[...(hubs.data ?? []).map((h) => h.artist), ...source.map((p) => ({ slug: p.artist_slug, name: p.artist_name }))]} />
       </div>
     </div>
   )

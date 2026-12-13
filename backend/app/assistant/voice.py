@@ -15,7 +15,7 @@ Dacă vocea nouă nu răspunde la timp sau dispare din serviciu, aceeași frază
 Vocea cea mai omenească e ElevenLabs (aceeași familie de voci ca în filmul de prezentare): dacă există
 `ELEVENLABS_API_KEY`, `m` și `f` vorbesc cu ElevenLabs prin SDK-ul lor (`elevenlabs`): modelul `ELEVENLABS_MODEL`
 (implicit `eleven_v4`, cel mai omenesc; `eleven_flash_v2_5` pornește mai repede, dar sună mai puțin bine), vocile
-`ELEVENLABS_VOICE_M` și `ELEVENLABS_VOICE_F` (implicit George și Sarah, voci „premade”, care merg pe orice plan).
+`ELEVENLABS_VOICE_M` și `ELEVENLABS_VOICE_F` (implicit Charlie și Laura, voci „premade” energice, care merg pe orice plan).
 Tot răspunsul pleacă într-o singură cerere și vine în flux, cu intonația curgând de la un capăt la altul.
 Dacă ElevenLabs nu dă primul sunet în câteva secunde (cheie greșită, cotă terminată, voce inexistentă), aceeași frază
 se generează cu vocea gratuită de mai sus, iar ElevenLabs e lăsat în pace câteva minute. Fără cheie, totul merge
@@ -82,13 +82,20 @@ READY_MAX_CHARS = 120
 
 ELEVEN_MODEL = "eleven_v4"  # cel mai omenesc; vine în flux prin HTTP (eleven_v4_turbo merge doar prin WebSocket)
 # vocile implicite (se schimbă din .env): voci „premade”, care merg prin API pe orice plan
-ELEVEN_VOICES = {"m": "JBFqnCBsd6RMkjVDRZzb", "f": "EXAVITQu4vr4xnSDxMaL"}  # George, Sarah
-ELEVEN_FIRST_S = 6      # atât așteptăm primul sunet; apoi vorbește vocea gratuită
-ELEVEN_REST_S = 300     # după o cădere, ElevenLabs nu mai e încercat atâta timp (fără întârziere la fiecare frază)
-# conversație: puțin mai expresiv decât implicit (eleven_v4 știe doar de stabilitate și asemănare)
-ELEVEN_STABILITY = 0.4
+# Charlie (tânăr, energic, de conversație) și Laura (entuziastă): voci de festival, alese de Ayan după mostre
+ELEVEN_VOICES = {"m": "IKne3meq5aSn9XLyUdCD", "f": "FGY2WhTYpPnrIDTdsKH5"}
+ELEVEN_FIRST_S = 4      # atât așteptăm primul sunet (de obicei vine sub o secundă); apoi vorbește vocea gratuită
+ELEVEN_REST_S = 300     # după un refuz (cheie, cotă, voce), ElevenLabs nu mai e încercat atâta timp
+ELEVEN_SLOW_REST_S = 30  # după o întârziere: doar o pauză scurtă, apoi se încearcă iar
+ELEVEN_PARALLEL = 2     # câte cereri deodată lasă planul; restul își așteaptă rândul, nu sunt refuzate
+# conversație cu energie: mai expresiv decât implicit (eleven_v4 știe doar de stabilitate și asemănare)
+ELEVEN_STABILITY = 0.35
 ELEVEN_SIMILARITY = 0.75
 _eleven_sdk = None
+# SDK-ul se încarcă greu (≈3 s pe un calculator bun, zeci de secunde pe un server mic): îl încarcă un fir la pornire,
+# iar până e gata vorbește vocea gratuită. Încărcat la prima frază, ElevenLabs părea căzut și omul aștepta degeaba.
+_eleven_ready = threading.Event()
+_eleven_gate: asyncio.Semaphore | None = None
 _eleven_down_until = 0.0
 
 
@@ -96,7 +103,7 @@ def eleven_voice(kind: str | None, code: str) -> str | None:
     """`eleven:<id>:<limbă>` dacă vorbește ElevenLabs (există cheia și omul a ales `m` sau `f`), altfel None."""
     if kind not in ("m", "f") or not os.environ.get("ELEVENLABS_API_KEY", "").strip():
         return None
-    if time.monotonic() < _eleven_down_until:
+    if not _eleven_ready.is_set() or time.monotonic() < _eleven_down_until:
         return None
     vid = os.environ.get(f"ELEVENLABS_VOICE_{kind.upper()}", "").strip() or ELEVEN_VOICES[kind]
     return f"eleven:{vid}:{code}"
@@ -271,18 +278,28 @@ async def _eleven(text: str, voice: str):
 
 
 async def _stream_eleven(text: str, voice: str, fallback: str | None):
-    global _eleven_down_until
+    global _eleven_gate
     cached = _ready.get((text, voice))
     if cached is not None:  # „O clipă.”, „Am deschis harta.”: o dată generate, nu mai costă nimic
         _ready.move_to_end((text, voice))
         yield cached
         return
+    if _eleven_gate is None:  # creat în bucla serverului
+        _eleven_gate = asyncio.Semaphore(ELEVEN_PARALLEL)
+    async with _eleven_gate:
+        async for c in _stream_eleven_now(text, voice, fallback):
+            yield c
+
+
+async def _stream_eleven_now(text: str, voice: str, fallback: str | None):
+    global _eleven_down_until
     chunks = _eleven(text, voice)
     try:
         first = await asyncio.wait_for(anext(chunks), ELEVEN_FIRST_S)
     except Exception as e:  # cheie greșită, cotă terminată, voce inexistentă, rețea: vorbește vocea gratuită
-        log.warning("ElevenLabs n-a mers, vorbește vocea gratuită: %s", e)
-        _eleven_down_until = time.monotonic() + ELEVEN_REST_S
+        slow = isinstance(e, (asyncio.TimeoutError, TimeoutError))
+        log.warning("ElevenLabs n-a mers (%s), vorbește vocea gratuită: %s", "prea încet" if slow else type(e).__name__, e)
+        _eleven_down_until = time.monotonic() + (ELEVEN_SLOW_REST_S if slow else ELEVEN_REST_S)
         await chunks.aclose()
         if fallback:
             code = voice.rsplit(":", 1)[1]
@@ -336,14 +353,29 @@ async def stream(text: str, voice: str, fallback: str | None = None):
 # de aici merge la fel, doar că prima dată se aude cu o secundă mai târziu.
 # Pe un fir separat, ca pornirea serverului să nu aștepte; fără rețea, nu se întâmplă nimic. Nu și în teste.
 WARM = (
-    "O clipă.", "Verific imediat.", "Mă uit acum.", "Bună ziua. Așa sună vocea mea.",
-    "Am deschis harta.", "Coșul dumneavoastră.", "Biletele dumneavoastră.", "Portofelul, imediat.",
-    "Vă arăt unde sunt prietenii.", "Programul pe zile.", "Autobuzele, imediat.", "Înapoi.",
+    "O clipă.", "Verific imediat.", "Mă uit acum.", "Salut! Așa sună vocea mea.",
+    "Am deschis harta.", "Uite coșul.", "Uite biletele tale.", "Portofelul, imediat.",
+    "Hai să vedem unde ți-s prietenii.", "Programul pe zile.", "Autobuzele, imediat.", "Înapoi.",
     "Cu plăcere. Sunt aici dacă mai e nevoie.",
 )
 
 
+def _load_eleven() -> None:
+    """Încarcă SDK-ul ElevenLabs și face clientul; nu trimite nicio cerere, deci nu costă nimic."""
+    if not os.environ.get("ELEVENLABS_API_KEY", "").strip():
+        return
+    try:
+        from elevenlabs import VoiceSettings  # noqa: F401
+
+        _eleven_client()
+        _eleven_ready.set()
+    except Exception as e:
+        log.warning("SDK-ul ElevenLabs nu s-a încărcat, rămâne vocea gratuită: %s", e)
+
+
 def _warm() -> None:
+    _load_eleven()
+
     async def run():
         for kind in ("m", "f", "c"):
             voice, fallback = voice_for("ro", kind)

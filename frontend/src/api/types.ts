@@ -569,7 +569,7 @@ export interface PointsEconomy {
   rules: { lei_per_point: number; quiet_multiplier: number; voucher_days: number; points_per_leu_of_reward: number }
 }
 
-// ---------- Abonamente la artiști (Ayan). Plata e SIMULATĂ.
+// ---------- Abonarea la artiști (Ayan). E GRATUITĂ: un singur nivel, `price_month` e mereu 0.
 export interface SubscriptionTier {
   id: string
   artist_slug: string
@@ -957,10 +957,15 @@ export interface CrowdCampaignInput {
   send_at?: string
   /** pus în fața textului notificării, max 140 */
   message?: string
+  /** #316: reducerea doar la un produs al standului (sku din /wallet/menu, cu `vendor` = standul); fără = la tot standul */
+  sku?: string
 }
 
-export interface CrowdCampaign extends Required<Omit<CrowdCampaignInput, 'from_zone' | 'send_at' | 'message'>> {
+export interface CrowdCampaign extends Required<Omit<CrowdCampaignInput, 'from_zone' | 'send_at' | 'message' | 'sku'>> {
   id: string
+  /** produsul cu reducere (#316); null = tot standul */
+  sku: string | null
+  item_name: string | null
   from_zone: string | null
   send_at: string | null
   message: string | null
