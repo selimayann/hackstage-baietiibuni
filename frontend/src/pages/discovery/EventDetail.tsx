@@ -119,7 +119,8 @@ function EventView({ event, demo }: { event: EventDetailT; demo: boolean }) {
                   <Fragment key={a.slug}>
                     {i > 0 && ' '}
                     <span className="whitespace-nowrap">
-                      {i > 0 && <span aria-hidden="true" className="mr-2.5 inline-block size-[0.16em] rounded-full bg-wave align-middle" />}
+                      {/* bulina la fiecare artist, și la primul, ca lista să arate la fel pe toate rândurile */}
+                      <span aria-hidden="true" className="mr-2.5 inline-block size-[0.16em] rounded-full bg-wave align-middle" />
                       <Link to={`/artist/${a.slug}`} className="group mr-2.5 inline-flex items-baseline gap-2 hover:text-primary">
                         {a.name}
                         {a.genres?.[0] && <span className="font-sans text-[13px] tracking-normal text-muted group-hover:text-primary">{a.genres[0]}</span>}
