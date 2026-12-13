@@ -1,9 +1,9 @@
 // Owner: Robert. Task: docs/team/robert.md, „WAVEZ” P1 (3, 6). Pagina artistului e hub-ul lui:
-// urmărire, postări (cu lacăt pe cele în premieră), abonare, turneu, „Vreau concert aici” și evenimentele de pe WAVEZ.
-import { ArrowLeft, BellRing, Check, ExternalLink, MapPin, Plus, Sparkles, Ticket, UserCheck, UserPlus } from 'lucide-react'
+// abonare gratuită (ține locul urmăririi), postări (cu lacăt pe cele în premieră), turneu, „Vreau concert aici” și evenimentele de pe WAVEZ.
+import { ArrowLeft, BellRing, Check, ExternalLink, MapPin, Plus, Sparkles, Ticket } from 'lucide-react'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { followArtist, getArtistHub, getTour, unfollowArtist, voteCity } from '../../api/client'
+import { getArtistHub, getTour, voteCity } from '../../api/client'
 import type { ArtistHub, CityDemand, Post, TourDate } from '../../api/types'
 import Clips from '../../components/community/Clips'
 import { useHubs } from '../../components/community/hubs'
@@ -87,7 +87,7 @@ export default function ArtistPage() {
             <p className="text-xs font-bold text-price">Artist</p>
             <h1 className="text-6xl font-black leading-none tracking-tighter text-ink sm:text-7xl">{artist.name}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              {h && <span className="mr-2 text-sm text-muted"><strong className="text-ink">{compact(h.followers)}</strong> urmăritori</span>}
+              {h && <span className="mr-2 text-sm text-muted"><strong className="text-ink">{compact(h.followers)}</strong> fani</span>}
               {artist.genres?.map((g) => (
                 <Link key={g} to={`/evenimente?tag=${encodeURIComponent(g)}`} className="rounded-full bg-subtle px-3 py-1 text-sm text-muted hover:bg-line-strong">{g}</Link>
               ))}
@@ -144,12 +144,9 @@ export default function ArtistPage() {
   )
 }
 
-/** Urmărește și abonează-te. */
-function HubActions({ hub, onChange, reload }: { hub: ArtistHub; onChange: (fn: (d: ArtistHub) => ArtistHub) => void; reload: () => void }) {
-  const { user } = useAuth()
-  const nav = useNavigate()
+/** Abonează-te (gratuit): abonarea ține locul urmăririi. */
+function HubActions({ hub, reload }: { hub: ArtistHub; onChange: (fn: (d: ArtistHub) => ArtistHub) => void; reload: () => void }) {
   const { hash } = useLocation()
-  const [busy, setBusy] = useState(false)
   // linkul #abonamente (de pe lacătul din feed) deschide direct alegerea abonamentului
   const [subOpen, setSubOpen] = useState(() => hash === '#abonamente' && hub.tiers.length > 0 && !hub.subscribed)
   const [, setParams] = useSearchParams()
@@ -162,25 +159,8 @@ function HubActions({ hub, onChange, reload }: { hub: ArtistHub; onChange: (fn: 
     return () => window.removeEventListener('hub:subscribe', open)
   }, [])
 
-  const toggleFollow = async () => {
-    if (!user) return nav(loginLink())
-    setBusy(true)
-    try {
-      const r = hub.following ? await unfollowArtist(slug) : await followArtist(slug)
-      const pts = (r as { points_awarded?: number }).points_awarded ?? 0
-      if (pts > 0) toast({ title: `+${pts} puncte`, body: 'Pentru că urmărești un artist nou.', action: { to: '/puncte', label: 'Vezi punctele' }, tone: 'success' })
-      onChange((d) => ({ ...d, ...r }))
-    } finally {
-      setBusy(false)
-    }
-  }
-
   return (
     <div className="mt-5 flex flex-wrap items-center gap-3">
-      <button type="button" onClick={toggleFollow} disabled={busy} aria-pressed={hub.following}
-        className={`flex items-center gap-2 rounded-full px-6 py-3 font-black disabled:opacity-60 ${hub.following ? 'border border-line-strong hover:border-danger hover:text-danger' : 'bg-ink text-canvas hover:bg-primary'}`}>
-        {hub.following ? <><UserCheck size={18} aria-hidden="true" /> Urmărești</> : <><UserPlus size={18} aria-hidden="true" /> Urmărește</>}
-      </button>
       {hub.subscribed ? (
         <span className="flex items-center gap-2 rounded-full bg-primary/15 px-5 py-3 font-bold text-price"><Check size={18} aria-hidden="true" /> Abonat</span>
       ) : hub.tiers.length > 0 && (
@@ -188,7 +168,7 @@ function HubActions({ hub, onChange, reload }: { hub: ArtistHub; onChange: (fn: 
           <Sparkles size={18} aria-hidden="true" /> Abonează-te
         </button>
       )}
-      {hub.following && <span className="flex items-center gap-1.5 text-sm text-muted"><BellRing size={15} aria-hidden="true" /> Îi vezi postările în <Link to="/comunitate" className="text-link underline">Comunitate</Link></span>}
+      {hub.subscribed && <span className="flex items-center gap-1.5 text-sm text-muted"><BellRing size={15} aria-hidden="true" /> Îi vezi postările în <Link to="/comunitate" className="text-link underline">Comunitate</Link></span>}
       {hub.tiers.length > 0 && (
         <SubscribeDialog open={subOpen} onClose={() => setSubOpen(false)} artistSlug={slug} artistName={hub.artist.name} tiers={hub.tiers}
           onDone={() => { reload(); setParams({ abonat: '1' }, { replace: true }) }} />
@@ -325,7 +305,7 @@ function ComingSoon({ name }: { name: string }) {
   return (
     <section aria-labelledby="in-curand" className="mb-16 rounded-2xl border border-dashed border-line-strong p-6">
       <h2 id="in-curand" className="flex items-center gap-2 text-2xl font-black tracking-tight"><Sparkles size={20} aria-hidden="true" className="text-price" /> Comunitatea lui {name} se deschide în curând</h2>
-      <p className="mt-2 max-w-2xl text-muted">Aici vor apărea postările, sneak peek-urile, listening party-urile și abonamentele. Până atunci îl poți urmări, ca să afli primul când pornește.</p>
+      <p className="mt-2 max-w-2xl text-muted">Aici vor apărea postările, sneak peek-urile, listening party-urile și abonamentele. Te anunțăm când pornește.</p>
       {(hubs.data?.length ?? 0) > 0 && (
         <p className="mt-4 text-sm">
           <span className="text-muted">Deja pe WAVEZ: </span>

@@ -114,6 +114,13 @@ def unsubscribe(user_id: int, artist_slug: str) -> None:
     s = db.subscriptions
     with store.engine.begin() as conn:
         conn.execute(update(s).where((s.c.user_id == user_id) & (s.c.artist_slug == artist_slug)).values(active=False))
+    # abonarea ține locul urmăririi: cine renunță nu mai rămâne nici „urmăritor” de dinainte (n-ar avea de unde să oprească)
+    try:
+        from app.community import store as community
+
+        community.follow({"id": user_id}, artist_slug, False)
+    except Exception:  # hub-ul lipsește sau artistul nu mai există: abonarea e oricum oprită
+        pass
 
 
 def mine(user_id: int) -> list[dict]:

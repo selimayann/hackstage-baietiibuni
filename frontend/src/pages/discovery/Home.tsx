@@ -286,9 +286,9 @@ function News({ posts, notes, events, signedIn }: { posts: Post[] | null; notes:
 
   return (
     <section aria-labelledby="noutati">
-      <Head id="noutati" title="Noutăți" to={signedIn ? '/comunitate' : '/autentificare'} link={signedIn ? 'Toată comunitatea' : 'Urmărește artiști'} />
+      <Head id="noutati" title="Noutăți" to={signedIn ? '/comunitate' : '/autentificare'} link={signedIn ? 'Toată comunitatea' : 'Abonează-te la artiști'} />
       {items.length === 0 ? (
-        <p className="rounded-[28px] bg-surface p-6 text-muted">Încă nimic nou. Urmărește artiști și aici apar anunțurile lor.</p>
+        <p className="rounded-[28px] bg-surface p-6 text-muted">Încă nimic nou. Abonează-te gratuit la artiști și aici apar anunțurile lor.</p>
       ) : (
         <ul className="-mx-[var(--m)] flex gap-3 overflow-x-auto px-[var(--m)] pb-2 [scrollbar-width:none]">
           {items.map((it, i) => (
