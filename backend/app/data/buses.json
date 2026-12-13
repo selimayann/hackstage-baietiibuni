@@ -1,7 +1,7 @@
 {
   "_doc": "Owner: Robert. Liniile de autobuz spre NIBIRU (Costinești) și înapoi, pentru /drum. Prețul `price` e locul nerezervat din stația aceea (după distanță); rezervat = dublu, în picioare = jumătate. `minutes` = cât face autobuzul din stație până la festival. Date pentru demo.",
   "festival": {"slug": "nibiru", "name": "NIBIRU, autogara", "lat": 43.966413, "lng": 28.639958},
-  "bus": {"seats": 45, "reserved_seats": 30, "standing": 15, "standing_max_minutes": 30},
+  "bus": {"seats": 45, "reserved_seats": 20, "standing": 15, "standing_max_minutes": 30},
   "reserve_until_minutes": 60,
   "cancel_free_minutes": 120,
   "max_buses": 4,

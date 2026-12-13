@@ -658,3 +658,8 @@ h3 {
 @media (prefers-reduced-motion: reduce) {
   .crowd-pulse { animation: none; }
 }
+
+/* Meniul de telefon deschis: bula lui Helios nu stă peste ultimele rânduri ale meniului (Layout pune data-menu). */
+html[data-menu='open'] .helios-dock {
+  display: none;
+}
