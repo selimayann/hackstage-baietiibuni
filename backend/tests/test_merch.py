@@ -168,3 +168,20 @@ def test_stergerea_unui_design_vandut_il_pastreaza_pentru_comenzi():
     d2 = design(fan)
     assert fan.delete(f"/api/merch/designs/{d2['id']}").status_code == 200
     assert fan.get(f"/api/merch/designs/{d2['id']}/image").status_code == 404
+
+
+def test_modelele_de_demo_apar_in_galerie_o_singura_data_si_se_pot_cumpara():
+    from app.core import merch
+
+    _, artist = account("artist", ARTIST)
+    merch.seed_demo(artist["id"])
+    assert merch.seed_demo(artist["id"]) == 0   # a doua rulare nu dublează nimic
+    c = TestClient(app)
+    ids = {d["id"] for d in c.get("/api/merch/designs").json()}
+    assert {k for k, *_ in merch.DEMO_DESIGNS} <= ids
+    img = c.get("/api/merch/designs/demo-irina/image")
+    assert img.status_code == 200 and img.headers["content-type"].startswith("image/svg+xml")
+    assert b"NIBIRU 2027" in img.content
+    fan, _ = account()
+    topup(fan)
+    assert buy(fan, "demo-irina").status_code == 200

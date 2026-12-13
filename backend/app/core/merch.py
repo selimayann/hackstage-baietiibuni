@@ -504,3 +504,90 @@ def _order_out(o: dict, user: dict) -> dict:
 def my_orders(user: dict) -> list[dict]:
     items = docstore.find(ORDERS, buyer_id=user["id"])
     return [_order_out(o, user) for o in sorted(items, key=lambda o: o["created_at"], reverse=True)]
+
+
+# ------------------------------------------------ modelele de demo (galeria nu e goală pe o bază nouă)
+
+# (cheia, artistul, ora din live, stilul, produsul, culoarea tricoului, culorile printului)
+# Desenate de noi (SVG): doar numele artistului, festivalul și ora din live, fără sloganuri sau poze reale (#281).
+DEMO_DESIGNS = [
+    ("demo-irina", "luna-valcu", "22:14", "neon", "tricou", "negru", ("#ff3d9a", "#7b5cff", "#ffd23f")),
+    ("demo-inna", "meduza", "23:52", "duotone", "tricou", "alb", ("#e63946", "#1d3557", "#f1c40f")),
+    ("demo-phoenix", "faruri", "21:40", "grunge", "hanorac", "negru", ("#ff6b35", "#f7c548", "#ffffff")),
+    ("demo-theo", "corali", "22:48", "halftone", "tricou", "nisip", ("#1f3a5a", "#ff3d9a", "#141414")),
+    ("demo-dua", "dua-lipa", "23:05", "chrome", "hanorac", "ocean", ("#21d4fd", "#b721ff", "#fffb7d")),
+    ("demo-garrix", "martin-garrix", "00:30", "poster", "tricou", "negru", ("#00f5d4", "#f15bb5", "#fee440")),
+    ("demo-alternosfera", "nisip-si-sare", "20:55", "duotone", "tricou", "nisip", ("#7b2d26", "#141414", "#f2efe8")),
+    ("demo-coldplay", "coldplay", "22:30", "neon", "hanorac", "negru", ("#ffd23f", "#21d4fd", "#ff3d9a")),
+]
+
+
+def _xml(s: str) -> str:
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+def _demo_svg(name: str, time: str, style: str, colors: tuple[str, str, str]) -> str:
+    """Printul unui model de demo: 900×1200, fundal transparent, ca designurile salvate din browser."""
+    a, b, c = colors
+    title = _xml(name.upper())
+    size = 150 if len(title) <= 8 else 118 if len(title) <= 12 else 92
+    if style == "halftone":
+        art = "".join(f'<circle cx="{x}" cy="{y}" r="{4 + ((x * 7 + y * 3) % 50) / 5:.1f}" fill="{b}"/>'
+                      for x in range(190, 720, 34) for y in range(170, 640, 34)
+                      if (x - 450) ** 2 + (y - 400) ** 2 < 230 ** 2)
+    elif style == "grunge":
+        art = (f'<path d="M180 620 L450 160 L720 620 Z" fill="none" stroke="{a}" stroke-width="34"/>'
+               f'<path d="M290 620 L450 340 L610 620 Z" fill="{b}"/>'
+               + "".join(f'<rect x="{150 + i * 61 % 600}" y="{180 + i * 97 % 440}" width="{20 + i % 4 * 18}" '
+                         f'height="6" fill="#00000088"/>' for i in range(24)))
+    elif style == "chrome":
+        art = (f'<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/>'
+               f'<stop offset=".45" stop-color="{a}"/><stop offset=".55" stop-color="{b}"/>'
+               f'<stop offset="1" stop-color="{c}"/></linearGradient></defs>'
+               f'<circle cx="450" cy="400" r="240" fill="url(#g)"/>'
+               + "".join(f'<rect x="200" y="{430 + i * 34}" width="500" height="{8 + i * 3}" fill="#00000055"/>'
+                         for i in range(6)))
+    elif style == "poster":
+        art = (f'<rect x="170" y="150" width="560" height="500" fill="{a}"/>'
+               f'<circle cx="450" cy="420" r="170" fill="{b}"/>'
+               f'<path d="M170 650 L450 300 L730 650 Z" fill="{c}" opacity=".9"/>')
+    elif style == "duotone":
+        art = (f'<circle cx="450" cy="400" r="250" fill="{a}"/>'
+               + "".join(f'<path d="M180 {470 + i * 38} q67 -30 135 0 t135 0 t135 0 t135 0" fill="none" '
+                         f'stroke="{b}" stroke-width="14"/>' for i in range(5)))
+    else:  # neon
+        art = (f'<g fill="none" stroke-width="16"><circle cx="450" cy="400" r="240" stroke="{a}"/>'
+               f'<circle cx="450" cy="400" r="180" stroke="{b}"/><circle cx="450" cy="400" r="120" stroke="{c}"/></g>'
+               + "".join(f'<line x1="450" y1="400" x2="{450 + 330 * dx}" y2="{400 + 330 * dy}" stroke="{a}" '
+                         f'stroke-width="6" opacity=".7"/>'
+                         for dx, dy in ((1, 0), (-1, 0), (.7, -.7), (-.7, -.7), (0, -1))))
+    font = "Anton, Impact, 'Arial Black', sans-serif"
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200">{art}'
+            f'<text x="450" y="{790 + size // 3}" text-anchor="middle" font-family="{font}" font-size="{size}" '
+            f'fill="{c}" stroke="{a}" stroke-width="4" paint-order="stroke">{title}</text>'
+            f'<text x="450" y="960" text-anchor="middle" font-family="{font}" font-size="64" letter-spacing="10" '
+            f'fill="{b}">NIBIRU 2027</text>'
+            f'<text x="450" y="1040" text-anchor="middle" font-family="sans-serif" font-size="38" letter-spacing="6" '
+            f'fill="{a}">LIVE · {time}</text></svg>')
+
+
+def seed_demo(owner_id: int) -> int:
+    """Pune în galerie modelele de demo (aprobate, ca alese de artist). Sigur la rulări repetate: nu le dublează.
+    Întoarce câte modele noi a pus."""
+    added = 0
+    base = _now() - timedelta(hours=len(DEMO_DESIGNS))
+    for i, (key, slug, time, style, product, color, colors) in enumerate(DEMO_DESIGNS):
+        artist = store.artists.get(slug)
+        if not artist or docstore.get(DESIGNS, key):
+            continue
+        svg = _demo_svg(artist["name"], time, style, colors)
+        when = _iso(base + timedelta(hours=i))
+        docstore.put(DESIGNS, key, {
+            "id": key, "owner_id": owner_id, "designer": "WAVEZ AI", "demo": True,
+            "artist_slug": slug, "artist_name": artist["name"], "title": f"{artist['name']} · Live {time}",
+            "text": artist["name"], "style": style, "product": product, "color": color,
+            "mime": "image/svg+xml", "image": base64.b64encode(svg.encode("utf-8")).decode("ascii"),
+            "status": "public", "sales": 0, "created_at": when, "updated_at": when, "reviewed_at": when,
+        })
+        added += 1
+    return added
