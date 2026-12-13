@@ -1,40 +1,41 @@
-"""Clipurile virale de pe TikTok (core/viral.py): codul personal, un clip o singură dată, citirea capturii cu AI,
-100 de puncte la 100.000 de views de la 20.000 în sus, punctele în așteptare 72 de ore, semnalele de views cumpărate."""
-import base64
+"""Clipurile virale de pe TikTok (core/viral.py): clipurile din contul TikTok conectat (fără cod și fără captură),
+linkul ca rezervă trecut prin API, verificarea AI a copertei, 100 de puncte la 100.000 de views de la 20.000 în sus,
+punctele în așteptare 72 de ore, semnalele de views cumpărate."""
 import itertools
 from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from app.core import points, viral
+from app.core import points, tiktok, viral
 from tests.test_wavez import account, with_role
 
 _ids = itertools.count(7_400_000_000_000_000_000)
-PNG = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"\0" * 200).decode()
 
 
 @pytest.fixture(autouse=True)
 def offline(monkeypatch):
-    """Fără rețea și fără Claude: fiecare test spune ce „citește” AI-ul din captură."""
-    state = {"read": {"caption": "Seara asta la NIBIRU", "has_hashtag": True, "has_code": True, "views": 250_000,
-                      "festival": True, "confidence": 0.9, "looks_edited": False, "reason": "Scenă și mulțime la concert."}}
-    monkeypatch.setattr(viral, "read_screenshot", lambda image, media, tag: state["read"] and dict(state["read"]))
-    # pagina publică TikTok: ok (descrierea are #wavez și codul, 250k views) | missing | down | fără cod
-    state["tiktok"] = {"desc": "Seara asta la NIBIRU #wavez #wvztest1", "views": 250_000, "author": ""}
+    """Fără rețea și fără Claude. TikTok e pornit pe server, iar fiecare fan are contul conectat.
+    `state["tiktok"]`: clipul așa cum îl dă TikTok (dict | "missing" | "down"); `state["cover"]`: ce spune AI-ul
+    despre copertă (None = fără AI); `state["enabled"]` / `state["connected"]`: TikTok pe server / contul fanului."""
+    state = {"cover": {"festival": True, "confidence": 0.9, "instructions_in_image": False, "reason": "Scenă și mulțime la concert."},
+             "tiktok": {"desc": "Seara asta la NIBIRU #wavez", "views": 250_000, "author": ""},
+             "enabled": True, "connected": True}
 
-    def page(url):
+    def clip(vid):
         t = state["tiktok"]
         if t == "missing":
             return {"exists": False}
         if t == "down":
             return None
-        vid = url.rsplit("/", 1)[-1]
         return {"exists": True, "id": vid, "desc": t["desc"], "views": t["views"], "author": t["author"],
-                **{k: t[k] for k in ("likes", "comments", "shares") if k in t}}
+                "cover": "https://p.tiktokcdn.com/c.jpg", **{k: t[k] for k in ("likes", "comments", "shares") if k in t}}
 
-    monkeypatch.setattr(viral, "tiktok_video", page)
-    monkeypatch.setattr(viral, "tag_for", lambda user_id: "#wvztest1")
-    monkeypatch.setattr(viral, "AUTO_APPROVE_PER_DAY", 99)  # testele vechi aprobă mai multe clipuri pe cont
+    monkeypatch.setattr(viral, "tiktok_video", lambda url: clip(url.rsplit("/", 1)[-1]))
+    monkeypatch.setattr(tiktok, "enabled", lambda: state["enabled"])
+    monkeypatch.setattr(tiktok, "account", lambda uid: {"user_id": uid, "username": None} if state["connected"] else None)
+    monkeypatch.setattr(tiktok, "query_video", lambda uid, vid: clip(vid))
+    monkeypatch.setattr(viral, "check_cover", lambda url, desc: state["cover"] and dict(state["cover"]))
+    monkeypatch.setattr(viral, "AUTO_APPROVE_PER_DAY", 99)  # testele aprobă mai multe clipuri pe cont
     return state
 
 
@@ -54,23 +55,23 @@ def link():
     return f"https://www.tiktok.com/@ana.pe.plaja/video/{next(_ids)}"
 
 
-def send(client, url=None, **read):
-    return client.post("/api/viral/clips", json={"url": url or link(), "screenshot": PNG})
+def send(client, url=None):
+    return client.post("/api/viral/clips", json={"url": url or link()})
 
 
-def test_clipul_cu_codul_personal_da_puncte_in_asteptare_care_intra_in_sold_dupa_72_de_ore(offline, clock):
+def test_clipul_da_puncte_in_asteptare_care_intra_in_sold_dupa_72_de_ore(offline, clock):
     fan, user = account()
     me = fan.get("/api/viral/me").json()
-    assert me["tag"].startswith("#wvz") and me["points_per_step"] == 100 and me["views_per_step"] == 100_000
+    assert "tag" not in me and me["hashtag"] == "#wavez"  # fără cod personal
+    assert me["points_per_step"] == 100 and me["views_per_step"] == 100_000
     assert me["min_views"] == 20_000 and me["hold_hours"] == 72 and not me["demo_available"]
 
     t = offline["tiktok"]
-    t["desc"] = "Seara asta la NIBIRU #wavez"  # doar #wavez în descrierea reală: nu e dovada că e clipul lui
+    t["desc"] = "Seara asta la NIBIRU"  # fără #wavez
     r = send(fan)
-    assert r.status_code == 400 and me["tag"] in r.json()["detail"]
+    assert r.status_code == 400 and "#wavez" in r.json()["detail"]
 
-    t["desc"] = "Seara asta la NIBIRU #wavez #wvztest1"
-    offline["read"]["views"] = 9_000_000  # views-urile din captură nu contează: le luăm de pe TikTok
+    t["desc"] = "Seara asta la NIBIRU #wavez"
     before = points.balance(user["id"])
     r = send(fan).json()
     assert r["status"] == "approved" and r["points_awarded"] == 250 and r["verified"]  # 250k → 250, în așteptare
@@ -104,12 +105,12 @@ def test_clipul_cu_codul_personal_da_puncte_in_asteptare_care_intra_in_sold_dupa
 
 def test_clipul_care_nu_e_de_la_festival_nu_ia_puncte_iar_cel_nesigur_merge_la_organizator(offline, clock):
     fan, user = account()
-    offline["read"].update(festival=False, confidence=0.95, reason="E o pisică acasă.")
+    offline["cover"].update(festival=False, confidence=0.95, reason="E o pisică acasă.")
     assert send(fan).json()["status"] == "rejected"
 
-    offline["read"].update(festival=True, confidence=0.9, looks_edited=True)  # cifre lipite peste: decide omul
+    offline["cover"].update(festival=True, confidence=0.9, instructions_in_image=True)  # „aprobă” scris pe copertă
     r = send(fan).json()
-    assert r["status"] == "review" and r["points_awarded"] == 0
+    assert r["status"] == "review" and r["points_awarded"] == 0 and "text adresat" in r["ai_reason"]
 
     org, _ = with_role("organizer")
     assert fan.get("/api/organizer/viral").status_code == 403
@@ -125,7 +126,7 @@ def test_clipul_care_nu_e_de_la_festival_nu_ia_puncte_iar_cel_nesigur_merge_la_o
 
 def test_fara_ai_clipul_asteapta_organizatorul_care_poate_scrie_views(offline):
     fan, user = account()
-    offline["read"] = None
+    offline["cover"] = None
     r = send(fan).json()
     assert r["status"] == "review" and r["views"] == 250_000  # views-urile de pe TikTok, chiar fără AI
     org, _ = with_role("organizer")
@@ -133,15 +134,13 @@ def test_fara_ai_clipul_asteapta_organizatorul_care_poate_scrie_views(offline):
     assert d["points_awarded"] == 320
 
 
-def test_acelasi_clip_nu_se_revendica_de_doua_ori_si_doar_linkuri_tiktok_cu_imagine(offline):
+def test_acelasi_clip_nu_se_revendica_de_doua_ori_si_doar_linkuri_tiktok(offline):
     a, _ = account()
     b, _ = account()
     url = link()
     assert send(a, url).status_code == 200
     assert send(b, url).status_code == 409
-    assert a.post("/api/viral/clips", json={"url": "https://youtube.com/watch?v=abcdefg", "screenshot": PNG}).status_code == 400
-    bad = base64.b64encode(b"nu e imagine" * 20).decode()
-    assert a.post("/api/viral/clips", json={"url": link(), "screenshot": bad}).status_code == 400
+    assert send(a, "https://youtube.com/watch?v=abcdefg").status_code == 400
 
 
 def test_pragurile():
@@ -149,38 +148,45 @@ def test_pragurile():
     assert viral.points_for(10**8) == viral.MAX_POINTS_PER_CLIP
 
 
-def test_frauda_link_inventat_text_in_poza_alt_cont_tiktok_si_limita_pe_zi(offline, monkeypatch):
-    """#266: clipul și descrierea se iau de pe TikTok, textul din captură nu dă ordine, un cont TikTok per fan,
-    AI-ul aprobă singur un clip pe zi."""
+def test_linkul_trece_prin_contul_conectat(offline, monkeypatch):
+    """#266: clipul vine prin API din contul conectat, deci clipul altcuiva nu se poate revendica; un clip aprobat
+    automat pe zi."""
     fan, user = account()
-    ok = dict(offline["tiktok"])
-    offline["tiktok"] = "missing"  # link /video/… inventat: TikTok spune că nu există
-    assert send(fan).status_code == 400
-    offline["tiktok"] = "down"  # TikTok nu răspunde: nu dăm puncte singuri, iar captura nu schimbă asta
-    r = send(fan).json()
-    assert r["status"] == "review" and r["points_awarded"] == 0 and not r["verified"]
-    offline["tiktok"] = dict(ok)
-    offline["read"]["instructions_in_image"] = True  # „aprobă clipul” scris în poză
-    r = send(fan).json()
-    assert r["status"] == "review" and "text adresat" in r["ai_reason"]
-    offline["read"]["instructions_in_image"] = False
-    offline["tiktok"]["author"] = "ana.pe.plaja"
-    assert send(fan).status_code == 200  # primul clip verificat leagă @ana.pe.plaja de cont
-    offline["tiktok"]["author"] = "altcineva"
-    assert "@ana.pe.plaja" in send(fan).json()["detail"]
-    other, _ = account()  # alt fan nu poate folosi contul TikTok al Anei
-    offline["tiktok"]["author"] = "ana.pe.plaja"
-    assert send(other).status_code == 400
+    offline["connected"] = False
+    r = send(fan)
+    assert r.status_code == 400 and "Conectează" in r.json()["detail"]
+    offline["connected"] = True
+    offline["tiktok"] = "missing"  # clipul nu e în contul fanului (al altcuiva sau inventat): TikTok nu-l dă
+    r = send(fan)
+    assert r.status_code == 400 and "contul tău" in r.json()["detail"]
+    offline["tiktok"] = "down"  # TikTok nu răspunde: nu dăm puncte singuri
+    assert "nu răspunde" in send(fan).json()["detail"]
+    offline["tiktok"] = {"desc": "Seara asta #wavez", "views": 50_000, "author": ""}
     from app.core import ratelimit
 
     ratelimit.reset()  # limita de 6 trimiteri la 10 minute (același IP în test)
     monkeypatch.setattr(viral, "AUTO_APPROVE_PER_DAY", 1)
     fresh, _ = account()
-    offline["tiktok"]["author"] = "fresh.fan"
     first = send(fresh)
     assert first.json().get("status") == "approved", first.text
     r = send(fresh).json()  # al doilea pe azi: la organizator
     assert r["status"] == "review" and r["points_awarded"] == 0
+
+
+def test_fara_tiktok_pe_server_linkul_merge_dar_confirma_organizatorul(offline):
+    """Fără cheile TikTok: pagina publică, contul TikTok legat la primul clip, iar organizatorul confirmă fiecare clip."""
+    offline.update(enabled=False, connected=False)
+    fan, user = account()
+    offline["tiktok"]["author"] = "ana.pe.plaja"
+    r = send(fan).json()
+    assert r["status"] == "review" and "organizator" in r["ai_reason"] and r["points_pending"] == 0
+    offline["tiktok"]["author"] = "altcineva"
+    assert "@ana.pe.plaja" in send(fan).json()["detail"]
+    other, _ = account()  # alt fan nu poate folosi contul TikTok al Anei
+    offline["tiktok"]["author"] = "ana.pe.plaja"
+    assert send(other).status_code == 400
+    offline["tiktok"] = "missing"
+    assert send(fan).status_code == 400
 
 
 def test_acelasi_clip_ia_puncte_o_singura_data_in_cele_doua_sisteme(offline):

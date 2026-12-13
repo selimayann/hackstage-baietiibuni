@@ -2,9 +2,9 @@
 // 30 de minute, mai dese și cu mai multe autobuze la orele aglomerate), rezervarea (scaun rezervat la preț
 // dublu, nerezervat, în picioare la jumătate), biletele mele cu QR și, pentru șofer, modul șofer.
 // Serverul: backend/app/buses (#276). Prețurile depind de stație (distanța până la festival).
-// Aspectul (Petru): întâi drumul tău (de unde, încotro, ce zi), apoi plecările ca un orar de gară, câte un
-// rând pe cursă; harta stă alături pe PC și sub orar pe telefon.
-import { ArrowLeftRight, ChevronRight } from 'lucide-react'
+// Aspectul (Petru): întâi drumul tău (de unde, încotro, ce zi) și următorul autobuz, mare; apoi plecările ca un
+// orar de gară, câte un rând pe cursă, cu harta alături (lipită la scroll) pe PC și deasupra orarului pe telefon.
+import { ArrowLeftRight, Bus, ChevronRight, Clock } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../state/AuthContext'
@@ -110,6 +110,9 @@ export default function Buses() {
   }
 
   const deps = info?.departures ?? []
+  const now = Date.now()
+  const next = deps.find((d) => new Date(d.at).getTime() > now) ?? null
+  const inMin = next ? Math.max(0, Math.round((new Date(next.at).getTime() - now) / 60000)) : 0
   const shown = all ? deps : deps.slice(0, FIRST_ROWS)
   const cheapest = info ? Math.min(info.prices.free, info.prices.reserved, info.standing_ok ? info.prices.standing : Infinity) : 0
 
@@ -131,16 +134,14 @@ export default function Buses() {
 
   return (
     <div className="flex flex-col gap-10">
-      {/* harta mare, pe toată lățimea: autobuzele și cât sunt de pline */}
-      {/* pe PC iese din lățimea paginii (până la 1400 px), centrată: harta are nevoie de loc */}
-      <section aria-label="Autobuzele pe hartă" className="lg:relative lg:left-1/2 lg:w-[min(calc(100vw-4rem),1400px)] lg:-translate-x-1/2">
-        <Suspense fallback={<div className="h-[70vh] min-h-[24rem] w-full rounded-3xl bg-surface lg:h-[min(78vh,820px)]" />}>
-          <BusMap lines={lines} line={line} stop={stop} runId={nextMine?.run_id} />
-        </Suspense>
-      </section>
-
-      <div className="grid items-start gap-8">
-        <div className="flex min-w-0 flex-col gap-6">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
+        {/* harta: pe PC în dreapta, lipită când derulezi orarul; pe telefon deasupra lui */}
+        <section aria-label="Autobuzele pe hartă" className="lg:sticky lg:top-20 lg:order-2">
+          <Suspense fallback={<div className="h-64 w-full rounded-3xl bg-surface sm:h-80 lg:h-[30rem]" />}>
+            <BusMap lines={lines} line={line} stop={stop} runId={nextMine?.run_id} />
+          </Suspense>
+        </section>
+        <div className="flex min-w-0 flex-col gap-6 lg:order-1">
           {/* drumul: de unde, încotro, pe ce linie, în ce zi */}
           <section aria-label="Drumul tău" className="flex flex-col gap-3 rounded-3xl bg-surface p-3 sm:p-4">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
@@ -179,6 +180,32 @@ export default function Buses() {
               </div>
             </div>
           </section>
+
+          {/* următorul autobuz, mare: cât mai ai și rezervarea dintr-o apăsare */}
+          {info && next && day === today && (
+            <section aria-label="Următorul autobuz"
+              className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/25 via-surface to-surface p-5 sm:p-6">
+              <Bus aria-hidden="true" className="pointer-events-none absolute -top-4 -right-4 size-28 text-primary/10" />
+              <p className="flex items-center gap-1.5 text-sm font-semibold text-primary"><Clock className="size-4" aria-hidden="true" />Următorul autobuz</p>
+              <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <p className="font-display text-5xl leading-none text-ink tabular-nums sm:text-6xl">
+                    {inMin === 0 ? 'acum' : inMin < 60 ? `${inMin} min` : hhmm(next.at)}
+                  </p>
+                  <p className="mt-2 text-muted">
+                    pleacă la <strong className="text-ink tabular-nums">{hhmm(next.at)}</strong> din {direction === 'to' ? stopName : lines.festival.name}
+                    {' · '}ajunge la {hhmm(next.arrives_at)}
+                    {next.bookable && <> · <span className="text-ink">{next.reserved_left} scaune libere</span></>}
+                  </p>
+                </div>
+                {user ? (
+                  <Button onClick={() => open(next)}>Rezervă de la {next.bookable ? cheapest : info.prices.free} lei</Button>
+                ) : (
+                  <Button variant="secondary" to="/autentificare?next=/drum">Intră în cont ca să rezervi</Button>
+                )}
+              </div>
+            </section>
+          )}
 
           {nextMine?.eta && (
             <p role="status" className="rounded-2xl bg-warning-soft px-4 py-3 text-ink">

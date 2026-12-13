@@ -25,7 +25,7 @@ export const STATUS: Record<BookingStatus, { label: string; tone: BadgeTone }> =
   rejected: { label: 'Refuzată de șofer', tone: 'danger' },
 }
 
-export const TAB: Record<'carpool' | 'certified', string> = { carpool: 'carpooling', certified: 'ridesharing' }
+export const TAB: Record<'carpool' | 'certified', string> = { carpool: 'carpooling', certified: 'carpooling' }
 
 /** Unde verifică oricine, gratuit, dacă o mașină are RCA valabil (baza AIDA, ținută de BAAR). */
 export const AIDA_URL = 'https://www.aida.info.ro/polite-rca'

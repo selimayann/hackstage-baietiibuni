@@ -46,24 +46,6 @@ class BookBody(BaseModel):
     seats: int = 1
 
 
-class LegBody(BaseModel):
-    ride_id: str = Field(max_length=40)
-    seats: int
-
-
-class GroupBody(BaseModel):
-    """Locurile unui grup, în una sau mai multe mașini (ride sharing)."""
-
-    legs: list[LegBody] = Field(max_length=8)
-
-
-class WaitBody(BaseModel):
-    direction: str = Field(max_length=4)
-    place: str = Field(max_length=40)
-    passengers: int
-    after: str | None = Field(None, max_length=40)
-
-
 class BoardBody(BaseModel):
     pin: str = Field(max_length=8)
 
@@ -125,27 +107,6 @@ def carpool_apply_certified(body: ProBody, user: dict = Depends(auth.require_use
 def carpool_search(kind: str | None = None, direction: str | None = None, place: str | None = None,
                    day: str | None = None, seats: int | None = None, user: dict | None = Depends(auth.optional_user)):
     return carpool.search(user, kind, direction, place, day, seats)
-
-
-@router.get("/carpool/match")
-def carpool_match(direction: str, place: str, passengers: int = 1, after: str | None = None,
-                  user: dict | None = Depends(auth.optional_user)):
-    return carpool.match(user, direction, place, passengers, after)
-
-
-@router.post("/carpool/book-group")
-def carpool_book_group(body: GroupBody, user: dict = Depends(auth.require_user)):
-    return carpool.book_group(user, [leg.model_dump() for leg in body.legs])
-
-
-@router.post("/carpool/waits")
-def carpool_wait(body: WaitBody, user: dict = Depends(auth.require_user)):
-    return carpool.request_wait(user, body.direction, body.place, body.passengers, body.after)
-
-
-@router.delete("/carpool/waits/{wait_id}")
-def carpool_cancel_wait(wait_id: str, user: dict = Depends(auth.require_user)):
-    return carpool.cancel_wait(user, wait_id)
 
 
 @router.post("/carpool/rides")

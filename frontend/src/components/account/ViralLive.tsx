@@ -131,7 +131,7 @@ export function ViralPointsLive({ clip, onDue, minViews }: { clip: ViralClip; on
       )}
       {clip.week_capped && <p className="text-sm text-muted">Ai atins plafonul de puncte pe săptămână: restul vine săptămâna viitoare.</p>}
       <p className="text-xs text-muted">
-        Punctele stau {hold} în așteptare{clip.demo ? ' (în demo, 3 minute în loc de 72 de ore)' : ''}. Dacă views-urile scad între timp, scad și ele.
+        Punctele stau {hold} în așteptare{clip.demo ? ' (doar în demo; de obicei 72 de ore)' : ''}. Dacă views-urile scad între timp, scad și ele.
       </p>
     </div>
   )
