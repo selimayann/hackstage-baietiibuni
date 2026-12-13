@@ -181,7 +181,7 @@ function CheckoutContent() {
         <div className="mt-4">{summary}</div>
       </details>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <form onSubmit={onSubmit} noValidate className="space-y-6" aria-describedby={serverError ? 'server-err' : undefined}>
           <Card as="section" aria-labelledby="h-contact">
             <h2 id="h-contact" className="text-2xl text-ink">
