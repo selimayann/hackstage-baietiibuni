@@ -39,10 +39,14 @@ export default function Dialog({ open, onClose, title, description, children, fo
     } else if (!open && d.open) d.close()
     if (!open) return
     return () => {
-      const back = opener.current
-      opener.current = null
-      if (d.open) d.close()
-      if (back?.isConnected) back.focus({ preventScroll: true })
+      // după ce React termină: dacă dialogul s-a închis sau a dispărut din pagină, focusul se întoarce.
+      // (În StrictMode efectul rulează de două ori: atunci dialogul e tot deschis și nu facem nimic.)
+      queueMicrotask(() => {
+        if (d.isConnected && d.open) return
+        const back = opener.current
+        opener.current = null
+        if (back?.isConnected) back.focus({ preventScroll: true })
+      })
     }
   }, [open])
 
