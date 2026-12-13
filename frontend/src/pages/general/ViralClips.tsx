@@ -1,6 +1,6 @@
 // Owner: Denis. Clipuri virale pe TikTok: fanul postează un clip de la festival cu #wavez și codul lui, pune aici
 // linkul și o captură a postării. Descrierea, contul și views-urile vin de pe TikTok, iar Claude spune din captură
-// dacă e de la festival. 30 de puncte la 100.000 de views.
+// dacă e de la festival. 100 de puncte la 100.000 de views, de la 20.000; punctele stau 72 de ore în așteptare.
 // Organizatorul vede aici clipurile nesigure și cât a costat programul. Contract: docs/API_CONTRACT.md, „Clipuri virale”.
 import { useRef, useState } from 'react'
 import { Check, Copy, Film, ImageUp, RefreshCw, ShieldCheck, Sparkles, X } from 'lucide-react'
@@ -11,6 +11,7 @@ import { Badge, Button, Card, EmptyState, ErrorState, Input, PageHeader, PageSpi
 import type { BadgeTone } from '../../components/ui'
 import { toast } from '../../components/ui/Toast'
 import { useAuth } from '../../state/AuthContext'
+import { ViralCurve, ViralDemoCard, ViralPointsLive } from '../../components/account/ViralLive'
 
 const fmt = (n: number) => n.toLocaleString('ro-RO')
 const message = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : 'Ceva n-a mers. Încearcă din nou.')
@@ -103,29 +104,38 @@ function CodeCard({ tag, hashtag }: { tag: string; hashtag: string }) {
   )
 }
 
-function ClipRow({ clip, onRefreshed }: { clip: ViralClip; onRefreshed: () => void }) {
+/** Titlul clipului: link spre TikTok, sau doar text la clipurile demo (fără `url`). */
+function ClipTitle({ clip, prefix }: { clip: ViralClip; prefix?: string }) {
+  const text = `${prefix ?? ''}${clip.caption || clip.url || 'Clip demo'}`
+  if (!clip.url) return <span className="min-w-0 truncate font-semibold text-ink">{text}</span>
+  return (
+    <a href={clip.url} target="_blank" rel="noreferrer" className="min-w-0 truncate font-semibold text-ink underline-offset-4 hover:underline">
+      {text}
+    </a>
+  )
+}
+
+function ClipRow({ clip, minViews, onRefreshed }: { clip: ViralClip; minViews: number; onRefreshed: () => void }) {
   const [busy, setBusy] = useState(false)
   const s = STATUS[clip.status]
   return (
     <Card as="li" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <a href={clip.url} target="_blank" rel="noreferrer" className="min-w-0 truncate font-semibold text-ink underline-offset-4 hover:underline">
-          {clip.caption || clip.url}
-        </a>
+        <ClipTitle clip={clip} />
         <Badge tone={s.tone}>{s.label}</Badge>
       </div>
       <p className="flex flex-wrap gap-x-6 gap-y-1 text-[15px] tabular-nums">
         <span>
           <strong className="text-2xl">{clip.views == null ? '—' : fmt(clip.views)}</strong> <span className="text-muted">views</span>
         </span>
-        <span>
-          <strong className="text-2xl">{clip.points_paid}</strong> <span className="text-muted">puncte primite</span>
-        </span>
       </p>
+      <ViralPointsLive clip={clip} onDue={onRefreshed} minViews={minViews} />
       {clip.ai_reason && <p className="text-sm text-muted">{clip.ai_reason}</p>}
       {clip.status === 'approved' && clip.next_points_at != null && (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-muted">Următoarele 30 de puncte la {fmt(clip.next_points_at)} de views.</p>
+          <p className="text-sm text-muted">
+            {(clip.views ?? 0) < minViews ? `Primul punct la ${fmt(minViews)} de views.` : `Următorul punct la ${fmt(clip.next_points_at)} de views.`}
+          </p>
           <Button
             variant="secondary"
             size="sm"
@@ -137,7 +147,7 @@ function ClipRow({ clip, onRefreshed }: { clip: ViralClip; onRefreshed: () => vo
                 const r = await refreshViralClip(clip.id)
                 toast({
                   tone: r.points_awarded ? 'success' : 'info',
-                  title: r.points_awarded ? `+${r.points_awarded} puncte` : 'Încă nu ai trecut de pragul următor',
+                  title: r.points_awarded ? `+${r.points_awarded} puncte în așteptare` : 'Încă nu ai trecut de pragul următor',
                   body: r.views != null ? `Clipul are ${fmt(r.views)} de views.` : undefined,
                 })
                 onRefreshed()
@@ -174,7 +184,7 @@ function FanView() {
       const r = await submitViralClip(url.trim(), shot!)
       toast({
         tone: r.status === 'approved' ? 'success' : 'info',
-        title: r.status === 'approved' ? (r.points_awarded ? `Aprobat: +${r.points_awarded} puncte` : 'Aprobat') : r.status === 'review' ? 'Un organizator se uită la clip' : 'Clipul nu a primit puncte',
+        title: r.status === 'approved' ? (r.points_awarded ? `Aprobat: +${r.points_awarded} puncte în așteptare` : 'Aprobat') : r.status === 'review' ? 'Un organizator se uită la clip' : 'Clipul nu a primit puncte',
         body: r.ai_reason ?? undefined,
       })
       setUrl('')
@@ -192,10 +202,11 @@ function FanView() {
       <PageHeader
         eyebrow="Puncte"
         title="Clipuri virale"
-        description={`Postează pe TikTok un clip de la festival. Primești ${d.points_per_step} de puncte la fiecare ${fmt(d.views_per_step)} de views, cel mult ${d.max_points_per_clip} pe clip.`}
+        description={`Postează pe TikTok un clip de la festival. ${d.points_per_step} de puncte la ${fmt(d.views_per_step)} de views, de la ${fmt(d.min_views)}, cel mult ${d.max_points_per_clip} pe clip. Punctele intră în sold după ${d.hold_hours} de ore.`}
       />
       <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
         <div className="flex flex-col gap-6">
+          {d.demo_available && <ViralDemoCard onStarted={me.reload} />}
           <CodeCard tag={d.tag} hashtag={d.hashtag} />
           <Card>
             <h2 className="text-2xl text-ink">Trimite clipul</h2>
@@ -240,7 +251,7 @@ function FanView() {
           {d.clips.length ? (
             <ul className="flex flex-col gap-4">
               {d.clips.map((c) => (
-                <ClipRow key={c.id} clip={c} onRefreshed={me.reload} />
+                <ClipRow key={c.id} clip={c} minViews={d.min_views} onRefreshed={me.reload} />
               ))}
             </ul>
           ) : (
@@ -281,11 +292,13 @@ function OrganizerView() {
   return (
     <>
       <PageHeader eyebrow="Organizator" title="Clipuri virale" description="Clipurile de pe TikTok trimise de fani pentru puncte. Cele sigure le aprobă AI-ul; aici le decizi pe cele nesigure." />
-      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
         {[
           ['Clipuri aprobate', fmt(d.approved)],
           ['Views aduse', fmt(d.views)],
-          ['Puncte date', fmt(d.points_paid)],
+          ['Puncte date (în sold)', fmt(d.points_paid)],
+          ['În așteptare', fmt(d.points_pending)],
+          ['Cu views suspecte', fmt(d.flagged)],
           ['Cost în recompense', `${fmt(d.cost_lei)} lei`],
         ].map(([k, v]) => (
           <Card key={k}>
@@ -303,12 +316,18 @@ function OrganizerView() {
             {d.review.map((c) => (
               <Card as="li" key={c.id} className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <a href={c.url} target="_blank" rel="noreferrer" className="min-w-0 truncate font-semibold text-ink underline-offset-4 hover:underline">
-                    {c.first_name}: {c.caption || c.url}
-                  </a>
+                  <ClipTitle clip={c} prefix={`${c.first_name}: `} />
                   <span className="text-sm text-muted tabular-nums">{c.views == null ? 'views necitite' : `${fmt(c.views)} views`}</span>
                 </div>
                 {c.ai_reason && <p className="text-sm text-muted">{c.ai_reason}</p>}
+                {c.flags.some((f) => f.open) && (
+                  <ul className="flex flex-col gap-1 text-sm font-semibold text-warning">
+                    {c.flags.filter((f) => f.open).map((f) => (
+                      <li key={`${f.kind}-${f.at}`}>{f.text}</li>
+                    ))}
+                  </ul>
+                )}
+                <ViralCurve clip={c} />
                 <div className="flex flex-wrap items-end gap-3">
                   {c.views == null && (
                     <div className="w-44">
