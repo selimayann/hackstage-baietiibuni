@@ -271,7 +271,7 @@ export default function Buses() {
         {/* pe PC harta stă pe loc lângă orar; pe telefon vine după el */}
         <aside aria-label="Autobuzele pe hartă" className="lg:sticky lg:top-20">
           <Suspense fallback={<div className="aspect-square w-full rounded-3xl bg-surface" />}>
-            <BusMap lines={lines} stop={stop} runId={nextMine?.run_id} />
+            <BusMap lines={lines} line={line} stop={stop} runId={nextMine?.run_id} />
           </Suspense>
         </aside>
       </div>

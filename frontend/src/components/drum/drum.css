@@ -1,0 +1,6 @@
+/* Owner: Robert. Eticheta autobuzelor de pe hartă: îngustă și pe mai multe rânduri, ca să nu iasă din hartă pe telefon (#285). */
+.leaflet-tooltip.bus-tip {
+  max-width: 11rem;
+  white-space: normal;
+  line-height: 1.3;
+}

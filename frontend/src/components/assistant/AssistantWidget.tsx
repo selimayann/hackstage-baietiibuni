@@ -140,6 +140,11 @@ export default function AssistantWidget() {
   // se încarcă și mai târziu). Se dezlipește DOAR când omul derulează el în sus (rotiță, deget, tastatură),
   // nu la derulările noastre; se lipește la loc când trimite un mesaj sau coboară singur până jos.
   const pinned = useRef(true)
+  // clicul de după o atingere poate ajunge pe fundalul abia apărut: în primele 400 ms fundalul nu închide
+  const openedAt = useRef(0)
+  useEffect(() => {
+    if (open) openedAt.current = performance.now()
+  }, [open])
   const turnsRef = useRef(turns)
   turnsRef.current = turns
   useEffect(() => {
@@ -496,7 +501,7 @@ export default function AssistantWidget() {
   return (
     <>
       {/* pe telefon panoul e o foaie de jos, cu fundal întunecat în spate */}
-      <div aria-hidden data-closing={closing} onClick={close} className="zirka-backdrop fixed inset-0 z-50 bg-black/60 sm:hidden lg:block lg:bg-black/35" />
+      <div aria-hidden data-closing={closing} onClick={() => performance.now() - openedAt.current > 400 && close()} className="zirka-backdrop fixed inset-0 z-50 bg-black/60 sm:hidden lg:block lg:bg-black/35" />
       <section
         role="dialog"
         aria-label={`${ASSISTANT_NAME}, asistentul ${BRAND.name}`}

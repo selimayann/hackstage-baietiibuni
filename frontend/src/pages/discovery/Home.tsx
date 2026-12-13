@@ -171,7 +171,7 @@ function Head({ id, title, to, link }: { id: string; title: string; to: string; 
       <h2 id={id} className="text-[clamp(2rem,4vw,3.25rem)] leading-none">
         {title}
       </h2>
-      <Link to={to} className="group flex shrink-0 items-center gap-1.5 pb-1 text-[15px] font-semibold text-ink hover:text-primary">
+      <Link to={to} className="group flex min-h-11 shrink-0 items-center gap-1.5 text-[15px] font-semibold text-ink hover:text-primary">
         {link} <ArrowRight size={16} aria-hidden="true" className="transition-transform group-hover:translate-x-1" />
       </Link>
     </div>
