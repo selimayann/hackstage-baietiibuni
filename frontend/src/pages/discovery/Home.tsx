@@ -23,7 +23,8 @@ import { MAIN_PLANET } from '../../components/galaxy/favorites'
 import { useGalaxy } from '../../components/galaxy/useGalaxy'
 import EventCard from '../../components/discovery/EventCard'
 import { formatDate, formatRon, toDayKey } from '../../components/discovery/format'
-import { eventPhoto, photoFor } from '../../components/discovery/photos'
+import { eventImage } from '../../components/discovery/eventPhotos'
+import { photoFor } from '../../components/discovery/photos'
 import ZirkaOrb from '../../components/assistant/ZirkaOrb'
 import { DemoNotice, ErrorView, Loading } from '../../components/discovery/StateViews'
 import { useEvent, useEvents } from '../../components/discovery/useCatalog'
@@ -280,7 +281,7 @@ function News({ posts, notes, events, signedIn }: { posts: Post[] | null; notes:
     }
     if (out.length < 3)
       for (const e of events.filter((e) => e.is_featured).slice(0, 4 - out.length))
-        out.push({ id: `e${e.slug}`, tag: 'Anunțat', color: 'var(--color-pop-sun)', title: e.title, who: e.location_name, img: eventPhoto(e.slug, e.tags).sm, to: `/eveniment/${e.slug}`, at: '' })
+        out.push({ id: `e${e.slug}`, tag: 'Anunțat', color: 'var(--color-pop-sun)', title: e.title, who: e.location_name, img: eventImage(e).photo.sm, to: `/eveniment/${e.slug}`, at: '' })
     return out.slice(0, 8)
   }, [posts, notes, events])
 

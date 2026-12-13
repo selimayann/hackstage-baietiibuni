@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import { getEvent } from '../../api/client'
 import type { EventDetail } from '../../api/types'
 import { formatDate, formatRon, formatTime, isMultiDay } from '../discovery/format'
-import { eventPhoto } from '../discovery/photos'
+import { eventImage } from '../discovery/eventPhotos'
 
 const cache = new Map<string, Promise<EventDetail | null>>()
 const load = (slug: string) => {
@@ -40,7 +40,7 @@ export default function EventActionCard({ slug, label, onOpen }: { slug: string;
       <span className="relative w-24 shrink-0 bg-subtle sm:w-28">
         {event && (
           <img
-            src={event.poster_url || eventPhoto(event.slug, event.tags).sm}
+            src={event.poster_url || eventImage(event).photo.sm}
             alt=""
             loading="lazy"
             className="absolute inset-0 size-full object-cover"

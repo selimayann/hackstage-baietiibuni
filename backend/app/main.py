@@ -33,6 +33,9 @@ async def _lifespan(_app):
         from app.core import crowdflow
 
         crowdflow.start()
+    from app.core import viral  # clipurile virale: views-urile de pe TikTok la 30 s (VIRAL_POLL_SECONDS=0 oprește)
+
+    viral.start()
     yield
 
 

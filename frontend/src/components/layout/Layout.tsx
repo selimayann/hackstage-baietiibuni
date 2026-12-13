@@ -1,10 +1,9 @@
 // Owner: Denis. Task: docs/team/denis.md (WAVEZ: meniul pe roluri, notificările)
 // Header, footer, bara de jos de pe telefon și locul unde e montat asistentul (componenta e a lui Petru).
 import { Suspense, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   ArrowLeftRight,
-  ArrowRight,
   AudioLines,
   BadgePercent,
   Bell,
@@ -100,6 +99,8 @@ const ORGANIZER_NAV: NavItem[] = [
 const ARTIST_NAV: NavItem[] = [MERCH_LIVE, ZIRKA]
 /** Șoferul nu cumpără bilete: are autobuzul lui (din roleNav) și Helios. */
 const DRIVER_NAV: NavItem[] = [ZIRKA]
+/** Notificările: pentru orice om logat. Au ieșit din meniul contului, deci stau în „Ale tale” din meniul mare. */
+const NOTIFICATIONS: NavItem = { to: '/notificari', label: 'Notificări', icon: Bell }
 const isFan = (user: User | null) => user?.role !== 'organizer' && user?.role !== 'artist' && user?.role !== 'driver'
 const personalNav = (user: User | null): NavItem[] =>
   user?.role === 'organizer' ? ORGANIZER_NAV : user?.role === 'artist' ? ARTIST_NAV : user?.role === 'driver' ? DRIVER_NAV : PERSONAL_NAV
@@ -199,10 +200,14 @@ function CartLink() {
 // #287: `driver` (șoferul de autobuz) e trecut aici înainte să intre în `User['role']`, ca build-ul să meargă și înainte, și după
 const ROLE_LABEL: Record<User['role'] | 'driver', string> = { fan: 'Fan', artist: 'Artist', organizer: 'Organizator', driver: 'Șofer' }
 
-/** Contul: fără cont e un link; cu cont, un meniu cu paginile personale. */
+/**
+ * Contul: fără cont e un link; cu cont, un meniu scurt: cine ești, „Contul meu” și „Ieși din cont”.
+ * Restul paginilor personale (bilete, portofel, notificări, pagina rolului etc.) sunt doar în meniul mare.
+ */
 function AccountMenu() {
-  const { user } = useAuth()
+  const { user, logout } = useAuth()
   const location = useLocation()
+  const navigate = useNavigate()
   const [openFor, setOpenFor] = useState<string | null>(null)
   const open = openFor === location.pathname
   const box = useRef<HTMLDivElement>(null)
@@ -233,8 +238,14 @@ function AccountMenu() {
     )
   }
 
-  const role = roleNav(user)
-  const links = [...(role ? [role] : []), ...personalNav(user), { to: '/notificari', label: 'Notificări', icon: Bell }, { to: '/cont', label: 'Contul meu', icon: UserRound }]
+  // La fel ca butonul din pagina contului: ieși și ajungi pe Acasă. Întâi plecăm de pe pagină, apoi ieșim:
+  // altfel o pagină personală (ex. /cont) apucă să trimită vizitatorul la „Intră în cont” înaintea noastră.
+  const onLogout = async () => {
+    setOpenFor(null)
+    navigate('/', { replace: true })
+    await logout()
+  }
+  const itemClass = 'flex min-h-11 w-full items-center rounded-field px-3 text-left text-sm font-semibold'
   return (
     <div ref={box} className="sm:relative">
       <button
@@ -266,19 +277,20 @@ function AccountMenu() {
             </span>
           </p>
           <ul>
-            {links.map((l) => (
-              <li key={l.to}>
-                <NavLink
-                  to={l.to}
-                  onClick={() => setOpenFor(null)}
-                  className={({ isActive }) =>
-                    cn('flex min-h-11 items-center rounded-field px-3 text-sm font-semibold', isActive ? 'text-primary' : 'text-ink hover:bg-subtle')
-                  }
-                >
-                  {l.label}
-                </NavLink>
-              </li>
-            ))}
+            <li>
+              <NavLink
+                to="/cont"
+                onClick={() => setOpenFor(null)}
+                className={({ isActive }) => cn(itemClass, isActive ? 'text-primary' : 'text-ink hover:bg-subtle')}
+              >
+                Contul meu
+              </NavLink>
+            </li>
+            <li>
+              <button type="button" onClick={onLogout} className={cn(itemClass, 'text-ink hover:bg-subtle')}>
+                Ieși din cont
+              </button>
+            </li>
           </ul>
         </nav>
       )}
@@ -344,7 +356,7 @@ function Shell() {
     return () => window.clearTimeout(t)
   }, [user, busyPage])
   const nav = [...PUBLIC_NAV, ...(roleNav(user) ? [roleNav(user)!] : [])]
-  const mobileNav = [...PUBLIC_NAV, ...(user ? personalNav(user) : []), ...(roleNav(user) ? [roleNav(user)!] : [])]
+  const mobileNav = [...PUBLIC_NAV, ...(user ? [...personalNav(user), NOTIFICATIONS] : []), ...(roleNav(user) ? [roleNav(user)!] : [])]
   useCartToast()
   // Meniul e deschis doar pentru pagina pe care a fost deschis: la navigare se închide singur.
   const [menuOpenFor, setMenuOpenFor] = useState<string | null>(null)
@@ -540,49 +552,32 @@ function Shell() {
               <Search aria-hidden="true" className="size-5" />
               Caută evenimente sau artiști
             </button>
+            {/* „Contul meu” și „Ieși din cont” sunt doar în meniul contului (butonul cu inițiala din antet, și pe telefon). */}
             {user ? (
-              <>
-                <section aria-label="Ale tale" className="mm-item" style={{ '--i': nav.length } as CSSProperties}>
-                  <p className="mb-2 text-[14px] text-muted">Ale tale</p>
-                  <ul className="grid grid-cols-2 gap-x-2">
-                    {mobileNav
-                      .filter((n) => !nav.some((m) => m.to === n.to))
-                      .map((n) => (
-                        <li key={n.to}>
-                          <NavLink
-                            to={n.to}
-                            style={{ '--c': MENU_COLOR[n.to] ?? 'var(--color-pop-coral)' } as CSSProperties}
-                            className={({ isActive }) =>
-                              cn(
-                                'group flex min-h-12 items-center gap-3 rounded-2xl px-3 text-[16px] transition-colors',
-                                isActive ? 'bg-[var(--c)] text-[#0a0c05] [&_svg]:text-[#0a0c05]' : 'text-ink hover:bg-[var(--c)] hover:text-[#0a0c05] hover:[&_svg]:text-[#0a0c05]',
-                              )
-                            }
-                          >
-                            <n.icon aria-hidden="true" className="size-[18px] text-[var(--c)]" />
-                            {n.label}
-                          </NavLink>
-                        </li>
-                      ))}
-                  </ul>
-                </section>
-                <Link
-                  to="/cont"
-                  className="mm-item group flex items-center gap-3 rounded-[24px] bg-surface p-4 transition-colors hover:bg-subtle"
-                  style={{ '--i': nav.length + 1 } as CSSProperties}
-                >
-                  <span aria-hidden="true" className="flex size-11 items-center justify-center rounded-full bg-primary font-semibold text-on-primary">
-                    {user.first_name.charAt(0).toUpperCase()}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">
-                      {user.first_name} {user.last_name}
-                    </span>
-                    <span className="block text-[14px] text-muted">{ROLE_LABEL[user.role] ?? 'Fan'} · contul meu</span>
-                  </span>
-                  <ArrowRight aria-hidden="true" className="size-5 text-muted transition-transform group-hover:translate-x-1 group-hover:text-ink" />
-                </Link>
-              </>
+              <section aria-label="Ale tale" className="mm-item" style={{ '--i': nav.length } as CSSProperties}>
+                <p className="mb-2 text-[14px] text-muted">Ale tale</p>
+                <ul className="grid grid-cols-2 gap-x-2">
+                  {mobileNav
+                    .filter((n) => !nav.some((m) => m.to === n.to))
+                    .map((n) => (
+                      <li key={n.to}>
+                        <NavLink
+                          to={n.to}
+                          style={{ '--c': MENU_COLOR[n.to] ?? 'var(--color-pop-coral)' } as CSSProperties}
+                          className={({ isActive }) =>
+                            cn(
+                              'group flex min-h-12 items-center gap-3 rounded-2xl px-3 text-[16px] transition-colors',
+                              isActive ? 'bg-[var(--c)] text-[#0a0c05] [&_svg]:text-[#0a0c05]' : 'text-ink hover:bg-[var(--c)] hover:text-[#0a0c05] hover:[&_svg]:text-[#0a0c05]',
+                            )
+                          }
+                        >
+                          <n.icon aria-hidden="true" className="size-[18px] text-[var(--c)]" />
+                          {n.label}
+                        </NavLink>
+                      </li>
+                    ))}
+                </ul>
+              </section>
             ) : (
               <div className="mm-item rounded-[28px] bg-surface p-6" style={{ '--i': nav.length } as CSSProperties}>
                 <p className="font-display text-2xl leading-tight font-bold tracking-[-0.03em]">Intră în cont</p>

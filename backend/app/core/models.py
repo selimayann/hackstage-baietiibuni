@@ -700,6 +700,12 @@ class ViralRefreshBody(BaseModel):
     screenshot: str | None = Field(default=None, max_length=7_000_000)
 
 
+class ViralDemoBody(BaseModel):
+    """Clipul demo: `organic` crește natural, `bought` primește dintr-odată views fără reacții (core/viral.py)."""
+
+    kind: Literal["organic", "bought"]
+
+
 class ViralDecisionBody(BaseModel):
     approve: bool
     views: int | None = Field(default=None, ge=0, le=10**11)
