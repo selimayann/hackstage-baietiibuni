@@ -252,6 +252,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-13 | `festival/store.py`, `test_festival.py` | Avertizarea pentru o zonă plină rămâne aprinsă cel puțin 3 minute, fără să clipească (#258) | nu |
 | 2026-12-13 | `planets.json`, `events.json`, `API_CONTRACT.md` (ale lui Ayan, #260, la cererea lui Onete) | Locurile și coordonatele reale ale planetelor, artiști români în spațiile mici | nu |
 | 2026-12-13 | `map3d/{wheel,Map3D,Explorer}` | Rotița peste etichetele hărții 3D mărește harta, nu mai derulează pagina | da |
+| 2026-12-13 | `galaxy/{planetGL.ts,PlanetOrb.tsx}` (ale lui Ayan, #264), `discovery/Events.tsx` (al lui Robert, #310), la cererea lui Onete | Acasă nu mai îngheață la prima deschidere: câte un program WebGL mic pe fel de planetă, sfera din CSS până e gata; filtrele de la Evenimente se văd toate cu mouse-ul, „Gen” mutat înaintea locurilor, cardurile încap pe telefon; scris cu Claude Code | `npm run build`, măsurat înainte/după în Chromium |
 
 ## Denis
 

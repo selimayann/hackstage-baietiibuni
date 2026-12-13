@@ -101,21 +101,22 @@ export default function Events() {
             className="min-h-14 w-full rounded-full bg-surface pr-5 pl-13 text-[16px] text-ink placeholder:text-faint focus:bg-subtle focus:outline-none"
           />
         </div>
-        <div className="-mx-[var(--m)] mt-3 flex gap-2 overflow-x-auto px-[var(--m)] [scrollbar-width:none]" role="group" aria-label="Când">
+        {/* cu degetul rândul se trage; cu mouse-ul nu s-ar putea, deci trece pe mai multe rânduri */}
+        <div className="-mx-[var(--m)] mt-3 flex gap-2 overflow-x-auto px-[var(--m)] [scrollbar-width:none] pointer-fine:flex-wrap pointer-fine:overflow-visible" role="group" aria-label="Când">
           {WHEN.map(([label, from, to]) => (
             <button key={label} type="button" aria-pressed={get('from') === from && get('to') === to} onClick={() => setRange(from, to)} className={chip(get('from') === from && get('to') === to)}>
               {label}
             </button>
           ))}
+          <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className={`${chip(more)} inline-flex items-center gap-1.5`}>
+            <SlidersHorizontal size={15} aria-hidden="true" /> Gen
+          </button>
           <span aria-hidden="true" className="mx-1 w-px shrink-0 self-stretch bg-subtle" />
           {locations.map(([slug, name]) => (
             <button key={slug} type="button" aria-pressed={get('location') === slug} onClick={() => set('location', get('location') === slug ? '' : slug)} className={chip(get('location') === slug)}>
               {name}
             </button>
           ))}
-          <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className={`${chip(more)} inline-flex items-center gap-1.5`}>
-            <SlidersHorizontal size={15} aria-hidden="true" /> Gen
-          </button>
           {active && (
             <button type="button" onClick={reset} className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full px-4 text-[15px] text-muted hover:text-ink">
               <X size={15} aria-hidden="true" /> Șterge filtrele
@@ -151,7 +152,7 @@ export default function Events() {
                 {month}
                 <span className="font-sans text-[15px] font-normal tracking-normal text-muted">{list.length} {list.length === 1 ? 'seară' : 'seri'}</span>
               </h2>
-              <ul className="grid gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
                 {list.map((e) => (
                   <li key={e.slug}>
                     <EventCard event={e} className="h-full" />
