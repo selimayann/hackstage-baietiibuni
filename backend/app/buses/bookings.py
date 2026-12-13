@@ -164,7 +164,11 @@ def book(user: dict, *, line_slug: str, direction: str, stop_slug: str, kind: st
             raise BusError("În picioare se merge doar din stațiile la cel mult 30 de minute de festival.")
     _check_day(day)
 
-    with _lock:
+    from app.core.store import store as core_store
+
+    # același blocaj ca la coșul comun (services.add_item ține store.lock cât verifică și ține locul): rezervarea
+    # veche și cea prin coș nu se pot suprapune pe același loc. Ordinea e mereu store.lock, apoi _lock.
+    with core_store.lock, _lock:
         today = [b for b in _active(user_id=user["id"], service_date=day.isoformat())]
         if len(today) >= MAX_PER_DAY:
             raise BusError(f"Ai deja {MAX_PER_DAY} bilete de autobuz în ziua asta.")
