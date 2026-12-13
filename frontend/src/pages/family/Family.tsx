@@ -49,6 +49,7 @@ export default function Family() {
   const [inviteOpen, setInviteOpen] = useState(false)
   const [inviteKey, setInviteKey] = useState(0)
   const [removing, setRemoving] = useState<FamilyMember | null>(null)
+  const [removeError, setRemoveError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   if (loading) return <PageSpinner />
@@ -104,13 +105,15 @@ export default function Family() {
   const confirmRemove = async () => {
     if (!removing) return
     setBusy(true)
+    setRemoveError(null)
     try {
       await removeFamilyMember(removing.user_id)
-      toast({ title: 'Legătura a fost ruptă', body: `${removing.first_name} nu mai e legat de contul tău.` })
+      toast({ title: 'Legătura a fost ruptă', body: `Contul tău și al lui ${removing.first_name} nu mai sunt legate.` })
       setRemoving(null)
       family.reload()
     } catch (e) {
-      toast({ title: 'N-a mers', body: e instanceof Error ? e.message : undefined })
+      // dialogul e încă deschis (top layer), deci eroarea se arată în el, nu ca toast
+      setRemoveError(e instanceof Error ? e.message : 'Încearcă din nou.')
     } finally {
       setBusy(false)
     }
@@ -221,7 +224,7 @@ export default function Family() {
 
       <Dialog
         open={!!removing}
-        onClose={() => setRemoving(null)}
+        onClose={() => { setRemoving(null); setRemoveError(null) }}
         title="Rupi legătura?"
         size="sm"
         description={
@@ -233,7 +236,7 @@ export default function Family() {
         }
         footer={
           <>
-            <Button variant="ghost" onClick={() => setRemoving(null)}>
+            <Button variant="ghost" onClick={() => { setRemoving(null); setRemoveError(null) }}>
               Renunță
             </Button>
             <Button variant="danger" loading={busy} onClick={confirmRemove}>
@@ -241,7 +244,13 @@ export default function Family() {
             </Button>
           </>
         }
-      />
+      >
+        {removeError && (
+          <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">
+            N-a mers: {removeError}
+          </p>
+        )}
+      </Dialog>
     </div>
   )
 }
