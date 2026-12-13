@@ -115,8 +115,10 @@ def _held(run_id: str, skip_cart: str | None = None) -> tuple[set[str], int]:
 
 def _hook():
     """`check_availability` din app/buses/store.py (Robert), dacă există."""
-    try:
-        from app.buses import store as buses
+    import importlib
+
+    try:   # pachetul app.buses există deja (Robert), dar fără store.py: atunci nu avem ce chema
+        buses = importlib.import_module("app.buses.store")
     except ModuleNotFoundError as exc:
         if exc.name in ("app.buses", "app.buses.store"):
             return None
