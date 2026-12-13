@@ -228,6 +228,8 @@ export const publishRide = (body: {
 export const cancelRide = (id: string) => api<MyCarpool>(`/carpool/rides/${id}`, { method: 'DELETE' })
 export const bookRide = (id: string, seats: number) => post<MyCarpool>(`/carpool/rides/${id}/book`, { seats })
 export const boardPassenger = (rideId: string, pin: string) => post<MyCarpool>(`/carpool/rides/${rideId}/board`, { pin })
+/** #311: pasagerul confirmă că a urcat (fără cod); banii ajung la șofer. */
+export const confirmBoarded = (bookingId: string) => post<MyCarpool>(`/carpool/bookings/${bookingId}/board`, {})
 export const decideBooking = (id: string, accept: boolean) => post<MyCarpool>(`/carpool/bookings/${id}/decide`, { accept })
 export const cancelBooking = (id: string) => api<MyCarpool>(`/carpool/bookings/${id}`, { method: 'DELETE' })
 export const rateRide = (id: string, stars: number, comment?: string) => post<MyCarpool>(`/carpool/bookings/${id}/rate`, { stars, comment })
