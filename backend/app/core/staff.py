@@ -302,9 +302,12 @@ def _driving(user: dict) -> dict | None:
     run = bookings.run(run_id) if run_id else None
     if not run:
         return None
-    booked = [b for b in docstore.find(bookings.COL, run_id=run_id) if b["status"] != "cancelled"]
+    # Robert: pasagerii cu loc vin din aceeași listă ca în „Modul șofer”: rezervările vechi și biletele din coș
+    booked = [b for b in bookings.passengers(run_id) if b["status"] != "cancelled"]
     # biletele nerezervate nu țin de o cursă: le numărăm pe cele scanate de șoferul ăsta, pe cursa asta
+    # (rezervările vechi au used_run; cele din coș sunt notate la scanare în bus.free_scans)
     free = [b for b in docstore.find(bookings.COL, used_run=run_id, kind="free") if b.get("used_by") == user["id"]]
+    free += docstore.find(bookings.FREE_SCANS, run_id=run_id, used_by=user["id"])
     return {"run": run, "booked": booked, "free": free}
 
 

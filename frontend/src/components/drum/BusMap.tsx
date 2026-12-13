@@ -6,16 +6,18 @@ import 'leaflet/dist/leaflet.css'
 import './drum.css'
 import { useEffect, useMemo, useState } from 'react'
 import { CircleMarker, MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap } from 'react-leaflet'
-import { getLiveBuses, hhmm, type BusLines, type LiveBus } from './busApi'
+import { getLiveBuses, hhmm, LEVEL_COLOR, LEVEL_LABEL, type BusLines, type LiveBus } from './busApi'
 
 function busIcon(b: LiveBus, mine: boolean) {
   const size = mine ? 42 : 36 // țintă pentru deget (#285)
+  // inelul arată cât e de plin: verde liber, galben aproape plin, roșu plin
+  const ring = b.occupancy ? LEVEL_COLOR[b.occupancy.level] : '#0b0d12'
   return L.divIcon({
     className: '',
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
     html: `<div style="width:${size}px;height:${size}px;border-radius:50%;background:${b.color};display:grid;place-items:center;
-      box-shadow:0 0 0 ${mine ? 4 : 2}px #0b0d12${mine ? ',0 0 0 7px ' + b.color + '66' : ''};position:relative">
+      box-shadow:0 0 0 2px #0b0d12,0 0 0 ${mine ? 6 : 5}px ${ring}${mine ? ',0 0 0 9px ' + b.color + '66' : ''};position:relative">
       <svg width="${size * 0.55}" height="${size * 0.55}" viewBox="0 0 24 24" fill="none" stroke="#0b0d12" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
         <path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>
       </svg>
@@ -78,8 +80,15 @@ function BusMarkers({ buses, runId }: { buses: LiveBus[]; runId?: string | null 
           return (
             <Marker key={`${b.run_id}-${b.bus}`} position={[b.lat, b.lng]} icon={busIcon(b, b.run_id === runId)}>
               <Tooltip direction={g.at.x - map.project(map.getCenter(), zoom).x > 0 ? 'left' : 'right'} className="bus-tip">
-                {b.direction === 'to' ? 'Spre festival' : 'Înapoi'} · autobuzul {b.bus}
-                {b.live ? ' · live' : ''} · urmează {b.next_stop_name}, la {hhmm(b.next_at)}
+                <strong>{b.direction === 'to' ? 'Spre festival' : 'Înapoi'} · autobuzul {b.bus}{b.live ? ' · live' : ''}</strong>
+                <br />Urmează {b.next_stop_name}, la {hhmm(b.next_at)}
+                {b.occupancy && (
+                  <>
+                    <br />{LEVEL_LABEL[b.occupancy.level]}: {b.occupancy.reserved}/{b.occupancy.reserved_total} scaune rezervate,{' '}
+                    {b.occupancy.standing}/{b.occupancy.standing_total} în picioare
+                    {b.occupancy.free_on_board ? `, ${b.occupancy.free_on_board} cu bilet nerezervat` : ''}
+                  </>
+                )}
               </Tooltip>
             </Marker>
           )
@@ -182,7 +191,7 @@ export default function BusMap({ lines, line, stop, runId }: { lines: BusLines; 
     <div className="flex flex-col gap-2">
     <style>{DARK_TILES}</style>
     <MapContainer center={[fest.lat, fest.lng]} zoom={9} zoomSnap={0.25} scrollWheelZoom={false} touchZoom
-      className="bus-map isolate aspect-square max-h-[78vh] w-full rounded-3xl bg-surface">
+      className="bus-map isolate h-[70vh] min-h-[24rem] w-full rounded-3xl bg-surface lg:h-[min(78vh,820px)]">
       <PinchZoom />
       <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} className="bus-tiles-dark"
         attribution='&copy; contribuitorii <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' />
@@ -209,6 +218,15 @@ export default function BusMap({ lines, line, stop, runId }: { lines: BusLines; 
       {buses.some((b) => b.live) ? ' · cele cu punct verde au GPS-ul șoferului' : ''}
       <span className="max-sm:hidden"> · Ctrl + rotiță pentru zoom</span>
     </p>
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label="Cât e de plin autobuzul (inelul din jur)">
+      {(Object.keys(LEVEL_COLOR) as (keyof typeof LEVEL_COLOR)[]).map((k) => (
+        <li key={k} className="flex items-center gap-1.5">
+          <span className="size-3 rounded-full" style={{ border: `3px solid ${LEVEL_COLOR[k]}` }} aria-hidden="true" />
+          {LEVEL_LABEL[k]}
+        </li>
+      ))}
+      <li>· apasă pe autobuz ca să vezi locurile</li>
+    </ul>
     </div>
   )
 }

@@ -79,6 +79,25 @@ export interface BusRun {
   /** [autobuz, loc] ocupate */
   taken?: [number, number][]
 }
+/** Cât e de plin un autobuz: vândute din fiecare fel de loc și câți au urcat cu bilet nerezervat. */
+export interface BusOccupancy {
+  reserved: number
+  reserved_total: number
+  standing: number
+  standing_total: number
+  free_on_board: number
+  free_total: number
+  share: number
+  level: 'liber' | 'se-umple' | 'aproape-plin' | 'plin'
+}
+
+export const LEVEL_COLOR: Record<BusOccupancy['level'], string> = {
+  liber: '#34d399', 'se-umple': '#a3e635', 'aproape-plin': '#fbbf24', plin: '#f87171',
+}
+export const LEVEL_LABEL: Record<BusOccupancy['level'], string> = {
+  liber: 'Liber', 'se-umple': 'Se umple', 'aproape-plin': 'Aproape plin', plin: 'Plin',
+}
+
 export interface LiveBus {
   run_id: string
   line: string
@@ -90,6 +109,7 @@ export interface LiveBus {
   heading: number | null
   /** true = GPS-ul șoferului; false = după orar */
   live: boolean
+  occupancy?: BusOccupancy
   seen_at: string | null
   next_stop: string
   next_stop_name: string
@@ -149,7 +169,8 @@ export const getMyBus = () => req<BusBooking[]>('/me/bus')
 export const cancelBus = (code: string) => req<BusBooking>(`/me/bus/${code}`, { method: 'DELETE' })
 
 // modul șofer
-export const getDriver = () => req<{ run: BusRun | null; passengers: BusBooking[] }>('/bus/driver')
+export const getDriver = () =>
+  req<{ run: BusRun | null; passengers: BusBooking[]; occupancy: (BusOccupancy & { bus: number })[] }>('/bus/driver')
 export const driverStart = (run_id: string) => req<BusRun>('/bus/driver/start', post({ run_id }))
 export const driverPosition = (p: { lat: number; lng: number; heading?: number | null; speed?: number | null }) => req('/bus/driver/position', post(p))
 export const driverFinish = () => req('/bus/driver/finish', post({}))

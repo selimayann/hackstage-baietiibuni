@@ -147,6 +147,11 @@ def test_prin_cosul_comun_locul_biletul_si_scanarea(at_noon):
     driver.post("/api/bus/driver/start", json={"run_id": rid})
     ok = driver.post("/api/bus/driver/scan", json={"token": t["qr_payload"]}).json()
     assert ok["ok"] and "locul 5" in ok["reason"], ok
+    state = driver.get("/api/bus/driver").json()
+    assert [(p["seat"], p["status"]) for p in state["passengers"] if p.get("source") == "cart"] == [(5, "used")]
+    assert state["occupancy"][0]["reserved"] == 1 and state["occupancy"][0]["reserved_total"] == 20
+    schita = driver.get("/api/me/driver/bus").json()   # schița lui Ayan citește și biletele din coș
+    assert schita["seats"][4]["state"] == "boarded" and schita["on_board"] == 1
     assert not driver.post("/api/bus/driver/scan", json={"token": t["qr_payload"]}).json()["ok"]
 
 
@@ -176,3 +181,20 @@ def test_coșul_nu_vinde_locul_unei_rezervari_vechi_iar_cosurile_neplatite_nu_ce
         other.post(f"/api/cart/{c}/items", json={"sku": "bus-nord", "qty": 1, "selection": {
             "date": "2027-07-16", "time": "17:40", "run": rid, "stop": "eforie-nord", "kind": "seat", "seat": str(s + 10)}})
     assert bookings.run(rid)["buses"] == before
+
+
+def test_prin_cos_limita_pe_cont_6_locuri_pe_plecare(at_noon):
+    """#313: aceeași limită pe cont ca la rezervarea veche, și prin coș."""
+    fan, _ = account()
+    rid = sc.run_id("sud", "to", at_noon.date(), 18 * 60)
+    cart = fan.post("/api/cart").json()["id"]
+    def add(seat):
+        return fan.post(f"/api/cart/{cart}/items", json={"sku": "bus-sud", "qty": 1, "selection": {
+            "date": "2027-07-16", "time": "18:33", "run": rid, "stop": "neptun", "kind": "seat", "seat": str(seat)}})
+    assert all(add(s).status_code == 200 for s in range(1, 7))
+    r = add(7)
+    assert r.status_code == 409 and "cel mult 6" in r.json()["detail"]
+    other, _ = account()            # alt cont nu e afectat
+    c2 = other.post("/api/cart").json()["id"]
+    assert other.post(f"/api/cart/{c2}/items", json={"sku": "bus-sud", "qty": 1, "selection": {
+        "date": "2027-07-16", "time": "18:33", "run": rid, "stop": "neptun", "kind": "seat", "seat": "8"}}).status_code == 200
