@@ -50,7 +50,6 @@ export default function Buses() {
   const [picked, setPicked] = useState<Departure | null>(null)
   const [booking, setBooking] = useState(false)
   const [mine, setMine] = useState<BusBooking[]>([])
-  const [done, setDone] = useState<BusBooking | null>(null)
   const [all, setAll] = useState(false)
 
   useEffect(() => {
@@ -67,7 +66,7 @@ export default function Buses() {
   useEffect(() => {
     setAll(false)
     getDepartures(line, stop, direction, day).then(setInfo).catch(() => setInfo(null))
-  }, [line, stop, direction, day, done])
+  }, [line, stop, direction, day])
 
   // rezervarea pregătită de Helios: se deschide singură când au venit plecările, o singură dată
   useEffect(() => {
@@ -179,11 +178,6 @@ export default function Buses() {
               <strong>{nextMine.eta.minutes === 0 ? 'acum' : `în ${nextMine.eta.minutes} minute`}</strong>, la {hhmm(nextMine.eta.at)}.
             </p>
           )}
-          {done && (
-            <p role="status" className="rounded-2xl bg-success-soft px-4 py-3 text-ink">
-              <strong>Gata, ai locul{done.seat ? ` ${done.seat}, în autobuzul ${done.bus}` : ''}.</strong> Codul QR e mai jos, la biletele tale.
-            </p>
-          )}
 
           {/* orarul: un rând pe cursă, ca pe tabla din gară */}
           <section aria-labelledby="plecari" className="flex flex-col gap-3">
@@ -282,11 +276,7 @@ export default function Buses() {
       {info && (
         <BookDialog key={`${picked?.id ?? 'liber'}-${booking}`} open={booking} initialKind={kindWanted}
           reservedSeats={lines.bus.reserved_seats} seats={lines.bus.seats} onClose={() => setBooking(false)} dep={picked} info={info} stopName={stopName}
-          onBooked={(b) => {
-            setBooking(false)
-            setDone(b)
-            loadMine()
-          }} />
+          onBooked={() => setBooking(false)} />
       )}
     </div>
   )

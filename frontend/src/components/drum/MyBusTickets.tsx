@@ -2,6 +2,7 @@
 // în stația mea (după GPS sau după orar) și anularea gratuită până cu 2 ore înainte.
 import { QRCodeSVG } from 'qrcode.react'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import { Button } from '../ui'
 import { cancelBus, hhmm, KIND_LABEL, type BusBooking } from './busApi'
@@ -33,11 +34,11 @@ export default function MyBusTickets({ items, onChange }: { items: BusBooking[];
               <span className="font-display text-2xl text-ink">{b.at ? hhmm(b.at) : 'Oricând'}</span>
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold text-ink">
-                  {b.direction === 'to' ? `${b.stop_name} → NIBIRU` : `NIBIRU → ${b.stop_name}`}
+                  {b.direction === 'to' ? `${b.stop_name} → NIBIRU` : b.direction === 'back' ? `NIBIRU → ${b.stop_name}` : `${b.stop_name} ↔ NIBIRU`}
                 </span>
                 <span className="block text-sm text-muted">
                   {b.service_date} · {b.line_name} · {KIND_LABEL[b.kind]}
-                  {b.seat ? ` · autobuzul ${b.bus}, locul ${b.seat}` : ''} · {b.price} lei
+                  {b.seat ? ` · autobuzul ${b.bus}, locul ${b.seat}` : ''}{b.price !== null && b.price !== undefined ? ` · ${b.price} lei` : ''}
                 </span>
               </span>
               {used ? (
@@ -48,7 +49,13 @@ export default function MyBusTickets({ items, onChange }: { items: BusBooking[];
                 </span>
               ) : null}
             </button>
-            {open === b.code && !used && (
+            {open === b.code && !used && b.source === 'cart' && (
+              <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-muted">
+                <p className="min-w-0 flex-1">Codul QR e pe pagina biletului: se schimbă la câteva secunde, ca o captură de ecran să nu meargă. Arată-l șoferului când urci.</p>
+                <Link to={b.ticket_url!} className="inline-flex min-h-11 items-center rounded-full bg-primary px-5 font-semibold text-on-primary">Arată biletul</Link>
+              </div>
+            )}
+            {open === b.code && !used && b.qr && (
               <div className="mt-4 flex flex-wrap items-end gap-5">
                 <div className="rounded-2xl bg-white p-3">
                   <QRCodeSVG value={b.qr} size={168} marginSize={0} />

@@ -44,6 +44,8 @@ export interface Departure {
   bookable: boolean
 }
 export interface Departures {
+  /** produsul din coșul comun (un produs pe linie) */
+  sku: string
   line: string
   stop: string
   direction: BusDirection
@@ -97,7 +99,8 @@ export interface BusBooking {
   code: string
   line: string
   line_name: string
-  direction: BusDirection
+  /** null la biletul nerezervat din coș: merge în ambele sensuri */
+  direction: BusDirection | null
   service_date: string
   run_id: string | null
   stop: string
@@ -108,11 +111,15 @@ export interface BusBooking {
   kind: BusKind
   bus: number | null
   seat: number | null
-  price: number
+  /** null la biletele din coș (prețul e în comandă) */
+  price: number | null
   status: 'paid' | 'used' | 'cancelled'
   used_at: string | null
-  /** ce scanează șoferul */
-  qr: string
+  /** ce scanează șoferul: la rezervările vechi codul WZB; la biletele din coș, null (QR-ul viu e pe pagina biletului) */
+  qr: string | null
+  /** `cart`: bilet din coșul comun, cu pagina lui */
+  source?: 'cart'
+  ticket_url?: string
   eta?: { at: string; minutes: number; live: boolean } | null
 }
 export interface ScanResult {
@@ -147,6 +154,9 @@ export const driverStart = (run_id: string) => req<BusRun>('/bus/driver/start', 
 export const driverPosition = (p: { lat: number; lng: number; heading?: number | null; speed?: number | null }) => req('/bus/driver/position', post(p))
 export const driverFinish = () => req('/bus/driver/finish', post({}))
 export const driverScan = (token: string) => req<ScanResult>('/bus/driver/scan', post({ token }))
+
+/** Id-ul cursei unui autobuz din plecare, cum îl ține coșul: autobuzul 1 = plecarea, apoi `<plecare>~<n>`. */
+export const busRun = (departureId: string, bus: number) => (bus <= 1 ? departureId : `${departureId}~${bus}`)
 
 export const KIND_LABEL: Record<BusKind, string> = { reserved: 'Scaun rezervat', free: 'Scaun nerezervat', standing: 'În picioare' }
 export const hhmm = (iso: string) => iso.slice(11, 16)
