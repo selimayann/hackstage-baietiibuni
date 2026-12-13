@@ -3,12 +3,13 @@
 // mașinilor lui Ayan. Se importă cu lazy(), ca Leaflet să se încarce doar pe /drum.
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import './drum.css'
 import { useEffect, useMemo, useState } from 'react'
 import { CircleMarker, MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap } from 'react-leaflet'
 import { getLiveBuses, hhmm, type BusLines, type LiveBus } from './busApi'
 
 function busIcon(b: LiveBus, mine: boolean) {
-  const size = mine ? 30 : 22
+  const size = mine ? 42 : 36 // țintă pentru deget (#285)
   return L.divIcon({
     className: '',
     iconSize: [size, size],
@@ -21,6 +22,83 @@ function busIcon(b: LiveBus, mine: boolean) {
       ${b.live ? '<span style="position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#34d399;box-shadow:0 0 0 2px #0b0d12"></span>' : ''}
     </div>`,
   })
+}
+
+/** Mai multe autobuze apropiate pe ecran: un cerc cu numărul lor, în culorile liniilor din el (#285). */
+function groupIcon(group: LiveBus[]) {
+  const colors = [...new Set(group.map((b) => b.color))]
+  const bg = colors.length > 1 ? `conic-gradient(${colors.map((c, i) => `${c} ${(i / colors.length) * 100}% ${((i + 1) / colors.length) * 100}%`).join(',')})` : colors[0]
+  return L.divIcon({
+    className: '',
+    iconSize: [42, 42],
+    iconAnchor: [21, 21],
+    html: `<div style="width:42px;height:42px;border-radius:50%;background:${bg};display:grid;place-items:center;box-shadow:0 0 0 3px #0b0d12">
+      <span style="width:28px;height:28px;border-radius:50%;background:#0b0d12;color:#fff;display:grid;place-items:center;font:700 13px system-ui">${group.length}</span>
+    </div>`,
+  })
+}
+
+const GROUP_PX = 40 // două autobuze mai apropiate de atât pe ecran se arată ca un singur cerc
+
+/** Autobuzele, grupate după cât de aproape sunt pe ecran la zoom-ul de acum; se regrupează la zoom. */
+function BusMarkers({ buses, runId }: { buses: LiveBus[]; runId?: string | null }) {
+  const map = useMap()
+  const [zoom, setZoom] = useState(() => map.getZoom())
+  useEffect(() => {
+    const on = () => setZoom(map.getZoom())
+    map.on('zoomend', on)
+    return () => {
+      map.off('zoomend', on)
+    }
+  }, [map])
+  const groups = useMemo(() => {
+    // fiecare autobuz pornește singur; unim grupurile ale căror mijloace (unde se desenează) sunt prea aproape,
+    // până nu se mai atinge niciunul. Autobuzul meu rămâne mereu separat.
+    let out = buses.map((b) => ({ at: map.project([b.lat, b.lng], zoom), items: [b] }))
+    const mine = (g: { items: LiveBus[] }) => g.items.some((i) => i.run_id === runId)
+    for (let merged = true; merged; ) {
+      merged = false
+      for (let i = 0; i < out.length && !merged; i++)
+        for (let j = i + 1; j < out.length && !merged; j++) {
+          if (mine(out[i]) || mine(out[j]) || out[i].at.distanceTo(out[j].at) >= GROUP_PX) continue
+          const items = [...out[i].items, ...out[j].items]
+          const at = items.map((b) => map.project([b.lat, b.lng], zoom)).reduce((p, q) => p.add(q)).divideBy(items.length)
+          out = [...out.filter((_, k) => k !== i && k !== j), { at, items }]
+          merged = true
+        }
+    }
+    return out
+  }, [buses, zoom, map, runId])
+
+  return (
+    <>
+      {groups.map((g) => {
+        const b = g.items[0]
+        if (g.items.length === 1)
+          return (
+            <Marker key={`${b.run_id}-${b.bus}`} position={[b.lat, b.lng]} icon={busIcon(b, b.run_id === runId)}>
+              <Tooltip direction={g.at.x - map.project(map.getCenter(), zoom).x > 0 ? 'left' : 'right'} className="bus-tip">
+                {b.direction === 'to' ? 'Spre festival' : 'Înapoi'} · autobuzul {b.bus}
+                {b.live ? ' · live' : ''} · urmează {b.next_stop_name}, la {hhmm(b.next_at)}
+              </Tooltip>
+            </Marker>
+          )
+        const { lat, lng } = map.unproject(g.at, zoom)
+        const to = g.items.filter((x) => x.direction === 'to').length
+        return (
+          <Marker key={`g-${g.items.map((x) => `${x.run_id}-${x.bus}`).join('|')}`} position={[lat, lng]} icon={groupIcon(g.items)}
+            eventHandlers={{
+              // apăsat: zoom până se desparte grupul
+              click: () => map.fitBounds(L.latLngBounds(g.items.map((x) => [x.lat, x.lng] as [number, number])).pad(0.6), { maxZoom: Math.max(map.getZoom() + 2, 13) }),
+            }}>
+            <Tooltip direction={g.at.x - map.project(map.getCenter(), zoom).x > 0 ? 'left' : 'right'} className="bus-tip">
+              {g.items.length} autobuze{to ? ` · ${to} spre festival` : ''}{g.items.length - to ? ` · ${g.items.length - to} înapoi` : ''} · apasă ca să le vezi
+            </Tooltip>
+          </Marker>
+        )
+      })}
+    </>
+  )
 }
 
 /** Pe PC: ciupitul pe touchpad (vine ca Ctrl + rotiță) și Ctrl + rotiță fac zoom; rotița simplă derulează pagina. */
@@ -41,6 +119,7 @@ function PinchZoom() {
 }
 
 function Fit({ points }: { points: [number, number][] }) {
+  // `points` se schimbă când omul alege altă linie: atunci reîncadrăm, chiar dacă mișcase harta
   const map = useMap()
   // harta își ia forma pătrată abia după prima afișare: o reîncadrăm când își schimbă mărimea (doar până o mișcă omul)
   useEffect(() => {
@@ -67,7 +146,19 @@ function Fit({ points }: { points: [number, number][] }) {
   return null
 }
 
-export default function BusMap({ lines, stop, runId }: { lines: BusLines; stop?: string | null; runId?: string | null }) {
+// harta întunecată, ca restul aplicației: aceleași plăci OpenStreetMap, întoarse din CSS (doar plăcile, nu și liniile)
+const DARK_TILES = `.bus-tiles-dark{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.85) saturate(.6)}
+.bus-map .leaflet-bar{border:0;box-shadow:none}
+.bus-map .leaflet-bar a{background:var(--color-raised);color:var(--color-ink);border-color:var(--color-line)}
+.bus-map .leaflet-bar a:hover{background:var(--color-subtle)}
+.bus-map .leaflet-control-attribution{background:rgb(7 8 10/.7);color:var(--color-faint)}
+.bus-map .leaflet-control-attribution a{color:var(--color-muted)}
+.bus-map .leaflet-tooltip{background:var(--color-raised);color:var(--color-ink);border:1px solid var(--color-line-strong);box-shadow:none}
+.bus-map .leaflet-tooltip-right:before{border-right-color:var(--color-line-strong)}
+.bus-map .leaflet-tooltip-left:before{border-left-color:var(--color-line-strong)}
+.bus-map .leaflet-tooltip-top:before{border-top-color:var(--color-line-strong)}`
+
+export default function BusMap({ lines, line, stop, runId }: { lines: BusLines; line?: string; stop?: string | null; runId?: string | null }) {
   const [buses, setBuses] = useState<LiveBus[]>([])
   useEffect(() => {
     let alive = true
@@ -81,17 +172,19 @@ export default function BusMap({ lines, stop, runId }: { lines: BusLines; stop?:
   }, [])
 
   const fest = lines.festival
+  // la pornire și la schimbarea liniei, harta se încadrează pe linia aleasă și festival (#285)
   const points = useMemo<[number, number][]>(
-    () => [[fest.lat, fest.lng], ...lines.lines.flatMap((l) => l.stops.map((s) => [s.lat, s.lng] as [number, number]))],
-    [lines, fest],
+    () => [[fest.lat, fest.lng], ...lines.lines.filter((l) => !line || l.slug === line).flatMap((l) => l.stops.map((s) => [s.lat, s.lng] as [number, number]))],
+    [lines, fest, line],
   )
 
   return (
     <div className="flex flex-col gap-2">
+    <style>{DARK_TILES}</style>
     <MapContainer center={[fest.lat, fest.lng]} zoom={9} zoomSnap={0.25} scrollWheelZoom={false} touchZoom
-      className="isolate aspect-square max-h-[78vh] w-full rounded-2xl">
+      className="bus-map isolate aspect-square max-h-[78vh] w-full rounded-3xl bg-surface">
       <PinchZoom />
-      <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19}
+      <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} className="bus-tiles-dark"
         attribution='&copy; contribuitorii <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' />
       <Fit points={points} />
       {lines.lines.map((l) => (
@@ -109,18 +202,12 @@ export default function BusMap({ lines, stop, runId }: { lines: BusLines; stop?:
       <CircleMarker center={[fest.lat, fest.lng]} radius={11} pathOptions={{ color: '#0b0d12', weight: 3, fillColor: '#ff3d9a', fillOpacity: 1 }}>
         <Tooltip permanent direction="right">NIBIRU</Tooltip>
       </CircleMarker>
-      {buses.map((b) => (
-        <Marker key={`${b.run_id}-${b.bus}`} position={[b.lat, b.lng]} icon={busIcon(b, b.run_id === runId)}>
-          <Tooltip>
-            {b.direction === 'to' ? 'Spre festival' : 'Înapoi'} · autobuzul {b.bus}
-            {b.live ? ' · live' : ''} · urmează {b.next_stop_name}, la {hhmm(b.next_at)}
-          </Tooltip>
-        </Marker>
-      ))}
+      <BusMarkers buses={buses} runId={runId} />
     </MapContainer>
     <p className="text-sm text-muted" aria-live="polite">
       {buses.length ? `${buses.length} ${buses.length === 1 ? 'autobuz' : 'autobuze'} pe drum acum` : 'Niciun autobuz pe drum acum'}
-      {buses.some((b) => b.live) ? ' · cele cu punct verde au GPS-ul șoferului' : ''} · ciupește harta (sau Ctrl + rotiță) pentru zoom
+      {buses.some((b) => b.live) ? ' · cele cu punct verde au GPS-ul șoferului' : ''}
+      <span className="max-sm:hidden"> · Ctrl + rotiță pentru zoom</span>
     </p>
     </div>
   )

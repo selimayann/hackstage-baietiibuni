@@ -3,6 +3,7 @@
 // Artistul alege din contul lui ce păstrează la vânzare; fanii cumpără din galerie, cu tricoul în 3D.
 import '@fontsource/anton/400.css'
 import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { getMerchOptions, type MerchOptions } from '../../api/merch'
 import { ArtistReview, Gallery, MyMerch } from '../../components/merch/Gallery'
 import LiveCapture from '../../components/merch/LiveCapture'
@@ -18,19 +19,17 @@ export default function MerchStudio() {
   const [error, setError] = useState<unknown>(null)
   const isArtist = user?.role === 'artist'
   const canCapture = isArtist || user?.role === 'organizer'
-  const [tab, setTab] = useState<Tab>(() => {
-    const h = window.location.hash.slice(1)
-    return TABS.includes(h as Tab) ? (h as Tab) : 'galerie'
-  })
+  // tab-ul vine din adresă (#captura, #de-aprobat…), ca linkurile din meniu să meargă și când ești deja pe /merch
+  const { hash } = useLocation()
+  const navigate = useNavigate()
+  const h = hash.slice(1)
+  const tab: Tab = TABS.includes(h as Tab) ? (h as Tab) : 'galerie'
 
   useEffect(() => {
     getMerchOptions().then(setOptions, setError)
   }, [])
 
-  const change = (t: string) => {
-    setTab(t as Tab)
-    window.history.replaceState(null, '', `#${t}`)
-  }
+  const change = (t: string) => navigate({ hash: t }, { replace: true })
 
   const tabs = [
     { id: 'galerie', label: 'Galeria' },

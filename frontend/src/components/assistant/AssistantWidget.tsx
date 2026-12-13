@@ -140,32 +140,63 @@ export default function AssistantWidget() {
   // se încarcă și mai târziu). Se dezlipește DOAR când omul derulează el în sus (rotiță, deget, tastatură),
   // nu la derulările noastre; se lipește la loc când trimite un mesaj sau coboară singur până jos.
   const pinned = useRef(true)
+  // clicul de după o atingere poate ajunge pe fundalul abia apărut: în primele 400 ms fundalul nu închide
+  const openedAt = useRef(0)
+  useEffect(() => {
+    if (open) openedAt.current = performance.now()
+  }, [open])
   const turnsRef = useRef(turns)
   turnsRef.current = turns
   useEffect(() => {
     const list = listRef.current
     if (!open || !list) return
+    // Degetul pe listă = omul citește: nu-l mai tragem la capăt până nu ridică degetul și nu rămâne jos de tot.
+    // (Înainte, soarele animat din mesaje schimba atribute la fiecare cadru, iar lista sărea înapoi la capăt:
+    // după ce derulai până jos, nu mai puteai urca.)
+    let touching = false
+    let ours = false // derularea pornită de noi nu contează ca derulare a omului
+    const nearBottom = () => list.scrollHeight - list.scrollTop - list.clientHeight < 60
     const toBottom = () => {
-      if (pinned.current) list.scrollTop = list.scrollHeight
+      if (!pinned.current || touching) return
+      ours = true
+      list.scrollTop = list.scrollHeight
+      requestAnimationFrame(() => (ours = false))
     }
     const stick = () => {
       toBottom()
       requestAnimationFrame(toBottom) // după ce s-a așezat pagina
     }
-    const userScrolled = () =>
-      requestAnimationFrame(() => {
-        pinned.current = list.scrollHeight - list.scrollTop - list.clientHeight < 60
-      })
+    // doar după ce omul a întrebat ceva: cu salutul singur, lista nu se lipește niciodată de capăt
+    const repin = () => {
+      pinned.current = turnsRef.current.length > 1 && nearBottom()
+    }
+    const onTouchStart = () => {
+      touching = true
+      pinned.current = false
+    }
+    const onTouchEnd = () => {
+      touching = false
+      window.setTimeout(repin, 400) // după alunecarea de după deget
+    }
+    const onWheel = (e: WheelEvent) => {
+      if (e.deltaY < 0) pinned.current = false
+      else requestAnimationFrame(repin)
+    }
+    const onScroll = () => {
+      if (!ours && !touching) repin()
+    }
     const mo = new MutationObserver(stick)
-    mo.observe(list, { childList: true, subtree: true, characterData: true, attributes: true })
+    mo.observe(list, { childList: true, subtree: true, characterData: true })
     const ro = new ResizeObserver(stick)
     ro.observe(list)
     for (const el of Array.from(list.children)) ro.observe(el)
     const watchNew = new MutationObserver(() => Array.from(list.children).forEach((el) => ro.observe(el)))
     watchNew.observe(list, { childList: true })
-    list.addEventListener('wheel', userScrolled, { passive: true })
-    list.addEventListener('touchmove', userScrolled, { passive: true })
-    list.addEventListener('keyup', userScrolled)
+    list.addEventListener('wheel', onWheel, { passive: true })
+    list.addEventListener('touchstart', onTouchStart, { passive: true })
+    list.addEventListener('touchend', onTouchEnd, { passive: true })
+    list.addEventListener('touchcancel', onTouchEnd, { passive: true })
+    list.addEventListener('scroll', onScroll, { passive: true })
     list.addEventListener('load', stick, true) // pozele cartelelor (load nu urcă, deci pe captură)
     pinned.current = turnsRef.current.length > 1 // doar salutul: omul vede propunerile de sus, nu sare la capăt
     stick()
@@ -173,9 +204,11 @@ export default function AssistantWidget() {
       mo.disconnect()
       ro.disconnect()
       watchNew.disconnect()
-      list.removeEventListener('wheel', userScrolled)
-      list.removeEventListener('touchmove', userScrolled)
-      list.removeEventListener('keyup', userScrolled)
+      list.removeEventListener('wheel', onWheel)
+      list.removeEventListener('touchstart', onTouchStart)
+      list.removeEventListener('touchend', onTouchEnd)
+      list.removeEventListener('touchcancel', onTouchEnd)
+      list.removeEventListener('scroll', onScroll)
       list.removeEventListener('load', stick, true)
     }
   }, [open])
@@ -496,7 +529,7 @@ export default function AssistantWidget() {
   return (
     <>
       {/* pe telefon panoul e o foaie de jos, cu fundal întunecat în spate */}
-      <div aria-hidden data-closing={closing} onClick={close} className="zirka-backdrop fixed inset-0 z-50 bg-black/60 sm:hidden lg:block lg:bg-black/35" />
+      <div aria-hidden data-closing={closing} onClick={() => performance.now() - openedAt.current > 400 && close()} className="zirka-backdrop fixed inset-0 z-50 bg-black/60 sm:hidden lg:block lg:bg-black/35" />
       <section
         role="dialog"
         aria-label={`${ASSISTANT_NAME}, asistentul ${BRAND.name}`}

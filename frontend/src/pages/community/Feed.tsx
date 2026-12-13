@@ -93,7 +93,7 @@ export default function Feed() {
           </div>
         )}
 
-        <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
           <main className="min-w-0">
             {searching && (artistHits.length > 0 || friendHits.length > 0) && (
               <section aria-label="Oameni găsiți" className="mb-6 rounded-[28px] bg-surface p-2">
