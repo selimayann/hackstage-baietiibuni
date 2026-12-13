@@ -523,9 +523,27 @@ DEMO_DESIGNS = [
     ("demo-coldplay", "coldplay", "22:30", "neon", "hanorac", "negru", ("#ffd23f", "#21d4fd", "#ff3d9a")),
 ]
 # Crește când se schimbă desenul: modelele de demo deja puse primesc printul nou (vânzările rămân).
-DEMO_VERSION = 2
-_FONT = "Anton, Impact, 'Arial Black', 'Helvetica Neue', sans-serif"
+DEMO_VERSION = 3
+# Fontul Anton (SIL OFL 1.1, data/fonts/) e pus în SVG: o imagine SVG nu poate folosi fonturile paginii.
+_FONT = "WZAnton, Anton, Impact, 'Arial Black', sans-serif"
 _logo_cache: str | None = None
+_font_cache: str | None = None
+
+
+def _font_face() -> str:
+    global _font_cache
+    if _font_cache is None:
+        from pathlib import Path
+
+        fonts = Path(__file__).resolve().parent.parent / "data" / "fonts"
+        faces = []
+        for name, rng in (("anton-latin.woff2", "U+0000-00FF,U+2000-206F"),
+                          ("anton-latin-ext.woff2", "U+0100-024F,U+0218-021B,U+1E00-1EFF")):
+            b64 = base64.b64encode((fonts / name).read_bytes()).decode("ascii")
+            faces.append(f"@font-face{{font-family:WZAnton;src:url(data:font/woff2;base64,{b64}) format('woff2');"
+                         f"unicode-range:{rng}}}")
+        _font_cache = "<style>" + "".join(faces) + "</style>"
+    return _font_cache
 
 
 def _xml(s: str) -> str:
@@ -681,7 +699,7 @@ def _demo_svg(key: str, name: str, time: str, style: str, colors: tuple[str, str
                + _crowd(r, 790, c)
                + _name(title, 1000, c, None) + _caption(live, 1080, a, 38, 14))
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200">'
-            f'<defs>{defs}</defs><g mask="url(#wear)">{art}</g></svg>')
+            f'{_font_face()}<defs>{defs}</defs><g mask="url(#wear)">{art}</g></svg>')
 
 
 def seed_demo(owner_id: int) -> int:
