@@ -127,6 +127,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-13 | `components/drum/{fullscreen.tsx,BusMap.tsx}`, `components/places/{MapScroller,FestivalMap}.tsx`, `components/places/map3d/Explorer.tsx` | Hărțile pe tot ecranul: autobuzele, „Plan și rute” (toate planetele) și harta 3D, cu același buton; harta acoperă pagina (merge și pe iPhone) și, unde se poate, ecranul complet al browserului; planul se rotește orizontal pe Android, iar pe iPhone apare „Rotește telefonul” | da |
 | 2026-12-13 | `data/planets.json`, `data/events.json` | #327: Beach, Please! se ține în complexul NIBIRU din Costinești (din 2024 nu mai e pe plajă): venue-ul planetei și textele evenimentului de demo corectate | da |
 | 2026-12-13 | `core/carpool.py`, `routers/carpool.py`, `api/carpool.ts`, `components/carpool/MyTrips.tsx`, `tests/test_carpool{,_pin}.py` | #311: codul de urcare din carpooling are 6 cifre, după 5 coduri greșite pe o cursă urcarea cu cod se blochează, iar pasagerul poate confirma singur „Am urcat” | da |
+| 2026-12-13 | `core/crowdflow.py`, `tests/test_crowdflow.py`, `tests/conftest.py` | #315: sugestia de ofertă din prognoză rămâne pe ecran cel puțin 3 minute și până când zona coboară sub 75%, cu aceeași zonă-țintă; testele rulează fără conturile demo | da |
 
 ## Alex
 
