@@ -42,6 +42,8 @@ export function usePressToTalk({ onTap, onHold, onRelease }: { onTap: () => void
   }
 
   return {
+    // index.css: fără derulare, meniu de copiere sau selecție cât ții degetul (altfel telefonul tăia microfonul)
+    'data-ptt': '',
     onPointerDown: (e: PointerEvent) => {
       if (e.button !== 0) return
       down()
