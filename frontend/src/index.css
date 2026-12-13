@@ -672,3 +672,27 @@ html[data-menu='open'] .helios-dock {
   -webkit-user-select: none;
   user-select: none;
 }
+
+/* ---------- Telefonul: detalii ca într-o aplicație instalată ---------- */
+html {
+  /* fără flash-ul gri la atingere pe Android: butoanele au deja reacția lor la apăsare */
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  /* în landscape, conținutul nu intră sub notch (viewport-fit=cover în index.html) */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+/* iPhone mărește pagina când scrii într-un câmp cu text sub 16px; în afara straturilor, ca să bată text-sm */
+@media (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
+/* tras în jos pe hartă: mută harta, nu reîncarcă pagina */
+.leaflet-container {
+  overscroll-behavior: contain;
+}
+

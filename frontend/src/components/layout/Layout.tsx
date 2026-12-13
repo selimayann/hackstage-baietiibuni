@@ -328,11 +328,17 @@ function Shell() {
   const { user } = useAuth()
   // Primul pas pe telefon: de ce cerem locația, Bluetooth-ul și microfonul (WAVEZ 2). O dată pe dispozitiv,
   // după login, nu peste ecranul de bun venit (acela îl pornește singur când se închide).
+  // Nu peste coș, plată, bilet sau Helios: acolo omul e în mijlocul a ceva și fereastra l-ar întrerupe.
+  // Așteaptă o pagină liniștită și câteva secunde de răgaz.
+  const busyPage = /^\/(cos|checkout|comanda|bilet|zirka|poarta)(\/|$)/.test(location.pathname)
   useEffect(() => {
-    if (!user || !isTouchDevice() || welcomePending(user)) return
-    const t = window.setTimeout(() => primeAll(), 1200)
+    if (!user || !isTouchDevice() || welcomePending(user) || busyPage) return
+    const t = window.setTimeout(() => {
+      if (document.querySelector('dialog[open], .zirka-panel')) return // altă fereastră sau Helios e deschis
+      primeAll()
+    }, 2500)
     return () => window.clearTimeout(t)
-  }, [user])
+  }, [user, busyPage])
   const nav = [...PUBLIC_NAV, ...(roleNav(user) ? [roleNav(user)!] : [])]
   const mobileNav = [...PUBLIC_NAV, ...(user ? personalNav(user) : []), ...(roleNav(user) ? [roleNav(user)!] : [])]
   useCartToast()
@@ -435,7 +441,8 @@ function Shell() {
       <header
         className={cn(
           'top-0 z-40 transition-colors duration-500',
-          'sticky bg-canvas',
+          // sub notch / insula iPhone-ului (în aplicația instalată sau în landscape) nu ajunge nimic
+          'sticky bg-canvas pt-[env(safe-area-inset-top)]',
         )}
       >
         <div className="flex h-16 items-center justify-between gap-2 px-[var(--m)]">
