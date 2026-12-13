@@ -21,6 +21,9 @@ export type OrbParams = {
   /** direcția luminii (x dreapta, y sus, z spre privitor); se poate schimba la fiecare cadru */
   light: ArrayLike<number> | null
   off: boolean
+  /** Doar pe telefon: cât din rezoluție se desenează (0,3–1). Pentru o planetă arătată micșorată (cele din
+   *  lateralul selectorului), ca să nu calculăm pixeli care nu ajung pe ecran. Fără: 1. */
+  res?: number
 }
 
 type Item = { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; get: () => OrbParams; visible: boolean; n: number; css: number; last: number }
@@ -274,8 +277,9 @@ const DEFAULT_LIGHT = [-0.55, 0.5, 0.67]
 let state: null | false | { cv: HTMLCanvasElement; gl: WebGLRenderingContext; u: Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null> } = null
 const items = new Set<Item>()
 let raf = 0
+let timer = 0 // pe telefon, între două desene așteptăm cu un timer, nu cerem câte un cadru la fiecare împrospătare a ecranului
+let due = 0 // când trebuia să vină desenul de acum; 0 după o pauză, când întârzierea nu spune nimic
 let frame = 0
-let lastTick = 0
 let slow = 0
 let quality = 1 // scade pe un dispozitiv care nu ține pasul
 let pace = 0 // ms între două desene ale aceleiași planete; crește dacă nici la rezoluția minimă nu ține pasul
@@ -285,6 +289,28 @@ const reduceMotion = typeof window !== 'undefined' ? window.matchMedia('(prefers
 // iar desenul costă jumătate; pe desktop rămân 60
 const mobile = typeof window !== 'undefined' && (window.matchMedia('(pointer: coarse)').matches || / WavezApp\//.test(navigator.userAgent))
 const BASE_PACE = mobile ? 33 : 0
+const IDLE_MS = 400 // cât de des ne uităm dacă a apărut ceva de desenat, cât timp nicio planetă nu e pe ecran
+
+// Lățimea ferestrei și densitatea ecranului se țin minte: citite la fiecare cadru (innerWidth), obligă browserul să
+// recalculeze stilurile pe loc. Galaxia deschisă se caută într-o colecție vie, nu cu querySelector la fiecare cadru.
+let viewW = 0
+let viewDpr = 1
+const measure = () => { viewW = window.innerWidth; viewDpr = window.devicePixelRatio || 1 }
+if (typeof window !== 'undefined') { measure(); window.addEventListener('resize', measure) }
+const overlays = typeof document !== 'undefined' ? document.getElementsByClassName('gx-overlay') : null
+
+/** Cere următorul desen peste `wait` ms. Fără așteptare: la următorul cadru. */
+function schedule(wait: number) {
+  if (raf || timer || !items.size || !state) return
+  if (wait > 4) timer = window.setTimeout(() => { timer = 0; raf = requestAnimationFrame(tick) }, wait)
+  else raf = requestAnimationFrame(tick)
+}
+
+/** A apărut ceva de desenat (o planetă nouă sau una care a intrat pe ecran): desenăm la următorul cadru. */
+function wake() {
+  if (timer) { clearTimeout(timer); timer = 0; due = 0 }
+  schedule(0)
+}
 
 function init() {
   if (state !== null) return state
@@ -314,7 +340,7 @@ function init() {
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
     gl.disable(gl.BLEND)
     const u = Object.fromEntries(UNIFORMS.map((n) => [n, gl.getUniformLocation(prog, n)])) as Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>
-    cv.addEventListener('webglcontextlost', () => { state = false; cancelAnimationFrame(raf); raf = 0 })
+    cv.addEventListener('webglcontextlost', () => { state = false; cancelAnimationFrame(raf); clearTimeout(timer); raf = timer = 0 })
     state = { cv, gl, u }
   } catch (err) {
     console.warn('Planetele se desenează simplu, fără WebGL:', err)
@@ -338,13 +364,13 @@ function reach(o: OrbParams): number {
 }
 
 function tick(now: number) {
-  raf = items.size ? requestAnimationFrame(tick) : 0
+  raf = 0
   const s = state
-  if (!s || document.hidden) return
+  if (!s || !items.size) return
+  if (document.hidden) { due = 0; schedule(IDLE_MS); return }
   frame++
-  // dacă două cadre din trei durează peste 30 ms, desenăm la o rezoluție mai mică, apoi mai rar
-  if (lastTick && now - lastTick < 250) slow = now - lastTick > 30 ? slow + 2 : Math.max(0, slow - 1)
-  lastTick = now
+  // dacă două desene din trei vin cu peste 30 ms mai târziu decât le-am cerut, desenăm la o rezoluție mai mică, apoi mai rar
+  if (due && now - due < 250) slow = now - due > 30 ? slow + 2 : Math.max(0, slow - 1)
   if (slow > 24) {
     if (quality > 0.5) quality = Math.max(0.5, quality * 0.8)
     else if (pace < 50) pace = Math.max(BASE_PACE, pace) + 8
@@ -352,12 +378,13 @@ function tick(now: number) {
   }
   const still = reduceMotion?.matches ?? false
   const t = still ? 20 : now / 1000
-  const dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2)
-  const cap = Math.round((window.innerWidth < 700 ? 900 : 1536) * quality)
+  const dpr = Math.min(viewDpr, mobile ? 1.5 : 2)
+  const cap = Math.round((viewW < 700 ? 900 : 1536) * quality)
   const interval = Math.max(BASE_PACE, pace)
   // galaxia deschisă pe tot ecranul acoperă pagina: planetele de dedesubt nu se mai desenează
-  const top = document.querySelector('.gx-overlay')
+  const top = overlays?.[0] ?? null
   const { gl, u, cv } = s
+  let next = Infinity // peste câte ms îi vine rândul următoarei planete; Infinity = nu e nimic de desenat
   for (const it of items) {
     if (!it.visible) continue
     const o = it.get()
@@ -365,12 +392,21 @@ function tick(now: number) {
     const css = it.css
     if (css < 2) continue
     if (top && !top.contains(it.canvas)) continue
-    const small = css < 170
+    const res = mobile ? Math.min(1, Math.max(0.3, o.res ?? 1)) : 1
+    const small = css < 170 || res < 1 // pe telefon, și cele arătate micșorate (se rotesc încet, în penumbră)
     if (interval) {
-      if (now - it.last < (small ? interval * 1.5 : interval) - 4) continue // cele mici, și mai rar
-    } else if (small && (frame + it.n) % 2) continue // cele mici se redesenează la fiecare al doilea cadru
+      // cele mici, și mai rar; cele din lateralul selectorului, la fiecare al doilea desen al planetei din față,
+      // ca trezirile să cadă în aceleași cadre
+      const every = res < 1 ? interval * 2 : small ? interval * 1.5 : interval
+      // 10 ms îngăduință: cadrul vine odată cu împrospătarea ecranului, deci puțin înainte sau după clipa cerută
+      if (now - it.last < every - 10) { next = Math.min(next, it.last + every - now); continue }
+      next = Math.min(next, every)
+    } else {
+      next = 0
+      if (small && (frame + it.n) % 2) continue // cele mici se redesenează la fiecare al doilea cadru
+    }
     it.last = now
-    const size = Math.max(16, Math.min(cap, Math.round(css * dpr * quality)))
+    const size = Math.max(16, Math.min(cap, Math.round(css * dpr * quality * res)))
     if (it.canvas.width !== size) it.canvas.width = it.canvas.height = size
     if (cv.width < size) cv.width = cv.height = Math.min(1536, Math.ceil(size / 128) * 128)
     const detail = Math.min(1, Math.max(0, (size / o.k - 140) / 360)) // diametrul sferei: sub 140 px fără detaliu fin, peste 500 px tot
@@ -395,6 +431,12 @@ function tick(now: number) {
     it.ctx.clearRect(0, 0, size, size)
     it.ctx.drawImage(cv, 0, cv.height - size, size, size, 0, 0, size, size)
   }
+  // Pe desktop (fără ritm impus) cerem cadrul următor, ca înainte. Pe telefon ne trezim abia când îi vine rândul
+  // unei planete: între timp firul principal nu mai are de pregătit câte un cadru la fiecare împrospătare a ecranului.
+  // Fără nicio planetă pe ecran, bucla doarme și se uită rar; IntersectionObserver o trezește pe loc.
+  if (next === Infinity) { due = 0; schedule(IDLE_MS); return }
+  due = now + next
+  schedule(Math.max(0, next - 8)) // ne trezim puțin mai devreme: cadrul propriu-zis vine la următoarea împrospătare
 }
 
 /** Leagă un canvas 2D de desenul unei planete. Întoarce funcția de dezlegare. */
@@ -402,13 +444,13 @@ export function mountPlanet(canvas: HTMLCanvasElement, get: () => OrbParams): ()
   const ctx = canvas.getContext('2d')
   if (!ctx || !init()) return () => {}
   const it: Item = { canvas, ctx, get, visible: true, n: counter, css: canvas.clientWidth, last: performance.now() - ((counter++ * 17) % 50) } // desenele planetelor, decalate pe cadre diferite
-  const io = new IntersectionObserver(([e]) => { it.visible = e.isIntersecting }, { rootMargin: '80px' })
+  const io = new IntersectionObserver(([e]) => { it.visible = e.isIntersecting; if (it.visible) wake() }, { rootMargin: '80px' })
   io.observe(canvas)
   // mărimea vine de la ResizeObserver: citită la fiecare cadru (clientWidth), ar forța browserul să recalculeze stilurile
   const ro = new ResizeObserver(([e]) => { it.css = e.contentRect.width })
   ro.observe(canvas)
   items.add(it)
-  if (!raf) raf = requestAnimationFrame(tick)
+  wake()
   return () => { io.disconnect(); ro.disconnect(); items.delete(it) }
 }
 

@@ -15,7 +15,7 @@ export function seedOf(text: string): number {
   return h + 1
 }
 
-export default function PlanetOrb({ color, look = 'swirl', ring = false, moons = 0, aura = false, logo = null, sun = false, seed = 3, size = '100%', spin = 48, float = true, light, paused = false, className = '' }: {
+export default function PlanetOrb({ color, look = 'swirl', ring = false, moons = 0, aura = false, logo = null, sun = false, seed = 3, size = '100%', spin = 48, float = true, light, paused = false, res = 1, className = '' }: {
   color: string
   look?: PlanetLook
   ring?: boolean
@@ -38,6 +38,8 @@ export default function PlanetOrb({ color, look = 'swirl', ring = false, moons =
   light?: ArrayLike<number>
   /** nu se redesenează (când nu se vede) */
   paused?: boolean
+  /** doar pe telefon: cât din rezoluție se desenează (0,3–1), pentru o planetă arătată micșorată */
+  res?: number
   className?: string
 }) {
   const [gl] = useState(planetsSupported)
@@ -45,7 +47,7 @@ export default function PlanetOrb({ color, look = 'swirl', ring = false, moons =
   const count = Math.max(0, Math.min(3, moons))
   // canvasul e mai mare decât sfera, ca să încapă atmosfera, inelul, sateliții sau coroana soarelui
   const k = sun ? 3 : aura === 'core' ? 3.4 : ring || aura || count > 0 ? 2.3 : 1.45
-  const make = (): OrbParams => ({ rgb: hexToRgb(color), look: LOOK_ID[look] ?? 0, ring, aura: aura === 'core' ? 2 : aura ? 1 : 0, moons: count, seed, sun, k, spin, light: light ?? null, off: paused })
+  const make = (): OrbParams => ({ rgb: hexToRgb(color), look: LOOK_ID[look] ?? 0, ring, aura: aura === 'core' ? 2 : aura ? 1 : 0, moons: count, seed, sun, k, spin, light: light ?? null, off: paused, res })
   const params = useRef<OrbParams | null>(null)
   useEffect(() => { params.current = make() })
 
