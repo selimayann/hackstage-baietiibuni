@@ -9,6 +9,14 @@ from app.core import clip_reach, points
 from app.main import app
 
 
+@pytest.fixture(autouse=True)
+def tiktok_offline(monkeypatch):
+    """Fără rețea în teste: TikTok „nu răspunde”, deci studioul merge cu vizualizările declarate (ca înainte de #272)."""
+    from app.core import viral
+
+    monkeypatch.setattr(viral, "tiktok_video", lambda link: None)
+
+
 def uid() -> str:
     return uuid.uuid4().hex[:10]
 

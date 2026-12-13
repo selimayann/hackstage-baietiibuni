@@ -4,10 +4,7 @@
 // întrebări potrivite paginii și ce știe și fără semnal. După fiecare răspuns propune următorii pași.
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import {
-  ArrowRight, ArrowUp, Backpack, Bus, Check, Droplets, HeartPulse, Loader2, MapPin, Mic, Music, Percent, RotateCcw,
-  ShoppingCart, Siren, Sparkles, Ticket, Toilet, UserRound, Users, WifiOff, X,
-} from 'lucide-react'
+import { ArrowRight, ArrowUp, Check, Loader2, MapPin, Mic, Percent, RotateCcw, ShoppingCart, Sparkles, Ticket, UserRound, WifiOff, X } from 'lucide-react'
 import { ApiError, chatStream, getHeliosNudge, getLive, type HeliosShowNudge } from '../../api/client'
 import type { AssistantAction, ChatMessage, LiveStatus, User } from '../../api/types'
 import { useAuth } from '../../state/AuthContext'
@@ -17,7 +14,8 @@ import RichText from './RichText'
 import { ASSISTANT_NAME, actionTarget, type ZirkaAction } from './zirka'
 import { useZirkaVoice } from './useZirkaVoice'
 import ZirkaOrb, { type ZirkaOrbState } from './ZirkaOrb'
-import { OFFLINE_SUGGESTIONS, isOffline, offlineAnswer, warmOffline } from './offline'
+import { isOffline, nextPrompts, offlineAnswer, warmOffline } from './offline'
+import { FollowUps, OfflineTiles } from './Suggestions'
 import { usePressToTalk } from './pressToTalk'
 import { spokenStream } from './spokenStream'
 import VoicePicker from './VoicePicker'
@@ -211,12 +209,13 @@ export default function AssistantWidget() {
       window.clearInterval(t)
     }
   }, [open])
-  // întâi siguranța (aglomerația), apoi concertul care începe, apoi întrebarea paginii
+  // întâi autobuzul tău, apoi siguranța (aglomerația), apoi concertul care începe, apoi întrebarea paginii
   const nudge = [bus, crowdNudge(live), showNudge(show)].find((n) => n && !seenNudges.includes(n.id)) ?? pageNudge(pathname)
-  // pe telefon, oferta lui Helios apare lângă bulă la fiecare pagină nouă și se retrage singură după 9 secunde
-  const [hintFresh, setHintFresh] = useState(true)
+  // pe telefon, oferta lui Helios apare lângă bulă la fiecare pagină nouă și se retrage singură după 9 secunde.
+  // Nu și pe Acasă: acolo ar sta peste butonul „Bilete” din primul ecran, iar pagina are deja plăcuța „Helios”.
+  const [hintFresh, setHintFresh] = useState(pathname !== '/')
   useEffect(() => {
-    setHintFresh(true)
+    setHintFresh(pathname !== '/')
     const t = window.setTimeout(() => setHintFresh(false), 9000)
     return () => window.clearTimeout(t)
   }, [pathname])
@@ -637,7 +636,8 @@ export default function AssistantWidget() {
 
           {!onlyGreeting && !busy && !disabledReason && turns[turns.length - 1]?.role === 'assistant' && reveal === null && (
             <FollowUps
-              items={followUps(turns, pathname, user, online)}
+              className="pl-9"
+              items={nextPrompts(turns.filter((t) => t.role === 'user').map((t) => t.content), suggestionsFor(pathname, user), online)}
               onPick={(p) => void send(p)}
             />
           )}
@@ -707,80 +707,6 @@ const STATUS: Record<ZirkaOrbState, string> = {
 }
 
 const CHIP_DOTS = ['bg-pop-lime', 'bg-pop-cyan', 'bg-pop-coral', 'bg-pop-pink']
-
-const OFFLINE_ICONS: Record<(typeof OFFLINE_SUGGESTIONS)[number]['icon'], typeof MapPin> = {
-  sos: Siren,
-  water: Droplets,
-  toilet: Toilet,
-  medical: HeartPulse,
-  friends: Users,
-  music: Music,
-  ticket: Ticket,
-  bus: Bus,
-  rules: Backpack,
-  meet: MapPin,
-}
-
-/** Ce știe Helios și fără semnal: plăci mari, ușor de nimerit cu degetul. */
-function OfflineTiles({ onPick }: { onPick: (prompt: string) => void }) {
-  return (
-    <section aria-label="Merge și fără semnal">
-      <h3 className="mb-2.5 flex items-center gap-2 px-1 text-sm font-bold text-muted">
-        <WifiOff className="size-4" aria-hidden />
-        Merge și fără semnal
-      </h3>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-        {OFFLINE_SUGGESTIONS.map((o) => {
-          const Icon = OFFLINE_ICONS[o.icon]
-          const sos = o.icon === 'sos'
-          return (
-            <button
-              key={o.label}
-              type="button"
-              onClick={() => onPick(o.prompt)}
-              className={`zirka-chip flex min-h-14 items-center gap-2.5 rounded-[18px] px-3 py-2.5 text-left text-sm font-semibold leading-tight focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none ${
-                sos ? 'bg-danger/15 text-danger hover:bg-danger/25' : 'bg-canvas text-ink ring-1 ring-white/5 hover:ring-wave/60'
-              }`}
-            >
-              <Icon className={`size-5 shrink-0 ${sos ? '' : 'text-wave'}`} aria-hidden />
-              {o.label}
-            </button>
-          )
-        })}
-      </div>
-    </section>
-  )
-}
-
-/** Următorii pași după un răspuns: ce n-a întrebat încă omul, potrivit paginii; fără semnal, doar ce merge offline. */
-function followUps(turns: Turn[], pathname: string, user: User | null, online: boolean): string[] {
-  const asked = new Set(turns.filter((t) => t.role === 'user').map((t) => t.content.trim()))
-  const offline = OFFLINE_SUGGESTIONS.map((o) => o.prompt).filter((p) => !asked.has(p))
-  if (!online) return offline.slice(0, 4)
-  const page = suggestionsFor(pathname, user).filter((p) => !asked.has(p))
-  return [...new Set([...page.slice(0, 2), ...offline.slice(1, 3)])].slice(0, 4)
-}
-
-function FollowUps({ items, onPick }: { items: string[]; onPick: (prompt: string) => void }) {
-  if (!items.length) return null
-  return (
-    <div className="zirka-msg pl-9">
-      <p className="mb-2 text-xs font-bold text-faint">Te mai pot ajuta cu</p>
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
-        {items.map((p) => (
-          <button
-            key={p}
-            type="button"
-            onClick={() => onPick(p)}
-            className="zirka-chip min-h-10 shrink-0 rounded-full bg-subtle px-4 py-2 text-sm text-ink hover:bg-line-strong/60 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
-          >
-            {p}
-          </button>
-        ))}
-      </div>
-    </div>
-  )
-}
 
 /** Avatarul mic de lângă mesajele lui Helios: același soare, fără animație (la 28 px, doar discul, razele și ochii). */
 function MiniOrb({ error = false }: { error?: boolean }) {
