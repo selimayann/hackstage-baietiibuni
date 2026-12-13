@@ -83,11 +83,11 @@ export function CartAddOns({ items }: { items: CartItem[] }) {
       </h2>
       <ul className="space-y-2">
         {trip && !hasTransport && (
-          <li className="flex items-center gap-3 rounded-2xl bg-raised p-3 ring-1 ring-inset ring-line">
+          <li className="flex flex-wrap items-center gap-3 rounded-2xl bg-raised p-3 ring-1 ring-inset ring-line">
             <span className="grid size-10 shrink-0 place-items-center rounded-full bg-subtle text-primary">
               <Bus className="size-5" aria-hidden />
             </span>
-            <span className="min-w-0 flex-1 text-sm">
+            <span className="min-w-[11rem] flex-1 text-sm">
               <span className="block font-semibold text-ink">
                 Autobuz din {trip.from}, {time.format(new Date(trip.departs_at))}
               </span>
@@ -101,6 +101,7 @@ export function CartAddOns({ items }: { items: CartItem[] }) {
             <Button
               size="sm"
               variant="secondary"
+              className="ml-auto"
               onClick={addTrip}
               disabled={busy || loading}
               aria-label={`Adaugă autobuzul din ${trip.from}, ${formatRon(trip.product.price_total)}`}
@@ -111,17 +112,17 @@ export function CartAddOns({ items }: { items: CartItem[] }) {
           </li>
         )}
         {stayFrom !== undefined && !hasStay && (
-          <li className="flex items-center gap-3 rounded-2xl bg-raised p-3 ring-1 ring-inset ring-line">
+          <li className="flex flex-wrap items-center gap-3 rounded-2xl bg-raised p-3 ring-1 ring-inset ring-line">
             <span className="grid size-10 shrink-0 place-items-center rounded-full bg-subtle text-primary">
               <BedDouble className="size-5" aria-hidden />
             </span>
-            <span className="min-w-0 flex-1 text-sm">
+            <span className="min-w-[11rem] flex-1 text-sm">
               <span className="block font-semibold text-ink">Cazare verificată sau camping</span>
               <span className="text-muted">
                 de la <strong className="tabular-nums text-price">{formatRon(stayFrom)}</strong> pe noapte
               </span>
             </span>
-            <Button size="sm" variant="secondary" to="/cazare">
+            <Button size="sm" variant="secondary" to="/cazare" className="ml-auto">
               Vezi
             </Button>
           </li>
