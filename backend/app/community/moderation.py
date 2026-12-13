@@ -38,7 +38,7 @@ def _local(text: str) -> dict:
         cat = "toxic"
     elif any(w in words for w in _ADULT):
         cat = "adult"
-    elif any(p in low for p in _SPAM) or len(_LINK.findall(text)) > 1 or re.search(r"(.)\1{9,}", text):
+    elif any(p in low for p in _SPAM) or len(_LINK.findall(text)) > 1 or re.search(r"(.)\1{9,}", _LINK.sub(" ", text)):  # „aaaaaaaaaa”, dar nu cifrele din id-ul unui link
         cat = "spam"
     else:
         return {"allowed": True, "category": "ok", "reason": None}

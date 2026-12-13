@@ -636,6 +636,7 @@ export interface ResaleListing {
 
 // ---------- Comunitate (Robert)
 export type PostKind = 'news' | 'sneak_peek' | 'listening_party' | 'behind_scenes' | 'merch_drop' | 'question' | 'poll' | 'giveaway'
+  | 'quiz' | 'slider' | 'countdown' | 'event' | 'meetup' | 'reactions' | 'challenge'
 
 export interface Post {
   id: string
@@ -671,6 +672,20 @@ export interface Post {
   poll?: { options: { text: string; votes: number | null }[]; total: number | null; my_vote: number | null }
   /** concursul: participă doar abonații; `winners` după tragerea la sorți */
   giveaway?: { entries: number; entered: boolean; can_enter: boolean; winners_count: number; winners: string[] | null; won: boolean }
+  /** quiz: varianta corectă și voturile vin doar după răspuns (sau pentru artist) */
+  quiz?: { options: string[]; my_answer: number | null; correct: number | null; votes: number[] | null; right_pct: number | null }
+  /** slider cu emoji (0–100): media vine după răspuns */
+  slider?: { emoji: string; my_value: number | null; average: number | null; votes: number }
+  /** numărătoare inversă: `mine` = „Amintește-mi” bifat */
+  countdown?: { at: ISODate; count: number; mine: boolean }
+  /** biletele: evenimentul de pe WAVEZ, cu prețul de pornire tot inclus */
+  event?: { slug: string; title: string; starts_at: ISODate; location_name: string; min_price: number; poster_url?: string | null } | null
+  /** întâlnire pe hartă: `mine` = „Vin și eu” bifat */
+  meetup?: { at: ISODate; count: number; mine: boolean; place: { slug: string; name: string } | null }
+  /** reacții rapide: o reacție de om */
+  reactions?: { counts: Record<string, number>; mine: string | null }
+  /** provocare: fanii trimit linkul clipului lor */
+  challenge?: { hashtag: string | null; entries: number; entered: boolean }
 }
 
 /** Răspunsurile la o întrebare, doar pentru artist: fără nume, cele mai cerute primele. */

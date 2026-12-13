@@ -35,7 +35,8 @@ class ClipRequest(BaseModel):
 
 
 class PostRequest(BaseModel):
-    kind: Literal["news", "sneak_peek", "listening_party", "behind_scenes", "merch_drop", "question", "poll", "giveaway"]
+    kind: Literal["news", "sneak_peek", "listening_party", "behind_scenes", "merch_drop", "question", "poll", "giveaway",
+                  "quiz", "slider", "countdown", "event", "meetup", "reactions", "challenge"]
     title: str = Field(min_length=1, max_length=120)
     # la întrebare și sondaj textul e opțional (titlul e întrebarea)
     body: str = Field("", max_length=2000)
@@ -44,6 +45,23 @@ class PostRequest(BaseModel):
     starts_at: str | None = Field(None, max_length=40)
     options: list[str] | None = Field(None, max_length=4)   # sondajul: 2–4 variante
     winners: int | None = Field(None, ge=1, le=10)           # concursul: câți câștigă
+    answer: int | None = Field(None, ge=0, le=3)             # quiz-ul: varianta corectă
+    emoji: str | None = Field(None, max_length=8)             # sliderul
+    event_slug: str | None = Field(None, max_length=80)       # biletele
+    place_slug: str | None = Field(None, max_length=80)       # întâlnirea pe hartă
+    hashtag: str | None = Field(None, max_length=31)          # provocarea
+
+
+class SlideRequest(BaseModel):
+    value: int = Field(ge=0, le=100)
+
+
+class ReactRequest(BaseModel):
+    emoji: str = Field(min_length=1, max_length=8)
+
+
+class ChallengeRequest(BaseModel):
+    url: str = Field(min_length=8, max_length=300)
 
 
 class AnswerRequest(BaseModel):
@@ -173,3 +191,27 @@ def enter_giveaway(post_id: str, user: dict = Depends(auth.require_user)):
 def draw_giveaway(post_id: str, user: dict = Depends(auth.require_role("artist"))):
     """Artistul trage la sorți câștigătorii. O singură dată (409 apoi)."""
     return store.draw_giveaway(post_id, user)
+
+
+@router.post("/posts/{post_id}/slide")
+def slide(post_id: str, body: SlideRequest, user: dict = Depends(auth.require_user)):
+    """Sliderul cu emoji: o valoare 0–100 de om (409 la a doua). Media vine după răspuns."""
+    return store.slide(post_id, body.value, user)
+
+
+@router.post("/posts/{post_id}/rsvp")
+def rsvp(post_id: str, user: dict = Depends(auth.require_user)):
+    """„Amintește-mi” la numărătoarea inversă și „Vin” la întâlnire; a doua apăsare anulează."""
+    return store.rsvp(post_id, user)
+
+
+@router.post("/posts/{post_id}/react")
+def react(post_id: str, body: ReactRequest, user: dict = Depends(auth.require_user)):
+    """O reacție de om (🔥 ❤️ 😂 😮 😭 🤘); aceeași a doua oară o scoate."""
+    return store.react(post_id, body.emoji, user)
+
+
+@router.post("/posts/{post_id}/challenge")
+def enter_challenge(post_id: str, body: ChallengeRequest, user: dict = Depends(auth.require_user)):
+    """Provocarea: linkul clipului fanului, prin moderarea clipurilor. 409 la al doilea."""
+    return store.enter_challenge(post_id, body.url, user)

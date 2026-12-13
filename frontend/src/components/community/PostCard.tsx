@@ -8,6 +8,7 @@ import { useAuth } from '../../state/AuthContext'
 import { photoFor } from '../discovery/photos'
 import Comments from './Comments'
 import Interaction from './Interactions'
+import Widget from './Widgets'
 import SnippetPlayer from './SnippetPlayer'
 import ListeningRoom from './ListeningRoom'
 import { partyState, type PartyPost } from './partySynth'
@@ -28,6 +29,13 @@ export const KIND_TONE: Record<string, string> = {
   question: 'bg-pop-pink text-canvas',
   poll: 'bg-pop-cyan text-canvas',
   giveaway: 'bg-pop-sun text-canvas',
+  quiz: 'bg-pop-sun text-canvas',
+  slider: 'bg-pop-pink text-canvas',
+  countdown: 'bg-pop-cyan text-canvas',
+  event: 'bg-pop-lime text-canvas',
+  meetup: 'bg-pop-lime text-canvas',
+  reactions: 'bg-pop-coral text-canvas',
+  challenge: 'bg-pop-coral text-canvas',
 }
 
 export default function PostCard({ post, onChange, onSubscribe, showArtist = false, highlight = false }: {
@@ -118,6 +126,7 @@ export default function PostCard({ post, onChange, onSubscribe, showArtist = fal
       )}
 
       {!post.locked && <Interaction post={post} onChange={onChange} />}
+      {!post.locked && <Widget post={post} onChange={onChange} />}
 
       {post.kind === 'listening_party' && !post.locked && <PartyClock post={post} onCommented={() => onChange?.({ ...post, comments_count: post.comments_count + 1 })} />}
 
