@@ -8,6 +8,8 @@ import type { ArtistHub, CityDemand, Post, TourDate } from '../../api/types'
 import Clips from '../../components/community/Clips'
 import { useHubs } from '../../components/community/hubs'
 import PostCard from '../../components/community/PostCard'
+import { artistPhoto } from '../../components/community/artistPhotos'
+import { PhotoCredit } from '../../components/community/PhotoCredit'
 import PostComposer from '../../components/community/PostComposer'
 import SubscribeDialog from '../../components/community/SubscribeDialog'
 import { compact, loginLink, useLoad } from '../../components/community/useCommunity'
@@ -54,6 +56,8 @@ export default function ArtistPage() {
   const isOwner = user?.role === 'artist' && user.artist_slug === artist.slug
   // 16 din 20 de artiști nu au încă hub: le spunem asta, ca pagina să nu pară stricată (#106)
   const hubless = !!h && h.tiers.length === 0 && h.posts.length === 0 && !isOwner
+  // fotografia reală a artistului (Wikimedia Commons, cu credit sub nume), dacă există și catalogul nu are deja una
+  const photo = artist.image_url ? undefined : artistPhoto(artist.slug, artist.name)
 
   return (
     <div className="min-h-full bg-canvas text-ink">
@@ -70,6 +74,8 @@ export default function ArtistPage() {
           <div className="relative grid h-44 w-44 shrink-0 place-items-center overflow-hidden rounded-full text-6xl font-black text-ink shadow-2xl ring-4 ring-primary/60">
             {artist.image_url ? (
               <img src={artist.image_url} alt={artist.name} className="h-full w-full object-cover" />
+            ) : photo ? (
+              <img src={photo.avatar} alt={artist.name} width={320} height={320} decoding="async" className="h-full w-full object-cover" />
             ) : (
               <>
                 <PosterArt seed={artist.slug} className="absolute inset-0 h-full w-full" />
@@ -93,6 +99,7 @@ export default function ArtistPage() {
                 Fanii văd pagina asta. Cifrele despre ei sunt în <Link to="/studio" className="font-bold text-link underline">Studio</Link>.
               </p>
             ) : <HubActions hub={h} onChange={hub.set} reload={hub.reload} />)}
+            {photo && <p className="mt-4 text-xs text-faint"><PhotoCredit photo={photo} changes /></p>}
           </div>
         </header>
 
