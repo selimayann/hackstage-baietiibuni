@@ -123,28 +123,32 @@ function Prices({ data, options, onSaved }: { data: MerchOrganizer; options: Mer
       <p className="mb-4 mt-1 text-sm text-muted">
         Se aplică la modelele trimise la artist de acum înainte. Ce a văzut deja artistul își păstrează prețul.
       </p>
-      <Card padding="md" className="grid gap-4 md:grid-cols-[1.4fr_1fr_1fr_auto] md:items-end">
-        <Select label="Artistul" value={slug} onChange={(e) => setSlug(e.target.value)}
-          options={sorted.map((p) => ({
-            value: p.artist_slug,
-            label: `${p.artist_name}${waiting.has(p.artist_slug) ? ' · are modele de trimis' : p.custom ? '' : ' · preț de pornire'}`,
-          }))} />
-        {PRODUCTS.map((p) => {
-          const r = data.ranges[p]
-          const name = options.products.find((x) => x.id === p)?.name ?? p
-          return (
-            <Input key={p} label={`${name} (lei)`} type="number" inputMode="decimal" min={r.min} max={r.max} step={1}
-              hint={`între ${r.min} și ${r.max}`} value={draft[p]} onChange={(e) => setDraft((d) => ({ ...d, [p]: e.target.value }))} />
-          )
-        })}
-        <Button onClick={save} loading={busy} disabled={!slug}>Salvează</Button>
+      <Card padding="md" className="space-y-4">
+        {/* fără texte sub câmpuri: limitele stau în etichetă, ca toate trei să fie pe aceeași linie */}
+        <div className="grid gap-4 md:grid-cols-[1.4fr_1fr_1fr]">
+          <Select label="Artistul" value={slug} onChange={(e) => setSlug(e.target.value)}
+            options={sorted.map((p) => ({
+              value: p.artist_slug,
+              label: `${p.artist_name}${waiting.has(p.artist_slug) ? ' · are modele de trimis' : p.custom ? '' : ' · preț de pornire'}`,
+            }))} />
+          {PRODUCTS.map((p) => {
+            const r = data.ranges[p]
+            const name = options.products.find((x) => x.id === p)?.name ?? p
+            return (
+              <Input key={p} label={`${name}, ${r.min}–${r.max} lei`} type="number" inputMode="decimal" min={r.min} max={r.max} step={1}
+                value={draft[p]} onChange={(e) => setDraft((d) => ({ ...d, [p]: e.target.value }))} />
+            )
+          })}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+          <p className="text-sm text-muted">
+            Artistul primește {Math.round(options.artist_share * 100)}%:{' '}
+            <span className="text-ink">{formatRON(Number(draft.tricou || 0) * options.artist_share)}</span> pe tricou,{' '}
+            <span className="text-ink">{formatRON(Number(draft.hanorac || 0) * options.artist_share)}</span> pe hanorac.
+          </p>
+          <Button onClick={save} loading={busy} disabled={!slug}>Salvează prețurile</Button>
+        </div>
       </Card>
-      {current && (
-        <p className="mt-2 text-xs text-muted">
-          Artistul primește {Math.round(options.artist_share * 100)}%: {formatRON(Number(draft.tricou || 0) * options.artist_share)} pe tricou,
-          {' '}{formatRON(Number(draft.hanorac || 0) * options.artist_share)} pe hanorac.
-        </p>
-      )}
       {msg && <p role={msg.ok ? 'status' : 'alert'} className={cn('mt-2 text-sm', msg.ok ? 'text-success' : 'text-danger')}>{msg.text}</p>}
     </section>
   )

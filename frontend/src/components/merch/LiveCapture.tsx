@@ -224,8 +224,9 @@ export default function LiveCapture({ options, onSent }: { options: MerchOptions
   const [file, setFile] = useState<File | null>(null)
   const [textMode, setTextMode] = useState<TextMode>('nume')
   const [slogan, setSlogan] = useState('')
-  const [product, setProduct] = useState<MerchProduct>('tricou')
-  const [color, setColor] = useState('negru')
+  // modelele se arată și se salvează pe tricou negru; cumpărătorul alege apoi haina și culoarea
+  const product: MerchProduct = 'tricou'
+  const color = 'negru'
   const [maxMoments, setMaxMoments] = useState(3)
   // stilul ales de om; „ai” lasă alegerea la Claude
   const [look, setLook] = useState<MerchStyle | 'ai'>('bootleg')
@@ -819,14 +820,11 @@ export default function LiveCapture({ options, onSent }: { options: MerchOptions
         </fieldset>
 
         <fieldset disabled={running} className="grid grid-cols-2 gap-3">
-          <Select label="Produsul" value={product} onChange={(e) => setProduct(e.target.value as MerchProduct)}
-            options={options.products.map((p) => ({ value: p.id, label: p.name }))} />
-          <Select label="Culoarea" value={color} onChange={(e) => setColor(e.target.value)}
-            options={options.colors.map((c) => ({ value: c.id, label: c.name }))} />
+          {/* haina și culoarea le alege cine cumpără: printul are fundal transparent și merge pe oricare */}
           <Select label="Stilul printului" value={look} onChange={(e) => setLook(e.target.value as MerchStyle | 'ai')}
-            options={[{ value: 'ai', label: 'Ales de AI' }, ...options.styles.map((st) => ({ value: st, label: STYLE_LABEL[st] ?? st }))]} className="col-span-2" />
+            options={[{ value: 'ai', label: 'Ales de AI' }, ...options.styles.map((st) => ({ value: st, label: STYLE_LABEL[st] ?? st }))]} />
           <Select label="Câte momente" value={String(maxMoments)} onChange={(e) => setMaxMoments(Number(e.target.value))}
-            options={[2, 3, 4, 6].map((n) => ({ value: String(n), label: `${n} momente` }))} className="col-span-2" />
+            options={[2, 3, 4, 6].map((n) => ({ value: String(n), label: `${n} momente` }))} />
         </fieldset>
 
         <p className="flex items-start gap-2 text-xs text-muted">
