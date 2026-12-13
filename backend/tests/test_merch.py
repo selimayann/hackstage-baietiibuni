@@ -278,3 +278,18 @@ def test_verificarea_cadrelor_fara_ai_nu_marcheaza_nimic():
     assert r.status_code == 200 and r.json() == {"ai": False, "artist": [None, None]}
     assert c.post("/api/merch/check-frames", json={"images": [IMAGE] * 9}).status_code == 422
     assert TestClient(app).post("/api/merch/check-frames", json={"images": [IMAGE]}).status_code == 401
+
+
+def test_captura_live_nu_se_opreste_la_limita_fanilor():
+    from app.core import merch
+    from app.core.errors import TooManyRequests
+
+    _, org = account("organizer")
+    _, fan = account()
+    body = {"image": IMAGE, "artist_slug": ARTIST}
+    for _ in range(merch.MAX_DESIGNS_PER_DAY + 2):
+        merch.create(org, body)   # captura live: un model pe moment, la mai multe concerte
+    for _ in range(merch.MAX_DESIGNS_PER_DAY):
+        merch.create(fan, body)
+    with pytest.raises(TooManyRequests):
+        merch.create(fan, body)
