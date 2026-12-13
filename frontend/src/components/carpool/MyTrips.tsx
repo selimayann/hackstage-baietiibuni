@@ -86,7 +86,6 @@ function BookingCard({ b, onChange }: { b: MyBooking; onChange: (mine: MyCarpool
       <DriverLine driver={b.ride.driver} />
       <p className="text-sm text-muted">
         {seatsText(b.seats)}, {lei(b.total)}
-        {b.group && ` · grupul tău e împărțit în ${b.group_cars} mașini, fiecare cu codul ei`}
         {b.status === 'cancelled' && b.refunded != null && ` · înapoi în portofel: ${lei(b.refunded)}`}
         {b.status === 'rejected' && ' · banii s-au întors în portofel'}
       </p>

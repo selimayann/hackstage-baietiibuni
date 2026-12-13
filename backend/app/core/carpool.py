@@ -59,7 +59,6 @@ RIDES = "core.carpool.rides"
 BOOKINGS = "core.carpool.bookings"
 REPORTS = "core.carpool.reports"
 PEAKS = "core.carpool.peaks"         # vârfurile deja anunțate și cele simulate de organizator
-WAITS = "core.carpool.waits"         # ride sharing: grupuri care așteaptă o mașină cu loc pentru toți
 
 # ---- regulile verificării
 MIN_EXPERIENCE_YEARS = 2
@@ -111,13 +110,6 @@ PARKING = [f"C{i}" for i in range(1, 13)]   # locurile rezervate din parcarea NI
 PARKING_WINDOW = timedelta(minutes=90)
 PEAK_NOTICE = timedelta(hours=2)
 AVG_KMH = 70                         # pentru ora de sosire afișată: aproximativ, pe șosea
-
-# Ride sharing, ca la aplicațiile de ride-hailing: spui câți sunteți și primești o mașină pentru toți sau, dacă nu
-# e loc, alegi între a vă împărți în mai multe mașini acum și a aștepta una cu loc pentru tot grupul.
-MAX_GROUP = 8
-MATCH_WINDOW = timedelta(hours=3)    # cât de departe în timp căutăm mașini pentru grup
-WAIT_WINDOW = timedelta(hours=6)     # cât ține o cerere de așteptare
-MAX_WAITS = 3
 
 # Carpooling, ca la BlaBlaCar: preferințele șoferului, afișate pe cursă.
 PREFS = {
@@ -631,7 +623,7 @@ def apply_certified(user: dict, files: dict, car_year: int, itp_on: str, demo_ca
     if ok:
         notifications.notify_role("organizer", "system", "Un șofer cere certificarea",
                                   f"{user['first_name']} {user['last_name']} are dosarul complet. Vezi-l față în față și certifică-l.",
-                                  link="/drum?tab=ridesharing&vezi=organizator")
+                                  link="/drum?tab=carpooling")
     return {"driver": _driver_out(doc, own=True), "reasons": [c["why"] for c in checks if not c["ok"]]}
 
 
@@ -730,7 +722,7 @@ def certify(organizer: dict, user_id: int, approve: bool, identity: bool = False
     if approve:
         notifications.notify(user_id, "system", "Ești șofer certificat NIBIRU",
                              "Poți publica curse cu tarif fix și ai loc rezervat în parcarea NIBIRU. Te anunțăm cu două "
-                             "ore înaintea vârfurilor.", link="/drum?tab=ridesharing&vezi=sofer")
+                             "ore înaintea vârfurilor.", link="/drum?tab=carpooling&vezi=sofer")
     else:
         notifications.notify(user_id, "system", "Certificarea NIBIRU a fost retrasă",
                              "Poți oferi în continuare curse de carpooling, cât timp verificarea e la zi.",
@@ -778,7 +770,7 @@ def options(user: dict | None) -> dict:
             "carpool_max_per_day": CARPOOL_MAX_PER_DAY, "group_cap_percent": int(GROUP_CAP * 100),
             "late_cancel_hours": {k: int(v.total_seconds() // 3600) for k, v in LATE_CANCEL.items()},
             "parking_spots": len(PARKING), "pro_min_age": PRO_MIN_AGE, "car_max_age_years": CAR_MAX_AGE_YEARS,
-            "certified_car_max_seats": CERT_CAR_MAX_SEATS, "max_group": MAX_GROUP,
+            "certified_car_max_seats": CERT_CAR_MAX_SEATS,
         },
         "prefs": [{"id": k, "label": v} for k, v in PREFS.items()],
         "ai": ai_available(),
@@ -873,7 +865,6 @@ def publish(user: dict, body: dict) -> dict:
         with _lock:
             ride["spot"] = _assign_spot(ride)
             docstore.put(RIDES, ride["id"], ride)
-        _notify_waits(ride)
     else:
         docstore.put(RIDES, ride["id"], ride)
     return _ride_out(ride, user, {user["id"]: doc}, _stats(docstore.find(BOOKINGS, driver_id=user["id"])), [])
@@ -940,7 +931,7 @@ def _get_booking(booking_id: str) -> dict:
 
 
 def _link(ride: dict) -> str:
-    return "/drum?tab=ridesharing&vezi=ale-mele" if ride["kind"] == "certified" else "/drum?tab=carpooling&vezi=ale-mele"
+    return "/drum?tab=carpooling&vezi=ale-mele"
 
 
 def _label(ride: dict) -> str:
@@ -1140,7 +1131,7 @@ def rate(user: dict, booking_id: str, stars: int, comment: str | None = None) ->
     if s["ratings"] >= MIN_RATINGS and (s["rating"] or 5) <= MIN_AVERAGE:
         notifications.notify_role("organizer", "safety", "Un șofer a fost oprit de notele primite",
                                   f"Media a ajuns la {s['rating']} din {s['ratings']} note. Nu mai poate publica curse.",
-                                  link="/drum?tab=ridesharing&vezi=organizator")
+                                  link="/drum?tab=carpooling")
     return mine(user)
 
 
@@ -1157,7 +1148,7 @@ def report(user: dict, booking_id: str, reason: str) -> None:
         "by": user["id"], "by_driver": user["id"] == b["driver_id"], "reason": reason, "created_at": _iso(_now()),
     })
     notifications.notify_role("organizer", "safety", "Sesizare la o cursă cu mașina",
-                              f"{user['first_name']} a scris: {reason[:140]}", link="/drum?tab=ridesharing&vezi=organizator")
+                              f"{user['first_name']} a scris: {reason[:140]}", link="/drum?tab=carpooling")
 
 
 def _contact(user_id: int) -> dict:
@@ -1196,7 +1187,6 @@ def mine(user: dict) -> dict:
             "id": b["id"], "seats": b["seats"], "total": b["total"], "status": b["status"],
             "pin": b["pin"] if b["status"] == "confirmed" else None,
             "refunded": b.get("refunded"), "rating": b["rating"]["stars"] if b.get("rating") else None,
-            "group": b.get("group"), "group_cars": b.get("group_cars", 1),
             "driver_phone": _contact(r["driver_id"])["phone"] if confirmed else None,
             "ride": _ride_out(r, user, drivers, stats, bookings),
         })
@@ -1205,206 +1195,7 @@ def mine(user: dict) -> dict:
         "driver": _driver_out(doc, own=True, stats=stats.get(user["id"], _NO_STATS)) if doc else None,
         "rides": my_rides, "bookings": my_bookings, "balance": wallet.balance(user["id"]),
         "peaks": forecast() if certified else [],
-        "waits": _waits_out(user),
     }
-
-
-# ------------------------------------------------ ride sharing pentru grupuri: o mașină, mai multe sau așteptare
-
-def _group_size(passengers) -> int:
-    try:
-        n = int(passengers)
-    except (TypeError, ValueError):
-        raise Invalid("Scrie câți sunteți.") from None
-    if not 1 <= n <= MAX_GROUP:
-        raise Invalid(f"Un grup are între 1 și {MAX_GROUP} oameni.")
-    return n
-
-
-def _start(after: str | None) -> datetime:
-    now = _now()
-    if not after:
-        return now
-    try:
-        return max(now, _when(after))
-    except ValueError:
-        raise Invalid("Alege ora plecării.") from None
-
-
-def match(user: dict | None, direction: str, place: str, passengers, after: str | None = None) -> dict:
-    """Câți sunteți, de unde și încotro: o mașină cu loc pentru toți (`together`) și, dacă prima mașină cu loc pentru
-    toți pleacă mai târziu sau nu există, varianta de a vă împărți în mașinile care pleacă mai devreme (`split`).
-    Dacă nu e niciuna, grupul poate aștepta: cere o mașină și e anunțat când un șofer publică una cu loc pentru toți."""
-    n = _group_size(passengers)
-    if place not in PLACES or direction not in ("to", "from"):
-        raise Invalid("Alege localitatea și sensul: spre festival sau de la festival.")
-    start = _start(after)
-    rides = [r for r in search(user, "certified", direction, place)
-             if not r["own"] and r["seats_left"] > 0 and start <= _when(r["departs_at"]) <= start + MATCH_WINDOW]
-    first = next((r for r in rides if r["seats_left"] >= n), None)
-    together = {"ride": first, "seats": n, "total": quote(first, n)} if first else None
-    split = None
-    if n > 1:
-        legs, left = [], n
-        for r in rides:
-            if together and r["departs_at"] >= first["departs_at"]:
-                break                  # de aici încolo e mai simplu să așteptați mașina cu loc pentru toți
-            take = min(left, r["seats_left"])
-            legs.append({"ride": r, "seats": take, "total": quote(r, take)})
-            left -= take
-            if not left:
-                break
-        if not left and len(legs) > 1:
-            split = {"legs": legs, "cars": len(legs), "total": round(sum(x["total"] for x in legs), 2),
-                     "last_departs": legs[-1]["ride"]["departs_at"]}
-    km = PLACES[place]["km"]
-    waiting = None
-    if user:
-        waiting = next((w for w in _waits_out(user) if w["direction"] == direction and w["place"] == place), None)
-    return {
-        "passengers": n, "direction": direction, "place": place, "place_name": PLACES[place]["name"],
-        "from": _iso(start), "until": _iso(start + MATCH_WINDOW),
-        "together": together, "split": split,
-        "estimate": {"per_seat": certified_price(km), "group_max": float(round(GROUP_CAP * hail_estimate(km))),
-                     "cars": -(-n // CERT_MAX_SEATS)},
-        "waiting": waiting,
-    }
-
-
-def book_group(user: dict, legs: list[dict]) -> dict:
-    """Rezervă dintr-odată locurile grupului în una sau mai multe mașini. Ori toate, ori niciuna: banii pleacă o
-    singură dată, iar fiecare mașină are rezervarea ei, cu codul ei de urcare."""
-    if user["is_minor"]:
-        raise Forbidden("Sub 18 ani nu poți rezerva singur un loc în mașină. Roagă un adult să rezerve și pentru tine.")
-    if not legs or len(legs) > MAX_GROUP:
-        raise Invalid("Alege mașinile.")
-    wanted: dict[str, int] = {}
-    for leg in legs:
-        try:
-            seats = int(leg.get("seats"))
-        except (TypeError, ValueError, AttributeError):
-            raise Invalid("Scrie câte locuri vrei în fiecare mașină.") from None
-        rid = str(leg.get("ride_id") or "")
-        if seats < 1 or rid in wanted:
-            raise Invalid("Scrie câte locuri vrei în fiecare mașină.")
-        wanted[rid] = seats
-    if sum(wanted.values()) > MAX_GROUP:
-        raise Invalid(f"Un grup are cel mult {MAX_GROUP} oameni.")
-    now = _now()
-    gid = secrets.token_urlsafe(6) if len(wanted) > 1 else None
-    made: list[tuple[dict, dict]] = []
-    with _lock:
-        plan = []
-        for rid, seats in wanted.items():
-            ride = _get_ride(rid)
-            if ride["status"] != "open" or _when(ride["departs_at"]) <= now:
-                raise Conflict("Una dintre curse nu mai primește rezervări. Caută din nou.")
-            if ride["driver_id"] == user["id"]:
-                raise Invalid("E cursa ta.")
-            if _state(docstore.get(DRIVERS, str(ride["driver_id"]))) != "verified":
-                raise Conflict("Unul dintre șoferi nu mai are verificarea la zi. Caută din nou.")
-            existing = docstore.find(BOOKINGS, ride_id=ride["id"])
-            if any(b["passenger_id"] == user["id"] and b["status"] in ("pending", "confirmed", "boarded") for b in existing):
-                raise Conflict("Ai deja o rezervare la una dintre curse.")
-            left = ride["seats"] - sum(b["seats"] for b in _open_bookings(existing, ride["id"]))
-            if seats > left:
-                raise Conflict("Între timp s-au ocupat locuri. Caută din nou.")
-            plan.append((ride, seats, quote(ride, seats)))
-        total = round(sum(t for _, _, t in plan), 2)
-        cars = len(plan)
-        what = f"Locuri pentru {sum(wanted.values())} în {cars} mașini" if cars > 1 else f"Loc în mașină: {_label(plan[0][0])}"
-        wallet.charge_user(user, total, what, vendor="Drum cu mașina")
-        for ride, seats, t in plan:
-            b = {
-                "id": secrets.token_urlsafe(9), "ride_id": ride["id"], "driver_id": ride["driver_id"],
-                "passenger_id": user["id"], "seats": seats, "total": t,
-                "status": "confirmed" if ride["instant"] else "pending",
-                "pin": f"{secrets.randbelow(10000):04d}", "created_at": _iso(now), "rating": None,
-                "group": gid, "group_cars": cars,
-            }
-            docstore.put(BOOKINGS, b["id"], b)
-            made.append((ride, b))
-        for w in docstore.find(WAITS, user_id=user["id"]):    # grupul are mașini: nu mai așteaptă
-            if w["status"] in ("waiting", "notified") and any(
-                    w["direction"] == r["direction"] and w["place"] == r["place"] for r, _ in made):
-                w["status"] = "done"
-                docstore.put(WAITS, w["id"], w)
-    for ride, b in made:
-        notifications.notify(ride["driver_id"], "system", "Ai un pasager nou",
-                             f"{user['first_name']} a rezervat {b['seats']} loc(uri) la cursa {_label(ride)}"
-                             + (" (grupul e împărțit în mai multe mașini)." if gid else "."), link=_link(ride))
-    return mine(user)
-
-
-def _waits_out(user: dict) -> list[dict]:
-    now = _now()
-    out = []
-    for w in sorted(docstore.find(WAITS, user_id=user["id"]), key=lambda w: w["created_at"], reverse=True):
-        if w["status"] not in ("waiting", "notified") or _when(w["until"]) < now:
-            continue
-        ride = docstore.get(RIDES, w["ride_id"]) if w.get("ride_id") else None
-        out.append({"id": w["id"], "direction": w["direction"], "place": w["place"],
-                    "place_name": PLACES.get(w["place"], {}).get("name", w["place"]), "passengers": w["passengers"],
-                    "after": w["after"], "until": w["until"], "status": w["status"],
-                    "ride_id": ride["id"] if ride and ride["status"] == "open" else None})
-    return out
-
-
-def request_wait(user: dict, direction: str, place: str, passengers, after: str | None = None) -> dict:
-    """Grupul așteaptă o mașină cu loc pentru toți: e anunțat când un șofer certificat publică una."""
-    if user["is_minor"]:
-        raise Forbidden("Sub 18 ani nu poți cere singur o mașină. Roagă un adult.")
-    n = _group_size(passengers)
-    if place not in PLACES or direction not in ("to", "from"):
-        raise Invalid("Alege localitatea și sensul: spre festival sau de la festival.")
-    start = _start(after)
-    with _lock:
-        active = _waits_out(user)
-        if any(w["direction"] == direction and w["place"] == place for w in active):
-            raise Conflict("Aștepți deja o mașină pe drumul ăsta.")
-        if len(active) >= MAX_WAITS:
-            raise Conflict(f"Poți aștepta cel mult {MAX_WAITS} mașini în același timp.")
-        wid = secrets.token_urlsafe(9)
-        docstore.put(WAITS, wid, {
-            "id": wid, "user_id": user["id"], "direction": direction, "place": place, "passengers": n,
-            "after": _iso(start), "until": _iso(start + WAIT_WINDOW), "status": "waiting", "ride_id": None,
-            "created_at": _iso(_now()),
-        })
-    # cererile în așteptare ajung la șoferii certificați: știu că e cineva de luat
-    ids = [d["user_id"] for d in docstore.find(DRIVERS, certified=True) if _state(d) == "verified" and d["user_id"] != user["id"]]
-    way = f"{PLACES[place]['name']} → festival" if direction == "to" else f"festival → {PLACES[place]['name']}"
-    notifications.notify_many(ids, "system", f"Un grup de {n} așteaptă o mașină",
-                              f"{way}, de la {_hm(start)}. Publică o cursă cu {n} locuri și grupul e anunțat pe loc."
-                              if n <= CERT_MAX_SEATS else f"{way}, de la {_hm(start)}. Sunt {n}: e nevoie de mai multe mașini.",
-                              link="/drum?tab=ridesharing&vezi=sofer")
-    return mine(user)
-
-
-def cancel_wait(user: dict, wait_id: str) -> dict:
-    w = docstore.get(WAITS, str(wait_id)[:40] or "-")
-    if not w or w["user_id"] != user["id"]:
-        raise NotFound("Cererea nu există.")
-    w["status"] = "cancelled"
-    docstore.put(WAITS, w["id"], w)
-    return mine(user)
-
-
-def _notify_waits(ride: dict) -> None:
-    """O cursă certificată nouă: grupurile care așteaptă pe drumul ăsta și încap toate în ea sunt anunțate."""
-    departs = _when(ride["departs_at"])
-    for w in docstore.find(WAITS, status="waiting", direction=ride["direction"], place=ride["place"]):
-        # peste 4 oameni nu încap într-o mașină: grupul e anunțat de fiecare mașină plină care apare
-        if w["user_id"] == ride["driver_id"] or min(w["passengers"], CERT_MAX_SEATS) > ride["seats"]:
-            continue
-        if not _when(w["after"]) <= departs <= _when(w["until"]):
-            continue
-        w["status"], w["ride_id"] = "notified", ride["id"]
-        docstore.put(WAITS, w["id"], w)
-        title, body = ("A apărut o mașină pentru tot grupul",
-                       f"{_label(ride)}: {ride['seats']} locuri, cât să încăpeți toți {w['passengers']}. Rezervă repede.") \
-            if w["passengers"] <= ride["seats"] else \
-            ("A apărut încă o mașină pentru grup", f"{_label(ride)}: {ride['seats']} locuri. Vezi dacă acum încăpeți toți.")
-        notifications.notify(w["user_id"], "system", title, body, link="/drum?tab=ridesharing")
 
 
 # ------------------------------------------------ vârfurile și parcarea (pentru șoferii certificați)
@@ -1471,7 +1262,7 @@ def _announce_due(force: bool = False) -> int:
             title = f"Vârf de sosiri la {_hm(at)}"
             body = (f"Prognoză: multă lume vine la „{p['title']}” în jurul orei {_hm(at)}. Publică o cursă spre festival "
                     "din gară sau din stațiunile vecine.")
-        sent += notifications.notify_many(ids, "system", title, body, link="/drum?tab=ridesharing&vezi=sofer")
+        sent += notifications.notify_many(ids, "system", title, body, link="/drum?tab=carpooling&vezi=sofer")
         docstore.put(PEAKS, key, {**seen, **p, "announced_at": _iso(now), "drivers": len(ids)})
     return sent
 

@@ -38,8 +38,6 @@ export interface CarpoolOptions {
     pro_min_age: number
     car_max_age_years: number
     certified_car_max_seats: number
-    /** ride sharing: cel mult atâția oameni într-un grup */
-    max_group: number
   }
   /** carpooling: preferințele pe care le poate bifa șoferul (ca la BlaBlaCar) */
   prefs: { id: string; label: string }[]
@@ -164,38 +162,6 @@ export interface MyBooking {
   rating: number | null
   driver_phone: string | null
   ride: Ride
-  /** ride sharing: rezervările aceluiași grup împărțit în mai multe mașini au același `group` */
-  group: string | null
-  group_cars: number
-}
-
-/** Un grup care așteaptă o mașină cu loc pentru toți. `notified`: a apărut una (`ride_id`). */
-export interface RideWait {
-  id: string
-  direction: RideDirection
-  place: string
-  place_name: string
-  passengers: number
-  after: string
-  until: string
-  status: 'waiting' | 'notified'
-  ride_id: string | null
-}
-
-export interface MatchLeg { ride: Ride; seats: number; total: number }
-
-/** Ride sharing pentru un grup: o mașină pentru toți, mai multe mașini acum sau așteptare. */
-export interface RideMatch {
-  passengers: number
-  direction: RideDirection
-  place: string
-  place_name: string
-  from: string
-  until: string
-  together: MatchLeg | null
-  split: { legs: MatchLeg[]; cars: number; total: number; last_departs: string } | null
-  estimate: { per_seat: number; group_max: number; cars: number }
-  waiting: RideWait | null
 }
 
 export interface Peak { id: string; kind: 'exit' | 'arrival'; at: string; title: string; source: 'program' | 'simulat' }
@@ -207,7 +173,6 @@ export interface MyCarpool {
   balance: number
   /** doar pentru șoferii certificați */
   peaks: Peak[]
-  waits: RideWait[]
 }
 
 export interface AdminDriver {
@@ -265,17 +230,6 @@ export const publishRide = (body: {
   kind: RideKind; direction: RideDirection; place: string; departs_at: string; seats: number
   price?: number; instant?: boolean; pickup?: string; notes?: string; prefs?: string[]
 }) => post<Ride>('/carpool/rides', body)
-
-export function matchRides(q: { direction: RideDirection; place: string; passengers: number; after?: string }) {
-  const p = new URLSearchParams({ direction: q.direction, place: q.place, passengers: String(q.passengers) })
-  if (q.after) p.set('after', q.after)
-  return api<RideMatch>(`/carpool/match?${p}`)
-}
-/** Locurile grupului, în una sau mai multe mașini: ori toate, ori niciunul. */
-export const bookGroup = (legs: { ride_id: string; seats: number }[]) => post<MyCarpool>('/carpool/book-group', { legs })
-export const waitForRide = (body: { direction: RideDirection; place: string; passengers: number; after?: string }) =>
-  post<MyCarpool>('/carpool/waits', body)
-export const cancelWait = (id: string) => api<MyCarpool>(`/carpool/waits/${id}`, { method: 'DELETE' })
 
 export const cancelRide = (id: string) => api<MyCarpool>(`/carpool/rides/${id}`, { method: 'DELETE' })
 export const bookRide = (id: string, seats: number) => post<MyCarpool>(`/carpool/rides/${id}/book`, { seats })
