@@ -512,18 +512,20 @@ def my_orders(user: dict) -> list[dict]:
 # Printurile sunt desenate de noi (SVG), cu logo-ul NIBIRU (data/nibiru-logo.svg, public pe nibiru.net, folosit cu
 # acordul lui Andrei Șelaru, CEO Beach, Please!). Pe ele: numele artistului, festivalul și ora din live, fără
 # sloganuri puse în gura artiștilor și fără poze reale (#281).
-DEMO_DESIGNS = [
-    ("demo-irina", "luna-valcu", "22:14", "neon", "tricou", "negru", ("#ff3d9a", "#7b5cff", "#ffd23f")),
-    ("demo-inna", "meduza", "23:52", "duotone", "tricou", "alb", ("#ff4d2e", "#1d3557", "#ffb703")),
-    ("demo-phoenix", "faruri", "21:40", "grunge", "hanorac", "negru", ("#ff6b35", "#f7c548", "#f2efe8")),
-    ("demo-theo", "corali", "22:48", "halftone", "tricou", "nisip", ("#1f3a5a", "#e63971", "#141414")),
+DEMO_DESIGNS = [   # doar artiștii cu succes global, câte un design fiecare
     ("demo-dua", "dua-lipa", "23:05", "chrome", "hanorac", "ocean", ("#21d4fd", "#b721ff", "#fffb7d")),
+    ("demo-weeknd", "the-weeknd", "23:40", "neon", "tricou", "negru", ("#ff2e3b", "#ff8a00", "#ffffff")),
     ("demo-garrix", "martin-garrix", "00:30", "poster", "tricou", "negru", ("#00f5d4", "#f15bb5", "#fee440")),
-    ("demo-alternosfera", "nisip-si-sare", "20:55", "duotone", "hanorac", "nisip", ("#7b2d26", "#141414", "#e9c46a")),
+    ("demo-calvin", "calvin-harris", "22:50", "duotone", "tricou", "alb", ("#ff4d2e", "#1d3557", "#ffb703")),
+    ("demo-imagine", "imagine-dragons", "21:30", "grunge", "hanorac", "negru", ("#ff6b35", "#f7c548", "#f2efe8")),
     ("demo-coldplay", "coldplay", "22:30", "neon", "hanorac", "negru", ("#ffd23f", "#21d4fd", "#ff3d9a")),
+    ("demo-guetta", "david-guetta", "01:10", "chrome", "tricou", "ocean", ("#21d4fd", "#ff3d9a", "#fffb7d")),
+    ("demo-sheeran", "ed-sheeran", "21:55", "halftone", "tricou", "nisip", ("#1f3a5a", "#e63971", "#141414")),
+    ("demo-billie", "billie-eilish", "22:10", "duotone", "hanorac", "nisip", ("#2d6a4f", "#141414", "#b7e4c7")),
+    ("demo-muse", "muse", "23:20", "poster", "hanorac", "ocean", ("#e63946", "#a8dadc", "#ffbe0b")),
 ]
 # Crește când se schimbă desenul: modelele de demo deja puse primesc printul nou (vânzările rămân).
-DEMO_VERSION = 3
+DEMO_VERSION = 4
 # Fontul Anton (SIL OFL 1.1, data/fonts/) e pus în SVG: o imagine SVG nu poate folosi fonturile paginii.
 _FONT = "WZAnton, Anton, Impact, 'Arial Black', sans-serif"
 _logo_cache: str | None = None
@@ -706,6 +708,15 @@ def seed_demo(owner_id: int) -> int:
     """Pune în galerie modelele de demo (aprobate, ca alese de artist). Sigur la rulări repetate: nu le dublează,
     iar cele dintr-o versiune mai veche primesc printul nou. Întoarce câte modele a pus sau a adus la zi."""
     changed = 0
+    keep = {k for k, *_ in DEMO_DESIGNS}
+    for d in docstore.find(DESIGNS, status="public"):   # modelele de demo scoase din listă ies din galerie
+        if d.get("demo") and d["id"] not in keep:
+            if d.get("sales"):   # cu comenzi: rămâne pentru comenzi, dar nu mai apare nicăieri
+                d.update(deleted=True, status="private", updated_at=_iso(_now()))
+                docstore.put(DESIGNS, d["id"], d)
+            else:
+                docstore.delete(DESIGNS, d["id"])
+            changed += 1
     base = _now() - timedelta(hours=len(DEMO_DESIGNS))
     for i, (key, slug, time, style, product, color, colors) in enumerate(DEMO_DESIGNS):
         artist = store.artists.get(slug)
