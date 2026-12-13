@@ -90,10 +90,14 @@ def test_anulare_gratuita_cu_doua_ore_inainte_si_suplimentare(at_noon):
     assert fan.get("/api/me/bus").json() == []
     # 80% din locurile cu loc ocupate → încă un autobuz
     r = bookings.run(rid)
-    for i in range(int(0.8 * r["buses"] * 45) + 1):
-        docstore.put(bookings.COL, f"T{i}", {"code": f"T{i}", "user_id": 0, "run_id": rid, "kind": "reserved" if i < 60 else "standing",
-                                             "bus": 1 + i // 30, "seat": 1 + i % 30, "status": "paid", "line": "sud",
-                                             "direction": "to", "service_date": r["service_date"]})
+    cfg = sc.data()["bus"]
+    per_bus = cfg["reserved_seats"]
+    total = r["buses"] * (per_bus + cfg["standing"])
+    for i in range(int(0.8 * total) + 1):
+        reserved = i < r["buses"] * per_bus
+        docstore.put(bookings.COL, f"T{i}", {"code": f"T{i}", "user_id": 0, "run_id": rid, "kind": "reserved" if reserved else "standing",
+                                             "bus": 1 + i // per_bus if reserved else None, "seat": 1 + i % per_bus if reserved else None,
+                                             "status": "paid", "line": "sud", "direction": "to", "service_date": r["service_date"]})
     bookings._maybe_supplement(r)
     assert bookings.run(rid)["buses"] == r["buses"] + 1
 
@@ -115,3 +119,41 @@ def test_un_cont_nu_poate_lua_toate_biletele_nerezervate(at_noon):
     assert all(fan.post("/api/bus/book", json=body).status_code == 200 for _ in range(bookings.MAX_PER_RUN))
     r = fan.post("/api/bus/book", json=body)
     assert r.status_code == 400 and "nerezervate" in r.json()["detail"]
+
+
+def test_prin_cosul_comun_locul_biletul_si_scanarea(at_noon):
+    """#276: rezervarea trece prin coșul lui Ayan; biletul e un bilet obișnuit, cu cursă și loc."""
+    from tests.conftest import pay
+
+    fan, _ = account(first_name="Ioana")
+    rid = sc.run_id("nord", "to", at_noon.date(), 17 * 60)
+    sel = {"date": "2027-07-16", "time": "17:40", "run": rid, "stop": "eforie-nord", "kind": "seat", "seat": "5"}
+    cart = fan.post("/api/cart").json()["id"]
+    assert fan.post(f"/api/cart/{cart}/items", json={"sku": "bus-nord", "qty": 1, "selection": {**sel, "time": "17:41"}}).status_code == 400
+    r = fan.post(f"/api/cart/{cart}/items", json={"sku": "bus-nord", "qty": 1, "selection": sel})
+    assert r.status_code == 200, r.text
+    order = pay(fan, cart).json()
+    t = order["tickets"][0]
+
+    mine = fan.get("/api/me/bus").json()
+    assert [(b["source"], b["seat"], b["run_id"], b["at"][11:16]) for b in mine] == [("cart", 5, rid, "17:40")]
+    assert [1, 5] in fan.get(f"/api/bus/runs/{rid}").json()["taken"]
+
+    other, _ = account()
+    cart2 = other.post("/api/cart").json()["id"]
+    assert other.post(f"/api/cart/{cart2}/items", json={"sku": "bus-nord", "qty": 1, "selection": sel}).status_code == 409
+
+    driver, _ = with_role("driver")
+    driver.post("/api/bus/driver/start", json={"run_id": rid})
+    ok = driver.post("/api/bus/driver/scan", json={"token": t["qr_payload"]}).json()
+    assert ok["ok"] and "locul 5" in ok["reason"], ok
+    assert not driver.post("/api/bus/driver/scan", json={"token": t["qr_payload"]}).json()["ok"]
+
+
+def test_rezervarea_prin_cos_se_inchide_cu_o_ora_inainte(at_noon):
+    fan, _ = account()
+    soon = sc.run_id("nord", "to", at_noon.date(), 11 * 60 + 30)
+    cart = fan.post("/api/cart").json()["id"]
+    r = fan.post(f"/api/cart/{cart}/items", json={"sku": "bus-nord", "qty": 1, "selection": {
+        "date": "2027-07-16", "time": "12:20", "run": soon, "stop": "eforie-sud", "kind": "standing"}})
+    assert r.status_code == 409 and "o oră" in r.json()["detail"]

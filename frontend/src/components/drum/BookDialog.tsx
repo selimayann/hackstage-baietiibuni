@@ -3,7 +3,9 @@
 import { useEffect, useState } from 'react'
 import { ApiError } from '../../api/client'
 import { Button, Dialog } from '../ui'
-import { bookBus, getRun, hhmm, KIND_LABEL, type BusBooking, type BusKind, type BusRun, type Departure, type Departures } from './busApi'
+import { useNavigate } from 'react-router-dom'
+import { useCart } from '../../state/CartContext'
+import { busRun, getRun, hhmm, KIND_LABEL, type BusKind, type BusRun, type Departure, type Departures } from './busApi'
 
 export default function BookDialog({
   open, onClose, dep, info, stopName, onBooked, initialKind = null, reservedSeats = 20, seats = 45,
@@ -18,7 +20,8 @@ export default function BookDialog({
   dep: Departure | null
   info: Departures
   stopName: string
-  onBooked: (b: BusBooking) => void
+  /** după ce locul a intrat în coș (plata se face la coș, ca la bilete) */
+  onBooked: () => void
 }) {
   // se deschide de fiecare dată din nou (key în pagină), deci starea pornește curată
   const [kind, setKind] = useState<BusKind>(initialKind ?? (dep && dep.bookable && dep.reserved_left > 0 ? 'reserved' : 'free'))
@@ -39,16 +42,44 @@ export default function BookDialog({
   ]
   const taken = new Set((run?.taken ?? []).map(([b, s]) => `${b}-${s}`))
 
+  const { addItem } = useCart()
+  const navigate = useNavigate()
+  // locul intră în coșul comun (#276), cu prețul cu tot cu comisioane; plata se face la coș, ca la bilete
   const pay = async () => {
     setBusy(true)
     setError(null)
     try {
-      const b = await bookBus({
-        line: info.line, direction: info.direction, stop: info.stop, kind,
-        ...(kind === 'free' ? { day: info.day } : { run_id: dep!.id }),
-        ...(kind === 'reserved' && seat ? { bus, seat } : {}),
-      })
-      onBooked(b)
+      if (kind === 'free') {
+        await addItem(info.sku, 1, { date: info.day, stop: info.stop, kind: 'free' })
+      } else if (kind === 'standing') {
+        // în picioare: primul autobuz al plecării care mai are loc (fiecare autobuz e o cursă în nucleu)
+        let added = false
+        let last: unknown = null
+        for (let k = 1; k <= dep!.buses && !added; k++) {
+          try {
+            await addItem(info.sku, 1, { date: info.day, time: hhmm(dep!.at), run: busRun(dep!.id, k), stop: info.stop, kind: 'standing' })
+            added = true
+          } catch (e) {
+            last = e
+            if (!(e instanceof ApiError && e.status === 409)) throw e
+          }
+        }
+        if (!added) throw last
+      } else {
+        let b = bus
+        let s = seat
+        if (!s) {
+          // fără loc ales: primul liber, din primul autobuz care mai are
+          const free = Array.from({ length: run?.buses ?? 1 }, (_, i) => i + 1)
+            .flatMap((x) => Array.from({ length: reservedSeats }, (_, j) => [x, j + 1] as const))
+            .find(([x, j]) => !taken.has(`${x}-${j}`))
+          if (!free) throw new ApiError(409, 'Nu mai sunt scaune rezervabile pe cursa asta.')
+          ;[b, s] = free
+        }
+        await addItem(info.sku, 1, { date: info.day, time: hhmm(dep!.at), run: busRun(dep!.id, b), stop: info.stop, kind: 'seat', seat: String(s) })
+      }
+      onBooked()
+      navigate('/cos')
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Rezervarea n-a mers. Încearcă din nou.')
       if (dep) getRun(dep.id).then(setRun).catch(() => {})
@@ -67,7 +98,7 @@ export default function BookDialog({
         <>
           <Button variant="secondary" onClick={onClose}>Renunț</Button>
           <Button loading={busy} disabled={!kinds.find((k) => k.id === kind)?.ok} onClick={pay}>
-            Plătește {info.prices[kind]} lei
+            Adaugă în coș · {info.prices[kind]} lei
           </Button>
         </>
       }
