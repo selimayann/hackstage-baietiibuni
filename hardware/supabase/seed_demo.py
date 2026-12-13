@@ -62,6 +62,7 @@ parser = argparse.ArgumentParser(description="Populează baza WAVEZ cu date de d
 parser.add_argument("--fans", type=int, default=600, help="câți fani inventați (implicit 600)")
 parser.add_argument("--orders", type=int, default=0, help="câte comenzi (implicit 1,5 × fani)")
 parser.add_argument("--force", action="store_true", help="rulează chiar dacă baza a mai fost populată")
+parser.add_argument("--events", default="", help="doar fani și bilete pentru evenimentele date (slug-uri, cu virgulă), pe o bază deja populată")
 parser.add_argument("--resume", action="store_true", help="continuă o rulare căzută (după comenzi)")
 parser.add_argument("--seed", type=int, default=2026, help="sămânța generatorului (aceleași date la fiecare rulare)")
 args = parser.parse_args()
@@ -159,13 +160,15 @@ def code(n: int = 6) -> str:
 # ------------------------------------------------------------------ 0. baza, conturile demo
 t = step("tabelele și conturile demo")
 db.init_db(store.engine, attempts=3)
-if docstore.get("seed.demo", "done") and not args.force:
+if docstore.get("seed.demo", "done") and not (args.force or args.events):
     sys.exit("[seed] baza a mai fost populată (docs: seed.demo/done). Folosește --force dacă vrei încă un rând de date.")
 demo.seed()
 with store.engine.connect() as conn:
     demo_ids = dict(conn.execute(select(db.users.c.email, db.users.c.id).where(db.users.c.email.like("%@wavez.demo"))).all())
 done(t, f"{len(demo_ids)} conturi demo")
 
+if args.events:
+    args.resume = True   # refacem starea din bază, apoi doar evenimentele cerute
 if not args.resume:
     # ------------------------------------------------------------------ 1. fanii
     t = step(f"{FANS} fani inventați")
@@ -275,6 +278,84 @@ else:
     minors = [u for u in fans if auth.is_minor(u["birth_date"])]
     parents = [(by_id[p], [by_id[k] for k in ks if k in by_id]) for p, ks in kids_by_parent.items()]
     done(t, f"{len(fans)} fani, {len(parents)} părinți, {len(band_of)} brățări, {len(orders_made)} comenzi de pus în timp")
+
+if args.events:
+    # ------------------------------------------------------------------ doar evenimentele noi (artiștii adăugați în catalog)
+    wanted = [e.strip() for e in args.events.split(",") if e.strip()]
+    events = [store.events[e] for e in wanted if e in store.events]
+    if not events:
+        sys.exit(f"[seed] niciun eveniment găsit din: {', '.join(wanted)}")
+    new_artists = sorted({a for e in events for a in e.get("artists", [])})
+    products = [p for p in store.products.values() if p.get("event_slug") in {e["slug"] for e in events}
+                and not p.get("needs_selection")]
+    n_orders = max(50, len(fans) // 2) * len(events)
+    t = step(f"{n_orders} comenzi la {', '.join(e['title'] for e in events)}")
+    made, codes_by_user, refused = [], {}, 0
+    for n in range(n_orders):
+        buyer = rnd.choice(adults)
+        try:
+            cart = services.create_cart()["id"]
+            p = rnd.choices(products, weights=[5 if p["base_price"] < 300 else 2 if p["base_price"] < 700 else 1 for p in products])[0]
+            services.add_item(cart, p["sku"], rnd.choice([1, 1, 2, 2, 3, 4]), user_id=buyer["id"])
+            o = retry(lambda: services.checkout(cart, {"email": buyer["email"], "first_name": buyer["first_name"],
+                                                      "last_name": buyer["last_name"], "phone": buyer["phone"]},
+                                               True, "mock_card", user_id=buyer["id"]))
+            made.append(o["number"])
+            codes_by_user.setdefault(buyer["id"], []).extend(x["code"] for x in o["tickets"])
+        except Exception:
+            refused += 1
+        if n and n % 100 == 0:
+            print(f"[seed]   {n}/{n_orders} comenzi", flush=True)
+
+    def spread_new():
+        with store.engine.begin() as conn:
+            for number in made:
+                when = ago(45, 0.1)
+                data = dict(conn.execute(select(db.orders.c.data).where(db.orders.c.number == number)).scalar() or {})
+                if "created_at" in data:
+                    data["created_at"] = when.isoformat()
+                conn.execute(update(db.orders).where(db.orders.c.number == number).values(created_at=when, data=data))
+    retry(spread_new)
+    done(t, f"{len(made)} comenzi, {sum(map(len, codes_by_user.values()))} bilete, {refused} refuzate")
+
+    t = step("bilete date copiilor și revânzare")
+    given = listed = 0
+    for parent, kids in parents:
+        for kid, c in zip(kids, codes_by_user.get(parent["id"], [])):
+            try:
+                family.give_ticket(auth.get_user(parent["id"]), c, kid["id"])
+                given += 1
+            except Exception:
+                pass
+    for uid, cs in rnd.sample(list(codes_by_user.items()), min(len(codes_by_user), 60)):
+        try:
+            tk = services.get_ticket(cs[-1])
+            resale.create(auth.get_user(uid), cs[-1], round(max(20.0, (tk.get("price") or 150) * rnd.uniform(0.7, 1.0)), 0))
+            listed += 1
+        except Exception:
+            pass
+    done(t, f"{given} date copiilor, {listed} la revânzare")
+
+    t = step(f"urmăriri și voturi pentru {len(new_artists)} artiști noi")
+    follows = votes = 0
+    cities = [c["city"] for c in community.cities()]
+    for u in rnd.sample(fans, int(len(fans) * 0.65)):
+        user = auth.get_user(u["id"])
+        for a in rnd.sample(new_artists, min(len(new_artists), rnd.randint(1, 5))):
+            try:
+                community.follow(user, a, True)
+                follows += 1
+            except Exception:
+                pass
+        if cities and rnd.random() < 0.45:
+            try:
+                community.vote(rnd.choice(new_artists), rnd.choice(cities), user)
+                votes += 1
+            except Exception:
+                pass
+    done(t, f"{follows} urmăriri, {votes} voturi")
+    print("\n[seed] gata. Datele sunt de DEMO: oameni inventați, plăți simulate.")
+    sys.exit(0)
 
 # orele comenzilor, împrăștiate pe ultimele 75 de zile (pentru graficele de vânzări)
 def spread_orders():
