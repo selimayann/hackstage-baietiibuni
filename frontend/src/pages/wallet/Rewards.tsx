@@ -78,7 +78,13 @@ function RewardsContent() {
       {children}
     </section>
   )
-  if (view === 'guest') return shell(<LoginPrompt what="punctele" next="/puncte" />)
+  if (view === 'guest')
+    return shell(
+      <div className="space-y-6">
+        <LoginPrompt what="punctele" next="/puncte" />
+        <GuestReferral />
+      </div>,
+    )
   if (view === 'error' || !points) return shell(<ErrorState error={error} onRetry={() => void load()} />)
 
 
@@ -232,5 +238,28 @@ export default function Rewards() {
     <FanOnly>
       <RewardsContent />
     </FanOnly>
+  )
+}
+
+/** Fără cont: codul primit de la un prieten se păstrează și se folosește singur după crearea contului. */
+function GuestReferral() {
+  const [code, setCode] = useState('')
+  const go = (e: FormEvent) => {
+    e.preventDefault()
+    if (code.trim()) window.location.assign(`/inregistrare?next=${encodeURIComponent('/puncte')}&cod=${encodeURIComponent(code.trim())}`)
+  }
+  return (
+    <Card as="section" aria-labelledby="guest-ref-h">
+      <h2 id="guest-ref-h" className="mb-1 flex items-center gap-2 text-2xl text-ink">
+        <Gift className="size-5 text-primary" aria-hidden /> Ai un cod de la un prieten?
+      </h2>
+      <p className="mb-4 text-sm text-muted">Scrie-l și fă-ți cont: primiți amândoi câte 100 de puncte.</p>
+      <form onSubmit={go} className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <Input label="Codul prietenului" hideLabel value={code} onChange={(e) => setCode(e.target.value)} placeholder="ex. ANA-4F9" autoComplete="off" />
+        </div>
+        <Button type="submit" disabled={!code.trim()}>Fă-ți cont</Button>
+      </form>
+    </Card>
   )
 }

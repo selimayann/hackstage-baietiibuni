@@ -1,5 +1,5 @@
 {
-  "_comment": "Owner: Ayan. Recompensele pe puncte. Totul e FICTIV: ofertele de la standurile cu nume de branduri (Taco Bell, KFC, Domino's etc., standuri de pe harta NIBIRU din places.json) sunt oferte de DEMO, nu oferte reale ale brandurilor; numele apar doar ca text, fără logo. Recompensele se iau DOAR cu puncte, niciodată cu bani: fără destule puncte, nu se pot lua. `stock` lipsă înseamnă nelimitat. O recompensă cu `vendor` e un voucher care se aplică singur la plata cu portofelul sau brățara la standul acela (core/perks.py): `free_sku` = o bucată gratuită (sku din wallet_menu.json, de la același `vendor`), `percent` + `max_lei` = reducere cu plafon. `partner: true` = ofertă de demo la standul unui brand. Fără alcool. Costul: cam 12,5 puncte la 1 leu din valoarea recompensei (perks.POINTS_PER_LEU_OF_REWARD), deci cartofii de 16 lei costă 200 de puncte. Merch-ul semnat și cel Beach, Please! sunt exemple de demo.",
+  "_comment": "Owner: Ayan. Recompensele pe puncte (Ayan, 13 dec): doar mici oferte la standurile de brand de pe harta NIBIRU, plus două experiențe pentru abonați (meet & greet, invitație la filmări). Totul e FICTIV: ofertele de la standurile cu nume de branduri (Taco Bell, KFC, Domino's etc., standuri de pe harta NIBIRU din places.json) sunt oferte de DEMO, nu oferte reale ale brandurilor; numele apar doar ca text, fără logo. Recompensele se iau DOAR cu puncte, niciodată cu bani: fără destule puncte, nu se pot lua. `stock` lipsă înseamnă nelimitat. O recompensă cu `vendor` e un voucher care se aplică singur la plata cu portofelul sau brățara la standul acela (core/perks.py): `free_sku` = o bucată gratuită (sku din wallet_menu.json, de la același `vendor`), `percent` + `max_lei` = reducere cu plafon. `partner: true` = ofertă de demo la standul unui brand. Fără alcool. Costul: cam 12,5 puncte la 1 leu din valoarea recompensei (perks.POINTS_PER_LEU_OF_REWARD), deci cartofii de 16 lei costă 200 de puncte. Merch-ul semnat și cel Beach, Please! sunt exemple de demo.",
   "rewards": [
     {
       "id": "cartofisserie-20",
@@ -137,195 +137,10 @@
       "subscribers_only": false
     },
     {
-      "id": "apa-gratuita",
-      "title": "Apă plată din partea casei",
-      "description": "O apă de 0,5 l la Limonăria.",
-      "cost": 100,
-      "kind": "discount",
-      "vendor": "Limonăria",
-      "free_sku": "apa-plata",
-      "valid_days": 7,
-      "subscribers_only": false
-    },
-    {
-      "id": "inghetata-gratuita",
-      "title": "Înghețată din partea casei",
-      "description": "O înghețată la Bucătăria de pe plajă.",
-      "cost": 150,
-      "kind": "discount",
-      "vendor": "Bucătăria de pe plajă",
-      "free_sku": "inghetata",
-      "valid_days": 7,
-      "subscribers_only": false
-    },
-    {
-      "id": "cafea-gratuita",
-      "title": "Cafea rece din partea casei",
-      "description": "O cafea rece la Limonăria.",
-      "cost": 175,
-      "kind": "discount",
-      "vendor": "Limonăria",
-      "free_sku": "cafea-rece",
-      "valid_days": 7,
-      "subscribers_only": false
-    },
-    {
-      "id": "bucatarie-20",
-      "title": "−20% la Bucătăria de pe plajă",
-      "description": "Reducere de 20% la o comandă, până la 15 lei.",
-      "cost": 190,
-      "kind": "discount",
-      "vendor": "Bucătăria de pe plajă",
-      "percent": 20,
-      "max_lei": 15,
-      "valid_days": 7,
-      "subscribers_only": false
-    },
-    {
-      "id": "cartofi-gratuiti",
-      "title": "Cartofi din partea casei",
-      "description": "O porție de cartofi la Bucătăria de pe plajă.",
-      "cost": 200,
-      "kind": "discount",
-      "vendor": "Bucătăria de pe plajă",
-      "free_sku": "cartofi",
-      "valid_days": 7,
-      "subscribers_only": false
-    },
-    {
-      "id": "limonada-gratuita",
-      "title": "Limonadă din partea casei",
-      "description": "O limonadă cu mentă la Limonăria.",
-      "cost": 225,
-      "kind": "discount",
-      "vendor": "Limonăria",
-      "free_sku": "limonada",
-      "valid_days": 7,
-      "subscribers_only": false
-    },
-    {
-      "id": "wrap-gratuit",
-      "title": "Wrap vegetal din partea casei",
-      "description": "Un wrap vegetal la Bucătăria de pe plajă.",
-      "cost": 360,
-      "kind": "discount",
-      "vendor": "Bucătăria de pe plajă",
-      "free_sku": "wrap-vegetal",
-      "valid_days": 7,
-      "subscribers_only": false
-    },
-    {
-      "id": "burger-gratuit",
-      "title": "Burger din partea casei",
-      "description": "Un burger la Bucătăria de pe plajă.",
-      "cost": 475,
-      "kind": "discount",
-      "vendor": "Bucătăria de pe plajă",
-      "free_sku": "burger",
-      "valid_days": 7,
-      "subscribers_only": false
-    },
-    {
-      "id": "reducere-10",
-      "title": "−10% la Standul de merch",
-      "description": "Reducere de 10% la o comandă, până la 20 de lei.",
-      "cost": 250,
-      "kind": "discount",
-      "vendor": "Standul de merch",
-      "percent": 10,
-      "max_lei": 20,
-      "valid_days": 7,
-      "subscribers_only": false
-    },
-    {
-      "id": "bucket-hat-bp",
-      "title": "Bucket hat Beach, Please!",
-      "description": "Pălăria de soare a festivalului, de la Standul de merch. Exemplu demo.",
-      "cost": 1100,
-      "kind": "merch",
-      "stock": 150,
-      "subscribers_only": false
-    },
-    {
-      "id": "tricou-editie-limitata",
-      "title": "Tricou în ediție limitată",
-      "description": "Tricoul de turneu, făcut doar pentru fanii din aplicație.",
-      "cost": 1200,
-      "kind": "merch",
-      "stock": 25,
-      "subscribers_only": false
-    },
-    {
-      "id": "prosop-bp",
-      "title": "Prosop de plajă Beach, Please!",
-      "description": "Prosop mare, pentru plaja din Costinești. Exemplu demo.",
-      "cost": 1500,
-      "kind": "merch",
-      "stock": 150,
-      "subscribers_only": false
-    },
-    {
-      "id": "tricou-bp",
-      "title": "Tricou Beach, Please! 2027",
-      "description": "Tricoul oficial al ediției, de la Standul de merch. Exemplu demo.",
-      "cost": 1900,
-      "kind": "merch",
-      "stock": 200,
-      "subscribers_only": false
-    },
-    {
-      "id": "sapca-alex-velea",
-      "title": "Șapcă semnată de Alex Velea",
-      "description": "Șapcă brodată, semnată pe cozoroc. Exemplu demo.",
-      "cost": 2000,
-      "kind": "merch",
-      "stock": 20,
-      "subscribers_only": false,
-      "artist_slug": "tudor-ancora"
-    },
-    {
-      "id": "vinil-theo-rose",
-      "title": "Vinil semnat de Theo Rose",
-      "description": "Albumul pe vinil, semnat pe copertă. Exemplu demo.",
-      "cost": 2750,
-      "kind": "merch",
-      "stock": 10,
-      "subscribers_only": false,
-      "artist_slug": "corali"
-    },
-    {
-      "id": "tricou-inna",
-      "title": "Tricou semnat de INNA",
-      "description": "Tricou alb, semnat cu marker textil. Exemplu demo.",
-      "cost": 3100,
-      "kind": "merch",
-      "stock": 20,
-      "subscribers_only": false,
-      "artist_slug": "meduza"
-    },
-    {
-      "id": "hanorac-oscar",
-      "title": "Hanorac semnat de OSCAR",
-      "description": "Hanoracul de turneu, semnat pe mânecă. Exemplu demo.",
-      "cost": 5600,
-      "kind": "merch",
-      "stock": 15,
-      "subscribers_only": false
-    },
-    {
-      "id": "vinil-semnat",
-      "title": "Vinil semnat",
-      "description": "Un vinil semnat de artistul la care ești abonat.",
-      "cost": 2000,
-      "kind": "merch",
-      "stock": 10,
-      "subscribers_only": true
-    },
-    {
       "id": "meet-greet",
       "title": "Meet & greet după concert",
       "description": "Zece minute cu artistul, în culise.",
-      "cost": 3000,
+      "cost": 2500,
       "kind": "meet_greet",
       "stock": 5,
       "subscribers_only": true
@@ -334,7 +149,7 @@
       "id": "invitatie-filmari",
       "title": "Invitație la filmări",
       "description": "O zi pe platoul următorului videoclip.",
-      "cost": 5000,
+      "cost": 4000,
       "kind": "backstage",
       "stock": 2,
       "subscribers_only": true
