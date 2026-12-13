@@ -32,6 +32,54 @@
 - **Harta legată de evenimente:** din pin ajungi la evenimentele locației, iar asistentul lui Petru poate cere „arată-mi pe hartă”.
 - **FAQ cu căutare,** pe categorii.
 
+## Task urgent de la Ayan (13 dec): „Conectează TikTok” să meargă de-adevăratelea
+
+**Are prioritate față de tot ce e mai jos.** Issue-ul cu același conținut e pe GitHub, atribuit ție.
+
+**De ce:** pe `/clipuri-virale`, fanul își leagă contul de TikTok, iar serverul găsește singur clipurile lui cu `#wavez` și le dă puncte după views (de la 20.000 de views, 100 de puncte la 100.000). Codul e gata și testat, dar pe site-ul public lipsesc cheile aplicației TikTok. Pagina scrie deci „Conectarea cu TikTok nu e pornită încă pe server” în loc de buton. E una dintre funcțiile pe care le arătăm în pitch și în video, deci vrem să meargă live la demo.
+
+**Ce există deja (nu rescrie nimic din asta):**
+- `backend/app/core/tiktok.py`: OAuth 2.0 cu Login Kit și Display API, scope-urile `user.info.basic,video.list`. Tokenurile stau doar pe server, iar un cont TikTok se leagă de un singur cont WAVEZ.
+- Rutele, în `backend/app/routers/loyalty.py`:
+  - `GET /api/social/tiktok/connect` dă linkul de acord;
+  - `GET /api/social/tiktok/callback` primește răspunsul de la TikTok și te întoarce pe `/clipuri-virale?tiktok=conectat|refuzat|eroare`;
+  - `POST /api/social/tiktok/sync` caută clipuri noi;
+  - `DELETE /api/social/tiktok` deconectează contul.
+- `frontend/src/pages/general/ViralClips.tsx`: cardul cu „Conectează TikTok”, contul conectat, „Caută clipuri noi” și „Deconectează”.
+- Variabilele de mediu, descrise în `backend/.env.example`: `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REDIRECT_URI` și, opțional, `TIKTOK_SCOPES`.
+
+**Ce ai de făcut, în ordine:**
+1. **Aplicația TikTok:** pe https://developers.tiktok.com, cu un cont de TikTok făcut pentru demo (nu contul personal), creezi aplicația „WAVEZ” cu:
+   - produsele **Login Kit** și **Display API**;
+   - scope-urile `user.info.basic` și `video.list` (și `user.info.profile`, dacă îl acordă, ca să vedem și @numele);
+   - platforma **Web**, cu adresa `https://valuri.onrender.com`;
+   - Redirect URI exact `https://valuri.onrender.com/api/social/tiktok/callback`, plus `http://localhost:8000/api/social/tiktok/callback` pentru test local;
+   - Terms of Service `https://valuri.onrender.com/intrebari-frecvente` (pagina ta cu regulamentul) și Privacy Policy `https://valuri.onrender.com/confidentialitate`;
+   - iconița din `frontend/public/` și o descriere scurtă, scrisă de noi.
+2. **Sandbox:** nu trimitem aplicația la review, pentru că durează zile. În modul **Sandbox** adaugi ca **Target users / testeri** conturile de TikTok cu care facem demo-ul: al tău, al lui Ayan și al cui prezintă. Doar conturile astea se pot conecta, deci notează-le.
+3. **Cheile:** `Client key` și `Client secret` i le dai lui Ayan **pe privat** (Discord / WhatsApp), iar el le pune în pagina Render. **Nu le scrie în repo, în commit-uri, în issue-uri sau în PR.** Local le pui doar în `backend/.env`, care e în `.gitignore`.
+4. **Test local:** în `backend/.env` pui cele trei variabile, cu redirect-ul pe `localhost:8000`. Pornești `uvicorn` pe portul 8000 și `npm run dev`, intri cu `ioana@wavez.demo` pe `/clipuri-virale`, apeși „Conectează TikTok” și dai acordul cu un cont de tester. Trebuie să te întoarcă pe pagină cu toast-ul „TikTok conectat”.
+5. **Test cap-coadă:** de pe contul de tester postezi un clip scurt cu `#wavez` în descriere, apeși „Caută clipuri noi” și verifici că apare în listă cu views-urile și cu sursa „găsit în contul tău”. Încearcă și „Deconectează”, apoi conectează din nou.
+6. **Test pe productie:** după ce Ayan pune cheile pe Render și se termină deploy-ul, refaci pașii 4–5 pe https://valuri.onrender.com.
+7. **Ghidul pentru demo:** scrii în `docs/team/onete.md`, sub task-ul ăsta, ce conturi sunt testeri, ce clip de test e postat și pașii exacți pentru prezentare (maximum 6 rânduri). Fără chei și fără parole.
+
+**Dacă ceva nu merge în cod:** `tiktok.py`, `loyalty.py` și `ViralClips.tsx` nu sunt fișierele tale. Nu le modifica. Deschide un issue atribuit lui Ayan (`selimayann`), în care pui:
+- ce ai apăsat;
+- ce a răspuns serverul, din DevTools → Network;
+- linia din logul `uvicorn`, fără tokenuri.
+
+Erorile pe care le vei vedea cel mai des:
+- `redirect_uri` diferit de cel din aplicația TikTok, chiar și cu un `/` în plus la final;
+- un cont care nu e adăugat ca tester;
+- un scope care nu e aprobat în aplicație.
+
+**Gata înseamnă:**
+- pe https://valuri.onrender.com/clipuri-virale apare butonul;
+- un cont de tester se conectează;
+- clipul cu `#wavez` apare singur după „Caută clipuri noi”;
+- ghidul de demo e scris;
+- ai un rând nou în secțiunea ta din `AI_USAGE.md`, dacă ai folosit AI.
+
 ## WAVEZ 2: task-ul tău nou (12 dec, seara)
 
 **Are prioritate față de tot ce e mai jos, în afară de issue-urile deschise pe numele tău.** Citește întâi `docs/WAVEZ2.md` (ce construim, ordinea, regulile), apoi partea „WAVEZ 2” din `docs/API_CONTRACT.md`. Tipurile și funcțiile din `types.ts` și `client.ts` sunt deja scrise, iar rutele din `App.tsx` sunt înregistrate.
