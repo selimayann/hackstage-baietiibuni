@@ -1227,6 +1227,8 @@ export interface ViralClip {
   week_capped: boolean
   /** clipurile demo: views după o curbă scrisă de noi, fără TikTok */
   demo: 'organic' | 'bought' | null
+  /** tiktok_api: găsit singur în contul conectat; link: trimis cu linkul */
+  source?: 'tiktok_api' | 'link' | null
   /** doar la trimitere, recitire, pornirea demo-ului și decizie: punctele noi intrate în așteptare */
   points_awarded?: number
   /** doar pentru organizator */
@@ -1234,8 +1236,6 @@ export interface ViralClip {
 }
 
 export interface ViralMe {
-  /** codul personal, de scris în descriere lângă `hashtag` */
-  tag: string
   hashtag: string
   /** 100 de puncte la 100.000 de views */
   points_per_step: number
@@ -1252,7 +1252,25 @@ export interface ViralMe {
   min_engagement: number
   /** contul poate porni clipurile demo (conturile @wavez.demo) */
   demo_available: boolean
+  /** configured: serverul are cheile aplicației TikTok (altfel nu arăta butonul); account: contul conectat */
+  tiktok: { configured: boolean; account: TikTokAccount | null }
   clips: ViralClip[]
+}
+
+export interface TikTokAccount {
+  display_name: string
+  /** doar cu scope-ul user.info.profile */
+  username: string | null
+  avatar_url: string | null
+  connected_at: ISODate
+  last_sync_at: ISODate | null
+}
+
+export interface TikTokSync {
+  /** câte clipuri cu #wavez are contul (din ultimele 30 de zile) */
+  found: number
+  /** clipurile noi, trimise acum */
+  added: ViralClip[]
 }
 
 export interface ViralQueue {

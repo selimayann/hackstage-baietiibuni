@@ -716,10 +716,10 @@ class EventSeed(BaseModel):
 
 
 class ViralClipBody(BaseModel):
-    """Linkul unui clip de pe TikTok și captura de ecran a postării, în base64 (core/viral.py)."""
+    """Linkul unui clip de pe TikTok (core/viral.py). Captura e opțională: fără ea, AI-ul se uită la coperta clipului."""
 
     url: str = Field(min_length=10, max_length=300)
-    screenshot: str = Field(min_length=100, max_length=7_000_000)
+    screenshot: str | None = Field(default=None, min_length=100, max_length=7_000_000)
 
 
 class ViralRefreshBody(BaseModel):
