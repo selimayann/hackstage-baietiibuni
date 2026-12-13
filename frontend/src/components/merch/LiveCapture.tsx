@@ -19,8 +19,12 @@ import { Badge, Button, Card, cn, Input, Select } from '../ui'
 import { autoCrop, cropToDataUrl, exportDesign, fitCrop, loadDesignFonts, PALETTES, renderDesign, type DesignSpec } from './design'
 import { demoMoments } from './moments'
 import TeeThumb from './TeeThumb'
+// Clipul oficial Beach, Please! (Ian x Azteca), servit de noi; sursa e în ./media/SURSA.md
+import officialClip from './media/beach-please-ian-azteca.mp4'
 
-type Source = 'demo' | 'ecran' | 'fisier'
+const CLIP_ARTIST = 'ian-azteca'
+
+type Source = 'clip' | 'demo' | 'ecran' | 'fisier'
 type TextMode = 'nume' | 'slogan' | 'ai'
 
 const SAMPLE_MS = 2000       // cât de des luăm un cadru
@@ -172,8 +176,9 @@ async function demoStream(artist: { slug: string; name: string }): Promise<{ str
 export default function LiveCapture({ options, onSent }: { options: MerchOptions; onSent?: () => void }) {
   const { user } = useAuth()
   const isArtist = user?.role === 'artist'
-  const [artist, setArtist] = useState(isArtist ? user?.artist_slug ?? '' : '')
-  const [source, setSource] = useState<Source>('demo')
+  const hasClipArtist = options.artists.some((a) => a.slug === CLIP_ARTIST)
+  const [artist, setArtist] = useState(isArtist ? user?.artist_slug ?? '' : hasClipArtist ? CLIP_ARTIST : '')
+  const [source, setSource] = useState<Source>('clip')
   const [file, setFile] = useState<File | null>(null)
   const [textMode, setTextMode] = useState<TextMode>('nume')
   const [slogan, setSlogan] = useState('')
@@ -245,6 +250,10 @@ export default function LiveCapture({ options, onSent }: { options: MerchOptions
         v.srcObject = s
         s.getVideoTracks()[0]?.addEventListener('ended', () => { say('Partajarea ecranului s-a oprit.', 'warn'); stop() })
         stopSource.current = () => s.getTracks().forEach((t) => t.stop())
+      } else if (source === 'clip') {
+        v.src = officialClip
+        v.loop = true
+        stopSource.current = () => { v.removeAttribute('src'); v.load() }
       } else if (file) {
         const url = URL.createObjectURL(file)
         v.src = url
@@ -383,6 +392,7 @@ export default function LiveCapture({ options, onSent }: { options: MerchOptions
   }
 
   const sources: [Source, string, typeof Radio][] = useMemo(() => [
+    ['clip', 'Clip Beach, Please! (Ian x Azteca)', Radio],
     ['demo', 'Live demo', Clapperboard],
     ['ecran', 'Tab sau ecran cu live-ul', MonitorPlay],
     ['fisier', 'Fișier video', Film],
@@ -472,7 +482,7 @@ export default function LiveCapture({ options, onSent }: { options: MerchOptions
           <legend className="mb-2 text-sm font-semibold text-muted">Sursa</legend>
           {sources.map(([id, label, Icon]) => (
             <label key={id} className={cn('flex cursor-pointer items-center gap-3 rounded-2xl p-3 ring-2 ring-inset', source === id ? 'bg-subtle ring-primary' : 'ring-line')}>
-              <input type="radio" name="sursa" value={id} checked={source === id} onChange={() => setSource(id)} className="sr-only" />
+              <input type="radio" name="sursa" value={id} checked={source === id} onChange={() => { setSource(id); if (id === 'clip' && !isArtist && hasClipArtist) setArtist(CLIP_ARTIST) }} className="sr-only" />
               <Icon className="size-5 shrink-0 text-primary" aria-hidden />
               <span className="text-sm font-semibold">{label}</span>
             </label>
@@ -483,6 +493,12 @@ export default function LiveCapture({ options, onSent }: { options: MerchOptions
           {source === 'fisier' && (
             <input type="file" accept="video/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)}
               className="block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-subtle file:px-4 file:py-2 file:font-semibold" />
+          )}
+          {source === 'clip' && (
+            <p className="text-xs text-muted">
+              Clipul oficial de pe canalul BEACH, PLEASE! Festival (Beach, Please! 2026), servit de noi.
+              Modelele ajung la vânzare doar dacă artistul le aprobă (contract de imagine semnat).
+            </p>
           )}
           {source === 'demo' && <p className="text-xs text-muted">Un concert desenat de echipa WAVEZ, ca să vezi captura fără transmisiune.</p>}
         </fieldset>
