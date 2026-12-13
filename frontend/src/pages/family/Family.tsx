@@ -210,7 +210,8 @@ export default function Family() {
 
         <PrivacyNote minor={minor} />
 
-        {!minor && (
+        {/* intrarea cu codul primit e pentru copil: un părinte care are deja copii legați n-are ce face cu ea */}
+        {!minor && children.length === 0 && (
           <details className="rounded-3xl bg-surface p-5">
             <summary className="cursor-pointer font-semibold text-ink">Ai sub 18 ani și ai primit un cod de la un părinte?</summary>
             <div className="mt-4">

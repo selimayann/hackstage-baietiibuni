@@ -98,7 +98,29 @@ export default function AssistantWidget() {
   const bubbleRef = useRef<HTMLButtonElement>(null)
   const dockRef = useRef<HTMLDivElement>(null)
   // bula se trage cu degetul oriunde pe margine; locul se ține minte
-  const { dock, dragging, drag } = useDockPosition(dockRef, bubbleRef)
+  const { dock, dragging, drag: dockDrag } = useDockPosition(dockRef, bubbleRef)
+  // după ce omul a mutat soarele o dată, știe de el: eticheta „Cu ce te ajut?” nu mai apare (ținut minte pe telefon)
+  const [moved, setMoved] = useState(() => {
+    try {
+      return localStorage.getItem('helios-mutat') === '1'
+    } catch {
+      return false
+    }
+  })
+  const drag = {
+    ...dockDrag,
+    onEnd: (dx: number, dy: number) => {
+      dockDrag.onEnd(dx, dy)
+      if (Math.hypot(dx, dy) > 12 && !moved) {
+        setMoved(true)
+        try {
+          localStorage.setItem('helios-mutat', '1')
+        } catch {
+          /* fără localStorage: dispare doar până la reîncărcare */
+        }
+      }
+    },
+  }
   // vorbit cu chatul închis (ținut apăsat pe bulă): ce a spus omul și ce a răspuns Helios, arătate lângă bulă
   const [talk, setTalk] = useState<{ q: string; a?: string; error?: boolean } | null>(null)
   const muted = useRef(false) // „taci”: răspunsul care încă vine nu mai e citit
@@ -616,7 +638,7 @@ export default function AssistantWidget() {
           >
             {nudge.text}
           </button>
-        ) : (
+        ) : moved ? null : (
           <button
             type="button"
             onClick={() => setOpen(true)}
