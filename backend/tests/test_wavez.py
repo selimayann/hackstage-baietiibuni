@@ -418,17 +418,19 @@ def test_recompensele_cer_puncte_si_abonament():
     c, u = account()
     guest = TestClient(app).get("/api/rewards").json()
     assert len(guest) >= 3 and not any(r["available"] for r in guest)
-    assert c.post("/api/rewards/reducere-10/redeem").status_code == 409  # nu are puncte
+    assert c.post("/api/rewards/kfc-25/redeem").status_code == 409  # nu are puncte
     assert c.post("/api/rewards/nu-exista/redeem").status_code == 404
-    points.award(u["id"], "clip", 1000, "Clipuri aprobate")
-    assert c.post("/api/rewards/vinil-semnat/redeem").status_code == 403  # doar pentru abonați
+    points.award(u["id"], "clip", 3000, "Clipuri virale")
+    assert c.post("/api/rewards/meet-greet/redeem").status_code == 403  # doar pentru abonați
 
     mine = {r["id"]: r for r in c.get("/api/rewards").json()}
-    assert mine["reducere-10"]["available"] and not mine["vinil-semnat"]["available"]
-    left = mine["tricou-editie-limitata"]["stock_left"]
-    s = c.post("/api/rewards/tricou-editie-limitata/redeem").json()
-    assert s["balance"] == 400 and s["lifetime"] == 1000 and s["level"] == "Maree"  # nivelul nu coboară
-    assert {r["id"]: r for r in c.get("/api/rewards").json()}["tricou-editie-limitata"]["stock_left"] == left - 1
+    assert mine["kfc-25"]["available"] and not mine["meet-greet"]["available"]
+    assert mine["meet-greet"]["cost"] == 2500 and mine["invitatie-filmari"]["cost"] == 4000
+    c.post(f"/api/artists/{ARTIST}/subscribe")
+    left = {r["id"]: r for r in c.get("/api/rewards").json()}["meet-greet"]["stock_left"]
+    s = c.post("/api/rewards/meet-greet/redeem").json()
+    assert s["balance"] == 3000 + points.SUBSCRIPTION - 2500 and s["level"] == "Furtună"  # nivelul nu coboară
+    assert {r["id"]: r for r in c.get("/api/rewards").json()}["meet-greet"]["stock_left"] == left - 1
 
 
 # ------------------------------------------------ conturile de demo

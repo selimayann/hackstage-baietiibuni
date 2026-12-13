@@ -424,7 +424,7 @@ def vote(artist_slug: str, city: str, user: dict) -> list[dict]:
     if _get("votes", key):
         raise Conflict(f"Ai votat deja pentru {c['city']}.")
     _put("votes", key, {"user_id": user["id"], "artist_slug": artist_slug, "city": c["city"]})
-    _award(user["id"], "demand_vote", 10, f"Vot „Vreau concert aici”: {core.artists[artist_slug]['name']}, {c['city']}")
+    _award(user["id"], "demand_vote", _points_const("VOTE", 5), f"Vot „Vreau concert aici”: {core.artists[artist_slug]['name']}, {c['city']}")
     return demand(artist_slug, user)
 
 
@@ -561,7 +561,9 @@ def add_clip(artist_slug: str, title: str, url: str, user: dict, event_slug: str
 
 
 def _award_clip(user_id: int, title: str) -> bool:
-    """Punctele pentru clip se dau cel mult o dată pe zi, ca să nu poată fi strânse cu linkuri la rând."""
+    """Clipul aprobat în comunitate nu mai dă puncte (Ayan, 13 dec): punctele pentru clipuri vin doar când un clip
+    postat cu #wavez ajunge viral (core/viral.py)."""
+    return False
     try:
         from app.core import points  # type: ignore[attr-defined]
     except ImportError:

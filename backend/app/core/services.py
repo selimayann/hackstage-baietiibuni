@@ -313,6 +313,8 @@ def _line(it: dict) -> dict:
         "line_total": pricing.r2((base + sum(f["amount"] for f in fees)) * it["qty"]),
         "event_slug": e["slug"] if e else None,
         "event_title": e["title"] if e else None,
+        "for_user_id": it.get("for_user_id"),
+        "for_name": it.get("for_name"),
     }
 
 
@@ -486,8 +488,22 @@ def _fits(content, sku: str, qty: int, one: dict) -> bool:
         return False
 
 
+def _child_for(user_id: int | None, child_id: int) -> dict:
+    """Copilul pentru care părintele cumpără (`for_user_id` din coș). Ridică Forbidden dacă nu e legat de cont."""
+    from app.core import auth, family  # import local: family importă și el modulul ăsta
+
+    if user_id is None:
+        raise Forbidden("Intră în cont ca să cumperi pentru copilul tău.")
+    child = auth.get_user(child_id) if family.is_parent_of(user_id, child_id) else None
+    if not child:
+        raise Forbidden("Poți cumpăra pentru altcineva doar pentru copiii legați de contul tău, din pagina Familie.")
+    return child
+
+
 @_persist
-def add_item(cart_id: str, sku: str, qty: int, selection: dict | None = None, user_id: int | None = None) -> dict:
+def add_item(cart_id: str, sku: str, qty: int, selection: dict | None = None, user_id: int | None = None,
+             for_user_id: int | None = None) -> dict:
+    """`for_user_id`: copilul legat de cont pentru care e linia. La plată, biletele ei trec la el (family.give_ticket)."""
     with store.lock:
         c = _cart_or_404(cart_id)
         p = store.products.get(sku)
@@ -495,16 +511,21 @@ def add_item(cart_id: str, sku: str, qty: int, selection: dict | None = None, us
             raise NotFound("Produsul nu există.")
         if qty < 1 or qty > MAX_QTY_PER_LINE:
             raise Invalid(f"Cantitatea trebuie să fie între 1 și {MAX_QTY_PER_LINE}.")
+        child = _child_for(user_id, for_user_id) if for_user_id is not None else None
         sel = _validate_selection(p, selection)
         _check_presale(c, user_id, extra={p.get("event_slug"): qty})
         _check_room(c, sku, qty, sel)
-        same = next((it for it in c["items"] if it["sku"] == sku and it.get("selection") == sel), None)
+        same = next((it for it in c["items"] if it["sku"] == sku and it.get("selection") == sel
+                     and it.get("for_user_id") == for_user_id), None)
         if same:
             if same["qty"] + qty > MAX_QTY_PER_LINE:
                 raise Invalid(f"Poți avea cel mult {MAX_QTY_PER_LINE} bucăți din același produs.")
             same["qty"] += qty
         else:
-            c["items"].append({"uid": uuid.uuid4().hex[:10], "sku": sku, "qty": qty, "selection": sel})
+            item = {"uid": uuid.uuid4().hex[:10], "sku": sku, "qty": qty, "selection": sel}
+            if child:
+                item.update(for_user_id=child["id"], for_name=child["first_name"])
+            c["items"].append(item)
         if not c["hold_expires_at"]:
             c["hold_expires_at"] = _now() + timedelta(minutes=HOLD_MINUTES)
         return _cart_view(c)
@@ -771,12 +792,43 @@ def _device_bound(code: str) -> bool:
         return False
 
 
-@_persist
 def checkout(
     cart_id: str, contact: dict, accept_terms: bool, payment_method: str,
     installments_count: int | None = None, user_id: int | None = None,
 ) -> dict:
-    """Plată SIMULATĂ: nu se contactează niciun procesator, comanda e marcată direct ca plătită."""
+    """Plată SIMULATĂ: nu se contactează niciun procesator, comanda e marcată direct ca plătită.
+
+    Liniile cumpărate pentru un copil (`for_user_id`) trec apoi la el, cu family.give_ticket: le vede cu QR-ul
+    lui, e anunțat, iar cumpărătorul rămâne părintele."""
+    order = _checkout(cart_id, contact, accept_terms, payment_method, installments_count, user_id)
+    return _give_to_children(order, user_id)
+
+
+def _give_to_children(order: dict, user_id: int | None) -> dict:
+    from app.core import auth, family
+    from app.core.errors import CoreError
+
+    codes, wanted = iter(order["ticket_codes"]), []
+    for line in order["items"]:  # biletele sunt create în ordinea liniilor din comandă
+        mine = [next(codes) for _ in range(line["qty"])]
+        if line.get("for_user_id"):
+            wanted += [(code, line["for_user_id"]) for code in mine]
+    parent = auth.get_user(user_id) if wanted and user_id is not None else None
+    if not parent:
+        return order
+    for code, child_id in wanted:
+        try:
+            family.give_ticket(parent, code, child_id)
+        except CoreError:  # plata s-a făcut deja: biletul rămâne la părinte, care îl poate da din pagina Familie
+            pass
+    return get_order(order["number"])
+
+
+@_persist
+def _checkout(
+    cart_id: str, contact: dict, accept_terms: bool, payment_method: str,
+    installments_count: int | None = None, user_id: int | None = None,
+) -> dict:
     with store.lock:
         c = _cart_or_404(cart_id)
         if not c["items"]:
@@ -784,6 +836,9 @@ def checkout(
         if not accept_terms:
             raise Invalid("Trebuie să accepți termenii și condițiile.")
         _check_presale(c, user_id)  # coșul e anonim: verificăm din nou cu contul care plătește
+        for it in c["items"]:  # copilul pentru care e o linie trebuie să fie încă legat de contul care plătește
+            if it.get("for_user_id") is not None:
+                _child_for(user_id, it["for_user_id"])
         view = _cart_view(c)
         tot = dict(view["totals"])
         inst = None

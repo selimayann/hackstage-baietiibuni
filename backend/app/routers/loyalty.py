@@ -33,8 +33,8 @@ def list_rewards(user: dict | None = Depends(auth.optional_user)) -> list[dict]:
 
 @router.post("/rewards/{reward_id}/redeem")
 def redeem(reward_id: str, body: RedeemBody | None = None, user: dict = Depends(auth.require_user)) -> dict:
-    """Vouchere și experiențe: doar puncte. Merch cu `price_lei`: puncte plus restul din portofel (`body.points`)."""
-    return points.redeem(user, reward_id, body.points if body else None)
+    """Recompensele se iau DOAR cu puncte (409 dacă nu ajung). `body.points`, trimis de aplicațiile vechi, e ignorat."""
+    return points.redeem(user, reward_id)
 
 
 @router.post("/referral/claim")

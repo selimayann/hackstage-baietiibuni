@@ -8,8 +8,10 @@ import { useCart } from '../../state/CartContext'
 import { busRun, getRun, hhmm, KIND_LABEL, type BusKind, type BusRun, type Departure, type Departures } from './busApi'
 
 export default function BookDialog({
-  open, onClose, dep, info, stopName, onBooked, initialKind = null, reservedSeats = 20, seats = 45,
+  open, onClose, dep, info, stopName, onBooked, initialKind = null, reservedSeats = 20, seats = 45, forChild = null,
 }: {
+  /** părintele rezervă pentru copilul legat (din pagina Familie): la plată, biletul trece în contul copilului */
+  forChild?: { id: number; name: string } | null
   /** câte scaune se rezervă pe autobuz (din /bus/lines) și câte are în total */
   reservedSeats?: number
   seats?: number
@@ -50,14 +52,14 @@ export default function BookDialog({
     setError(null)
     try {
       if (kind === 'free') {
-        await addItem(info.sku, 1, { date: info.day, stop: info.stop, kind: 'free' })
+        await addItem(info.sku, 1, { date: info.day, stop: info.stop, kind: 'free' }, forChild?.id)
       } else if (kind === 'standing') {
         // în picioare: primul autobuz al plecării care mai are loc (fiecare autobuz e o cursă în nucleu)
         let added = false
         let last: unknown = null
         for (let k = 1; k <= dep!.buses && !added; k++) {
           try {
-            await addItem(info.sku, 1, { date: info.day, time: hhmm(dep!.at), run: busRun(dep!.id, k), stop: info.stop, kind: 'standing' })
+            await addItem(info.sku, 1, { date: info.day, time: hhmm(dep!.at), run: busRun(dep!.id, k), stop: info.stop, kind: 'standing' }, forChild?.id)
             added = true
           } catch (e) {
             last = e
@@ -76,7 +78,7 @@ export default function BookDialog({
           if (!free) throw new ApiError(409, 'Nu mai sunt scaune rezervabile pe cursa asta.')
           ;[b, s] = free
         }
-        await addItem(info.sku, 1, { date: info.day, time: hhmm(dep!.at), run: busRun(dep!.id, b), stop: info.stop, kind: 'seat', seat: String(s) })
+        await addItem(info.sku, 1, { date: info.day, time: hhmm(dep!.at), run: busRun(dep!.id, b), stop: info.stop, kind: 'seat', seat: String(s) }, forChild?.id)
       }
       onBooked()
       navigate('/cos')
@@ -92,13 +94,16 @@ export default function BookDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title={dep ? `${info.direction === 'to' ? 'Spre festival' : 'Înapoi'} · ${hhmm(dep.at)}, ${stopName}` : 'Rezervă'}
-      description={kind === 'free' ? `Bilet nerezervat pe ${info.day}, pe orice cursă a liniei.` : dep ? `Ajunge la ${hhmm(dep.arrives_at)}.` : undefined}
+      title={`${dep ? `${info.direction === 'to' ? 'Spre festival' : 'Înapoi'} · ${hhmm(dep.at)}, ${stopName}` : 'Rezervă'}${forChild ? ` · pentru ${forChild.name}` : ''}`}
+      description={[
+        kind === 'free' ? `Bilet nerezervat pe ${info.day}, pe orice cursă a liniei.` : dep ? `Ajunge la ${hhmm(dep.arrives_at)}.` : '',
+        forChild ? `Plătești tu; după plată, biletul ajunge în contul lui ${forChild.name}, cu QR-ul lui de urcare.` : '',
+      ].filter(Boolean).join(' ') || undefined}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Renunț</Button>
           <Button loading={busy} disabled={!kinds.find((k) => k.id === kind)?.ok} onClick={pay}>
-            Adaugă în coș · {info.prices[kind]} lei
+            {forChild ? `Adaugă în coș pentru ${forChild.name}` : 'Adaugă în coș'} · {info.prices[kind]} lei
           </Button>
         </>
       }

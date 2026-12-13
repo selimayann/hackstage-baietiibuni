@@ -1,7 +1,7 @@
 // Owner: Alex. Task: docs/team/alex.md, secțiunea „WAVEZ” (P1: 6, P2: 7, P3: 11). Contract: docs/API_CONTRACT.md, „Puncte, recompense și abonamente”.
 // Puncte și recompense: soldul de puncte, cum câștigi puncte, codul de recomandare. Fără niveluri afișate (cerut de Alex, 12 dec.).
 import FanOnly from '../../components/wallet/FanOnly'
-import { Check, Copy, DoorOpen, Film, Gift, Heart, MapPin, ShoppingBag, Sparkles, Store, Users, Wand2, type LucideIcon } from 'lucide-react'
+import { Check, Copy, DoorOpen, Flame, Gift, Heart, MapPin, ShoppingBag, Sparkles, Store, Users, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { claimReferral, getPoints, getRewards } from '../../api/client'
 import type { PointsSummary, Reward } from '../../api/types'
@@ -11,19 +11,18 @@ import LoginPrompt from '../../components/wallet/LoginPrompt'
 import PointsHistory from '../../components/wallet/PointsHistory'
 import RewardsList from '../../components/wallet/RewardsList'
 import VouchersList from '../../components/wallet/VouchersList'
-import { FALLBACK_RULES, rulesLine } from '../../components/wallet/pointsRules'
 import { isNotReady, isUnauthorized, messageOf } from '../../components/wallet/backend'
 import { demoClaimReferral, demoPoints } from '../../components/wallet/demo'
 import { useAuth } from '../../state/AuthContext'
 
+// Regulile punctelor (Ayan, 13 dec); valorile sunt aceleași ca în backend/app/core/points.py
 const EARN: { icon: LucideIcon; label: string; points: string }[] = [
-  { icon: DoorOpen, label: 'Intri la festival (scanare la poartă)', points: '+100' },
-  { icon: Users, label: 'Aduci un prieten cu codul tău', points: '+150' },
-  { icon: Heart, label: 'Te abonezi la un artist', points: '+200' },
-  { icon: Film, label: 'Îți e aprobat un clip de la concert', points: '+50' },
-  { icon: Wand2, label: 'Postezi pe TikTok un edit făcut în Studioul de clipuri', points: 'până la +400' },
-  { icon: MapPin, label: 'Votezi „Vreau concert aici”', points: '+10' },
-  { icon: ShoppingBag, label: 'Plătești o comandă', points: '1 la 10 lei' },
+  { icon: Users, label: 'Aduci un prieten cu codul tău', points: '+100' },
+  { icon: Heart, label: 'Te abonezi la un artist', points: '+2' },
+  { icon: Flame, label: 'Un clip postat cu #wavez ajunge viral', points: 'până la +500' },
+  { icon: MapPin, label: 'Votezi „Vreau concert aici”', points: '+5' },
+  { icon: ShoppingBag, label: 'Plătești o comandă', points: '1 / 1 leu' },
+  { icon: Store, label: 'Plătești la un stand (portofel sau brățară)', points: '1 / 1 leu' },
 ]
 
 const fmt = (n: number) => n.toLocaleString('ro-RO')
@@ -79,11 +78,15 @@ function RewardsContent() {
       {children}
     </section>
   )
-  if (view === 'guest') return shell(<LoginPrompt what="punctele" next="/puncte" />)
+  if (view === 'guest')
+    return shell(
+      <div className="space-y-6">
+        <LoginPrompt what="punctele" next="/puncte" />
+        <GuestReferral />
+      </div>,
+    )
   if (view === 'error' || !points) return shell(<ErrorState error={error} onRetry={() => void load()} />)
 
-  // regulile publice vin cu punctele (#247); fallback doar dacă serverul e mai vechi
-  const rules = points.rules ?? FALLBACK_RULES
 
   const copy = async () => {
     try {
@@ -133,11 +136,24 @@ function RewardsContent() {
             <Sparkles className="size-5 text-primary" aria-hidden /> Cum câștigi puncte
           </h2>
           <ul className="space-y-3">
-            {[
-              ...EARN,
-              // #243: punctele de la standuri, ca la un card de fidelitate; regula vine de la server (#247)
-              { icon: Store, label: 'Plătești la un stand (portofel sau brățară)', points: `1 la ${rules.lei_per_point} lei` },
-            ].map(({ icon: Icon, label, points: pts }) => (
+            {/* intrarea în festival: o dată pe zi, numărată din scanările brățării la poarta din hardware/ */}
+            <li className="flex items-center gap-3 text-sm">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-subtle text-primary">
+                <DoorOpen className="size-4" aria-hidden />
+              </span>
+              <span className="flex-1 text-ink">
+                Intri la festival (scanare la poartă), o dată pe zi
+                {points.gate_entries != null && (
+                  <span className="block text-[13px] text-muted">
+                    {points.gate_entries
+                      ? `Ai intrat de ${points.gate_entries} ${points.gate_entries === 1 ? 'dată' : 'ori'}, în ${points.gate_days ?? 1} ${(points.gate_days ?? 1) === 1 ? 'zi' : 'zile'}`
+                      : 'Încă nu ai intrat la festival'}
+                  </span>
+                )}
+              </span>
+              <span className="shrink-0 font-bold tabular-nums text-price">+100 / zi</span>
+            </li>
+            {EARN.map(({ icon: Icon, label, points: pts }) => (
               <li key={label} className="flex items-center gap-3 text-sm">
                 <span className="grid size-9 shrink-0 place-items-center rounded-full bg-subtle text-primary">
                   <Icon className="size-4" aria-hidden />
@@ -147,11 +163,6 @@ function RewardsContent() {
               </li>
             ))}
           </ul>
-          <p className="mt-4 text-sm text-muted">{rulesLine(rules)}</p>
-          {/* Studioul de clipuri (Ayan): puncte după câte vizualizări strânge editul */}
-          <Button to="/studio-clip" variant="secondary" size="sm" className="mt-5" icon={<Wand2 className="size-4" aria-hidden />}>
-            Fă un edit din clipul tău
-          </Button>
         </Card>
 
         <div className="space-y-6">
@@ -159,7 +170,7 @@ function RewardsContent() {
             <h2 id="ref-h" className="mb-1 flex items-center gap-2 text-2xl text-ink">
               <Gift className="size-5 text-primary" aria-hidden /> Adu un prieten
             </h2>
-            <p className="mb-4 text-sm text-muted">Dă-i codul tău. Când îl folosește, primiți amândoi câte 150 de puncte.</p>
+            <p className="mb-4 text-sm text-muted">Dă-i codul tău. Când îl folosește, primiți amândoi câte 100 de puncte.</p>
             <div className="flex items-center gap-2 rounded-2xl bg-raised p-2 pl-4 ring-1 ring-inset ring-line-strong">
               <span className="flex-1 text-xl font-bold text-ink">{points.referral_code}</span>
               <Button variant="secondary" size="sm" onClick={copy} icon={copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}>
@@ -190,6 +201,19 @@ function RewardsContent() {
               </p>
             )}
           </Card>
+
+          {/* clipurile virale: singurele clipuri care dau puncte (core/viral.py) */}
+          <Card as="section" aria-labelledby="viral-h">
+            <h2 id="viral-h" className="mb-1 flex items-center gap-2 text-2xl text-ink">
+              <Flame className="size-5 text-primary" aria-hidden /> Ajungi viral cu #wavez
+            </h2>
+            <p className="mb-4 text-sm text-muted">
+              Postează pe TikTok un clip de la concert cu #wavez. Primești 100 de puncte la fiecare 100.000 de vizualizări, până la 500 pe clip.
+            </p>
+            <Button to="/clipuri-virale" variant="secondary" size="sm" icon={<Flame className="size-4" aria-hidden />}>
+              Trimite clipul tău
+            </Button>
+          </Card>
         </div>
       </div>
 
@@ -214,5 +238,28 @@ export default function Rewards() {
     <FanOnly>
       <RewardsContent />
     </FanOnly>
+  )
+}
+
+/** Fără cont: codul primit de la un prieten se păstrează și se folosește singur după crearea contului. */
+function GuestReferral() {
+  const [code, setCode] = useState('')
+  const go = (e: FormEvent) => {
+    e.preventDefault()
+    if (code.trim()) window.location.assign(`/inregistrare?next=${encodeURIComponent('/puncte')}&cod=${encodeURIComponent(code.trim())}`)
+  }
+  return (
+    <Card as="section" aria-labelledby="guest-ref-h">
+      <h2 id="guest-ref-h" className="mb-1 flex items-center gap-2 text-2xl text-ink">
+        <Gift className="size-5 text-primary" aria-hidden /> Ai un cod de la un prieten?
+      </h2>
+      <p className="mb-4 text-sm text-muted">Scrie-l și fă-ți cont: primiți amândoi câte 100 de puncte.</p>
+      <form onSubmit={go} className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <Input label="Codul prietenului" hideLabel value={code} onChange={(e) => setCode(e.target.value)} placeholder="ex. ANA-4F9" autoComplete="off" />
+        </div>
+        <Button type="submit" disabled={!code.trim()}>Fă-ți cont</Button>
+      </form>
+    </Card>
   )
 }

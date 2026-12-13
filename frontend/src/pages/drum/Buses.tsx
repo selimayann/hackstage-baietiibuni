@@ -7,6 +7,7 @@
 import { ArrowLeftRight, Bus, ChevronRight, Clock } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { getFamily } from '../../api/client'
 import { useAuth } from '../../state/AuthContext'
 import BookDialog from '../../components/drum/BookDialog'
 import DriverMode from '../../components/drum/DriverMode'
@@ -51,10 +52,33 @@ export default function Buses() {
   const [booking, setBooking] = useState(false)
   const [mine, setMine] = useState<BusBooking[]>([])
   const [all, setAll] = useState(false)
+  // din pagina Familie (?pentru=<id copil>): părintele rezervă locul copilului; biletul trece la el după plată
+  const [forId, setForId] = useState(() => Number(params.get('pentru')) || null)
+  const [forChild, setForChild] = useState<{ id: number; name: string } | null>(null)
 
   useEffect(() => {
     getBusLines().then(setLines).catch(() => setFailed(true))
   }, [])
+  useEffect(() => {
+    if (!user || !forId) return
+    let alive = true
+    getFamily()
+      .then((list) => {
+        const c = list.find((m) => m.relation === 'child' && m.user_id === forId)
+        if (alive) setForChild(c ? { id: c.user_id, name: c.first_name } : null)
+      })
+      .catch(() => alive && setForChild(null))
+    return () => {
+      alive = false
+    }
+  }, [user, forId])
+  const bookForMe = () => {
+    setForId(null)
+    setForChild(null)
+    const next = new URLSearchParams(params)
+    next.delete('pentru')
+    setParams(next, { replace: true })
+  }
   const loadMine = useCallback(() => {
     if (user) getMyBus().then(setMine).catch(() => {})
   }, [user])
@@ -142,6 +166,16 @@ export default function Buses() {
           </Suspense>
         </section>
         <div className="flex min-w-0 flex-col gap-6 lg:order-1">
+          {forChild && (
+            <section aria-label={`Rezervi pentru ${forChild.name}`} role="status"
+              className="flex flex-wrap items-center gap-3 rounded-3xl bg-primary/10 px-5 py-4 ring-1 ring-inset ring-primary/40">
+              <p className="min-w-0 flex-1 basis-64 text-ink">
+                <strong>Rezervi pentru {forChild.name}.</strong>{' '}
+                <span className="text-muted">Plătești tu (plată simulată). După plată, biletul ajunge în contul lui, cu QR-ul lui de urcare.</span>
+              </p>
+              <Button size="sm" variant="ghost" onClick={bookForMe}>Rezervă pentru mine</Button>
+            </section>
+          )}
           {/* drumul: de unde, încotro, pe ce linie, în ce zi */}
           <section aria-label="Drumul tău" className="flex flex-col gap-3 rounded-3xl bg-surface p-3 sm:p-4">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
@@ -303,7 +337,7 @@ export default function Buses() {
       {driver && <DriverMode lines={lines} />}
 
       {info && (
-        <BookDialog key={`${picked?.id ?? 'liber'}-${booking}`} open={booking} initialKind={kindWanted}
+        <BookDialog key={`${picked?.id ?? 'liber'}-${booking}`} open={booking} initialKind={kindWanted} forChild={forChild}
           reservedSeats={lines.bus.reserved_seats} seats={lines.bus.seats} onClose={() => setBooking(false)} dep={picked} info={info} stopName={stopName}
           onBooked={() => setBooking(false)} />
       )}

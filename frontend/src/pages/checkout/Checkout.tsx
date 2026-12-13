@@ -140,6 +140,7 @@ function CheckoutContent() {
               {(it.event_title || it.selection) && (
                 <span className="block truncate text-xs text-muted">{[it.event_title, formatSelection(it.selection)].filter(Boolean).join(' · ')}</span>
               )}
+              {it.for_name && <span className="block text-xs font-semibold text-primary">pentru {it.for_name}</span>}
             </span>
             <span className="shrink-0 tabular-nums text-ink">{formatRon(it.line_total)}</span>
           </li>

@@ -14,77 +14,114 @@ def test_platile_la_stand_dau_puncte_si_de_1_5_ori_mai_multe_in_zona_libera(monk
     fan, user = account()
     fan.post("/api/wallet/topup", json={"amount": 200})
     before = points.balance(user["id"])
-    r = fan.post("/api/wallet/pay", json={"sku": "burger", "qty": 1}).json()        # 38 lei → 3 puncte
-    assert r["points_earned"] == 3 and r["points_quiet"] is False and points.balance(user["id"]) == before + 3
+    r = fan.post("/api/wallet/pay", json={"sku": "burger", "qty": 1}).json()        # 38 lei → 38 de puncte (1 la 1 leu)
+    assert r["points_earned"] == 38 and r["points_quiet"] is False and points.balance(user["id"]) == before + 38
     monkeypatch.setattr(perks, "quiet_stand", lambda stand: True)
-    r = fan.post("/api/wallet/pay", json={"sku": "burger", "qty": 1}).json()          # 3,8 × 1,5 = 5,7 → 5
-    assert r["points_earned"] == 5 and r["points_quiet"] is True
+    r = fan.post("/api/wallet/pay", json={"sku": "burger", "qty": 1}).json()          # 38 × 1,5 = 57
+    assert r["points_earned"] == 57 and r["points_quiet"] is True
     assert fan.get("/api/me/points").json()["rules"]["quiet_multiplier"] == 1.5
     assert "×1,5" in points.summary(user["id"])["history"][0]["description"]
-    assert fan.post("/api/wallet/pay", json={"sku": "apa-plata", "qty": 1}).json()["points_earned"] == 1   # 0,8 × 1,5 = 1,2
+    assert fan.post("/api/wallet/pay", json={"sku": "apa-plata", "qty": 1}).json()["points_earned"] == 12   # 8 × 1,5
 
 
-def test_3000_de_lei_aduc_cam_50_de_lei_in_recompense():
-    assert 3000 // perks.STAND_LEI_PER_POINT / perks.POINTS_PER_LEU_OF_REWARD == 50
+def test_recompensele_costa_12_5_puncte_la_un_leu_si_nu_au_pret_in_lei():
+    from app.core import wallet
+
+    assert perks.POINTS_PER_LEU_OF_REWARD == 12.5  # cartofii de 16 lei la Taco Bell costă 200 de puncte
     for r in points._REWARDS:
+        assert "price_lei" not in r and "cost_lei" not in r, r["id"]  # doar puncte, niciodată bani
         if r.get("free_sku"):
-            price = next(i["price"] for i in __import__("app.core.wallet", fromlist=["_BY_SKU"])._BY_SKU.values() if i["sku"] == r["free_sku"])
-            assert r["cost"] == price * perks.POINTS_PER_LEU_OF_REWARD, r["id"]
+            item = wallet._BY_SKU[r["free_sku"]]
+            assert item["vendor"] == r["vendor"] and not item["adults_only"], r["id"]  # fără alcool
+            value = item["price"]
         elif r.get("max_lei"):
-            assert r["cost"] == r["max_lei"] * perks.POINTS_PER_LEU_OF_REWARD, r["id"]
+            assert any(i["vendor"] == r["vendor"] for i in wallet._BY_SKU.values()), r["id"]
+            value = r["max_lei"]
+        else:
+            continue
+        # rotunjit la o sumă frumoasă, dar la mai puțin de un leu de valoarea recompensei
+        assert abs(r["cost"] - value * perks.POINTS_PER_LEU_OF_REWARD) < perks.POINTS_PER_LEU_OF_REWARD, r["id"]
+    assert {x["id"]: x for x in points._REWARDS}["taco-bell-cartofi"]["cost"] == 200
+
 
 def test_voucherul_din_puncte_se_aplica_singur_o_singura_data_si_organizatorul_vede_costul():
     organizer, _ = with_role("organizer")
     fan, user = account()
-    points.award(user["id"], "attendance", 400, "test")
+    points.award(user["id"], "attendance", 1000, "test")
     fan.post("/api/wallet/topup", json={"amount": 200})
 
-    r = fan.post("/api/rewards/limonada-gratuita/redeem")
+    r = fan.post("/api/rewards/taco-bell-cartofi/redeem")
     assert r.status_code == 200, r.text
     v = fan.get("/api/me/vouchers").json()[0]
-    assert v["usable"] and v["vendor"] == "Limonăria" and v["free_sku"] == "limonada"
+    assert v["usable"] and v["vendor"] == "Taco Bell" and v["free_sku"] == "tb-cartofi"
     assert "Se aplică singur" in fan.get("/api/me/notifications").json()[0]["body"]
 
     # la alt stand nu se aplică
-    assert fan.post("/api/wallet/pay", json={"sku": "burger", "qty": 1}).json()["voucher"] is None
-    # două limonade: una e gratuită
-    r = fan.post("/api/wallet/pay", json={"sku": "limonada", "qty": 2}).json()
-    assert r["voucher"] == "Limonadă din partea casei" and r["charged"] == 18 and r["saved"] == 18
+    assert fan.post("/api/wallet/pay", json={"sku": "kfc-pui", "qty": 1}).json()["voucher"] is None
+    # două porții de cartofi: una e gratuită
+    r = fan.post("/api/wallet/pay", json={"sku": "tb-cartofi", "qty": 2}).json()
+    assert r["charged"] == 16 and r["saved"] == 16
     # a doua oară, nu
-    assert fan.post("/api/wallet/pay", json={"sku": "limonada", "qty": 1}).json()["charged"] == 18
+    assert fan.post("/api/wallet/pay", json={"sku": "tb-cartofi", "qty": 1}).json()["charged"] == 16
     assert fan.get("/api/me/vouchers").json()[0]["usable"] is False
 
-    # procent cu plafon: −10% la merch, cel mult 20 lei
+    # procent cu plafon: −25% la KFC, cel mult 10 lei
     fan.post("/api/wallet/topup", json={"amount": 500})
-    assert fan.post("/api/rewards/reducere-10/redeem").status_code == 200
-    r = fan.post("/api/wallet/pay", json={"sku": "tricou", "qty": 3}).json()          # 270 lei, 10% = 27 → plafon 20
-    assert r["saved"] == 20 and r["charged"] == 250
+    assert fan.post("/api/rewards/kfc-25/redeem").status_code == 200
+    r = fan.post("/api/wallet/pay", json={"sku": "kfc-pui", "qty": 2}).json()          # 72 lei, 25% = 18 → plafon 10
+    assert r["saved"] == 10 and r["charged"] == 62
 
     e = organizer.get("/api/organizer/points").json()
-    assert e["vouchers_used"] >= 2 and e["given_back"] >= 38
+    assert e["vouchers_used"] >= 2 and e["given_back"] >= 26
     assert e["stand_revenue"] > 0 and 0 < e["given_back_percent"] < 100
-    assert e["points_spent"] >= 228 and e["rules"]["lei_per_point"] == 10
+    assert e["points_spent"] >= 325 and e["rules"]["lei_per_point"] == perks.STAND_LEI_PER_POINT
     assert fan.get("/api/organizer/points").status_code == 403
 
 
-def test_merch_semnat_se_ia_cu_puncte_plus_bani_si_punctele_nu_trec_de_marja():
+def test_fara_destule_puncte_recompensa_e_refuzata_si_portofelul_nu_se_atinge():
     from app.core import wallet
 
     fan, user = account()
-    points.award(user["id"], "reward", 5000, "test")
-    r = {x["id"]: x for x in fan.get("/api/rewards").json()}["hanorac-oscar"]
-    assert r["price_lei"] == 450 and r["min_cash_lei"] == 190 and r["max_points"] == 1560  # (450 - 190) × 6
-    # fără bani în portofel nu merge: restul de 190 de lei acoperă costul hanoracului
-    assert fan.post("/api/rewards/hanorac-oscar/redeem").status_code == 409
-    fan.post("/api/wallet/topup", json={"amount": 300})
-    before = points.balance(user["id"])
-    s = fan.post("/api/rewards/hanorac-oscar/redeem").json()
-    assert s["paid"] == {"points": 1560, "lei": 190.0}
-    assert points.balance(user["id"]) == before - 1560 and wallet.balance(user["id"]) == 110
-    # cu mai puține puncte, restul e mai mare: 600 de puncte = 100 de lei, deci 150 - 100 = 50 de lei
-    s = fan.post("/api/rewards/tricou-bp/redeem", json={"points": 600}).json()
-    assert s["paid"] == {"points": 570, "lei": 55.0}  # plafonul marjei: (150 - 55) × 6 = 570
-    assert fan.post("/api/rewards/bucket-hat-bp/redeem", json={"points": 120}).status_code == 409  # 55 lei < 70
-    fan.post("/api/wallet/topup", json={"amount": 100})
-    s = fan.post("/api/rewards/bucket-hat-bp/redeem", json={"points": 120}).json()
-    assert s["paid"] == {"points": 120, "lei": 70.0}
+    fan.post("/api/wallet/topup", json={"amount": 1000})  # bani are, puncte nu destule
+    points.award(user["id"], "attendance", 100, "test")
+    r = {x["id"]: x for x in fan.get("/api/rewards").json()}["taco-bell-cartofi"]
+    assert r["cost"] == 200 and r["available"] is False and "price_lei" not in r and "max_points" not in r
+    for rid, body in (("taco-bell-cartofi", None), ("dominos-felie", {"points": 100}), ("shaormeria-baneasa-shaorma", {"points": 100})):
+        res = fan.post(f"/api/rewards/{rid}/redeem", json=body)
+        assert res.status_code == 409, rid
+        assert "Îți mai trebuie" in res.json()["detail"] and "doar cu puncte" in res.json()["detail"]
+    assert wallet.balance(user["id"]) == 1000 and points.balance(user["id"]) == 100
+    assert len(wallet.wallet(user)["transactions"]) == 1  # doar alimentarea
+    assert fan.get("/api/me/vouchers").json() == []
+
+    # cu destule puncte, recompensa se ia doar pe puncte; `points` trimis de o aplicație veche e ignorat
+    points.award(user["id"], "attendance", 250, "test")
+    s = fan.post("/api/rewards/dominos-felie/redeem", json={"points": 5}).json()
+    assert s["paid"] == {"points": 250} and s["balance"] == 100
+    assert wallet.balance(user["id"]) == 1000
+
+
+def test_voucherul_de_la_brand_se_aplica_la_plata_la_standul_lui():
+    fan, user = account()
+    points.award(user["id"], "attendance", 400, "test")
+    fan.post("/api/wallet/topup", json={"amount": 200})
+    listed = {x["id"]: x for x in fan.get("/api/rewards").json()}
+    tb = listed["taco-bell-cartofi"]
+    assert tb["vendor"] == "Taco Bell" and tb["partner"] is True and tb["available"] and tb["cost"] == 200
+
+    s = fan.post("/api/rewards/taco-bell-cartofi/redeem").json()
+    assert s["balance"] == 200 and s["paid"] == {"points": 200}
+    v = fan.get("/api/me/vouchers").json()[0]
+    assert v["usable"] and v["vendor"] == "Taco Bell" and v["free_sku"] == "tb-cartofi"
+
+    # cartofii de la alt stand nu sunt acoperiți; la Taco Bell, o porție din două e gratuită
+    assert fan.post("/api/wallet/pay", json={"sku": "cartofisserie-cartofi", "qty": 1}).json()["voucher"] is None
+    r = fan.post("/api/wallet/pay", json={"sku": "tb-cartofi", "qty": 2}).json()
+    assert r["voucher"] == "Cartofi prăjiți la Taco Bell" and r["saved"] == 16 and r["charged"] == 16
+    assert fan.get("/api/me/vouchers").json()[0]["usable"] is False
+
+    # procent cu plafon la un brand: −25% la KFC, cel mult 10 lei
+    points.award(user["id"], "attendance", 125, "test")
+    assert fan.post("/api/rewards/kfc-25/redeem").status_code == 200
+    r = fan.post("/api/wallet/pay", json={"sku": "kfc-pui", "qty": 2}).json()          # 72 lei, 25% = 18 → plafon 10
+    assert r["voucher"] == "−25% la KFC" and r["saved"] == 10 and r["charged"] == 62

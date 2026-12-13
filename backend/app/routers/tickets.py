@@ -65,12 +65,19 @@ def bind_device_key(
     user: dict | None = Depends(auth.optional_user), x_order_token: str | None = Header(default=None),
 ):
     """Activează biletul pe telefonul ăsta: leagă cheia publică a telefonului de bilet (vezi core/ticketkeys).
-    De acum la poartă intră doar QR-ul viu, semnat de telefon. A doua oară mută biletul pe alt telefon."""
-    services.require_ticket_owner(code, x_order_token, _uid(user))
-    ticket = services.get_ticket(code)
-    if ticket["status"] != "valid":
-        from app.core.errors import Conflict
+    De acum la poartă intră doar QR-ul viu, semnat de telefon. A doua oară mută biletul pe alt telefon.
 
+    Biletul dat unui copil (`assigned_to`) îl activează doar copilul, pe telefonul lui: cu el urcă în autobuz și
+    intră pe poartă, iar telefonul părintelui nu i-l mai poate lua."""
+    from app.core.errors import Conflict, Forbidden
+
+    ticket = services.get_ticket(code)
+    if ticket.get("assigned_to") is not None:
+        if _uid(user) != ticket["assigned_to"]:
+            raise Forbidden("Biletul e dat unui copil din familie: îl activează doar el, pe telefonul lui.")
+    else:
+        services.require_ticket_owner(code, x_order_token, _uid(user))
+    if ticket["status"] != "valid":
         raise Conflict("Doar un bilet valabil poate fi activat pe telefon.")
     ticketkeys.bind(code, body.public_key, ticket.get("assigned_to") or _uid(user))
     return services.get_ticket(code)

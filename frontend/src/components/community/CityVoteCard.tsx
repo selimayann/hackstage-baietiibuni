@@ -116,7 +116,7 @@ export default function CityVoteCard({ hubs: shared, className = '' }: {
       hubs.set((l) => l.map((h) => (h.artist.slug === a.slug ? { ...h, demand: next } : h)))
       setCity(chosen)
       setMsg(`Mulțumim! Votul tău pentru ${chosen} a fost numărat.`)
-      toast({ title: `Ai votat pentru ${chosen}`, body: `${a.name} vede cererea în studio. +10 puncte.`, action: { to: '/puncte', label: 'Vezi punctele' }, tone: 'success' })
+      toast({ title: `Ai votat pentru ${chosen}`, body: `${a.name} vede cererea în studio. +5 puncte.`, action: { to: '/puncte', label: 'Vezi punctele' }, tone: 'success' })
     } catch (e) {
       setMsg(e instanceof Error ? e.message : 'Votul n-a mers.')
     } finally {
@@ -131,7 +131,7 @@ export default function CityVoteCard({ hubs: shared, className = '' }: {
       <h2 id={`${ANCHOR}-titlu`} className="flex items-center gap-2 font-display text-xl font-bold tracking-tight">
         <Megaphone size={20} aria-hidden="true" className="shrink-0 text-primary" /> Vrei concert în orașul tău?
       </h2>
-      <p className="mt-1 text-[14px] text-muted">Votează și artistul vede unde e așteptat. +10 puncte pentru fiecare vot.</p>
+      <p className="mt-1 text-[14px] text-muted">Votează și artistul vede unde e așteptat. +5 puncte pentru fiecare vot.</p>
 
       <fieldset className="mt-4">
         <legend className="mb-2 text-[13px] font-semibold text-faint">Artistul</legend>

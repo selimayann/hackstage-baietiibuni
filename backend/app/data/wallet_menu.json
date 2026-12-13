@@ -1,5 +1,5 @@
 {
-  "_comment": "Owner: Ayan. Meniul standurilor pentru portofelul de festival. Totul e FICTIV. `adults_only` nu se vinde conturilor de minor.",
+  "_comment": "Owner: Ayan. Meniul standurilor pentru portofelul de festival. Totul e FICTIV. `adults_only` nu se vinde conturilor de minor. Produsele de la standurile cu nume de branduri (Taco Bell, KFC etc., din places.json) sunt de DEMO, cu prețurile din stand_prices.json: nu sunt meniurile reale. Există ca voucherele din rewards.json să se aplice la plata la acele standuri.",
   "items": [
     {
       "sku": "limonada",
@@ -104,6 +104,102 @@
       "category": "merch",
       "adults_only": false,
       "vendor": "Standul de merch"
+    },
+    {
+      "sku": "tb-cartofi",
+      "name": "Cartofi prăjiți",
+      "price": 16,
+      "category": "food",
+      "adults_only": false,
+      "vendor": "Taco Bell"
+    },
+    {
+      "sku": "tb-taco",
+      "name": "Taco cu pui",
+      "price": 32,
+      "category": "food",
+      "adults_only": false,
+      "vendor": "Taco Bell"
+    },
+    {
+      "sku": "kfc-pui",
+      "name": "Pui crocant, porție",
+      "price": 36,
+      "category": "food",
+      "adults_only": false,
+      "vendor": "KFC"
+    },
+    {
+      "sku": "dominos-felie",
+      "name": "Felie de pizza",
+      "price": 20,
+      "category": "food",
+      "adults_only": false,
+      "vendor": "Domino's"
+    },
+    {
+      "sku": "burgr-burger",
+      "name": "Burger clasic",
+      "price": 42,
+      "category": "food",
+      "adults_only": false,
+      "vendor": "Burgr Factory"
+    },
+    {
+      "sku": "baneasa-shaorma",
+      "name": "Shaorma mare",
+      "price": 34,
+      "category": "food",
+      "adults_only": false,
+      "vendor": "Shaormeria Băneasa"
+    },
+    {
+      "sku": "lamici-mici",
+      "name": "Patru mici cu pâine și muștar",
+      "price": 28,
+      "category": "food",
+      "adults_only": false,
+      "vendor": "La Mici"
+    },
+    {
+      "sku": "cartofisserie-cartofi",
+      "name": "Cartofi belgieni",
+      "price": 18,
+      "category": "food",
+      "adults_only": false,
+      "vendor": "Cartofisserie"
+    },
+    {
+      "sku": "aic-inghetata",
+      "name": "Înghețată, două cupe",
+      "price": 15,
+      "category": "food",
+      "adults_only": false,
+      "vendor": "American Ice Cream"
+    },
+    {
+      "sku": "fw-vafa",
+      "name": "Vafă cu ciocolată",
+      "price": 18,
+      "category": "food",
+      "adults_only": false,
+      "vendor": "Famous Waffles"
+    },
+    {
+      "sku": "kaf-cappuccino",
+      "name": "Cappuccino",
+      "price": 14,
+      "category": "drink",
+      "adults_only": false,
+      "vendor": "KAF"
+    },
+    {
+      "sku": "sprite-doza",
+      "name": "Sprite 0,33 l",
+      "price": 12,
+      "category": "drink",
+      "adults_only": false,
+      "vendor": "Sprite"
     }
   ]
 }

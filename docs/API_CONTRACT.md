@@ -46,12 +46,14 @@ Comisioanele se văd **de la început**, pe fiecare produs, nu abia în coș.
 |---|---|---|---|
 | POST | `/api/cart` | – | `Cart` (gol) |
 | GET | `/api/cart/{cart_id}` | – | `Cart` |
-| POST | `/api/cart/{cart_id}/items` | `{sku, qty, selection?}` | `Cart` |
+| POST | `/api/cart/{cart_id}/items` | `{sku, qty, selection?, for_user_id?}` | `Cart` |
 | PATCH | `/api/cart/{cart_id}/items/{uid}` | `{qty}` | `Cart` |
 | DELETE | `/api/cart/{cart_id}/items/{uid}` | – | `Cart` |
 | POST | `/api/cart/{cart_id}/coupon` | `{code}` | `Cart` (sau 400) |
 | DELETE | `/api/cart/{cart_id}/coupon` | – | `Cart` |
 | POST | `/api/cart/{cart_id}/extend` | – | `Cart` (prelungește rezervarea o singură dată) |
+
+**Cumpărat pentru copil (`for_user_id`, WAVEZ):** părintele pune în coș o linie pentru un copil legat de contul lui (de exemplu locul în autobuz, din „Rezervă autobuzul” de pe `/familie`). Linia din `Cart` și din `Order` are `for_user_id` și `for_name` (prenumele copilului). 403 fără cont sau dacă nu e copilul lui; linia nu se amestecă cu aceeași linie pentru tine. La plată se verifică din nou legătura (403, nimic plătit, dacă s-a rupt), apoi biletele liniei trec singure la copil, exact ca `POST /tickets/{code}/assign`: `assigned_to`, `holder_name` pe numele lui, notificare, cumpărător rămâne părintele. În client: `addItem(sku, qty, selection, forUserId)`.
 
 **Al cui e coșul:** coșul unui vizitator merge pe id. La prima acțiune făcută cu un cont, coșul devine al acelui cont; de atunci, alt cont sau un vizitator primește 404 pe toate rutele de coș și la `POST /api/checkout/{cart_id}`. La intrarea în cont, coșul de vizitator rămâne al omului. Pentru alte rute care primesc `cart_id`: `services.cart_access(cart_id, user_id)`.
 
@@ -293,11 +295,11 @@ Content-Type: application/json
 | POST | `/rewards/{id}/redeem` | Cheltuie puncte. 409 dacă nu ajung sau stocul e zero; 403 dacă e doar pentru abonați. |
 | POST | `/referral/claim` `{code}` | Codul unui prieten: amândoi primesc puncte. O singură dată pe cont. |
 | GET | `/artists/{slug}/tiers` | public. `SubscriptionTier[]`: **abonarea e gratuită**, deci lista are un singur nivel („Abonat”, `price_month` 0, cu toate beneficiile), același ca în hub-ul artistului. Un artist fără hub are lista goală, deci nu are abonare. |
-| POST | `/artists/{slug}/subscribe` | Abonare gratuită, fără plată și fără corp (`tier_id` e ignorat, dacă vine). Întoarce `Subscription`. Prima abonare la un artist dă 200 de puncte. Beneficiile (postări în premieră, presale, recompense pentru abonați) sunt doar ale abonaților. |
+| POST | `/artists/{slug}/subscribe` | Abonare gratuită, fără plată și fără corp (`tier_id` e ignorat, dacă vine). Întoarce `Subscription`. Prima abonare la un artist dă 2 puncte. Beneficiile (postări în premieră, presale, recompense pentru abonați) sunt doar ale abonaților. |
 | DELETE | `/artists/{slug}/subscribe` | Renunță la abonament. |
 | GET | `/me/subscriptions` | `Subscription[]`. |
 
-**Cum se câștigă puncte:** intrare la festival (`intrat` la poartă) 100, prieten adus 150, clip aprobat 50, abonare 200, vot „Vreau concert aici” 10, comandă plătită 1 punct la 10 lei. **Niveluri:** Val (0), Maree (500), Furtună (1500).
+**Cum se câștigă puncte:** intrare la festival (`intrat` la poartă) 100, o dată pe zi (în `PointsSummary`: `gate_entries`, câte intrări, și `gate_days`, în câte zile), prieten adus 100, clip postat cu #wavez ajuns viral (100 de puncte la 100.000 de vizualizări, cel mult 500 pe clip; clipul aprobat în comunitate nu mai dă puncte), abonare 2, vot „Vreau concert aici” 5, comandă plătită 1 punct la 1 leu, plată la stand 1 punct la 1 leu. **Niveluri:** Val (0), Maree (500), Furtună (1500).
 
 ### Presale și revânzare (Ayan; paginile: Alex)
 
@@ -323,7 +325,7 @@ Content-Type: application/json
 
 ### Biletul legat de telefon (anti-copiere; server: Denis în locul lui Ayan; pagini: Alex, poarta: Petru)
 
-- `POST /tickets/{code}/device-key` `{public_key}` → `Ticket`. Doar cumpărătorul (tokenul comenzii sau contul). `public_key` = cheia publică ECDSA P-256, raw (65 de octeți), base64url, făcută în browser cu `extractable: false`. A doua oară mută biletul pe alt telefon (cel mult 3 mutări, cu notificare la proprietar). În frontend: `bindDeviceKey(code, pub)`, iar componenta gata făcută e `components/ticketkey/LiveTicketQR.tsx`.
+- `POST /tickets/{code}/device-key` `{public_key}` → `Ticket`. Doar cumpărătorul (tokenul comenzii sau contul); biletul dat unui copil (`assigned_to`) îl activează doar copilul, din contul lui (cumpărătorul primește 403), ca QR-ul viu de la poartă și din autobuz să fie de pe telefonul copilului. `public_key` = cheia publică ECDSA P-256, raw (65 de octeți), base64url, făcută în browser cu `extractable: false`. A doua oară mută biletul pe alt telefon (cel mult 3 mutări, cu notificare la proprietar). În frontend: `bindDeviceKey(code, pub)`, iar componenta gata făcută e `components/ticketkey/LiveTicketQR.tsx`.
 - `Ticket.device_bound`: biletul e activat pe un telefon. De acum la poartă intră doar QR-ul viu `VALURI2.<COD>.<secunde unix>.<semnătura r‖s base64url>`, semnat pe loc de telefon și valabil 20 de secunde. QR-ul fix `VALURI1…` e refuzat.
 - Check-in-ul la poartă rămâne `POST /tickets/{code}/checkin` cu `X-Staff-Key` (`STAFF_KEY` sau `GATE_API_KEY`) și primește și antetul opțional `X-Gate` (numele porții). În frontend: `staffCheckin(code, qr, key, gate)`. Codul biletului e a doua bucată din QR, pentru ambele formate.
 - **Alertă:** la un QR copiat, o semnătură de pe alt telefon sau un cod expirat, poarta refuză (400), iar organizatorii și proprietarul primesc pe loc o notificare `safety` (cel mult una la 30 de secunde pe bilet).
@@ -358,7 +360,7 @@ Content-Type: application/json
 
 ### Puncte la standuri și vouchere din puncte (server: Denis în locul lui Ayan; pagini: Alex)
 
-- **Puncte la standuri:** fiecare plată la stand, cu portofelul sau brățara, dă 1 punct la 10 lei plătiți, ca la comenzile online. La standurile din zonele libere (nivel `ok` acum) punctele se înmulțesc cu 1,5, ca să împrăștie mulțimea.
+- **Puncte la standuri:** fiecare plată la stand, cu portofelul sau brățara, dă 1 punct la 1 leu plătit, ca la comenzile online. La standurile din zonele libere (nivel `ok` acum) punctele se înmulțesc cu 1,5, ca să împrăștie mulțimea.
 - **Cât valorează punctele:** 3000 de lei cheltuiți înseamnă 300 de puncte, adică cam 50 de lei în recompense. O recompensă costă 6 puncte la 1 leu din prețul ei: apa de 8 lei costă 48 de puncte. Răspunsul plății are `points_earned` și `points_quiet` (`true` dacă punctele au fost înmulțite pentru zona liberă). Regulile (`lei_per_point`, `quiet_multiplier`, `voucher_days`, `points_per_leu_of_reward`) sunt publice în `GET /me/points` → `rules`.
 - **Vouchere:** o recompensă cu `vendor` (în `GET /rewards`) e un voucher. După `POST /rewards/{id}/redeem` devine un voucher personal, care se aplică singur la următoarea plată la standul acela. Răspunsul plății are `voucher` (titlul) și `saved` (lei).
 - **Merch plătit cu puncte plus bani:** o recompensă cu `price_lei` (merch semnat de artiști, merch Beach, Please!) are `max_points` (= `cost`) și `min_cash_lei`. `POST /rewards/{id}/redeem` primește opțional `{points}`: câte puncte folosești (implicit cât mai multe), iar restul se ia din portofel. Punctele acoperă cel mult marja (prețul minus costul produsului, 6 puncte = 1 leu), deci banii acoperă mereu costul și festivalul nu iese în pierdere. Răspunsul are `paid: {points, lei}`. 409 dacă banii din portofel nu ajung.
@@ -663,7 +665,7 @@ Nucleul citește doar cheia `products`; restul fișierului (linii, stații, orar
 
 **Biletul**
 
-Biletul de autobuz e un `Ticket` obișnuit: apare în comandă și în `/me/orders`, are QR, se activează pe telefon cu `POST /tickets/{code}/device-key` și se poate da copilului. În plus:
+Biletul de autobuz e un `Ticket` obișnuit: apare în comandă și în `/me/orders`, are QR, se activează pe telefon cu `POST /tickets/{code}/device-key` și se poate da copilului (sau cumpăra direct pentru el, cu `for_user_id` în coș; atunci îl activează și urcă cu el copilul). În plus:
 - `run_id`: cursa (lipsește la scaunul nerezervat);
 - `seat`: locul numerotat (cu `run_id` și fără `seat`, biletul e „în picioare”);
 - `valid_on`: `AAAA-LL-ZZ HH:MM` pe o cursă, `AAAA-LL-ZZ` la scaunul nerezervat. Rămâne o dată, ca paginile de bilet să o arate ca până acum.
