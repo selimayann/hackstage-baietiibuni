@@ -11,7 +11,7 @@ import { useAuth } from '../../state/AuthContext'
 import { PriceBreakdown } from '../../components/ui'
 import { eventDays, formatDate, formatDayLong, formatRon, formatTime, isMultiDay, toParagraphs } from '../../components/discovery/format'
 import { DemoNotice, ErrorView, Loading } from '../../components/discovery/StateViews'
-import { eventPhoto } from '../../components/discovery/photos'
+import { eventImage } from '../../components/discovery/eventPhotos'
 import TicketTierCard from '../../components/discovery/TicketTierCard'
 import { useEvent } from '../../components/discovery/useCatalog'
 import { useCart } from '../../state/CartContext'
@@ -37,6 +37,10 @@ function EventView({ event, demo }: { event: EventDetailT; demo: boolean }) {
   const [shared, setShared] = useState(false)
   const minPrice = event.products.length ? Math.min(...event.products.map((p) => p.price_total)) : event.min_price
   const allSoldOut = event.products.length > 0 && event.products.every((p) => p.sold_out)
+  // bannerul: fotografia unui artist din line-up, cu creditul sub butoane; altfel poza de atmosferă
+  const image = eventImage(event)
+  const photo = image.photo
+  const real = event.poster_url ? undefined : image.real
 
   // ca la original, ?bilete=1 deschide direct selectorul
   useEffect(() => {
@@ -60,7 +64,8 @@ function EventView({ event, demo }: { event: EventDetailT; demo: boolean }) {
   return (
     <div className="bg-canvas text-ink">
       <div className="relative isolate flex min-h-[100svh] items-end overflow-hidden">
-        <img src={event.poster_url || eventPhoto(event.slug, event.tags).lg} srcSet={event.poster_url ? undefined : eventPhoto(event.slug, event.tags).srcSet} sizes="100vw" alt="" fetchPriority="high" className="scene-img absolute inset-0 -z-10 h-full w-full object-cover" />
+        <img src={event.poster_url || photo.lg} srcSet={event.poster_url ? undefined : photo.srcSet} sizes="100vw" alt={real ? `${real.artist}, fotografie de arhivă` : ''} fetchPriority="high"
+          style={real ? { objectPosition: real.focus } : undefined} className="scene-img absolute inset-0 -z-10 h-full w-full object-cover" />
         <div className="absolute inset-0 -z-10 bg-black/45" />
         <div className="relative flex w-full flex-col gap-5 px-[var(--m)] pt-20 pb-12 text-ink sm:pb-16">
           <Link to="/evenimente" className="flex w-fit items-center gap-2 rounded-full bg-canvas/70 px-4 py-2 text-[14px] text-ink hover:bg-canvas">
@@ -85,6 +90,14 @@ function EventView({ event, demo }: { event: EventDetailT; demo: boolean }) {
               <Share2 size={16} aria-hidden="true" /> {shared ? 'Link copiat!' : 'Distribuie'}
             </button>
           </div>
+          {real && (
+            // licențele CC BY și CC BY-SA cer autorul și licența lângă imagine; spunem și că poza nu e de la acest eveniment
+            <p className="max-w-[70ch] text-[12px] leading-snug text-ink/70">
+              Fotografie de arhivă cu {real.artist}, nu de la acest eveniment. Foto: {real.author},{' '}
+              <a href={real.licenseUrl} target="_blank" rel="noopener noreferrer license" className="underline underline-offset-2 hover:text-ink">{real.license}</a>,{' '}
+              <a href={real.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">Wikimedia Commons</a>.
+            </p>
+          )}
         </div>
       </div>
 

@@ -4,19 +4,23 @@ import { ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { EventSummary } from '../../api/types'
 import { formatDate, formatRon, formatTime, isMultiDay } from './format'
-import { eventPhoto } from './photos'
+import { eventImage } from './eventPhotos'
 
 export default function EventCard({ event, className = '' }: { event: EventSummary; compact?: boolean; className?: string }) {
   const multiDay = isMultiDay(event.starts_at, event.ends_at)
   const start = new Date(event.starts_at)
+  // fotografia unui artist din line-up, dacă avem una liberă (creditul e pe pagina evenimentului și în „Despre”);
+  // altfel poza de atmosferă
+  const { photo, real } = eventImage(event)
   return (
     <article className={`ticket group relative flex flex-col text-ink focus-within:outline-3 focus-within:outline-focus ${className}`}>
       <div className="relative aspect-[5/4] overflow-hidden rounded-t-[28px]">
         <img
-          src={event.poster_url || eventPhoto(event.slug, event.tags).sm}
+          src={event.poster_url || photo.sm}
           alt=""
           loading="lazy"
           decoding="async"
+          style={real && !event.poster_url ? { objectPosition: real.focus } : undefined}
           className="h-full w-full object-cover transition-transform duration-[1.2s] ease-[var(--ease-festival)] group-hover:scale-[1.06]"
         />
         <div className="absolute inset-0 bg-black/25" />
