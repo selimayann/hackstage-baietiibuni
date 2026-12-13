@@ -88,7 +88,9 @@ export default function Family() {
   const members = family.data ?? []
   const children = members.filter((m) => m.relation === 'child')
   const parents = members.filter((m) => m.relation === 'parent')
-  const minor = user.is_minor
+  // ecranul de copil: minor, sau un cont care s-a legat cu codul unui părinte și n-are copii ai lui
+  // (altfel, după „Leagă contul”, un adult vedea tot „Niciun copil legat” și nicio urmă a părintelui)
+  const minor = user.is_minor || (parents.length > 0 && children.length === 0)
   /** părinte cu cel puțin un copil legat: panoul cu harta */
   const hq = !minor && children.length > 0 && !family.loading
   /** conturi deja legate: antet mic, ca ce contează (harta, butonul de ajutor) să fie sus */
