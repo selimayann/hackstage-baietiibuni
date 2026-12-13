@@ -1122,17 +1122,36 @@ export interface DemoAccounts {
 }
 
 /** Un clip de pe TikTok trimis pentru puncte (core/viral.py). Views-urile le citește Claude din captura postării. */
+export interface ViralClipFlag {
+  /** engagement: reacții puține față de views; jump: salt brusc de views fără reacții */
+  kind: 'engagement' | 'jump'
+  text: string
+  at: ISODate
+  /** false după ce organizatorul a aprobat clipul */
+  open: boolean
+}
+
 export interface ViralClip {
   id: string
+  /** gol la clipurile demo */
   url: string
   caption: string | null
-  /** approved: dă puncte; review: decide organizatorul; rejected: nu e de la festival */
+  /** approved: dă puncte; review: decide organizatorul (punctele în așteptare stau pe loc); rejected: fără puncte */
   status: 'approved' | 'review' | 'rejected'
   ai_reason: string | null
   ai_confidence: number | null
+  /** views-urile de acum, de pe TikTok (pot și scădea) */
   views: number | null
+  /** câștigate: în sold + în așteptare */
   points_paid: number
-  /** pragul de views de la care vin următoarele puncte; null când clipul a atins plafonul */
+  /** intrate deja în sold (nu se mai iau înapoi) */
+  points_released: number
+  /** în așteptare `hold_seconds` (72 de ore; 3 minute la clipurile demo); se taie dacă views-urile scad */
+  points_pending: number
+  /** când intră în sold următoarea tranșă în așteptare */
+  next_release_at: ISODate | null
+  hold_seconds: number
+  /** pragul de views de la care vine următorul punct (20.000 la început); null când clipul a atins plafonul */
   next_points_at: number | null
   created_at: ISODate
   views_checked_at: ISODate | null
@@ -1140,7 +1159,20 @@ export interface ViralClip {
   verified?: boolean
   /** contul TikTok al clipului, fără @ */
   author?: string | null
-  /** doar la trimitere, recitire și decizie: punctele date acum */
+  likes: number | null
+  comments: number | null
+  shares: number | null
+  /** (like-uri + comentarii + share-uri) / views; null dacă TikTok nu le-a dat */
+  engagement: number | null
+  /** semnalele de views cumpărate */
+  flags: ViralClipFlag[]
+  /** citirile serverului (la 30 s), cel mult ultimele 120: pentru curbă */
+  history: { at: ISODate; views: number; reactions: number }[]
+  /** plafonul pe săptămână al contului a oprit o parte din puncte */
+  week_capped: boolean
+  /** clipurile demo: views după o curbă scrisă de noi, fără TikTok */
+  demo: 'organic' | 'bought' | null
+  /** doar la trimitere, recitire, pornirea demo-ului și decizie: punctele noi intrate în așteptare */
   points_awarded?: number
   /** doar pentru organizator */
   first_name?: string
@@ -1150,9 +1182,21 @@ export interface ViralMe {
   /** codul personal, de scris în descriere lângă `hashtag` */
   tag: string
   hashtag: string
+  /** 100 de puncte la 100.000 de views */
   points_per_step: number
   views_per_step: number
+  /** sub 20.000 de views, niciun punct */
+  min_views: number
   max_points_per_clip: number
+  max_points_per_week: number
+  /** cât stau punctele în așteptare (72) */
+  hold_hours: number
+  /** la câte secunde recitește serverul views-urile (30); 0 = doar la cerere */
+  poll_seconds: number
+  /** sub atât (0,01 = 1%) reacții față de views, clipul merge la organizator */
+  min_engagement: number
+  /** contul poate porni clipurile demo (conturile @wavez.demo) */
+  demo_available: boolean
   clips: ViralClip[]
 }
 
@@ -1161,7 +1205,12 @@ export interface ViralQueue {
   recent: ViralClip[]
   approved: number
   rejected: number
+  /** clipuri cu semnale de views cumpărate încă deschise */
+  flagged: number
   views: number
+  /** intrate în sold */
   points_paid: number
+  /** încă în așteptare */
+  points_pending: number
   cost_lei: number
 }

@@ -448,6 +448,8 @@ export const getMyViral = () => api<ViralMe>('/viral/me')
 export const submitViralClip = (url: string, screenshot: string) => api<ViralClip>('/viral/clips', post({ url, screenshot }))
 /** Views noi, citite de server de pe TikTok. */
 export const refreshViralClip = (id: string) => api<ViralClip>(`/viral/clips/${id}/refresh`, post({}))
+/** Doar conturile @wavez.demo (`demo_available`): un clip care crește singur, fără TikTok. */
+export const startViralDemo = (kind: 'organic' | 'bought') => api<ViralClip>('/viral/demo', post({ kind }))
 export const getViralQueue = () => api<ViralQueue>('/organizer/viral')
 export const decideViralClip = (id: string, approve: boolean, views?: number) =>
   api<ViralClip>(`/organizer/viral/${id}`, post({ approve, views }))
