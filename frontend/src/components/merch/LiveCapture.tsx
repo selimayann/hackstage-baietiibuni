@@ -19,6 +19,8 @@ import { Badge, Button, Card, cn, Input, Select } from '../ui'
 import { autoCrop, cropToDataUrl, exportDesign, loadDesignFonts, PALETTES, renderDesign, STYLE_LABEL, type DesignSpec } from './design'
 import { demoMoments } from './moments'
 import TeeThumb from './TeeThumb'
+import { findPerson, loadPersonGate } from './personGate'
+import type { PoseLandmarker } from '@mediapipe/tasks-vision'
 // Clipul oficial Beach, Please! (Ian x Azteca), servit de noi; sursa e în ./media/SURSA.md
 import officialClip from './media/beach-please-ian-azteca.mp4'
 
@@ -34,7 +36,7 @@ const ANALYZE_MAX = 1024     // latura lungă a copiei trimise la Claude
 const MIN_SCORE = 0.12       // sub atât, cadrul e prea întunecat sau prea șters (concertele sunt întunecate)
 const MIN_DIFF = 0.036       // cât de diferită trebuie să fie amprenta (8x5 culori) de un moment deja prins
 
-interface Candidate { frame: HTMLCanvasElement; print: Float32Array; score: number; at: Date }
+interface Candidate { frame: HTMLCanvasElement; print: Float32Array; score: number; at: Date; person: CropBox | null }
 interface Made { id: string; title: string; image: string; ai: boolean; note: string }
 interface LogLine { id: number; at: string; text: string; tone: 'muted' | 'ok' | 'warn' }
 
@@ -208,6 +210,7 @@ export default function LiveCapture({ options, onSent }: { options: MerchOptions
   const [running, setRunning] = useState(false)
   const [startError, setStartError] = useState<string | null>(null)
   const [seen, setSeen] = useState(0)
+  const [noArtist, setNoArtist] = useState(0)
   const [best, setBest] = useState<number | null>(null)
   const [working, setWorking] = useState<string | null>(null)
   const [made, setMade] = useState<Made[]>([])
@@ -220,6 +223,7 @@ export default function LiveCapture({ options, onSent }: { options: MerchOptions
   const kept = useRef<Float32Array[]>([])
   const prevThumb = useRef<Float32Array | null>(null)
   const busy = useRef(false)
+  const detector = useRef<PoseLandmarker | null>(null)
   const count = useRef(0)
   const logId = useRef(0)
   const runningRef = useRef(false)
@@ -287,11 +291,19 @@ export default function LiveCapture({ options, onSent }: { options: MerchOptions
       setStartError(denied ? 'Nu ai ales ce să partajezi. Apasă din nou și alege tab-ul cu live-ul.' : e instanceof Error ? e.message : 'Nu am putut porni sursa.')
       return
     }
+    try {
+      detector.current = await loadPersonGate()
+      say('Detectorul de poză (MediaPipe) rulează în browser: cadrele fără artist nu mai ajung la Claude.')
+    } catch {
+      detector.current = null
+      say('Detectorul de poză nu a pornit în browserul ăsta. Las doar Claude să aleagă cadrele.', 'warn')
+    }
     pool.current = []
     kept.current = []
     prevThumb.current = null
     count.current = 0
     setSeen(0)
+    setNoArtist(0)
     setBest(null)
     setMade([])
     runningRef.current = true
@@ -312,7 +324,15 @@ export default function LiveCapture({ options, onSent }: { options: MerchOptions
     if (score < MIN_SCORE) return
     const print = fingerprint(frame)
     if (kept.current.some((k) => diff(k, print) < MIN_DIFF)) return
-    pool.current.push({ frame, print, score, at: new Date() })
+    // fără un om destul de mare în cadru (doar reflectoare, ecrane, fum), cadrul nu e un moment cu artistul
+    let person: CropBox | null = null
+    if (detector.current) {
+      try { person = findPerson(detector.current, frame) } catch { person = null }
+      if (!person) { setNoArtist((n) => n + 1); return }
+    }
+    // un artist mai mare în cadru e un print mai bun
+    const rank = score + (person ? 0.3 * Math.min(1, person.h) : 0)
+    pool.current.push({ frame, print, score: rank, at: new Date(), person })
     pool.current.sort((a, b) => b.score - a.score)
     pool.current.length = Math.min(pool.current.length, 4)
   }
@@ -369,7 +389,8 @@ export default function LiveCapture({ options, onSent }: { options: MerchOptions
       if (e instanceof ApiError && e.status === 429) { say('Prea multe cadre la Claude într-un minut. Aștept puțin.', 'warn'); return }
       say('Analiza AI nu a mers pe cadrul ăsta. Decupez automat.', 'warn')
     }
-    crop ??= autoCrop(c.frame)
+    // fără decupaj de la Claude: jumătatea de sus a omului găsit de detector, altfel zona cea mai luminoasă
+    crop ??= c.person ? liveCrop({ ...c.person, h: c.person.h * 0.55 }, c.frame.width, c.frame.height) : autoCrop(c.frame)
     if (chosen !== 'ai') style = chosen
     kept.current.push(c.print)
     say(viaClaude ? `Moment prins la ${at}: ${subject ?? 'artistul pe scenă'} (nota ${Math.round(c.score * 100)}).` : `Moment prins la ${at} (nota ${Math.round(c.score * 100)}).`, 'ok')
@@ -436,7 +457,7 @@ export default function LiveCapture({ options, onSent }: { options: MerchOptions
             )}
           </div>
           <div className="grid grid-cols-3 divide-x divide-line border-t border-line text-center">
-            <div className="p-3"><p className="text-xl font-bold">{seen}</p><p className="text-xs text-muted">cadre văzute</p></div>
+            <div className="p-3"><p className="text-xl font-bold">{seen}</p><p className="text-xs text-muted">cadre văzute{noArtist > 0 ? `, ${noArtist} fără artist` : ''}</p></div>
             <div className="p-3"><p className="text-xl font-bold">{best === null ? '–' : Math.round(best * 100)}</p><p className="text-xs text-muted">cea mai bună notă</p></div>
             <div className="p-3"><p className="text-xl font-bold">{made.length}/{maxMoments}</p><p className="text-xs text-muted">modele trimise</p></div>
           </div>
