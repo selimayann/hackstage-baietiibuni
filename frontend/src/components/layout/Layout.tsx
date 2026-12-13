@@ -389,6 +389,8 @@ function Shell() {
       return
     }
     wasOpen.current = true
+    // cât e meniul deschis, ce plutește peste pagină (bula lui Helios) se ascunde: vezi `html[data-menu]` în index.css
+    document.documentElement.dataset.menu = 'open'
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpenFor(null)
     window.addEventListener('keydown', onKey)
     const prevOverflow = document.body.style.overflow
@@ -399,6 +401,7 @@ function Shell() {
     return () => {
       window.removeEventListener('keydown', onKey)
       document.body.style.overflow = prevOverflow
+      delete document.documentElement.dataset.menu
       window.clearTimeout(t)
     }
   }, [menuOpen])
