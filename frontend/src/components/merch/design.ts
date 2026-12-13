@@ -854,6 +854,27 @@ function titleLight(spec: DesignSpec): RGB {
  * Așezarea comună tuturor stilurilor: printul mare, numele uriaș în spatele artistului (sau pe piept, când mâna e
  * ridicată), piesa și momentul dedesubt. Stilul schimbă doar tratamentul pozei și literele.
  */
+/**
+ * Umbrele adânci din spatele artistului devin transparente, ca printul să nu lase un dreptunghi negru pe un tricou
+ * colorat (pe negru arată la fel). Artistul, după siluetă, rămâne întreg, cu părul și tricoul lui închise.
+ */
+function knockDark(layer: HTMLCanvasElement, keep: HTMLCanvasElement | null) {
+  const w = layer.width, h = layer.height
+  const lc = layer.getContext('2d', { willReadFrequently: true })!
+  const img = lc.getImageData(0, 0, w, h)
+  const d = img.data
+  const k = keep?.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, w, h).data
+  for (let i = 0; i < w * h; i++) {
+    const a = d[i * 4 + 3]
+    if (!a) continue
+    const lum = (0.2126 * d[i * 4] + 0.7152 * d[i * 4 + 1] + 0.0722 * d[i * 4 + 2]) / 255
+    const fade = smooth(0.03, 0.2, lum)
+    const protect = k ? k[i * 4 + 3] / 255 : 0
+    d[i * 4 + 3] = a * (protect + (1 - protect) * fade)
+  }
+  lc.putImageData(img, 0, 0)
+}
+
 function renderBootleg(spec: DesignSpec, ctx: CanvasRenderingContext2D, text: string, sub: string) {
   const look: Lettering = spec.style === 'bootleg' ? spec.lettering ?? 'lumina' : STYLE_LETTERING[spec.style]
   spec = { ...spec, lettering: look }
@@ -914,6 +935,19 @@ function renderBootleg(spec: DesignSpec, ctx: CanvasRenderingContext2D, text: st
       }
       lctx.globalCompositeOperation = 'source-over'
     }
+    // silueta, pusă unde stă artistul în print (puțin lățită, ca marginea părului să nu se piardă)
+    let keep: HTMLCanvasElement | null = null
+    if (spec.cutout) {
+      keep = document.createElement('canvas')
+      keep.width = layer.width
+      keep.height = layer.height
+      const kc = keep.getContext('2d')!
+      kc.scale(HD, HD)
+      kc.filter = `blur(${4 * HD}px)`
+      kc.drawImage(spec.cutout, ax, py, aw, ph)
+      kc.drawImage(spec.cutout, ax, py, aw, ph)
+    }
+    knockDark(layer, keep)
   }
   ctx.drawImage(layer, 0, 0, DESIGN_W, DESIGN_H)
   if (hasText) {
