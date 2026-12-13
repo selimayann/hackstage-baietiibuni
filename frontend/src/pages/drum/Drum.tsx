@@ -22,7 +22,7 @@ export default function Drum() {
 
   return (
     <section className="mx-auto max-w-5xl p-4 sm:p-6">
-      <PageHeader eyebrow="Festival" title="Drum" description="Cum ajungi la festival și înapoi: cu autobuzul, cu mașina unui alt fan sau cu un șofer certificat." />
+      <PageHeader title="Drum" description="Spre NIBIRU și înapoi: autobuz, mașina unui fan sau șofer certificat." />
       <Tabs tabs={TABS} value={tab} onChange={(id) => setParams({ tab: id }, { replace: true })} label="Cum ajungi">
         {tab === 'autobuze' ? <Buses /> : tab === 'carpooling' ? <Carpool key="carpool" /> : <RideShare key="certified" />}
       </Tabs>

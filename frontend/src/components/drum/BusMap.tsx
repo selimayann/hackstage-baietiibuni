@@ -67,6 +67,18 @@ function Fit({ points }: { points: [number, number][] }) {
   return null
 }
 
+// harta întunecată, ca restul aplicației: aceleași plăci OpenStreetMap, întoarse din CSS (doar plăcile, nu și liniile)
+const DARK_TILES = `.bus-tiles-dark{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.85) saturate(.6)}
+.bus-map .leaflet-bar{border:0;box-shadow:none}
+.bus-map .leaflet-bar a{background:var(--color-raised);color:var(--color-ink);border-color:var(--color-line)}
+.bus-map .leaflet-bar a:hover{background:var(--color-subtle)}
+.bus-map .leaflet-control-attribution{background:rgb(7 8 10/.7);color:var(--color-faint)}
+.bus-map .leaflet-control-attribution a{color:var(--color-muted)}
+.bus-map .leaflet-tooltip{background:var(--color-raised);color:var(--color-ink);border:1px solid var(--color-line-strong);box-shadow:none}
+.bus-map .leaflet-tooltip-right:before{border-right-color:var(--color-line-strong)}
+.bus-map .leaflet-tooltip-left:before{border-left-color:var(--color-line-strong)}
+.bus-map .leaflet-tooltip-top:before{border-top-color:var(--color-line-strong)}`
+
 export default function BusMap({ lines, stop, runId }: { lines: BusLines; stop?: string | null; runId?: string | null }) {
   const [buses, setBuses] = useState<LiveBus[]>([])
   useEffect(() => {
@@ -88,10 +100,11 @@ export default function BusMap({ lines, stop, runId }: { lines: BusLines; stop?:
 
   return (
     <div className="flex flex-col gap-2">
+    <style>{DARK_TILES}</style>
     <MapContainer center={[fest.lat, fest.lng]} zoom={9} zoomSnap={0.25} scrollWheelZoom={false} touchZoom
-      className="isolate aspect-square max-h-[78vh] w-full rounded-2xl">
+      className="bus-map isolate aspect-square max-h-[78vh] w-full rounded-3xl bg-surface">
       <PinchZoom />
-      <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19}
+      <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} className="bus-tiles-dark"
         attribution='&copy; contribuitorii <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' />
       <Fit points={points} />
       {lines.lines.map((l) => (
@@ -120,7 +133,8 @@ export default function BusMap({ lines, stop, runId }: { lines: BusLines; stop?:
     </MapContainer>
     <p className="text-sm text-muted" aria-live="polite">
       {buses.length ? `${buses.length} ${buses.length === 1 ? 'autobuz' : 'autobuze'} pe drum acum` : 'Niciun autobuz pe drum acum'}
-      {buses.some((b) => b.live) ? ' · cele cu punct verde au GPS-ul șoferului' : ''} · ciupește harta (sau Ctrl + rotiță) pentru zoom
+      {buses.some((b) => b.live) ? ' · cele cu punct verde au GPS-ul șoferului' : ''}
+      <span className="max-sm:hidden"> · Ctrl + rotiță pentru zoom</span>
     </p>
     </div>
   )
