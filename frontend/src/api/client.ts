@@ -1,83 +1,6 @@
 // Owner: Ayan. Singurul loc din frontend care face fetch către backend.
 // Toți ceilalți importă de aici, nu scriu fetch-uri proprii.
-import type {
-  AppNotification,
-  BandPayResult,
-  Artist,
-  ArtistHub,
-  AuthResult,
-  Broadcast,
-  CityDemand,
-  Clip,
-  Comment,
-  ChildDay,
-  FamilyCall,
-  FamilyInvite,
-  FamilyMember,
-  HelpRequest,
-  MySafety,
-  GateEvent,
-  GateEventKind,
-  GateOverview,
-  LiveStatus,
-  Lodging,
-  ModerationResult,
-  PointsSummary,
-  Post,
-  PostKind,
-  Presale,
-  ResaleListing,
-  Reward,
-  Role,
-  StudioInsight,
-  StudioOverview,
-  StudioSummary,
-  Discount,
-  DiscountGrant,
-  DiscountSettings,
-  CrowdOverview,
-  Voucher,
-  PointsEconomy,
-  TikTokSync,
-  ViralClip,
-  ViralMe,
-  ViralQueue,
-  CrowdCampaign,
-  CrowdCampaignInput,
-  FriendGroup,
-  Galaxy,
-  MyPlanet,
-  MyPlanets,
-  LocationStatus,
-  Person,
-  PlanetDetail,
-  PlanetInput,
-  Zone,
-  Subscription,
-  SubscriptionTier,
-  TourDate,
-  TransportTrip,
-  Wallet,
-  WalletMenuItem,
-  Wristband,
-  BookableSlot,
-  CampingOption,
-  Cart,
-  ChatMessage,
-  ChatResponse,
-  CheckoutRequest,
-  EventDetail,
-  EventSummary,
-  FaqItem,
-  Location,
-  Order,
-  Place,
-  PlaceCategory,
-  RegisterRequest,
-  Selection,
-  Ticket,
-  User, DemoAccounts
-} from './types'
+import type { AppNotification, Artist, ArtistAnswers, ArtistHub, AuthResult, BandPayResult, BookableSlot, Broadcast, CampingOption, Cart, ChatMessage, ChatResponse, CheckoutRequest, ChildDay, CityDemand, Clip, Comment, CrowdCampaign, CrowdCampaignInput, CrowdOverview, DemoAccounts, Discount, DiscountGrant, DiscountSettings, EventDetail, EventSummary, FamilyCall, FamilyInvite, FamilyMember, FaqItem, FriendGroup, Galaxy, GateEvent, GateEventKind, GateOverview, HelpRequest, LiveStatus, Location, LocationStatus, Lodging, ModerationResult, MyPlanet, MyPlanets, MySafety, Order, Person, Place, PlaceCategory, PlanetDetail, PlanetInput, PointsEconomy, PointsSummary, Post, PostKind, Presale, RegisterRequest, ResaleListing, Reward, Role, Selection, StudioInsight, StudioOverview, StudioSummary, Subscription, SubscriptionTier, Ticket, TikTokSync, TourDate, TransportTrip, User, ViralClip, ViralMe, ViralQueue, Voucher, Wallet, WalletMenuItem, Wristband, Zone } from './types'
 
 export class ApiError extends Error {
   status: number
@@ -495,8 +418,17 @@ export const getComments = (postId: string) => api<Comment[]>(`/posts/${postId}/
 /** 422 cu `detail` dacă moderarea AI oprește mesajul */
 export const addComment = (postId: string, body: string) => api<Comment>(`/posts/${postId}/comments`, post({ body }))
 /** doar contul artistului */
-export const createPost = (artistSlug: string, body: { kind: PostKind; title: string; body: string; media_url?: string; early_access_hours?: number; starts_at?: string }) =>
+export const createPost = (artistSlug: string, body: { kind: PostKind; title: string; body: string; media_url?: string; early_access_hours?: number; starts_at?: string; options?: string[]; winners?: number }) =>
   api<Post>(`/artists/${artistSlug}/posts`, post(body))
+// Interacțiunile artist–fani: întrebarea anonimă, sondajul, concursul. Fiecare întoarce postarea actualizată.
+export const answerQuestion = (postId: string, body: string) => api<Post>(`/posts/${postId}/answers`, post({ body }))
+/** doar artistul: răspunsurile fără nume */
+export const getAnswers = (postId: string) => api<ArtistAnswers>(`/posts/${postId}/answers`)
+export const shareAnswer = (postId: string, answerId: string, body: { shared: boolean; reply?: string }) =>
+  api<ArtistAnswers>(`/posts/${postId}/answers/${answerId}/share`, post(body))
+export const votePoll = (postId: string, option: number) => api<Post>(`/posts/${postId}/vote`, post({ option }))
+export const enterGiveaway = (postId: string) => api<Post>(`/posts/${postId}/enter`, post())
+export const drawGiveaway = (postId: string) => api<Post>(`/posts/${postId}/draw`, post())
 export const getClips = (artistSlug: string) => api<Clip[]>(`/clips${qs({ artist: artistSlug })}`) // public
 export const addClip = (body: { artist_slug: string; event_slug?: string; title: string; url: string }) => api<Clip>('/clips', post(body))
 /** calendarul unic: concertele de pe WAVEZ și cele din alte orașe */

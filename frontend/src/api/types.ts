@@ -626,7 +626,7 @@ export interface ResaleListing {
 }
 
 // ---------- Comunitate (Robert)
-export type PostKind = 'news' | 'sneak_peek' | 'listening_party' | 'behind_scenes' | 'merch_drop'
+export type PostKind = 'news' | 'sneak_peek' | 'listening_party' | 'behind_scenes' | 'merch_drop' | 'question' | 'poll' | 'giveaway'
 
 export interface Post {
   id: string
@@ -649,6 +649,27 @@ export interface Post {
   likes: number
   liked: boolean
   comments_count: number
+  /** întrebarea cu răspuns anonim (stil story): câte răspunsuri, câte ai trimis tu, ce a ales artistul să arate */
+  question?: {
+    answers: number
+    mine: number
+    max_mine: number
+    shared: { id: string; body: string; reply: string | null }[]
+    /** doar pentru artist: cele mai cerute răspunsuri; null pentru fani */
+    top: { text: string; count: number }[] | null
+  }
+  /** sondajul: voturile vin doar după ce ai votat (sau dacă ești artistul); altfel `null` */
+  poll?: { options: { text: string; votes: number | null }[]; total: number | null; my_vote: number | null }
+  /** concursul: participă doar abonații; `winners` după tragerea la sorți */
+  giveaway?: { entries: number; entered: boolean; can_enter: boolean; winners_count: number; winners: string[] | null; won: boolean }
+}
+
+/** Răspunsurile la o întrebare, doar pentru artist: fără nume, cele mai cerute primele. */
+export interface ArtistAnswers {
+  post_id: string
+  total: number
+  top: { text: string; count: number }[]
+  answers: { id: string; body: string; created_at: ISODate; shared: boolean; reply?: string | null }[]
 }
 
 export interface Comment {
