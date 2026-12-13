@@ -11,7 +11,7 @@ export default function VoicePicker({ onSample, wide = false }: { onSample?: (te
   const v = useHeliosVoice()
   const choose = (next: HeliosVoice) => {
     setHeliosVoice(next)
-    onSample?.(speakable('Bună ziua. Așa sună vocea mea.'))
+    onSample?.(speakable('Salut! Așa sună vocea mea.'))
   }
 
   if (wide)
