@@ -19,6 +19,7 @@ export default function AssignTicketDialog({
   onGiven?: () => void
 }) {
   const [tickets, setTickets] = useState<Ticket[] | null>(null)
+  const [giveError, setGiveError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [chosen, setChosen] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -46,13 +47,15 @@ export default function AssignTicketDialog({
   const give = async () => {
     if (!chosen) return
     setBusy(true)
+    setGiveError(null)
     try {
       await assignTicket(chosen, child.user_id)
-      toast({ tone: 'success', title: `Biletul e acum al lui ${child.first_name}`, body: 'Îl vede în contul lui, la „Bilete”.' })
+      toast({ tone: 'success', title: `${child.first_name} are acum biletul`, body: 'Îl vede în contul său, la „Bilete”.' })
       onGiven?.()
       onClose()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'N-a mers.')
+      // lista rămâne: omul poate încerca din nou sau alege alt bilet
+      setGiveError(e instanceof Error ? e.message : 'N-a mers.')
     } finally {
       setBusy(false)
     }
@@ -75,6 +78,11 @@ export default function AssignTicketDialog({
         </>
       }
     >
+      {giveError && (
+        <p role="alert" className="mb-3 rounded-xl bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">
+          Biletul n-a fost dat: {giveError}
+        </p>
+      )}
       {error ? (
         <p className="text-danger">{error}</p>
       ) : tickets === null ? (

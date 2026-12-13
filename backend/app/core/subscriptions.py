@@ -1,4 +1,6 @@
-"""Owner: Ayan. Abonamentele fanilor la artiști. Plata e SIMULATĂ: nu se contactează niciun procesator.
+"""Owner: Ayan. Abonarea fanilor la artiști. E GRATUITĂ (decizia lui Ayan, 13 dec): un singur nivel, fără preț și fără
+niciun pas de plată. Ce contează e dacă omul e abonat sau nu: beneficiile (postările în premieră, presale, recompensele
+pentru abonați) sunt doar ale abonaților.
 
 Pentru celelalte module:
 
@@ -29,11 +31,30 @@ def _artist(slug: str) -> dict:
     return artist
 
 
-def tiers(artist_slug: str) -> list[dict]:
-    """Nivelurile de abonament ale artistului.
+FREE_NAME = "Abonat"
 
-    Sursa e hub-ul artistului (app/community, Robert), ca pagina și abonarea să arate aceleași niveluri.
-    Un artist fără hub nu are niveluri, deci nu are abonamente. tiers.json e doar rezerva, dacă modulul lipsește.
+
+def free(found: list[dict], artist_slug: str) -> list[dict]:
+    """Nivelurile din date (care aveau prețuri: Fan, Superfan) strânse într-unul singur, gratuit, cu toate beneficiile.
+
+    Id-ul rămâne al primului nivel, ca abonările făcute înainte să rămână valabile. Lista goală rămâne goală:
+    un artist fără hub nu are abonare.
+    """
+    if not found:
+        return []
+    perks: list[str] = []
+    for t in found:
+        for perk in t.get("perks", []):
+            if perk not in perks and not perk.lower().startswith("tot ce are"):
+                perks.append(perk)
+    return [{"id": found[0]["id"], "artist_slug": artist_slug, "name": FREE_NAME, "price_month": 0, "perks": perks}]
+
+
+def tiers(artist_slug: str) -> list[dict]:
+    """Abonarea artistului: o listă cu un singur nivel, gratuit (`price_month` 0), sau goală dacă artistul nu are hub.
+
+    Rămâne o listă (și ruta `/artists/{slug}/tiers`) ca paginile care o citesc să meargă neschimbate. Beneficiile vin
+    din hub-ul artistului (app/community, Robert); tiers.json e doar rezerva, dacă modulul lipsește.
     """
     _artist(artist_slug)
     try:
@@ -42,24 +63,30 @@ def tiers(artist_slug: str) -> list[dict]:
         found = community.tiers(artist_slug)
     except (ImportError, AttributeError):
         found = _TIERS
-    return [{"id": t["id"], "artist_slug": artist_slug, "name": t["name"], "price_month": t["price_month"],
-             "perks": list(t.get("perks", []))} for t in found]
+    return free(found, artist_slug)
 
 
 def _out(r) -> dict:
-    return {"artist_slug": r["artist_slug"], "tier_id": r["tier_id"], "active": bool(r["active"]),
+    tier_id = r["tier_id"]
+    try:  # abonările vechi (Fan, Superfan) apar ca abonarea de acum, cea gratuită
+        tier_id = tiers(r["artist_slug"])[0]["id"]
+    except (NotFound, IndexError):
+        pass
+    return {"artist_slug": r["artist_slug"], "tier_id": tier_id, "active": bool(r["active"]),
             "since": db.utc(r["since"]).isoformat(timespec="seconds")}
 
 
-def subscribe(user: dict, artist_slug: str, tier_id: str) -> dict:
-    """Abonare cu plată SIMULATĂ. Prima abonare la un artist dă puncte."""
+def subscribe(user: dict, artist_slug: str, tier_id: str | None = None) -> dict:
+    """Abonare gratuită, fără niciun pas de plată. Prima abonare la un artist dă puncte.
+
+    `tier_id` nu mai alege nimic (există un singur nivel): e primit doar ca o aplicație deschisă dinainte să nu dea eroare.
+    """
     artist = _artist(artist_slug)
     available = tiers(artist_slug)
     if not available:
-        raise NotFound("Artistul nu are încă abonamente.")
-    tier = next((t for t in available if t["id"] == tier_id), None)
-    if not tier:
-        raise NotFound("Nivelul de abonament nu există.")
+        raise NotFound("Artistul nu are încă abonare.")
+    tier = available[0]
+    tier_id = tier["id"]
     s = db.subscriptions
     where = (s.c.user_id == user["id"]) & (s.c.artist_slug == artist_slug)
     with store.engine.begin() as conn:
@@ -78,7 +105,8 @@ def subscribe(user: dict, artist_slug: str, tier_id: str) -> dict:
 
         points.award(user["id"], "subscription", points.SUBSCRIPTION, f"Te-ai abonat la {artist['name']}")
         notifications.notify(user["id"], "community", f"Ești abonat la {artist['name']}",
-                             f"Nivelul {tier['name']}: ai acces la conținutul în premieră.", link=f"/artist/{artist_slug}")
+                             "Abonarea e gratuită: ai acces la conținutul în premieră și la beneficiile abonaților.",
+                             link=f"/artist/{artist_slug}")
     return out
 
 
@@ -86,6 +114,13 @@ def unsubscribe(user_id: int, artist_slug: str) -> None:
     s = db.subscriptions
     with store.engine.begin() as conn:
         conn.execute(update(s).where((s.c.user_id == user_id) & (s.c.artist_slug == artist_slug)).values(active=False))
+    # abonarea ține locul urmăririi: cine renunță nu mai rămâne nici „urmăritor” de dinainte (n-ar avea de unde să oprească)
+    try:
+        from app.community import store as community
+
+        community.follow({"id": user_id}, artist_slug, False)
+    except Exception:  # hub-ul lipsește sau artistul nu mai există: abonarea e oricum oprită
+        pass
 
 
 def mine(user_id: int) -> list[dict]:

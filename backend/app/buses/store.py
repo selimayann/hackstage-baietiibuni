@@ -40,7 +40,43 @@ def sku_of(line_slug: str) -> str:
     return f"bus-{line_slug}"
 
 
-def check_availability(sku: str, qty: int, selection: dict) -> None:
+def _limits(sku: str, qty: int, selection: dict, cart: dict, exclude_uid: str | None) -> None:
+    """#313: aceleași limite pe cont ca la rezervarea veche: cel mult 6 locuri pe aceeași plecare (sau 6 bilete
+    nerezervate pe linie și zi) și 20 de bilete de autobuz pe zi. Se numără biletele plătite ale contului,
+    rezervările lui vechi și liniile de autobuz din coș; la un coș fără cont, doar coșul."""
+    from app.buses import bookings
+    from app.core import bus as core_bus
+    from app.core.store import store as core_store
+
+    mine_sel = dict(selection)
+    day = selection.get("date")
+    base = split_run(selection.get("run") or "")[0] if selection.get("run") else None
+    same = (lambda s: s.get("kind") == "free" and s.get("date") == day) if not base else \
+        (lambda s: split_run(s.get("run") or "")[0] == base)
+    # liniile de autobuz din coș, fără linia schimbată acum și fără cele identice (sunt deja în `qty`)
+    lines = [it for it in cart.get("items", []) if it["uid"] != exclude_uid
+             and core_bus.is_bus(core_store.products.get(it["sku"])) and (it.get("selection") or {}) != mine_sel]
+    in_cart_same = sum(it["qty"] for it in lines if it["sku"] == sku and same(it.get("selection") or {}))
+    in_cart_day = sum(it["qty"] for it in lines if (it.get("selection") or {}).get("date") == day)
+    paid_same = paid_day = 0
+    user_id = cart.get("user_id")
+    if user_id:
+        for t in core_bus.tickets_of(user_id):
+            if t["status"] == "cancelled":
+                continue
+            paid_day += t.get("date") == day
+            paid_same += t["sku"] == sku and same({"kind": t.get("kind"), "date": t.get("date"), "run": t.get("run_id")})
+        for b in bookings._active(user_id=user_id, service_date=day):
+            paid_day += 1
+            paid_same += (b["run_id"] or "") == base if base else (b["kind"] == "free" and b["line"] == line_of(sku))
+    if paid_same + in_cart_same + qty > bookings.MAX_PER_RUN:
+        what = "locuri pe plecarea asta" if base else "bilete nerezervate pe linia asta, în ziua asta"
+        raise Conflict(f"Poți lua cel mult {bookings.MAX_PER_RUN} {what}.")
+    if paid_day + in_cart_day + qty > bookings.MAX_PER_DAY:
+        raise Conflict(f"Poți avea cel mult {bookings.MAX_PER_DAY} bilete de autobuz într-o zi.")
+
+
+def check_availability(sku: str, qty: int, selection: dict, cart: dict | None = None, exclude_uid: str | None = None) -> None:
     from app.buses import bookings
 
     # doar produsele liniilor mele (buses.json); altele (de exemplu cele din testele nucleului) au regulile lor
@@ -59,6 +95,9 @@ def check_availability(sku: str, qty: int, selection: dict) -> None:
     now = sc.now()
     if day < (now - timedelta(hours=6)).date() or day > LAST_DAY:
         raise Invalid("Se poate rezerva doar de azi până la sfârșitul sezonului.")
+
+    if cart is not None:
+        _limits(sku, qty, selection, cart, exclude_uid)
 
     if kind == "free":
         bus_cfg = sc.data()["bus"]

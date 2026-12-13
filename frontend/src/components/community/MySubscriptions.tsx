@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom'
 import { getMySubscriptions, unsubscribe } from '../../api/client'
 import type { ArtistHub, Subscription } from '../../api/types'
 import { useAuth } from '../../state/AuthContext'
-import { formatRon } from '../discovery/format'
 import { toast } from '../ui/Toast'
 import { ArtistAvatar } from './Avatar'
 import { useLoad } from './useCommunity'
@@ -35,7 +34,6 @@ export default function MySubscriptions({ hubs, onChanged }: { hubs: ArtistHub[]
       <ul className="mt-3 space-y-1">
         {active.map((s) => {
           const h = hubs.find((x) => x.artist.slug === s.artist_slug)
-          const tier = h?.tiers.find((t) => t.id === s.tier_id)
           const name = h?.artist.name ?? s.artist_slug
           return (
             <li key={s.artist_slug} className="flex items-center gap-3 py-1.5">
@@ -43,7 +41,7 @@ export default function MySubscriptions({ hubs, onChanged }: { hubs: ArtistHub[]
               <span className="min-w-0 flex-1">
                 <Link to={`/artist/${s.artist_slug}`} className="block truncate font-semibold hover:text-primary">{name}</Link>
                 <span className="block truncate text-[13px] text-faint">
-                  {tier ? `${tier.name} · ${formatRon(tier.price_month)}/lună` : 'Abonat'}
+                  Abonat · gratuit
                 </span>
               </span>
               <button type="button" onClick={() => cancel(s.artist_slug, name)} disabled={busy === s.artist_slug}

@@ -28,11 +28,22 @@ export default function Dialog({ open, onClose, title, description, children, fo
   const titleId = useId()
   const descId = useId()
 
+  // focusul se întoarce la butonul care a deschis dialogul, și când dialogul dispare din pagină deschis
+  const opener = useRef<HTMLElement | null>(null)
   useEffect(() => {
     const d = ref.current
     if (!d) return
-    if (open && !d.open) d.showModal()
-    else if (!open && d.open) d.close()
+    if (open && !d.open) {
+      opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      d.showModal()
+    } else if (!open && d.open) d.close()
+    if (!open) return
+    return () => {
+      const back = opener.current
+      opener.current = null
+      if (d.open) d.close()
+      if (back?.isConnected) back.focus({ preventScroll: true })
+    }
   }, [open])
 
   return (

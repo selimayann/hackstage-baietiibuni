@@ -20,6 +20,7 @@ export default function ChildSafety({ userId, parents, onChange }: { userId: num
   const me = usePoll(getMyLocation, 15000, REFRESH_ON)
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [sendError, setSendError] = useState<string | null>(null)
   if (safety.unavailable || parents.length === 0) return null
 
   const sos = safety.data?.sos ?? null
@@ -27,17 +28,20 @@ export default function ChildSafety({ userId, parents, onChange }: { userId: num
   const sharing = !!me.data?.sharing
   const myZone = me.data?.place?.zone ?? null
   const who = parents.map((p) => p.first_name).join(' și ')
+  const many = parents.length > 1
   const limit = safety.data?.daily_limit ?? null
   const spent = safety.data?.spent_today ?? 0
 
   const send = async (note?: string) => {
     setBusy(true)
+    setSendError(null)
     try {
       await askForHelp(note)
       setAsking(false)
       safety.reload()
     } catch (e) {
-      fail(e)
+      // dialogul e în top layer, deci un toast ar sta sub fundal: eroarea se arată în dialog
+      setSendError(e instanceof Error ? e.message : 'Încearcă din nou.')
     } finally {
       setBusy(false)
     }
@@ -46,7 +50,7 @@ export default function ChildSafety({ userId, parents, onChange }: { userId: num
     setBusy(true)
     try {
       await closeHelp(userId)
-      toast({ title: 'Ai închis cererea', body: `${who} a fost anunțat că ești bine.` })
+      toast({ title: 'Ai închis cererea', body: `${who} ${many ? 'au fost anunțați' : 'a fost anunțat'} că ești bine.` })
       safety.reload()
     } catch (e) {
       fail(e)
@@ -65,7 +69,7 @@ export default function ChildSafety({ userId, parents, onChange }: { userId: num
         <section role="status" className="fam-sos flex flex-wrap items-center gap-4 p-5 text-white">
           <span className="fam-sos__dot"><LifeBuoy aria-hidden className="size-7" /></span>
           <div className="min-w-0 flex-1 basis-56">
-            <h2 className="text-2xl leading-tight font-bold">{sos.ack_by ? `${sos.ack_by} vine la tine` : `${who} a primit cererea ta`}</h2>
+            <h2 className="text-2xl leading-tight font-bold">{sos.ack_by ? `${sos.ack_by} vine la tine` : `${who} ${many ? 'au primit' : 'a primit'} cererea ta`}</h2>
             <p className="mt-1 text-white/85">
               Trimisă <time dateTime={sos.at}>{timeAgo(sos.at)}</time>. {sos.ack_by ? 'Rămâi unde ești.' : 'Așteaptă puțin, apare aici când pornește spre tine.'}
               {!sharing && ' Nu îți împarți locația, deci nu te vede pe hartă.'}
@@ -113,15 +117,20 @@ export default function ChildSafety({ userId, parents, onChange }: { userId: num
       )}
 
       <Dialog
-        open={asking} onClose={() => setAsking(false)} size="sm" title="Trimiți cererea de ajutor?"
+        open={asking} onClose={() => { setAsking(false); setSendError(null) }} size="sm" title="Trimiți cererea de ajutor?"
         description={`${who} primește acum o alertă${sharing ? ', cu locul tău' : ''}. Dacă e urgent, mergi și la un punct de prim ajutor sau la un om din echipă.`}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setAsking(false)}>Renunță</Button>
+            <Button variant="ghost" onClick={() => { setAsking(false); setSendError(null) }}>Renunță</Button>
             <Button variant="danger" loading={busy} onClick={() => send()}>Trimite acum</Button>
           </>
         }
       >
+        {sendError && (
+          <p role="alert" className="mb-3 rounded-xl bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">
+            Cererea n-a plecat: {sendError} Încearcă din nou sau mergi la un om din echipă.
+          </p>
+        )}
         <p className="text-sm font-semibold">Sau spune-i și ce s-a întâmplat</p>
         <div className="mt-2 flex flex-col gap-2">
           {REASONS.map((r) => (

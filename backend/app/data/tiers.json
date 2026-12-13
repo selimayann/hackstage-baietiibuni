@@ -1,5 +1,5 @@
 {
-  "_comment": "Owner: Ayan. Nivelurile de abonament, aceleași pentru fiecare artist. Plata e SIMULATĂ.",
+  "_comment": "Owner: Ayan. Rezerva pentru beneficiile abonării, dacă lipsește hub-ul artistului. Abonarea e GRATUITĂ: prețurile de aici nu se mai folosesc, iar nivelurile se strâng într-unul singur (app/core/subscriptions.py).",
   "tiers": [
     {
       "id": "fan",

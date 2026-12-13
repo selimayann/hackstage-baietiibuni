@@ -289,8 +289,8 @@ Content-Type: application/json
 | GET | `/rewards` | public. `Reward[]`. |
 | POST | `/rewards/{id}/redeem` | Cheltuie puncte. 409 dacă nu ajung sau stocul e zero; 403 dacă e doar pentru abonați. |
 | POST | `/referral/claim` `{code}` | Codul unui prieten: amândoi primesc puncte. O singură dată pe cont. |
-| GET | `/artists/{slug}/tiers` | public. `SubscriptionTier[]`, aceleași ca în hub-ul artistului (vin din `app/community`). Un artist fără hub nu are niveluri, deci nici abonamente. |
-| POST | `/artists/{slug}/subscribe` `{tier_id}` | Abonare cu plată simulată. Întoarce `Subscription`. Prima abonare la un artist dă 200 de puncte. |
+| GET | `/artists/{slug}/tiers` | public. `SubscriptionTier[]`: **abonarea e gratuită**, deci lista are un singur nivel („Abonat”, `price_month` 0, cu toate beneficiile), același ca în hub-ul artistului. Un artist fără hub are lista goală, deci nu are abonare. |
+| POST | `/artists/{slug}/subscribe` | Abonare gratuită, fără plată și fără corp (`tier_id` e ignorat, dacă vine). Întoarce `Subscription`. Prima abonare la un artist dă 200 de puncte. Beneficiile (postări în premieră, presale, recompense pentru abonați) sunt doar ale abonaților. |
 | DELETE | `/artists/{slug}/subscribe` | Renunță la abonament. |
 | GET | `/me/subscriptions` | `Subscription[]`. |
 
@@ -339,7 +339,7 @@ Content-Type: application/json
 |---|---|---|
 | GET | `/organizer/crowd` | `CrowdOverview`: zonele (cu `audience`, adică câți ar primi oferta, și `stand`), sugestiile din prognoză, campaniile, încasările, `outside` și `inside` |
 | GET | `/organizer/crowd/preview?audience=&from_zone=` | `{count}`: câți primesc, înainte de trimitere |
-| POST | `/organizer/crowd/campaigns` | `CrowdCampaignInput` → `CrowdCampaign`. Fără `send_at` se trimite acum; cu `send_at` se programează (ora fără fus e ora României) |
+| POST | `/organizer/crowd/campaigns` | `CrowdCampaignInput` → `CrowdCampaign`. Fără `send_at` se trimite acum; cu `send_at` se programează (ora fără fus e ora României). Cu `sku` (#316), reducerea e doar la produsul acela al standului (422 dacă nu se vinde la standul zonei); campania întoarce `sku` și `item_name` |
 | DELETE | `/organizer/crowd/campaigns/{id}` | Anulează o campanie programată (409 dacă a plecat) |
 
 - **`audience`:**

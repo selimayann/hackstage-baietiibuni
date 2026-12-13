@@ -58,13 +58,22 @@ export default function ParentHQ({ list, people, onRemove, reload }: Props) {
 
   const me = usePoll(getMyLocation, 15000, REFRESH_ON)
   const zones = usePoll(() => getZones(NIBIRU), 30000)
-  const day = usePoll(() => getChildDay(child.user_id), 6000, REFRESH_ON)
-  // la schimbarea copilului, ziua se cere din nou
+  const day = usePoll(() => getChildDay(child.user_id).then((d) => ({ ...d, for: child.user_id })), 6000, REFRESH_ON)
+  // ziua altui copil nu se arată cât timp vine cea nouă
+  const dayData = day.data?.for === child.user_id ? day.data : undefined
+  // la schimbarea copilului, ziua se cere din nou (nu și la prima încărcare, pe care o face deja usePoll)
   const dayReload = day.reload
-  useEffect(() => dayReload(), [child.user_id, dayReload])
+  const dayFor = useRef(child.user_id)
+  useEffect(() => {
+    if (dayFor.current === child.user_id) return
+    dayFor.current = child.user_id
+    dayReload()
+  }, [child.user_id, dayReload])
 
   const [route, setRoute] = useState(false)
-  const [minutes, setMinutes] = useState<number | null>(null)
+  // minutele de mers țin de copilul pentru care s-au calculat: la alt copil, drumul se calculează din nou
+  const [walk, setWalk] = useState<{ id: number; minutes: number | null } | null>(null)
+  const minutes = walk?.id === child.user_id ? walk.minutes : null
   const [no3d, setNo3d] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const [topUp, setTopUp] = useState(false)
@@ -154,7 +163,7 @@ export default function ParentHQ({ list, people, onRemove, reload }: Props) {
               </Button>
             )}
             <Button variant="secondary" loading={busy === 'close'} onClick={() => run('close', () => closeHelp(child.user_id), () => toast({ title: 'Alerta e închisă', body: `${name} a fost anunțat.` }))} icon={<Check aria-hidden className="size-4" />}>
-              {sos.ack_by ? 'Am ajuns la el' : 'E în regulă, închide'}
+              {sos.ack_by ? 'Am ajuns' : 'E în regulă, închide'}
             </Button>
           </div>
         </section>
@@ -167,14 +176,14 @@ export default function ParentHQ({ list, people, onRemove, reload }: Props) {
             <div className="grid size-full place-items-center p-8 text-center">
               <p className="max-w-xs text-muted">
                 Dispozitivul tău nu poate desena harta 3D.{' '}
-                {place ? <span className="font-semibold text-ink">{name} e {placePhrase(place)}.</span> : `Locul lui ${name} nu e împărțit.`}
+                {place ? <span className="font-semibold text-ink">{name} e {placePhrase(place)}.</span> : `${name} nu își împarte locația.`}
               </p>
             </div>
           ) : (
             <Suspense fallback={<div className="grid size-full place-items-center"><PageSpinner label="Se pregătește harta…" /></div>}>
               <LiveMap3D
                 planet={NIBIRU} zones={zones.data ?? []} people={onMap} focus={place?.zone ? String(child.user_id) : null}
-                onFocus={(id) => id !== 'me' && pick(Number(id))} routeFrom={route && place?.zone ? startZone : null} onMinutes={setMinutes}
+                onFocus={(id) => id !== 'me' && pick(Number(id))} routeFrom={route && place?.zone ? startZone : null} onMinutes={(m) => setWalk({ id: child.user_id, minutes: m })}
                 onBroken={() => setNo3d(true)} className="absolute inset-0 size-full"
               />
             </Suspense>
@@ -195,25 +204,25 @@ export default function ParentHQ({ list, people, onRemove, reload }: Props) {
               ) : (
                 <>
                   <MapPinOff aria-hidden className="size-4 shrink-0 text-muted" />
-                  <span className="truncate">{person?.sharing ? `${name} își împarte locația, dar nu a fost văzut încă` : `${name} nu își împarte locația`}</span>
+                  <span className="truncate">{person?.sharing ? `${name} își împarte locația, dar încă nu apare pe hartă` : `${name} nu își împarte locația`}</span>
                 </>
               )}
             </p>
             {place && level && level !== 'ok' && (
               <p className="fam-glass rounded-full px-3 py-1.5 text-xs font-semibold text-white">
                 <span aria-hidden className="mr-1.5 inline-block size-2 rounded-full align-middle" style={{ background: LEVELS[level].color }} />
-                Zona lui: {LEVELS[level].label.toLowerCase()} <span className="font-normal text-white/70">(date simulate)</span>
+                Zona: {LEVELS[level].label.toLowerCase()} <span className="font-normal text-white/70">(date simulate)</span>
               </p>
             )}
           </div>
 
-          {place?.zone && (
+          {place?.zone && !no3d && (
             <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end gap-2 p-3 pr-16 [&>*]:pointer-events-auto">
               {route ? (
                 <p className="fam-glass flex items-center gap-3 rounded-3xl py-2.5 pr-2 pl-4 text-white">
                   <Footprints aria-hidden className="size-5 shrink-0 text-primary" />
                   <span>
-                    <span className="block text-lg leading-tight font-bold">{minutes ? `${minutes} min pe jos` : 'Ești lângă el'}</span>
+                    <span className="block text-lg leading-tight font-bold">{minutes === null ? 'Calculez drumul…' : minutes === 0 ? 'Ești chiar lângă' : `${minutes} min pe jos`}</span>
                     <span className="block text-xs text-white/75">până la {name}, {myZone ? `din locul tău (${zoneLabel(NIBIRU, myZone)})` : `de la ${zoneLabel(NIBIRU, GATE_ZONE)}`}</span>
                   </span>
                   <button type="button" aria-label="Ascunde drumul" onClick={() => setRoute(false)} className="grid size-11 place-items-center rounded-full hover:bg-white/10">
@@ -250,11 +259,11 @@ export default function ParentHQ({ list, people, onRemove, reload }: Props) {
               </div>
             </div>
             <div className="mt-5 grid grid-cols-2 gap-2">
-              <Button variant="secondary" disabled={!place?.zone} onClick={() => setRoute(true)} icon={<Navigation aria-hidden className="size-4" />}>
-                Du-mă la el
+              <Button variant="secondary" disabled={!place?.zone || no3d} onClick={() => setRoute(true)} icon={<Navigation aria-hidden className="size-4" />}>
+                Du-mă acolo
               </Button>
               <Button variant="secondary" onClick={() => setCalling(true)} icon={<BellRing aria-hidden className="size-4" />}>
-                Cheamă-l
+                Cheamă
               </Button>
             </div>
           </section>
@@ -277,7 +286,7 @@ export default function ParentHQ({ list, people, onRemove, reload }: Props) {
               {QUICK_TOPUP.map((a) => (
                 <button
                   key={a} type="button" disabled={busy !== null}
-                  onClick={() => run(`top${a}`, () => topUpWallet(a, child.user_id), () => toast({ title: `Ai pus ${formatRON(a)} pe brățara lui ${name}`, body: `${name} a primit notificare. Plată simulată.`, tone: 'success' }))}
+                  onClick={() => run(`top${a}`, () => topUpWallet(a, child.user_id), () => toast({ title: `${name} a primit ${formatRON(a)} pe brățară`, body: 'I-am trimis și o notificare. Plată simulată.', tone: 'success' }))}
                   className="min-h-11 rounded-full bg-primary px-4 text-sm font-bold text-on-primary transition-transform hover:bg-primary-hover active:scale-95 disabled:opacity-60"
                 >
                   + {a} lei
@@ -318,10 +327,10 @@ export default function ParentHQ({ list, people, onRemove, reload }: Props) {
       {/* ------------------------------------------------ ziua copilului */}
       <section aria-labelledby="fam-zi" className="rounded-[28px] bg-surface p-5 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="fam-zi" className="text-2xl font-bold">Ziua lui {name}</h2>
+          <h2 id="fam-zi" className="text-2xl font-bold">Ziua de azi: {name}</h2>
           <p className="text-sm text-muted">Ultimele 24 de ore. La plăți vezi suma, nu și ce a cumpărat.</p>
         </div>
-        <DayList events={day.data?.events} loading={day.loading} error={day.error} name={name} />
+        <DayList key={child.user_id} events={dayData?.events} loading={day.loading} error={day.error} name={name} />
 
         <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-4">
           <Button variant="secondary" size="sm" to="/transport" icon={<Bus aria-hidden className="size-4" />}>Rezervă autobuzul</Button>
@@ -336,7 +345,7 @@ export default function ParentHQ({ list, people, onRemove, reload }: Props) {
           child={child} onClose={() => setTopUp(false)}
           onDone={(amount) => {
             setTopUp(false)
-            toast({ title: `Ai pus ${formatRON(amount)} pe brățara lui ${name}`, body: `${name} a primit notificare. Plată simulată.`, tone: 'success' })
+            toast({ title: `${name} a primit ${formatRON(amount)} pe brățară`, body: 'I-am trimis și o notificare. Plată simulată.', tone: 'success' })
             reload()
             day.reload()
           }}
@@ -418,21 +427,24 @@ function CallDialog({ child, myZone, onClose }: { child: FamilyMember; myZone: s
   const [zone, setZone] = useState<string>(myZone && NIBIRU_ZONES.some((z) => z.zone === myZone) ? myZone : GATE_ZONE)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const send = async () => {
     setBusy(true)
+    setError(null)
     try {
       await callChild(child.user_id, zone, note.trim() || undefined)
-      toast({ title: `L-ai chemat pe ${child.first_name}`, body: `Primește acum notificarea, cu drumul până la ${zoneLabel(NIBIRU, zone)}.`, tone: 'success' })
+      toast({ title: `Chemarea a plecat la ${child.first_name}`, body: `Primește acum notificarea, cu drumul până la ${zoneLabel(NIBIRU, zone)}.`, tone: 'success' })
       onClose()
     } catch (e) {
-      fail(e)
+      // dialogul e în top layer: un toast ar rămâne ascuns sub fundal
+      setError(e instanceof Error ? e.message : 'Încearcă din nou.')
     } finally {
       setBusy(false)
     }
   }
   return (
     <Dialog
-      open onClose={onClose} title={`Cheamă-l pe ${child.first_name}`} size="sm"
+      open onClose={onClose} title={`Cheamă: ${child.first_name}`} size="sm"
       description={`${child.first_name} primește o notificare și vede drumul pe hartă. Îți răspunde cu „Vin acum”.`}
       footer={
         <>
@@ -441,6 +453,11 @@ function CallDialog({ child, myZone, onClose }: { child: FamilyMember; myZone: s
         </>
       }
     >
+      {error && (
+        <p role="alert" className="mb-3 rounded-xl bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">
+          Chemarea n-a plecat: {error}
+        </p>
+      )}
       <p id="fam-unde" className="text-sm font-semibold">Unde vă vedeți</p>
       <div role="radiogroup" aria-labelledby="fam-unde" className="mt-2 flex flex-wrap gap-2">
         {NIBIRU_ZONES.map((z) => (

@@ -1,10 +1,10 @@
 // Owner: Onete. Harta 3D cu tot ce ține de ea: planetele, filtrele, căutarea, fișa locului, drumul și ecranul complet.
 // Se încarcă separat (lazy), doar când omul deschide harta 3D.
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Maximize, Minimize } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { getLive, getPlanets, getZones } from '../../../api/client'
 import type { CrowdLevel, PlaceCategory } from '../../../api/types'
 import { cn, ErrorState, PageSpinner } from '../../ui'
+import { FULL_CLASS, FullscreenButton, useMapFullscreen } from '../../drum/fullscreen'
 import { LEVEL_IDS, LEVELS } from '../../festival/levels'
 import { useLive } from '../../festival/useLive'
 import { CATEGORIES, GROUPS } from '../categories'
@@ -108,19 +108,17 @@ export default function Explorer({ planet, onPlanet, group, onGroup, category, c
   }
   const chip = 'shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold bg-canvas/85 text-ink ring-1 ring-white/20 ring-inset aria-pressed:bg-primary aria-pressed:text-on-primary'
 
-  const box = useRef<HTMLDivElement>(null)
+  // pe tot ecranul (Robert, același mecanism ca la plan și autobuze): merge și pe iPhone, unde browserul n-are
+  // ecran complet pentru o hartă; acolo harta acoperă doar pagina
+  const fs = useMapFullscreen<HTMLDivElement>()
+  const box = fs.ref
   useMapWheel(box)
-  const [full, setFull] = useState(false)
+  const full = fs.full
   const row = useActiveInView<HTMLElement>(planet, sky.data, full)
-  useEffect(() => {
-    const change = () => setFull(!!document.fullscreenElement)
-    document.addEventListener('fullscreenchange', change)
-    return () => document.removeEventListener('fullscreenchange', change)
-  }, [])
 
   if (error !== undefined) return <ErrorState error={error} onRetry={() => { void sky.reload(); void place.reload() }} />
   return (
-    <div ref={box} className={cn('relative overflow-hidden bg-canvas select-none', className)}> {/* select-none: în Safari, trasul de hartă selecta textul și o colora toată */}
+    <div ref={box} className={cn('relative overflow-hidden bg-canvas select-none', full ? FULL_CLASS : className)}> {/* select-none: în Safari, trasul de hartă selecta textul și o colora toată */}
       {!(sky.data && place.data) && <PageSpinner label="Se încarcă harta…" />}
       {sky.data && place.data && <Map3D key={planet} planet={planet} world={place.data.world} spots={spots} shown={(s) => !categories || categories.includes(s.category)} selected={selected} onSelect={setSelected} crowd={crowd} rings={rings} from={from} routeZones={routeZones} mode={short ? 'short' : spot?.category === 'medical' ? 'fast' : 'calm'} onRoute={setTrip} onStats={debug ? setStats : undefined} onBroken={onBroken} className="size-full" />}
       <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-2 p-3 [&>*]:pointer-events-auto">
@@ -149,7 +147,7 @@ export default function Explorer({ planet, onPlanet, group, onGroup, category, c
           </ul>
         )}
       </div>
-      {document.fullscreenEnabled && <button type="button" aria-label={full ? 'Ieși din ecran complet' : 'Ecran complet'} title={full ? 'Ieși din ecran complet' : 'Ecran complet'} onClick={() => void (full ? document.exitFullscreen() : box.current?.requestFullscreen())} className="absolute top-3 right-3 grid size-11 place-items-center rounded-full bg-canvas/85 text-ink ring-1 ring-white/20 ring-inset hover:bg-canvas [&_svg]:size-5">{full ? <Minimize aria-hidden /> : <Maximize aria-hidden />}</button>}
+      <FullscreenButton full={full} onClick={fs.toggle} className="absolute top-3 right-3" />
       {spot && (
         <aside className="absolute bottom-3 left-3 max-w-80 rounded-3xl bg-canvas/85 p-4 text-sm ring-1 ring-white/20 ring-inset max-sm:right-18">
           {hasLogo(spot.slug) && <span aria-hidden className="float-right ml-3 size-14 rounded-xl bg-white" style={logoStyle(spot.slug)} />}

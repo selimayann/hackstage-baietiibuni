@@ -80,11 +80,12 @@ def buses(now: datetime | None = None) -> list[dict]:
     for r in active_runs(now):
         real = _real_fresh(r["id"], now)
         for k in range(r["buses"]):
+            occ = bookings.bus_occupancy(r, k + 1)  # cât e de plin, pe hartă (culoarea și eticheta)
             if k == 0 and real:
                 nxt = _next_stop_real(r, real)
                 out.append({"run_id": r["id"], "line": r["line"], "color": r["color"], "direction": r["direction"],
                             "bus": 1, "lat": real["lat"], "lng": real["lng"], "heading": real.get("heading"),
-                            "live": True, "seen_at": real["at"], **nxt})
+                            "live": True, "seen_at": real["at"], "occupancy": occ, **nxt})
                 continue
             pos = _on_route(r, now - timedelta(minutes=STAGGER_MIN * k))
             if not pos:
@@ -92,7 +93,7 @@ def buses(now: datetime | None = None) -> list[dict]:
             s = r["stops"][pos["next"]]
             out.append({"run_id": r["id"], "line": r["line"], "color": r["color"], "direction": r["direction"],
                         "bus": k + 1, "lat": round(pos["lat"], 6), "lng": round(pos["lng"], 6), "heading": pos["heading"],
-                        "live": False, "seen_at": None, "next_stop": s["slug"], "next_stop_name": s["name"],
+                        "live": False, "seen_at": None, "occupancy": occ, "next_stop": s["slug"], "next_stop_name": s["name"],
                         "next_at": (datetime.fromisoformat(s["at"]) + timedelta(minutes=STAGGER_MIN * k)).isoformat(timespec="minutes")})
     return out
 

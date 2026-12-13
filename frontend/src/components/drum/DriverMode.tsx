@@ -9,7 +9,8 @@ import { getMyBus as getDriverBus, type BusView } from '../../api/staff'
 import BusSeatMap from '../account/BusSeatMap'
 import {
   driverFinish, driverPosition, driverScan, driverStart, getDepartures, getDriver, hhmm,
-  type BusBooking, type BusLines, type BusRun, type Departure, type ScanResult,
+  LEVEL_COLOR, LEVEL_LABEL,
+  type BusBooking, type BusLines, type BusOccupancy, type BusRun, type Departure, type ScanResult,
 } from './busApi'
 import { serviceDay } from './day'
 
@@ -29,6 +30,8 @@ const metersBetween = (a: GeolocationCoordinates, b: GeolocationCoordinates) => 
 export default function DriverMode({ lines }: { lines: BusLines }) {
   const [run, setRun] = useState<BusRun | null>(null)
   const [passengers, setPassengers] = useState<BusBooking[]>([])
+  // cât e de plin fiecare autobuz al cursei: scaune rezervate, în picioare, nerezervați urcați
+  const [occupancy, setOccupancy] = useState<(BusOccupancy & { bus: number })[]>([])
   const [line, setLine] = useState(lines.lines[0].slug)
   const [direction, setDirection] = useState<'to' | 'back'>('to')
   const [deps, setDeps] = useState<Departure[]>([])
@@ -45,7 +48,10 @@ export default function DriverMode({ lines }: { lines: BusLines }) {
   // după o scanare bună: schița autobuzului (Ayan) cu locul celui care a urcat
   const [seatView, setSeatView] = useState<{ view: BusView; seat: number | null } | null>(null)
 
-  const refresh = useCallback(() => getDriver().then((d) => { setRun(d.run); setPassengers(d.passengers) }).catch(() => {}), [])
+  const refresh = useCallback(
+    () => getDriver().then((d) => { setRun(d.run); setPassengers(d.passengers); setOccupancy(d.occupancy ?? []) }).catch(() => {}),
+    [],
+  )
   useEffect(() => {
     void refresh()
   }, [refresh])
@@ -213,6 +219,27 @@ export default function DriverMode({ lines }: { lines: BusLines }) {
           </Button>
         )}
       </form>
+
+      {occupancy.length > 0 && (
+        <ul className="grid gap-2 sm:grid-cols-2" aria-label="Cât e de plin autobuzul">
+          {occupancy.map((o) => (
+            <li key={o.bus} className="rounded-2xl bg-surface p-3 text-sm">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="font-semibold text-ink">{occupancy.length > 1 ? `Autobuzul ${o.bus}` : 'Autobuzul tău'}</span>
+                <span style={{ color: LEVEL_COLOR[o.level] }} className="font-semibold">{LEVEL_LABEL[o.level]}</span>
+              </div>
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-line" role="meter" aria-valuemin={0} aria-valuemax={100}
+                aria-valuenow={Math.round(o.share * 100)} aria-label="Locuri vândute">
+                <div className="h-full rounded-full" style={{ width: `${Math.min(100, o.share * 100)}%`, background: LEVEL_COLOR[o.level] }} />
+              </div>
+              <p className="mt-2 text-muted">
+                {o.reserved}/{o.reserved_total} scaune rezervate · {o.standing}/{o.standing_total} în picioare
+                {o.free_on_board ? ` · ${o.free_on_board} urcați cu nerezervat` : ''}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <div>
         <h3 className="mb-2 font-semibold text-ink">Pasageri cu loc pe cursa asta ({passengers.length})</h3>

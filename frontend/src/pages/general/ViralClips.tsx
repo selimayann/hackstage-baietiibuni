@@ -87,9 +87,14 @@ function CodeCard({ tag, hashtag }: { tag: string; hashtag: string }) {
         variant="secondary"
         icon={copied ? <Check className="size-4" /> : <Copy className="size-4" />}
         onClick={async () => {
-          await navigator.clipboard?.writeText(text)
-          setCopied(true)
-          window.setTimeout(() => setCopied(false), 2000)
+          try {
+            if (!navigator.clipboard) throw new Error('fără clipboard')
+            await navigator.clipboard.writeText(text)
+            setCopied(true)
+            window.setTimeout(() => setCopied(false), 2000)
+          } catch {
+            toast({ title: 'Nu am putut copia', body: `Scrie codul de mână: ${text}` })
+          }
         }}
       >
         {copied ? 'Copiat' : 'Copiază'}

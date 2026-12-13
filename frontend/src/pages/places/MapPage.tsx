@@ -131,8 +131,13 @@ export default function MapPage() {
       const start = from ?? zoneTrip.data?.me
       return start && routeBetween(start, toZone, options)
     }
+    // /harta?loc=poarta-de-acces-1&de=dabo: drumul de la un loc la altul (îl cere Helios, când omul spune unde e)
+    const spot = !goal && from && placeSlug ? places.find((p) => p.slug === placeSlug) : undefined
+    if (from && spot && spot.slug !== from.slug) return routeBetween(from, spot, options)
     return from && goal && from.category !== goal ? nearestRoute(from, places.filter((p) => p.category === goal), options) : undefined
-  }, [places, site, fromSlug, goal, toZone, zoneTrip.data, routeZones, short, buying, start, chosenSlug])
+  }, [places, site, fromSlug, placeSlug, goal, toZone, zoneTrip.data, routeZones, short, buying, start, chosenSlug])
+  /** drumul între două locuri alese din link, fără apă/prim ajutor, zonă sau stand: are nota lui scurtă, nu un panou */
+  const plainRoute = route && !goal && !toZone && !buying ? route : undefined
   const selectedSlug = toZone ? undefined : buying ? chosenSlug : (route?.to.slug ?? placeSlug)
   const selected = places.find((p) => p.slug === selectedSlug)
   const list = useRef<HTMLUListElement>(null)
@@ -295,6 +300,14 @@ export default function MapPage() {
       {goal && data && <RoutePanel goal={goal} places={places} from={route?.from.slug ?? ''} route={route} short={short} onShort={setShort} onFrom={(slug) => routeFrom(slug, goal)} />}
       {toZone && data && (
         <RoutePanel goal={toZone} places={places} from={fromMe ? '' : (route?.from.slug ?? '')} fromMe={fromMe} route={route} short={short} onShort={setShort} onFrom={(slug) => routeFrom(slug, toZone.slug)} onClose={() => select(null)} />
+      )}
+      {plainRoute && (
+        <p aria-live="polite" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-3">
+          <span>
+            Drumul de la <strong>{plainRoute.from.name}</strong> până la <strong>{plainRoute.to.name}</strong>: cam {Math.max(1, plainRoute.minutes)} min pe jos.
+          </span>
+          <button type="button" onClick={() => select(null)} className="min-h-11 rounded-full border border-line-strong px-4 text-sm font-semibold hover:bg-canvas">Închide drumul</button>
+        </p>
       )}
       {zoneSlug && zoneTrip.error !== undefined && <ErrorState className="mt-4" error={zoneTrip.error} onRetry={zoneTrip.reload} />}
       {zoneTrip.data && !toZone && (

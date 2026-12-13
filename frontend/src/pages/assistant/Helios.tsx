@@ -9,6 +9,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEve
 import { Link, useNavigate } from 'react-router-dom'
 import { useZirkaVoice } from '../../components/assistant/useZirkaVoice'
 import { useCart } from '../../state/CartContext'
+import { useAuth } from '../../state/AuthContext'
 import { chatStream, getLive } from '../../api/client'
 import { isOffline, nextPrompts, offlineAnswer, warmOffline } from '../../components/assistant/offline'
 import { usePressToTalk } from '../../components/assistant/pressToTalk'
@@ -27,10 +28,10 @@ import { FollowUps, OfflineTiles } from '../../components/assistant/Suggestions'
 const SUGGESTIONS = ['Unde e Lena?', 'Cine cântă acum?', 'Unde găsesc apă?', 'Am vreo reducere la mâncare?']
 const CHIP_DOTS = ['bg-pop-lime', 'bg-pop-cyan', 'bg-pop-coral', 'bg-pop-pink']
 const LABEL: Record<ZirkaOrbState, string> = {
-  idle: 'La dispoziția dumneavoastră',
-  listening: 'Vă ascult…',
+  idle: 'Sunt aici',
+  listening: 'Te ascult…',
   thinking: 'Procesez…',
-  speaking: 'Vă răspund',
+  speaking: 'Îți răspund',
 }
 
 export default function Helios() {
@@ -54,9 +55,11 @@ export default function Helios() {
   const crowdTip = tip && { text: tip.text, to: tip.to }
   const [liveStatus, setLiveStatus] = useState<string | null>(null)
   const navigate = useNavigate()
+  // biletele și prietenii se salvează pentru folosirea offline doar pentru un cont logat (#322: altfel 401 în consolă)
+  const { user } = useAuth()
   useEffect(() => {
-    if (navigator.onLine) void warmOffline(true)
-  }, [])
+    if (navigator.onLine) void warmOffline(!!user)
+  }, [user])
   const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine)
   useEffect(() => {
     const on = () => setOnline(true)
@@ -211,7 +214,7 @@ export default function Helios() {
         }}
       />
       <section className="relative mx-auto flex max-w-2xl flex-col items-center px-4 pt-8 pb-16 text-center sm:pt-12">
-        <p className="text-sm font-semibold text-faint">Asistentul dumneavoastră de festival</p>
+        <p className="text-sm font-semibold text-faint">Asistentul tău de festival</p>
         <h1 className="mt-1 font-display text-6xl leading-none font-bold tracking-tighter sm:text-7xl">
           Helios<span className="text-wave">.</span>
         </h1>
@@ -258,7 +261,7 @@ export default function Helios() {
         <div ref={logRef} aria-live="polite" className="mt-8 max-h-72 w-full space-y-3 overflow-y-auto overscroll-contain px-1 text-left [scrollbar-color:var(--color-line-strong)_transparent] [scrollbar-width:thin]">
           {messages.length === 0 && !voice.interim && (
             <p className="mx-auto max-w-sm text-center text-[15px] leading-relaxed text-muted">
-              Țineți apăsat pe microfon și spuneți: unde vă sunt prietenii, cine cântă, unde e apă.
+              Ține apăsat pe microfon și zi: unde ți-s prietenii, cine cântă, unde e apă.
             </p>
           )}
           {messages.slice(-4).map((m, i) => (

@@ -69,9 +69,9 @@ export function DesignDialog({ design, options, onClose, onBought }: {
 function DesignCard({ d, options, onOpen, children }: { d: MerchDesign; options: MerchOptions; onOpen?: () => void; children?: React.ReactNode }) {
   return (
     <Card as="li" padding="sm" interactive={!!onOpen} className="flex flex-col">
-      <button type="button" onClick={onOpen} disabled={!onOpen} className="block rounded-2xl bg-canvas p-3 text-left disabled:cursor-default"
+      <button type="button" onClick={onOpen} disabled={!onOpen} className="block overflow-hidden rounded-2xl bg-canvas text-left disabled:cursor-default"
         aria-label={onOpen ? `Vezi ${d.title} în 3D` : undefined}>
-        <TeeThumb product={d.product} color={hexOf(options, d.color)} image={d.image_url} className="mx-auto aspect-[29/34] w-full" label={d.title} />
+        <TeeThumb product={d.product} color={hexOf(options, d.color)} image={d.image_url} className="aspect-[4/5] w-full" label={d.title} />
       </button>
       <div className="flex flex-1 flex-col gap-1 px-1.5 pt-3">
         <p className="font-semibold leading-tight">{d.title}</p>
