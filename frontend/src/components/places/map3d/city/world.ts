@@ -5,6 +5,7 @@ import { RADIUS } from '../models'
 import type { Spot3D, TreeKind } from '../planets'
 import { edgeX, inside, plateOutline, ribbon, rocks, tree, X, Z, type Plate, type Walk, type World } from '../scenery'
 import { bench, bush, flowers, roof, tuft, within } from '../nibiru/world'
+import { around, onPodium } from '../stageShape'
 import { lanesOf, points, type Terrain, type V } from './terrain'
 
 const plate: Plate = { half: 237, top: -158, bottom: 162, corner: 20 }
@@ -205,7 +206,7 @@ const groundOf = (c: City) => function* (k: Kit, spots: Spot3D[], few: boolean):
     inside(x, z, plate, r + 1) && gap(x, z) > r && !wet(x, z) && !ring.some((a) => wet(x + Math.cos(a) * (r + 0.6), z + Math.sin(a) * (r + 0.6))) &&
     !solids.some((s) => within(x, z, s) || ring.some((a) => within(x + Math.cos(a) * r, z + Math.sin(a) * r, s))) &&
     homes.every((h) => Math.hypot(h.x - x, h.z - z) > h.w * 0.62 + r) &&
-    spots.every((s) => Math.hypot(X(s.x) - x, Z(s.y) - z) > (RADIUS[s.model] ?? 5) * (s.scale ?? 1) * 0.9 + r) &&
+    spots.every((s) => Math.hypot(X(s.x) - x, Z(s.y) - z) > (RADIUS[s.model] ?? 5) * (s.scale ?? 1) * (/Stage$/.test(s.model) ? 1.2 : 0.9) + r) &&
     used.every(([a, b, q]) => Math.hypot(a - x, b - z) > q + r) && (!keep || !!used.push([x, z, r]))
   const parks = t.greens.map((g) => g.map((r) => vec(points(r))))
   const inPark = (x: number, z: number) => parks.some(([rim, ...holes]) => within(x, z, rim) && !holes.some((h) => within(x, z, h)))
@@ -246,7 +247,8 @@ const groundOf = (c: City) => function* (k: Kit, spots: Spot3D[], few: boolean):
     else if (!c.trees.includes('snowPine')) k.at(x, 0.1, z, rand() * 6, 0.9 + rand(), () => k.copy('tuft', rand() > 0.5 ? colors.park : colors.grass, tuft))
   }
   yield
-  const walks: Walk[] = lanesOf(t, c.lanes).flatMap(({ at, w, road }) => flatOnly(vec(at)).map((line) => ({ line, width: w, bare: road, length: lengthOf(line) })))
+  const busy = onPodium(spots)
+  const walks: Walk[] = lanesOf(t, c.lanes).flatMap(({ at, w, road }) => flatOnly(vec(at)).flatMap((line) => around(line, (p) => [p.x, p.y], busy)).map((line) => ({ line, width: w, bare: road, length: lengthOf(line) })))
   let step = 0
   yield
   for (const w of walks) w.line.forEach((p, i) => {
@@ -254,7 +256,7 @@ const groundOf = (c: City) => function* (k: Kit, spots: Spot3D[], few: boolean):
     if (!q || w.length < 10 || step++ % 4) return
     const side = new THREE.Vector2(p.y - q.y, q.x - p.x).normalize().multiplyScalar((w.width! / 2 + 1) * (step % 8 < 4 ? 1 : -1))
     const [x, z] = [p.x + side.x, p.y + side.y]
-    if (gap(x, z) < 0.4 || wet(x, z) || solids.some((s) => within(x, z, s)) || spots.some((s) => Math.hypot(X(s.x) - x, Z(s.y) - z) < 4)) return
+    if (gap(x, z) < 0.4 || wet(x, z) || solids.some((s) => within(x, z, s)) || spots.some((s) => Math.hypot(X(s.x) - x, Z(s.y) - z) < (/Stage$/.test(s.model) ? RADIUS[s.model]! * (s.scale ?? 1) * 0.9 : 4))) return
     k.cyl(0.09, 0.14, 3.5, '#2b2544', x, 0, z, 7)
     k.ball(0.36, '#ffdf9e', x, 3.8, z, 0, { glow: true })
     k.light(x, 3.7, z, '#ffc861', 7)

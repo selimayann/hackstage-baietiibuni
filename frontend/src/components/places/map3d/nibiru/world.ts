@@ -274,7 +274,7 @@ const groundOf = (site: Site) => function* (k: Kit, spots: Spot3D[], few: boolea
   }
   // palmierii arenei
   yield
-  for (const [x, y] of [[682, 900], [672, 940], [676, 985], [690, 1012], [806, 900], [812, 940], [810, 985], [798, 1012], [712, 868], [776, 868], [600, 985], [884, 985]]) k.at(wx(x), 0.2, wz(y), rand() * 6, 1.25, () => tree(k, 'palm', '#3f9a58', rand))
+  for (const [x, y] of [[682, 900], [672, 940], [676, 985], [806, 900], [812, 940], [810, 985], [712, 868], [776, 868], [628, 975], [884, 985]]) k.at(wx(x), 0.2, wz(y), rand() * 6, 1.25, () => tree(k, 'palm', '#3f9a58', rand))
 
   // promenada: arcada, astronautul, umbrarele, straturile și șirul de copaci din fața standurilor
   k.at(wx(ARCH[0]), 0.2, wz(ARCH[1]), 0.618, 1, () => festivalArch(k))

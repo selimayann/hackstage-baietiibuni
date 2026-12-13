@@ -252,6 +252,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-13 | `festival/store.py`, `test_festival.py` | Avertizarea pentru o zonă plină rămâne aprinsă cel puțin 3 minute, fără să clipească (#258) | nu |
 | 2026-12-13 | `planets.json`, `events.json`, `API_CONTRACT.md` (ale lui Ayan, #260, la cererea lui Onete) | Locurile și coordonatele reale ale planetelor, artiști români în spațiile mici | nu |
 | 2026-12-13 | `map3d/{wheel,Map3D,Explorer}` | Rotița peste etichetele hărții 3D mărește harta, nu mai derulează pagina | da |
+| 2026-12-13 | `map3d/stageShape.ts`, `map3d/city/{stages,clujModels,zenit,zenitWorld,uranus,venus,world,site,terrain}.ts`, `map3d/{scene,models}.ts`, `nibiru/world.ts` | Scenele de pe hărțile 3D nu mai intră în tribune, ziduri, case și copaci; aleile se opresc la podium, boxele scenelor mici stau pe turnuri. Suprapunerile au fost măsurate cu un script | da |
 
 ## Denis
 
