@@ -34,7 +34,7 @@ export interface City {
 }
 
 /** Contur cu găuri, tras în jos cu `deep`. */
-function slab(k: Kit, rings: number[][], color: Hex, y: number, deep: number, kind: 'grass' | 'paving' | 'plain') {
+function slab(k: Kit, rings: number[][], color: Hex, y: number, deep: number, kind: 'grass' | 'paving' | 'plain' | 'asphalt' | 'house') {
   const shape = new THREE.Shape(points(rings[0]).map(([x, z]) => new THREE.Vector2(x, -z)))
   shape.holes = rings.slice(1).map((h) => new THREE.Path(points(h).map(([x, z]) => new THREE.Vector2(x, -z))))
   const g = deep ? new THREE.ExtrudeGeometry(shape, { depth: deep, bevelEnabled: false }) : new THREE.ShapeGeometry(shape)
@@ -126,23 +126,17 @@ const groundOf = (c: City) => function* (k: Kit, spots: Spot3D[], few: boolean):
   yield
   const lines = [...t.roads.flatMap((r) => flatOnly(vec(points(r, 2))).map((line) => ({ line, w: r[0] / 10, road: true }))), ...t.paths.flatMap((r) => flatOnly(vec(points(r, 2))).map((line) => ({ line, w: r[0] / 10, road: false }))), ...c.lanes.map((l) => ({ line: vec(l.at), w: l.w, road: false }))]
   yield
-  lines.forEach(({ line, w, road }, i) => {
-    if (road) {
-      k.flat(ribbon(line, w + 1.2), '#b7b0a4', 0.2 + i * 0.0004, 0, { kind: 'paving' })
-      k.flat(ribbon(line, w), '#63667c', 0.26 + i * 0.0004, 0, { kind: 'asphalt' })
-      line.forEach((p) => k.disc(w / 2, '#63667c', p.x, 0.255 + i * 0.0004, p.y, { kind: 'asphalt' })) // colțurile rămân rotunde
-      if (w > 5.5) line.forEach((p, n) => {
-        const q = line[n + 1]
-        if (!q) return
-        const long = p.distanceTo(q)
-        for (let d = 2; d < long - 1; d += 4.5) k.strip(0.2, 1.8, '#f6f3fa', p.x + ((q.x - p.x) * d) / long, 0.34, p.y + ((q.y - p.y) * d) / long, { ry: Math.atan2(q.x - p.x, q.y - p.y) })
-      })
-    } else {
-      k.flat(ribbon(line, w + 0.6), '#a8977a', 0.33 + i * 0.0004)
-      k.flat(ribbon(line, w), colors.path, 0.37 + i * 0.0004, 0, { kind: 'paving' })
-      line.forEach((p) => k.disc(w / 2, colors.path, p.x, 0.368 + i * 0.0004, p.y, { kind: 'paving' }))
-    }
-  })
+  for (const [name, y, color, kind] of [['edge', 0.18, '#a8977a', 'plain'], ['path', 0.22, colors.path, 'paving'], ['kerb', 0.26, '#b7b0a4', 'paving'], ['road', 0.3, '#63667c', 'asphalt']] as const) for (const p of t.surfaces[name]) { slab(k, p, color, y, 0, kind); yield }
+  const squares = (t.squares ?? []).map((s) => vec(points(s[0])))
+  for (const [i, l] of c.lanes.entries()) { // aleile noastre intră sub carosabil, ca și cele reale; într-o piață pavată nu se desenează
+    const line = vec(l.at)
+    if (line.every((p) => squares.some((s) => within(p.x, p.y, s)))) continue
+    k.flat(ribbon(line, l.w + 0.6), '#a8977a', 0.18 + i * 0.0004)
+    k.flat(ribbon(line, l.w), colors.path, 0.225 + i * 0.0004, 0, { kind: 'paving' })
+    line.forEach((p) => k.disc(l.w / 2, colors.path, p.x, 0.224 + i * 0.0004, p.y, { kind: 'paving' }))
+  }
+  for (let i = 0; i < t.dashes.length; i += 3) { const [x, z] = [t.dashes[i] / 10, t.dashes[i + 1] / 10]; if (rise(x, z) < 0.15) k.strip(0.2, 1.8, '#f6f3fa', x, 0.35, z, { ry: t.dashes[i + 2] / 100 }) }
+  for (const [x, z, a, w] of t.zebras) if (rise(x / 10, z / 10) < 0.15) k.at(x / 10, 0, z / 10, a / 100, 1, () => { for (let d = -w / 20 + 0.55; d < w / 20 - 0.2; d += 1) k.strip(0.5, 2.6, '#f6f3fa', d, 0.35, 0) })
   yield
   for (const b of t.bridges) {
     const line = vec(points(b, 1))
@@ -176,14 +170,10 @@ const groundOf = (c: City) => function* (k: Kit, spots: Spot3D[], few: boolean):
 
   yield
   for (const [i, b] of (t.tiled ?? []).entries()) {
-    const p = points(b, 2)
-    const [h, slope] = [b[0] / 10, b[1] / 10]
-    const color = colors.roofs[i % colors.roofs.length]
-    const [eaves, ridge] = [inset(p, -0.5), inset(p, slope)]
-    k.flat(p, colors.walls[(i * 5 + 2) % colors.walls.length], 0, h, { kind: 'house' })
-    k.flat(eaves, '#f3eee6', h, 0.25)
-    skirt(k, eaves, h + 0.25, ridge, h + 0.25 + slope * 0.85, color)
-    k.flat(ridge, color, h + 0.25 + slope * 0.85)
+    const h = b[0] / 10
+    const { at, index, yards } = t.roofs[i]
+    slab(k, [b.slice(2), ...yards], colors.walls[(i * 5 + 2) % colors.walls.length], h, h, 'house')
+    k.geo(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(index.flatMap((n) => [at[n * 3] / 10, at[n * 3 + 2] / 10, at[n * 3 + 1] / 10]), 3)), colors.roofs[i % colors.roofs.length], 0, h, 0)
   }
 
   // ---------- ce e ocupat
@@ -209,7 +199,7 @@ const groundOf = (c: City) => function* (k: Kit, spots: Spot3D[], few: boolean):
     used.every(([a, b, q]) => Math.hypot(a - x, b - z) > q + r) && (!keep || !!used.push([x, z, r]))
   const parks = t.greens.map((g) => g.map((r) => vec(points(r))))
   const inPark = (x: number, z: number) => parks.some(([rim, ...holes]) => within(x, z, rim) && !holes.some((h) => within(x, z, h)))
-  const paved = [...c.plazas.map(vec), ...(t.squares ?? []).map((s) => vec(points(s[0])))]
+  const paved = [...c.plazas.map(vec), ...squares]
 
   // copacii reali, apoi alții printre ei
   const grow = (x: number, z: number, size: number, kinds = c.trees) => k.at(x, rise(x, z), z, rand() * 6, size, () => { const kind = pick(kinds); tree(k, kind, pick(colors.pines && /pine/i.test(kind) ? colors.pines : colors.leaves), rand) })

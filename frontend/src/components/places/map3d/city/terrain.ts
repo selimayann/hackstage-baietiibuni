@@ -27,6 +27,13 @@ export interface Terrain {
   woods?: number[][][]
   tiled?: number[][]
   outlines?: Record<string, number[]>
+  /** acoperișurile caselor din `tiled`, în aceeași ordine: colțuri [x, z, înălțime], triunghiuri și curțile interioare */
+  roofs: { at: number[]; index: number[]; yards: number[][] }[]
+  /** străzile și aleile lipite într-o singură formă, cu bordura lor; carosabilul trece peste alei */
+  surfaces: Record<'road' | 'kerb' | 'path' | 'edge', number[][][]>
+  /** trecerile de pietoni [x, z, direcția străzii × 100, lățimea străzii] și liniile întrerupte x, z, direcție × 100 … */
+  zebras: number[][]
+  dashes: number[]
 }
 export type V = [number, number]
 export const points = (a: number[], from = 0): V[] => Array.from({ length: (a.length - from) / 2 }, (_, i) => [a[from + i * 2] / 10, a[from + i * 2 + 1] / 10])
