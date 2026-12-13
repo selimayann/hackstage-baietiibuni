@@ -22,7 +22,12 @@ import TeeThumb from './TeeThumb'
 import { findPerson, loadPersonGate } from './personGate'
 import type { PoseLandmarker } from '@mediapipe/tasks-vision'
 // Clipul oficial Beach, Please! (Ian x Azteca), servit de noi; sursa e în ./media/SURSA.md
-import officialClip from './media/beach-please-ian-azteca.mp4'
+import clipMp4 from './media/beach-please-ian-azteca.mp4'
+import clipWebm from './media/beach-please-ian-azteca.webm'
+
+/** H.264 unde merge (Safari, Chrome), altfel VP9: Chromium și Firefox pe Linux nu au mereu H.264. */
+const officialClip = () =>
+  document.createElement('video').canPlayType('video/mp4; codecs="avc1.42E01E"') ? clipMp4 : clipWebm
 
 const CLIP_ARTIST = 'ian-azteca'
 
@@ -274,7 +279,7 @@ export default function LiveCapture({ options, onSent }: { options: MerchOptions
         s.getVideoTracks()[0]?.addEventListener('ended', () => { say('Partajarea ecranului s-a oprit.', 'warn'); stop() })
         stopSource.current = () => s.getTracks().forEach((t) => t.stop())
       } else if (source === 'clip') {
-        v.src = officialClip
+        v.src = officialClip()
         v.loop = true
         stopSource.current = () => { v.removeAttribute('src'); v.load() }
       } else if (file) {
