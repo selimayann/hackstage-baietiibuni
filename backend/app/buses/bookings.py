@@ -17,6 +17,7 @@ from app.core import docstore
 from app.buses import schedule as sc
 
 COL = "bus.bookings"
+FREE_SCANS = "bus.free_scans"  # biletele nerezervate din coș, scanate: pe ce cursă și de ce șofer (nucleul nu ține cursa)
 EXTRA = "bus.extra"   # autobuzele puse în plus pe o cursă, după rezervări
 MAX_PER_RUN = 6       # câte locuri ia un cont pe aceeași cursă (și câte bilete nerezervate pe linie, sens și zi)
 MAX_PER_DAY = 20      # câte bilete de autobuz are un cont într-o zi, pe toate cursele (plata e simulată)
@@ -280,7 +281,8 @@ def bus_occupancy(r: dict, bus: int) -> dict:
     occ = core_bus.occupancy(bus_run(r["id"], bus))
     reserved = len(occ["seats_taken"]) + len([b for b in legacy if b["kind"] == "reserved" and (b.get("bus") or 1) == bus])
     standing = occ["standing"] + (len([b for b in legacy if b["kind"] == "standing"]) if bus == 1 else 0)
-    free_on = len([b for b in docstore.find(COL, kind="free", used_run=r["id"]) if b["status"] == "used"]) if bus == 1 else 0
+    free_on = (len([b for b in docstore.find(COL, kind="free", used_run=r["id"]) if b["status"] == "used"])
+               + len(docstore.find(FREE_SCANS, run_id=r["id"]))) if bus == 1 else 0
     unreserved = cfg["seats"] - cfg["reserved_seats"]
     cap = cfg["reserved_seats"] + cfg["standing"]
     share = (reserved + standing) / cap if cap else 0

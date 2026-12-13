@@ -209,11 +209,11 @@ def driver_scan(body: ScanBody, user: dict = Depends(_driver)) -> dict:
     """Biletele din coșul comun (QR `VALURI…`, verificat ca la poartă, în nucleu) sau rezervările vechi (`WZB.`)."""
     token = body.token.strip()
     if token.upper().startswith("VALURI"):
-        return _scan_core(token, live.driving(user))
+        return _scan_core(token, live.driving(user), user["id"])
     return bookings.scan(token, live.driving(user), user)
 
 
-def _scan_core(token: str, run_id: str | None) -> dict:
+def _scan_core(token: str, run_id: str | None, driver_id: int | None = None) -> dict:
     from app.core import bus as core_bus
 
     r = bookings.run(run_id) if run_id else None
@@ -231,6 +231,11 @@ def _scan_core(token: str, run_id: str | None) -> dict:
         t = core_bus.board(token, run_for_ticket, r["service_date"], r["line"])
     except CoreError as e:
         return {"ok": False, "reason": str(e)}
+    if not t.get("run_id"):  # nerezervat: notăm cursa și șoferul, ca schița și ocuparea să-l numere
+        from app.core import docstore
+
+        docstore.put(bookings.FREE_SCANS, t["code"], {"code": t["code"], "run_id": run_id, "used_by": driver_id,
+                                                      "at": sc.now().isoformat(timespec="seconds")})
     dep = bus_store.departure_of(t)
     stop = (sc.stop(r["line"], t.get("stop") or "") or {}).get("name", t.get("stop"))
     who = t.get("holder_name") or "pasager"
