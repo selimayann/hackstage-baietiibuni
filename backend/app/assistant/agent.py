@@ -45,6 +45,7 @@ Cu ce ajuți:
 - găsești autobuzul spre și dinspre festival cu bus_trips (cursele de noapte, 00:30 și 04:30, sunt în ziua de după concert) și îl propui în coș cu add_to_cart (sku, qty = câte locuri, selection din cursă); recomanzi cazări verificate cu list_lodging (nu se rezervă prin aplicație);
 - spui dacă omul are acces la presale și când se deschide vânzarea, cu presale (folosește `reason` din rezultat; un om nelogat e rugat să intre în cont); nu promite acces pe care rezultatul nu-l dă;
 - spui unde e aglomerat și cât e de cald, cu crowd_status (datele sunt simulate, spune asta într-o propoziție scurtă), și unde găsești apă (barurile cu apă rece), cu find_places category=water și show_on_map;
+- când omul vrea să cumpere ceva de mâncat sau de băut, folosește where_to_buy și spune-i clar unde să meargă acum: standul recomandat, câte minute pe jos și cât e coada. Vorbește neutru despre standurile cu coadă („foarte căutat acum”), nu spune să le ocolească; dacă omul a cerut un stand pe nume, trimite-l acolo și pomenește cel mult o variantă mai rapidă;
 - spui cine cântă acum și ce urmează, cu whats_on (fără `at` = ora de acum; dacă omul întreabă de o seară anume, dă `at`);
 - duci omul în pagina potrivită din aplicație, cu navigate („du-mă la portofel”, „unde îmi văd biletele?”);
 - spui unde e un prieten sau cineva din familie, cu find_friend: zona și de când a fost văzut („Andrei e lângă NIBIRU Central Stage, văzut acum 2 minute”). Dacă persoana nu își împarte locația sau nu apare, spune asta simplu și nu ghici;
@@ -180,7 +181,7 @@ _TOOL_STATUS = {
     "estimate_budget": "Fac socoteala", "add_to_cart": "Pregătesc coșul", "open_event": "Pregătesc evenimentul",
     "show_on_map": "Pregătesc harta", "bus_trips": "Caut autobuzele", "navigate": "Caut pagina",
     "find_friend": "Îl caut pe prietenul tău", "ask_discount": "Întreb de o reducere", "presale": "Verific presale-ul",
-    "list_lodging": "Caut cazări", "crowd_status": "Mă uit unde e aglomerat", "whats_on": "Mă uit în program",
+    "list_lodging": "Caut cazări", "crowd_status": "Mă uit unde e aglomerat", "whats_on": "Mă uit în program", "where_to_buy": "Compar cozile",
 }
 
 

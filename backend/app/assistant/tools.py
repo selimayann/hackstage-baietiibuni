@@ -338,6 +338,29 @@ TOOLS: list[dict] = [
         "input_schema": {"type": "object", "properties": {}, "additionalProperties": False},
     },
     {
+        "name": "where_to_buy",
+        "description": (
+            "Unde să meargă omul ACUM ca să cumpere ceva la stand (apă, shaorma, mici, burger, pizza, cafea, bere…): "
+            "`best` e recomandarea: minutele pe jos și coada (`queue`), `others` celelalte standuri, `nearest` cel mai apropiat, "
+            "dacă acolo durează mai mult. Coada vine din comenzile sau plățile standului, nu din câți oameni sunt în zonă; "
+            "dacă e „necunoscută”, spune asta și nu da minute. `score` e doar pentru ordine, nu-l spune. Datele sunt SIMULATE. "
+            "Dacă omul cere un stand anume („la Shaormeria Băneasa”), dă `stand`: îl ducem acolo, iar restul sunt doar o variantă. Folosește-l, nu find_places, când omul vrea "
+            "să mănânce, să bea sau să cumpere ceva. Pune singur butonul cu drumul pe hartă, deci nu adăuga și show_on_map. `near` e locul lângă care "
+            "a spus omul că e (slug din find_places); fără el se folosește zona pe care o împarte, dacă există. "
+            "Dacă `near` din rezultat e gol, s-au comparat doar cozile: întreabă-l la final lângă ce loc e."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "product": {"type": "string", "description": "Ce vrea, în română: „shaorma”, „apă”."},
+                "near": {"type": "string", "description": "Slug-ul locului lângă care e omul."},
+                "stand": {"type": "string", "description": "Slug-ul standului cerut pe nume (din find_places)."},
+            },
+            "required": ["product"],
+            "additionalProperties": False,
+        },
+    },
+    {
         "name": "whats_on",
         "description": (
             "Cine cântă acum și ce urmează, din programul evenimentelor (happenings: titlu, scenă, oră). "
@@ -744,7 +767,26 @@ def _whats_on(ctx: ToolContext, at: str | None = None, limit: int = 5):
     return {"at": moment.isoformat(timespec="minutes"), "playing_now": now_playing, "next": upcoming[:limit]}
 
 
+def _where_to_buy(ctx: ToolContext, product: str, near: str | None = None, stand: str | None = None):
+    from app.core import auth, location
+    from app.festival import stands  # Onete
+
+    user = auth.get_user(ctx.user_id) if ctx.user_id else None
+    zone = None
+    if user and not near:
+        zone = (location.status(user["id"]).get("place") or {}).get("zone")
+    if zone and not any(z["slug"] == zone for z in stands.store.list_zones()):
+        zone = None  # e pe altă planetă
+    result = stands.recommend(product, near=near or zone, minor=bool(user and user.get("is_minor")), stand=stand)
+    # harta știe deja zona împărțită; `de` e doar pentru locul spus de om, și doar dacă e un loc de pe hartă
+    start = f"&de={near}" if near and any(p["slug"] == near for p in store.list_places()) else ""
+    best = result["best"]
+    ctx.add_action({"type": "navigate", "path": f"/harta?produs={result['product']}&place={best['slug']}{start}", "label": f"Drumul până la {best['name']}"})
+    return result
+
+
 _HANDLERS: dict[str, Callable[..., Any]] = {
+    "where_to_buy": _where_to_buy,
     "search_events": _search_events,
     "get_event": _get_event,
     "get_faq": _get_faq,
