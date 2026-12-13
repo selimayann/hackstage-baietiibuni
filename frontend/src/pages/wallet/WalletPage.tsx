@@ -222,7 +222,7 @@ function WalletPageContent() {
     <>
       {w.demo && <DemoNotice />}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-6">
           {/* Soldul, mare, sus. */}
           <div className="bg-waves rounded-3xl p-6 ring-1 ring-inset ring-line-strong sm:p-8">

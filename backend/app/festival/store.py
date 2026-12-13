@@ -29,6 +29,7 @@ SURGE_ZONE = "fata-scenei"
 
 BUSY, CROWDED, DANGER = 0.60, 0.80, 0.95
 CLEAR = 0.90  # o avertizare pornită se stinge abia sub pragul ăsta, ca să nu clipească
+CROWD_HOLD = 45  # minute simulate (3 reale): cât rămâne sigur aprinsă o avertizare de zonă, chiar dacă prognoza coboară puțin
 CROWD_CLEAR = 0.80  # avertizarea de zonă: până zona și prognoza ei coboară sub „aglomerat”
 HOT, HOT_CROWD = 35.0, 0.60  # caniculă periculoasă: ambele praguri trecute deodată
 
@@ -43,7 +44,7 @@ REACT = 3  # minute, până ajunge lumea să asculte un sfat sau o ofertă
 _clock = time.monotonic  # înlocuit în teste
 _lock = threading.Lock()
 # Fiecare scenariu pornește de la starea lăsată de cel dinainte: {"at", "scenario", "people", "temp", "queues"},
-# plus ce am făcut noi între timp: {"offers", "advice"}
+# plus ce am făcut noi între timp: {"offers", "advice"} și de când e aprinsă fiecare avertizare de zonă: {"held"}
 _phases: list[dict] = []
 _active: dict[str, str] = {}  # id-ul avertizării -> created_at
 
@@ -77,7 +78,7 @@ def _phase(t: float) -> dict:
     if not _phases:
         _phases.append({
             "at": t - WINDOW, "scenario": "normal", "people": {z["slug"]: z["usual"] for z in _zones()}, "temp": 29.0,
-            "queues": {g["slug"]: 0.0 for g in gates.all_gates()}, "offers": [], "advice": None,
+            "queues": {g["slug"]: 0.0 for g in gates.all_gates()}, "offers": [], "advice": None, "held": {},
         })
     return next((p for p in reversed(_phases) if p["at"] <= t), _phases[0])
 
@@ -131,7 +132,7 @@ def simulate(scenario: str) -> dict:
         before = _phase(t)
         phase = {
             "at": t, "scenario": scenario, "people": {z["slug"]: _density(z, t) for z in _zones()}, "temp": _temperature(t),
-            "queues": {g["slug"]: gates.queue(g, before, t) for g in gates.all_gates()}, "offers": [], "advice": None,
+            "queues": {g["slug"]: gates.queue(g, before, t) for g in gates.all_gates()}, "offers": [], "advice": None, "held": {},
         }
         _phases.append(phase)
         del _phases[:-20]
@@ -177,6 +178,7 @@ def _in_minutes(m: int) -> str:
 def _alerts(zones: list[dict], temp: float, temp_slope: float, doors: list[dict]) -> tuple[list[dict], list[dict]]:
     """Avertizările de acum (SafetyAlert) și cele critice apărute chiar la apelul ăsta."""
     now = datetime.now(TZ)
+    t, held = _now(), _phases[-1]["held"]
     found = []
 
     def add(id_: str, kind: str, severity: str, zone: dict, minutes: int, title: str, body: str) -> None:
@@ -190,9 +192,12 @@ def _alerts(zones: list[dict], temp: float, temp_slope: float, doors: list[dict]
         m = _first_minute(lambda m: z["density"] + z["_slope"] * m >= DANGER)
         if m is None:
             # Rămâne aprinsă cât zona e încă aglomerată: oferta simulată aplatizează prognoza și o făcea să clipească.
-            if id_ not in _active or max(z["forecast_density"], z["density"]) < CROWD_CLEAR:
+            calm = max(z["forecast_density"], z["density"]) < CROWD_CLEAR
+            if id_ not in held or (calm and t - held[id_] >= CROWD_HOLD):
+                held.pop(id_, None)
                 continue
             m = HORIZON
+        held.setdefault(id_, t)
         add(id_, "crowd", "critical", z, m,
             f"{_in_minutes(m)}, zona {z['_where']} {'e periculos de plină' if m == 0 else 'devine periculoasă'}",
             f"Sunt {z['people']} de oameni la {z['capacity']} de locuri. Oprește accesul în zonă și trimite oamenii spre alte zone.")

@@ -13,6 +13,33 @@ Folosești:
 - `getEvents`, `getEvent`, `getArtist` și `search` din `src/api/client.ts`;
 - `useCart().addItem(...)` din `src/state/CartContext.tsx`.
 
+## De la Ayan (13 dec): conturile de șofer și schița autobuzului. Testează și modifică
+
+**Are prioritate:** Ayan așteaptă acordul tău pe PR-ul #307 înainte de merge. Codul e pe `feat/ayan`, nu pe `main`.
+
+**Ce a făcut Ayan, lângă autobuzele tale** (nu ți-a schimbat niciun fișier):
+- **`/organizator/soferi`:** organizatorul adaugă, modifică, dezactivează și șterge conturi de șofer. Contul primește rolul `driver`, cel cerut de „Modul șofer”.
+- **Intrarea șoferului:** un link de o singură folosire, arătat ca QR (`/sofer?cod=…`), fără parolă. Ține 72 de ore.
+- **`/sofer`:** șoferul își setează câte scaune și câte locuri în picioare are autobuzul. Vede schița cu scaunele numerotate, cine stă pe fiecare (așteptat sau urcat), cei în picioare și treptele de ocupare. De acolo are buton spre „Modul șofer”.
+- **Fișierele:** `backend/app/core/staff.py`, rutele de la sfârșitul `backend/app/routers/auth.py`, `frontend/src/api/staff.ts`, `frontend/src/pages/account/{OrganizerDrivers,DriverHome}.tsx`, `frontend/src/components/account/BusSeatMap.tsx`. Contractul e în `docs/API_CONTRACT.md`, „Conturile de șofer de autobuz și schița autobuzului”.
+
+**Ce citește din codul tău** (dacă redenumești ceva, schița se strică):
+- `live.driving(user)`, `bookings.run(run_id)` și `schedule.data()["bus"]`;
+- colecția `bus.bookings`, câmpurile `run_id`, `kind`, `bus`, `seat`, `status`, `used_by`, `used_run`, `first_name`, `stop_name`;
+- biletele nerezervate le numără pe cele scanate de șoferul respectiv pe cursa lui (`used_by` + `used_run`).
+
+**Cum testezi:**
+1. `git fetch && git checkout feat/robert && git merge origin/feat/ayan`, apoi pornești backend-ul și frontend-ul.
+2. Intri ca `organizator@wavez.demo`, mergi la „Contul meu” → „Conturile de șoferi” și adaugi un șofer.
+3. Deschizi linkul de intrare într-o fereastră privată: ajungi pe `/sofer`, ca șofer.
+4. Setezi numărul de scaune, apoi pornești o cursă din „Modul șofer”.
+5. Dintr-un cont de fan rezervi un loc numerotat și unul nerezervat pe cursa aceea, le scanezi ca șofer și te uiți pe schiță.
+
+**Ce are Ayan nevoie de la tine:**
+- **Răspunsul pe PR-ul #307**, la cele trei întrebări de acolo: câmpurile citite, dacă vânzarea ține cont de autobuzul șoferului (`staff.bus_settings(user)` îți dă `{seats, standing, numbered, custom}`) și dacă vrei schița arătată după scanare.
+- **Modificările pe care le crezi necesare.** În fișierele tale le faci direct. Pentru partea asta de autobuz, Ayan e de acord să modifici și în fișierele lui de mai sus: scrie în PR ce ai schimbat și de ce.
+- **Două idei care ar fi în fișierele tale:** locul arătat pe schiță imediat după scanare (componenta `BusSeatMap` se poate importa) și scanarea blocată cât autobuzul e în mers.
+
 ## Ce face originalul (din RECON)
 
 **Descoperire** [P]:

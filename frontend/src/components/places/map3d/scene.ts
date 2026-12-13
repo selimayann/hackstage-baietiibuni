@@ -91,6 +91,11 @@ const PIXELS = 1.7e6
 /** Cadre pe secundă: peste ~75 ochiul nu câștigă nimic, iar placa video a laptopului se sufocă (ecrane de 120–144 Hz). */
 const FRAME = 10
 
+/** Cât lucrăm fără pauză la construcția hărții, în milisecunde: sub atât, o atingere răspunde imediat. */
+const SLICE = 10
+/** O pauză în care pagina răspunde la atingeri și desenează. */
+const rest = () => new Promise<void>((ok) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); ok() }; c.port2.postMessage(0) })
+
 export class FestivalScene {
   readonly stats = { fps: 0, calls: 0, triangles: 0 }
   private renderer: THREE.WebGLRenderer
@@ -117,7 +122,7 @@ export class FestivalScene {
   private stars = new THREE.Group()
   private crowd = new THREE.Group()
   private overlay = new THREE.Group()
-  private look: PeopleLook
+  private look?: PeopleLook
   /** oamenii care stau pe loc: se reîmpart în apropiați și depărtați când se mișcă harta */
   private still: People[] = []
   private public?: People
@@ -126,7 +131,7 @@ export class FestivalScene {
   private flight?: { from: THREE.Vector3; to: THREE.Vector3; eye: THREE.Vector3; eyeTo: THREE.Vector3; t: number; time: number }
   private cleanup: (() => void)[] = []
   private visible = true
-  private walks: Walk[]
+  private walks: Walk[] = []
   /** până la ce distanță au oamenii corpul detaliat */
   private reach = 95
   /** telefon: mai puține fețe, oameni și umbre mai mici */
@@ -136,7 +141,35 @@ export class FestivalScene {
   private glowing = true
   private ratio: number
 
-  constructor(canvas: HTMLCanvasElement, o: SceneOptions) {
+  /** Construiește harta pe bucăți scurte. Întoarce nimic dacă omul a plecat între timp (`gone`). */
+  static async open(canvas: HTMLCanvasElement, o: SceneOptions, gone: () => boolean) {
+    const scene = new FestivalScene(canvas, o)
+    try {
+      const work = scene.build()
+      let from = performance.now()
+      while (!work.next().done) {
+        if (performance.now() - from < SLICE) continue
+        await rest()
+        if (gone()) return void scene.dispose()
+        from = performance.now()
+      }
+      await scene.bloom.warm(scene.renderer, scene.scene, scene.camera)
+      // ce ar încărca primul cadru deodată: programele grafice și imaginile, pe rând
+      for (const prepare of scene.firstFrame()) {
+        if (gone()) return void scene.dispose()
+        prepare()
+        await rest()
+      }
+      if (gone()) return void scene.dispose()
+      scene.start(canvas)
+      return scene
+    } catch (e) {
+      scene.dispose()
+      throw e
+    }
+  }
+
+  private constructor(canvas: HTMLCanvasElement, o: SceneOptions) {
     this.o = o
     const { plate } = o.world
     this.size = plate.half / 120
@@ -166,12 +199,16 @@ export class FestivalScene {
     this.sun.shadow.normalBias = 0.5
     this.scene.add(dome, this.hemi, this.sun, this.stars, this.crowd, this.overlay)
     this.addSky()
+    this.controls = new MapControls(this.camera, canvas)
+  }
 
-    // ---------- planeta
+  /** Tot ce e pe hartă. Fiecare `yield` e un loc unde pagina poate răspunde la atingeri. */
+  private *build(): Generator<void, void> {
+    const { o, few } = this
     const kit = new Kit()
     kit.lite = few
     kit.brand = o.world.brand
-    const walks = (this.walks = o.world.ground(kit, o.spots, few))
+    const walks = (this.walks = yield* o.world.ground(kit, o.spots, few))
     for (const s of o.spots) {
       kit.at(X(s.x), 0, Z(s.y), s.ry ?? 0, s.scale ?? 1, () => (s.model === 'namedStand' ? drawStand(kit, s.name, s.category, s.slug) : MODELS[s.model](kit, o.theme)))
       if (s.planet) kit.planet(s.planet.r, X(s.x), s.planet.r + 1.1, Z(s.y), { ...s.planet, seed: seedOf(s.planet.slug) })
@@ -181,26 +218,50 @@ export class FestivalScene {
       target.updateMatrixWorld()
       target.userData.slug = s.slug
       this.targets.push(target)
+      yield
     }
-    this.scene.add(kit.build(this.lit, this.shiny, 90))
+    this.scene.add(yield* kit.parts(this.lit, this.shiny, 90))
     this.addEffects(kit)
+    yield
     this.addSigns(kit)
+    yield
     this.addRiders(kit)
-    this.addCopies(kit)
+    yield
+    yield* this.addCopies(kit)
     this.addLogos(kit)
+    yield
     this.addPlanets(kit)
+    yield
     this.addFireworks(kit)
+    yield
     this.addWater()
+    yield
     this.addParticles(few)
+    yield
 
     // ---------- oamenii
     this.look = peopleLook(this.time, this.glow, kit.copies.has('pineSnow'), this.reach)
+    yield
     this.addWalkers(walks, few)
+    yield
     this.addGuests(kit)
-    for (const [role, items] of kit.cast) this.scene.add(new People(this.look, items.map((x) => ({ ...x, mood: MOOD[role] })), 0, 0, true).group)
+    yield
+    for (const [role, items] of kit.cast) this.scene.add(new People(this.look!, items.map((x) => ({ ...x, mood: MOOD[role] })), 0, 0, true).group)
+    this.setNight(o.night)
+  }
 
-    // ---------- camera
-    this.controls = new MapControls(this.camera, canvas)
+  private firstFrame() {
+    const images = new Set<THREE.Texture>()
+    this.scene.traverse((x) => {
+      const material = (x as THREE.Mesh).material as (THREE.Material & { map?: THREE.Texture | null; uniforms?: Record<string, { value: unknown }> }) | undefined
+      for (const t of [material?.map, ...Object.values(material?.uniforms ?? {}).map((u) => u.value)]) if (t instanceof THREE.Texture && t.image) images.add(t)
+    })
+    return [...(this.renderer.info.programs ?? []).map((p) => () => void p.getUniforms()), ...[...images].map((t) => () => this.renderer.initTexture(t))]
+  }
+
+  /** Camera, atingerile și desenarea cadrelor. */
+  private start(canvas: HTMLCanvasElement) {
+    const { o, few } = this
     Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.08, maxPolarAngle: 1.38, minDistance: 22, maxDistance: 420 * this.size, zoomToCursor: true, screenSpacePanning: false })
     this.controls.addEventListener('start', () => (this.flight = undefined))
     this.resize()
@@ -230,7 +291,6 @@ export class FestivalScene {
     let odd = false
     let last = 0
 
-    this.setNight(o.night)
     const timer = new THREE.Timer()
     let frames = 0
     let since = 0
@@ -344,7 +404,7 @@ export class FestivalScene {
       m.updateMatrix()
       return { matrix: m.matrix.clone(), color: SHIRTS[i % SHIRTS.length], mood: s.mood }
     })
-    this.public = new People(this.look, list, this.reach, few ? 80 : 210)
+    this.public = new People(this.look!, list, this.reach, few ? 80 : 210)
     this.public.sort(this.camera)
     this.crowd.add(this.public.group)
     // telefoanele ridicate din public
@@ -433,7 +493,7 @@ export class FestivalScene {
     this.cleanup.forEach((f) => f())
     this.controls.dispose()
     this.empty(this.scene)
-    this.look.dispose()
+    this.look?.dispose()
     this.targets.forEach((t) => t.geometry.dispose())
     this.renderer.dispose()
   }
@@ -530,7 +590,7 @@ export class FestivalScene {
   }
   /** Aleile rămân libere: publicul nu stă pe drumul de trecere. */
   private onLane(x: number, z: number) {
-    return this.walks.some((w) => w.line.some((p) => Math.hypot(p.x - x, p.y - z) < (w.width ?? 0) / 2 + 1.3))
+    return this.walks.some((w) => w.line.some((p) => (p.x - x) ** 2 + (p.y - z) ** 2 < ((w.width ?? 0) / 2 + 1.3) ** 2))
   }
   private solid(x: number, z: number) {
     if (!this.o.world.dry(x, z)) return true
@@ -722,9 +782,10 @@ export class FestivalScene {
     }
   }
 
-  private addCopies(kit: Kit) {
+  private *addCopies(kit: Kit) {
     const c = new THREE.Color()
     for (const [name, { draw, items }] of kit.copies) {
+      yield
       if (name in CALM) continue
       const proto = new Kit()
       proto.lite = kit.lite || name === 'car'
@@ -895,7 +956,7 @@ export class FestivalScene {
     // unii merg câte doi, unul lângă altul
     who.forEach((w, i) => i % 3 === 1 && Object.assign(w, { walk: who[i - 1].walk, at: who[i - 1].at, speed: who[i - 1].speed, side: who[i - 1].side + 1.7 }))
     const list = who.map((w, i): Person => ({ matrix: new THREE.Matrix4(), color: SHIRTS[(i * 3) % SHIRTS.length], mood: MOOD.walk, pace: Math.abs(w.speed) }))
-    const people = new People(this.look, list, this.reach, few ? 20 : 50)
+    const people = new People(this.look!, list, this.reach, few ? 20 : 50)
     const m = new THREE.Object3D()
     const step = (_: number, dt: number) => {
       who.forEach((w, i) => {
@@ -940,7 +1001,7 @@ export class FestivalScene {
       }
     }
     if (!list.length) return
-    const people = new People(this.look, list, this.reach, this.few ? 40 : 110)
+    const people = new People(this.look!, list, this.reach, this.few ? 40 : 110)
     this.still.push(people)
     this.scene.add(people.group)
   }

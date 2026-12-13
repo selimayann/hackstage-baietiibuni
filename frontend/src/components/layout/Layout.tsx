@@ -20,6 +20,7 @@ import {
   Radar,
   Mic2,
   Search,
+  Shirt,
   ShoppingBag,
   Ticket,
   UserRound,
@@ -70,12 +71,16 @@ const FAMILY: NavItem = { to: '/familie', label: 'Familie', icon: HeartHandshake
 // WAVEZ 2: găsește-ți oamenii (harta-radar) și Helios (fost Zirka), asistentul cu voce; ruta rămâne /zirka.
 const FRIENDS: NavItem = { to: '/prieteni', label: 'Prietenii', icon: Radar }
 const ZIRKA: NavItem = { to: '/zirka', label: 'Helios', icon: AudioLines }
+// #296: merch-ul de la fani; artistul și organizatorul ajung direct la tab-ul „Captură live” (pagina citește #captura)
+const MERCH: NavItem = { to: '/merch', label: 'Merch', icon: Shirt }
+const MERCH_LIVE: NavItem = { to: '/merch#captura', label: 'Merch din live', icon: Shirt }
 const PERSONAL_NAV: NavItem[] = [
   FRIENDS,
   ZIRKA,
   TICKETS,
   WALLET,
   { to: '/puncte', label: 'Puncte', icon: Star },
+  MERCH,
   { to: '/clipuri-virale', label: 'Clipuri virale', icon: Clapperboard },
   { to: '/reduceri', label: 'Reduceri', icon: BadgePercent },
   // Biletele înaintea boților și revânzarea la preț corect (issue #107: să se găsească din meniu).
@@ -88,10 +93,11 @@ const PERSONAL_NAV: NavItem[] = [
 const ORGANIZER_NAV: NavItem[] = [
   { to: '/organizator/reduceri', label: 'Reduceri pentru fani', icon: BadgePercent },
   { to: '/organizator/clipuri', label: 'Clipuri virale', icon: Clapperboard },
+  MERCH_LIVE,
   ZIRKA,
 ]
 /** Artistul nu cumpără bilete și nu-și caută gașca prin festival (#254, #256): are Studio (din roleNav) și Helios. */
-const ARTIST_NAV: NavItem[] = [ZIRKA]
+const ARTIST_NAV: NavItem[] = [MERCH_LIVE, ZIRKA]
 const isFan = (user: User | null) => user?.role !== 'organizer' && user?.role !== 'artist'
 const personalNav = (user: User | null): NavItem[] =>
   user?.role === 'organizer' ? ORGANIZER_NAV : user?.role === 'artist' ? ARTIST_NAV : PERSONAL_NAV
@@ -322,11 +328,17 @@ function Shell() {
   const { user } = useAuth()
   // Primul pas pe telefon: de ce cerem locația, Bluetooth-ul și microfonul (WAVEZ 2). O dată pe dispozitiv,
   // după login, nu peste ecranul de bun venit (acela îl pornește singur când se închide).
+  // Nu peste coș, plată, bilet sau Helios: acolo omul e în mijlocul a ceva și fereastra l-ar întrerupe.
+  // Așteaptă o pagină liniștită și câteva secunde de răgaz.
+  const busyPage = /^\/(cos|checkout|comanda|bilet|zirka|poarta)(\/|$)/.test(location.pathname)
   useEffect(() => {
-    if (!user || !isTouchDevice() || welcomePending(user)) return
-    const t = window.setTimeout(() => primeAll(), 1200)
+    if (!user || !isTouchDevice() || welcomePending(user) || busyPage) return
+    const t = window.setTimeout(() => {
+      if (document.querySelector('dialog[open], .zirka-panel')) return // altă fereastră sau Helios e deschis
+      primeAll()
+    }, 2500)
     return () => window.clearTimeout(t)
-  }, [user])
+  }, [user, busyPage])
   const nav = [...PUBLIC_NAV, ...(roleNav(user) ? [roleNav(user)!] : [])]
   const mobileNav = [...PUBLIC_NAV, ...(user ? personalNav(user) : []), ...(roleNav(user) ? [roleNav(user)!] : [])]
   useCartToast()
@@ -429,7 +441,8 @@ function Shell() {
       <header
         className={cn(
           'top-0 z-40 transition-colors duration-500',
-          'sticky bg-canvas',
+          // sub notch / insula iPhone-ului (în aplicația instalată sau în landscape) nu ajunge nimic
+          'sticky bg-canvas pt-[env(safe-area-inset-top)]',
         )}
       >
         <div className="flex h-16 items-center justify-between gap-2 px-[var(--m)]">

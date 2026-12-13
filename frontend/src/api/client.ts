@@ -281,6 +281,8 @@ export const login = (email: string, password: string) => api<AuthResult>('/auth
 export const getDemoAccounts = () => api<DemoAccounts>('/demo/accounts')
 /** Intră dintr-un click într-un cont de demo (404 în afara demo-ului) */
 export const demoLogin = (email: string) => api<AuthResult>('/demo/login', post({ email }))
+/** Șoferul intră cu linkul de la organizator (o singură folosire, fără parolă). */
+export const driverLinkLogin = (token: string) => api<AuthResult>('/auth/driver-link', post({ token }))
 export const logout = () => api<{ ok: boolean }>('/auth/logout', post())
 export const getMe = () => api<{ user: User | null }>('/auth/me')
 /** Contul e de șofer de autobuz (rolul `driver`, #276)? Vezi nota de la `User.role` din types.ts. */

@@ -268,8 +268,8 @@ export default function Friends() {
         <AddFriends groups={groups} active={group} onActive={setActiveId} onGroups={keepGroups}
           startOpen={params.get('adauga') === '1'} prefill={params.get('cod') ?? ''} />
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <div id="harta-prieteni" className="flex scroll-mt-24 flex-col items-center rounded-[28px] bg-surface p-4 sm:p-6">
+        <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+          <div id="harta-prieteni" className="flex min-w-0 scroll-mt-24 flex-col items-center rounded-[28px] bg-surface p-4 sm:p-6">
             <div className="mb-3 flex w-full gap-1 rounded-full bg-canvas p-1 text-sm font-semibold" role="tablist" aria-label="Harta">
               {([['real', 'Harta reală'], ['festival', 'Harta festivalului']] as const).map(([k, label]) => (
                 <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => setView(k)}
@@ -457,7 +457,7 @@ function AddFriends({ groups, active, onActive, onGroups, startOpen, prefill }: 
   return (
     <section ref={box} id="adauga" aria-labelledby="adauga-t" className="mt-8 scroll-mt-24 rounded-[28px] bg-surface p-5 sm:p-6">
       <h2 id="adauga-t" className="font-display text-2xl font-bold tracking-tight">Adaugă prieteni</h2>
-      <div className="mt-4 grid gap-3 md:grid-cols-3">
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-3">
         {active ? (
           <div className="flex flex-col justify-between gap-3 rounded-[22px] bg-primary p-4 text-on-primary">
             <div>

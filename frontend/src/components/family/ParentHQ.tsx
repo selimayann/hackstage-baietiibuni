@@ -113,7 +113,8 @@ export default function ParentHQ({ list, people, onRemove, reload }: Props) {
   }
 
   const name = child.first_name
-  const spent = child.spent_today ?? 0
+  // „a cheltuit” arată suma pozitivă; serverul o poate da negativă (ieșiri din portofel), iar 0 venea ca „-0 RON”
+  const spent = Math.abs(child.spent_today ?? 0) || 0
   const limit = child.daily_limit ?? null
   const balance = child.wallet_balance ?? 0
   const headline = sos ? `${name} are nevoie de tine` : status === 'inside' ? `${name} e în festival` : status === 'outside' ? `${name} e în afara festivalului` : `${name} nu a intrat încă`

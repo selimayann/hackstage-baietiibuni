@@ -50,6 +50,14 @@ export class Glow {
     this.small.forEach((t, i) => t.setSize(Math.max(1, w >> (i + 2)), Math.max(1, h >> (i + 2))))
   }
 
+  /** Pregătește programele grafice din timp, fără să blocheze pagina. */
+  async warm(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) {
+    renderer.setRenderTarget(this.main)
+    const ready = renderer.compileAsync(scene, camera)
+    renderer.setRenderTarget(null)
+    await ready
+  }
+
   render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) {
     renderer.setRenderTarget(this.main)
     renderer.render(scene, camera)

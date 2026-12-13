@@ -1,7 +1,7 @@
 // Owner: Ayan. Miniatura plată a produsului (SVG), pentru galerie: o singură scenă 3D pe pagină e destul.
 import type { MerchProduct } from '../../api/merch'
 import { cn } from '../ui'
-import { SVG_PRINT, svgOutline } from './garment'
+import { SVG_PRINT, svgOutline } from './silhouette'
 
 const paths: Partial<Record<MerchProduct, string>> = {}
 
