@@ -133,9 +133,20 @@ export default function Friends() {
   const waitForGoodGps = useCallback(() => {
     if (!canUseGps()) return
     watch.current?.()
-    const id = navigator.geolocation.watchPosition((pos) => { if (pos.coords.accuracy <= MAX_ACCURACY) startWatch() }, () => {}, { enableHighAccuracy: true })
-    watch.current = () => navigator.geolocation.clearWatch(id)
-  }, [startWatch])
+    let active = true
+    const id = navigator.geolocation.watchPosition((pos) => {
+      if (pos.coords.accuracy > MAX_ACCURACY) return
+      // startWatch pornește și acordul, iar omul îl putea opri între timp de pe alt dispozitiv: întrebăm întâi serverul
+      getMyLocation().then((s) => {
+        if (!active) return
+        if (s.sharing) return startWatch()
+        watch.current?.()
+        watch.current = null
+        applyStatus(s)
+      }).catch(() => {}) // fără răspuns nu pornim nimic; încercăm la următorul loc bun
+    }, () => {}, { enableHighAccuracy: true })
+    watch.current = () => { active = false; navigator.geolocation.clearWatch(id) }
+  }, [startWatch, applyStatus])
   useEffect(() => {
     if (status?.sharing && !watch.current) startWatch()
   }, [status?.sharing, startWatch])
@@ -218,8 +229,9 @@ export default function Friends() {
   }
   const imHere = async (slug: string) => {
     try {
-      if (weakGps) waitForGoodGps()
-      applyStatus(await sendLocation({ zone: slug }))
+      const s = await sendLocation({ zone: slug })
+      if (weakGps && s.sharing) waitForGoodGps()
+      applyStatus(s)
       toast({ title: `Ești la ${use3d ? place3d(slug) : zoneName(slug)}`, body: 'Grupul tău și familia te văd acolo.', tone: 'success' })
     } catch (e) {
       toast({ title: 'Nu am putut trimite locul', body: e instanceof ApiError && e.status === 409 ? 'Pornește întâi „Împarte locația mea”.' : errText(e, 'Încearcă din nou.') })
