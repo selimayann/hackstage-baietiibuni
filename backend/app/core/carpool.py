@@ -1263,6 +1263,19 @@ def admin(organizer: dict) -> dict:
     }
 
 
+# ------------------------------------------------ legătura cu autobuzele (#276, pentru Robert)
+
+def seats_leaving(start: datetime | str, end: datetime | str) -> int:
+    """Câte locuri în mașini pleacă din festival în fereastra [start, end): suma locurilor OFERITE (`seats`) de
+    cursele deschise cu direcția „from” care pleacă atunci. Sunt locurile puse la dispoziție de șoferi, nu cele
+    deja rezervate: atâția oameni pot pleca cu mașina în loc de autobuz. Cursele anulate nu se numără.
+
+    `start` și `end` sunt datetime sau text ISO; fără fus orar sunt luate ca UTC."""
+    a, b = (_when(x if isinstance(x, str) else x.isoformat()) for x in (start, end))
+    return sum(r["seats"] for r in docstore.find(RIDES, status="open", direction="from")
+               if a <= _when(r["departs_at"]) < b)
+
+
 # ------------------------------------------------ demo
 
 def seed_demo(driver_ids: dict[str, int]) -> None:

@@ -348,3 +348,29 @@ def test_varfurile_din_program_si_conturile_de_demo(monkeypatch):
     assert len({r["spot"] for r in rides if r["kind"] == "certified"}) >= 1
     demo.seed()
     assert len(TestClient(app).get("/api/carpool/rides").json()) == len(rides)   # nu se dublează
+
+
+def test_locurile_care_pleaca_din_festival_pentru_autobuze():
+    """#276: Robert suplimentează autobuzele la ieșire după câte locuri pleacă atunci cu mașinile."""
+    now = datetime.now(timezone.utc)
+    window = (now + timedelta(hours=29), now + timedelta(hours=31))
+    assert carpool.seats_leaving(*window) == 0
+    driver, _ = account("Mihai", "Dobre")
+    other, _ = account("Dan", "Pavel")
+    for c in (driver, other):
+        assert verify(c).json()["driver"]["state"] == "verified"
+    leaving = ride(driver, direction="from", departs_at=soon(30), seats=3).json()
+    assert ride(driver, direction="to", departs_at=soon(30.5), seats=2).status_code == 200     # spre festival: nu se numără
+    assert ride(other, direction="from", departs_at=soon(30.2), seats=4).status_code == 200
+    assert ride(other, direction="from", departs_at=soon(33), seats=2).status_code == 200      # în afara ferestrei
+    assert carpool.seats_leaving(*window) == 7
+    assert carpool.seats_leaving(window[0].isoformat(), window[1].isoformat()) == 7           # merge și cu text ISO
+    assert carpool.seats_leaving(now + timedelta(hours=32), now + timedelta(hours=34)) == 2
+    assert carpool.seats_leaving(now + timedelta(hours=30.2), now + timedelta(hours=30.2)) == 0   # fereastră goală
+    fan, _ = account("Ioana", "Marin")
+    topup(fan)
+    assert fan.post(f"/api/carpool/rides/{leaving['id']}/book", json={"seats": 2}).status_code == 200
+    assert carpool.seats_leaving(*window) == 7                # locurile oferite, nu cele rămase libere
+    assert other.delete(f"/api/carpool/rides/{leaving['id']}").status_code in (403, 404)       # nu e cursa lui
+    assert driver.delete(f"/api/carpool/rides/{leaving['id']}").status_code == 200
+    assert carpool.seats_leaving(*window) == 4                # cursa anulată nu se mai numără
