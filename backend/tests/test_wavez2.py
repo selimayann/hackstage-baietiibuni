@@ -314,7 +314,7 @@ def test_conturile_de_demo_pe_pagina_de_intrare(client, monkeypatch):
     demo.seed()
     got = client.get("/api/demo/accounts").json()
     assert got["enabled"] is True and "parola" not in str(got)
-    assert [a["kind"] for a in got["accounts"]] == ["parent", "child", "adult", "artist", "organizer", "driver"]   # ultimul: șoferul (#276)
+    assert [a["kind"] for a in got["accounts"]] == ["parent", "child", "adult", "artist", "artist", "organizer", "driver"]   # al doilea artist: Ian (simulare, merch); ultimul: șoferul (#276)
     assert "Lena" not in str(got)   # contul Lenei există, dar nu e pe pagina de intrare
     c = TestClient(app)
     me = c.post("/api/demo/login", json={"email": " Andrei@wavez.demo "}).json()["user"]

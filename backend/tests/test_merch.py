@@ -293,3 +293,25 @@ def test_captura_live_nu_se_opreste_la_limita_fanilor():
         merch.create(fan, body)
     with pytest.raises(TooManyRequests):
         merch.create(fan, body)
+
+
+def test_contul_demo_al_lui_ian_aproba_merch_ul_lui(monkeypatch):
+    from app.core import demo
+
+    monkeypatch.setenv("DEMO_SEED", "1")
+    monkeypatch.setenv("DEMO_PASSWORD", "parola-de-test-123")
+    demo.seed()
+    ian = TestClient(app)
+    r = ian.post("/api/auth/login", json={"email": "ian@wavez.demo", "password": "parola-de-test-123"})
+    assert r.status_code == 200, r.text
+    me = ian.get("/api/auth/me").json()["user"]
+    assert me["role"] == "artist" and me["artist_slug"] == "ian"
+    org, _ = account("organizer")
+    r = org.post("/api/merch/designs", json={"image": IMAGE, "artist_slug": "ian", "title": "Ian · Live 10:24", "publish": True})
+    d = to_artist(r.json(), org)
+    assert any(x["id"] == d["id"] for x in ian.get("/api/artist/merch/pending").json())
+    assert ian.post(f"/api/merch/designs/{d['id']}/review", json={"approve": True}).json()["status"] == "public"
+    # Luna (celălalt artist demo) nu vede modelele lui Ian
+    luna = TestClient(app)
+    luna.post("/api/auth/login", json={"email": "artist@wavez.demo", "password": "parola-de-test-123"})
+    assert all(x["id"] != d["id"] for x in luna.get("/api/artist/merch/pending").json())
