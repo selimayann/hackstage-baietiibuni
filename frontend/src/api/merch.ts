@@ -2,7 +2,7 @@
 // Plățile sunt SIMULATE, din portofelul de festival. Contract: backend/app/core/merch.py.
 import { api } from './client'
 
-export type MerchStyle = 'neon' | 'halftone' | 'duotone' | 'chrome' | 'grunge' | 'poster'
+export type MerchStyle = 'neon' | 'halftone' | 'duotone' | 'chrome' | 'grunge' | 'poster' | 'bootleg'
 export type MerchProduct = 'tricou' | 'hanorac'
 export type MerchStatus = 'private' | 'pending' | 'public' | 'rejected'
 
@@ -84,7 +84,7 @@ const post = (body?: unknown): RequestInit => ({ method: 'POST', body: body === 
 
 export const getMerchOptions = () => api<MerchOptions>('/merch') // public
 /** cere cont. Poza nu se păstrează. */
-export const analyzeMerchPhoto = (body: { image: string; width: number; height: number; artist_slug?: string }) =>
+export const analyzeMerchPhoto = (body: { image: string; width: number; height: number; artist_slug?: string; live?: boolean }) =>
   api<MerchAnalysis>('/merch/analyze', post(body))
 /** cere cont și `MerchOptions.stylize`. Întoarce un PNG/WebP transparent (data URL), nepăstrat pe server. */
 export const stylizeMerch = (body: { image: string; style: MerchStyle; palette: string[] }) =>

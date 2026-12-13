@@ -45,7 +45,7 @@ COLORS: dict[str, dict] = {
     "ocean": {"name": "Ocean", "hex": "#1f3a5a"},
 }
 SIZES = ("XS", "S", "M", "L", "XL", "XXL")
-STYLES = ("neon", "halftone", "duotone", "chrome", "grunge", "poster")
+STYLES = ("neon", "halftone", "duotone", "chrome", "grunge", "poster", "bootleg")
 STATUSES = ("private", "pending", "public", "rejected")
 
 ARTIST_SHARE = 0.15          # partea artistului din prețul unui produs cu designul aprobat de el
@@ -151,7 +151,19 @@ _SCHEMA = {
 }
 
 
-def _claude_analyze(mime: str, raw: bytes, width: int, height: int, artist_name: str | None) -> dict | None:
+# Cadrele din live sunt mai stricte decât pozele: un proiector sau un ecran nu e merch cu artistul.
+_LIVE_RULES = (
+    " Cadrul vine dintr-un live video, iar printul e merch cu artistul. Subiectul trebuie să fie artistul: un om "
+    "pe scenă, cu fața vizibilă și clară. Dacă nu se vede clar un artist (doar lumini, proiectoare, reflectoare, "
+    "ecrane, fum, public, un om din spate, mișcat sau prea mic), pune `suitable` pe false. Dreptunghiul cuprinde "
+    "capul și bustul, de la creștet până la talie, cu aer în jur, fără să taie capul sau mâna cu microfonul. "
+    "Textul suprapus peste video (subtitrări, titluri) nu intră în print: ține-l în afara dreptunghiului, iar dacă "
+    "acoperă fața, pune `suitable` pe false."
+)
+
+
+def _claude_analyze(mime: str, raw: bytes, width: int, height: int, artist_name: str | None,
+                    live: bool = False) -> dict | None:
     """Un singur apel cu imaginea și răspuns JSON validat de API. None dacă nu avem AI sau apelul nu merge."""
     from app.ai import client as ai   # clientul comun (Petru); fără cheie întoarce None
 
@@ -162,7 +174,7 @@ def _claude_analyze(mime: str, raw: bytes, width: int, height: int, artist_name:
 
     who = f" Artistul de pe poză ar trebui să fie {artist_name}." if artist_name else ""
     prompt = (f"Imaginea are {width}x{height} pixeli. Dă dreptunghiul în pixeli absoluți pe această imagine."
-              f"{who} Pregătește decupajul pentru print.")
+              f"{who} Pregătește decupajul pentru print." + (_LIVE_RULES if live else ""))
     try:
         response = claude.beta.messages.create(
             model=ai.MODEL,
@@ -201,13 +213,14 @@ def _clean_box(box: dict, width: int, height: int) -> dict | None:
     return {"x": round(x / width, 4), "y": round(y / height, 4), "w": round(w / width, 4), "h": round(h / height, 4)}
 
 
-def analyze(user: dict, image: str, width: int, height: int, artist_slug: str | None = None) -> dict:
+def analyze(user: dict, image: str, width: int, height: int, artist_slug: str | None = None,
+            live: bool = False) -> dict:
     """Unde să decupăm și ce efecte să punem. Poza nu se păstrează."""
     mime, raw = _decode(image, MAX_ANALYZE_BYTES, "Poza")
     if not (64 <= width <= 4096 and 64 <= height <= 4096):
         raise Invalid("Poza trebuie să aibă între 64 și 4096 de pixeli pe fiecare latură.")
     artist = store.artists.get(str(artist_slug or ""))
-    out = _claude_analyze(mime, raw, width, height, artist["name"] if artist else None)
+    out = _claude_analyze(mime, raw, width, height, artist["name"] if artist else None, live=live)
     if out is None:
         return {"ai": False, "suitable": True, "crop": None, "style": None, "palette": [], "headline": None,
                 "subject": None, "note": "Am decupat automat, după zona cea mai luminoasă a pozei."}
@@ -238,6 +251,9 @@ STYLE_PROMPTS = {
     "chrome": "liquid chrome and holographic highlights, Y2K rave flyer aesthetic",
     "grunge": "distressed grunge screen print, rough ink texture, vintage band tee",
     "poster": "flat vector illustration with posterized shapes, clean bold outlines",
+    "bootleg": ("1990s bootleg rap tee: airbrushed, realistic portrait with warm golden skin tones and a soft glow, "
+                "smoky blue collage behind with faded ghost copies of the performer, rich saturated vintage "
+                "screen print meant for a black cotton tee"),
 }
 MAX_STYLIZE_PER_DAY = 8
 STYLIZE_COLLECTION = "core.merch.stylize"

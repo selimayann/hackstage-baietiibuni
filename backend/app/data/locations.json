@@ -58,6 +58,16 @@
     "children": []
   },
   {
+    "slug": "plaja-costinesti",
+    "planet": "beach-please",
+    "name": "Plaja din Costinești",
+    "type": "plajă",
+    "description": "Festivalul BEACH, PLEASE!: Main Stage, The Essence, promenada cu mâncare și baruri, Chill Zone și parcul de distracții, la câteva minute de mers de mare. Eveniment demo: locul e real, programul e pus de noi.",
+    "lat": 43.963648,
+    "lng": 28.641247,
+    "children": []
+  },
+  {
     "slug": "arena-zenit",
     "planet": "zenit",
     "name": "Arena Națională, București",

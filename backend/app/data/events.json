@@ -293,6 +293,15 @@
       "image_url": null
     },
     {
+      "slug": "ian-azteca",
+      "name": "Ian x Azteca",
+      "genres": [
+        "hip-hop"
+      ],
+      "bio": "Au cântat împreună la Beach, Please! 2026 (clipul oficial din „Captură live”).",
+      "image_url": null
+    },
+    {
       "slug": "yeat",
       "name": "Yeat",
       "genres": [

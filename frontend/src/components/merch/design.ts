@@ -20,6 +20,7 @@ export const FONTS: Record<FontId, { label: string; css: string; weight: number;
 
 export const STYLE_LABEL: Record<MerchStyle, string> = {
   neon: 'Neon', halftone: 'Puncte', duotone: 'Duoton', chrome: 'Crom', grunge: 'Grunge', poster: 'Poster',
+  bootleg: 'Bootleg rap',
 }
 export const SHAPE_LABEL: Record<Shape, string> = {
   arc: 'Arcadă', circle: 'Cerc', fade: 'Estompat', square: 'Pătrat', torn: 'Rupt', none: 'Fără',
@@ -222,6 +223,9 @@ function processArt(spec: DesignSpec, w: number, h: number): HTMLCanvasElement {
         const ink = smooth(0.42, 0.5, L[i] + noise)
         set(i, mix(light, accent, L[i] > 0.85 ? 0.35 : 0), ink)
       }
+      break
+    case 'bootleg':
+      for (let i = 0; i < n; i++) set(i, mix(dark, light, L[i]), 1)
       break
     case 'halftone': {
       // fundal estompat, apoi puncte desenate deasupra (mai jos)
@@ -462,6 +466,244 @@ export async function loadDesignFonts() {
   await Promise.all(Object.values(FONTS).map((f) => document.fonts.load(`${f.weight} 80px ${f.css}`).catch(() => null)))
 }
 
+// ------------------------------------------------ bootleg rap tee
+
+// Culorile fixe ale stilului: colajul albastru din spate și literele galben-roșu, ca pe tricourile rap din anii '90.
+const BOOT_BG_DARK: RGB = [4, 8, 28]
+const BOOT_BG_LIGHT: RGB = [60, 135, 245]
+const BOOT_TEXT = ['#ffe45c', '#ff9a1f', '#e3161d']
+
+/** `src` redesenat într-un canvas w x h, cu luminanța pusă pe degradeul dark → light (fundalul albastru). */
+function blueGhost(src: CanvasImageSource, sx: number, sy: number, sw: number, sh: number, w: number, h: number, blur: number) {
+  const c = document.createElement('canvas')
+  c.width = w
+  c.height = h
+  const ctx = c.getContext('2d', { willReadFrequently: true })!
+  ctx.filter = `blur(${blur}px)`
+  ctx.drawImage(src, sx, sy, sw, sh, 0, 0, w, h)
+  ctx.filter = 'none'
+  const img = ctx.getImageData(0, 0, w, h)
+  const d = img.data
+  for (let i = 0; i < d.length; i += 4) {
+    const l = Math.pow(smooth(0.12, 0.95, (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255), 1.5) * 0.85
+    const c2 = mix(BOOT_BG_DARK, BOOT_BG_LIGHT, l)
+    d[i] = c2[0]; d[i + 1] = c2[1]; d[i + 2] = c2[2]
+  }
+  ctx.putImageData(img, 0, 0)
+  return c
+}
+
+const WARM: [number, RGB][] = [[0, [10, 5, 4]], [0.3, [96, 40, 16]], [0.58, [214, 128, 56]], [0.82, [255, 212, 140]], [1, [255, 246, 226]]]
+function warmRamp(t: number): RGB {
+  for (let i = 1; i < WARM.length; i++) {
+    if (t <= WARM[i][0]) return mix(WARM[i - 1][1], WARM[i][1], (t - WARM[i - 1][0]) / (WARM[i][0] - WARM[i - 1][0]))
+  }
+  return WARM[WARM.length - 1][1]
+}
+
+/** Portretul airbrush: culori calde și saturate, contrast mare, contururi moi și o strălucire peste. */
+function airbrush(spec: DesignSpec, w: number, h: number) {
+  const { photo, crop } = spec
+  const c = document.createElement('canvas')
+  c.width = w
+  c.height = h
+  const ctx = c.getContext('2d', { willReadFrequently: true })!
+  ctx.filter = `blur(${0.8 + spec.intensity}px)`
+  ctx.drawImage(photo, crop.x * photo.width, crop.y * photo.height, crop.w * photo.width, crop.h * photo.height, 0, 0, w, h)
+  ctx.filter = 'none'
+  const img = ctx.getImageData(0, 0, w, h)
+  const d = img.data
+  const n = w * h
+  // nivelurile întinse între percentila 2 și 98, ca la celelalte stiluri
+  const hist = new Uint32Array(256)
+  for (let i = 0; i < n; i++) hist[(0.2126 * d[i * 4] + 0.7152 * d[i * 4 + 1] + 0.0722 * d[i * 4 + 2]) | 0]++
+  let acc = 0, lo = 0, hi = 255
+  for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc > n * 0.02) { lo = v; break } }
+  acc = 0
+  for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc > n * 0.02) { hi = v; break } }
+  const span = Math.max(24, hi - lo)
+  const sat = 1.2 + spec.intensity * 0.4
+  const k = 0.68 + spec.intensity * 0.12   // cât de mult din tonul cald
+  for (let i = 0; i < n; i++) {
+    let r = d[i * 4] / 255, g = d[i * 4 + 1] / 255, b = d[i * 4 + 2] / 255
+    const l0 = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    // contrast în S: umbrele negre, luminile pline
+    const l = smooth(0, 1, clamp01((l0 * 255 - lo) / span))
+    // luminile de scenă verzi sau mov devin calde: luminanța pusă pe rampa aurie a airbrush-ului
+    const warm = warmRamp(l)
+    r += l - l0; g += l - l0; b += l - l0
+    const grey = (r + g + b) / 3
+    r = grey + (r - grey) * sat; g = grey + (g - grey) * sat; b = grey + (b - grey) * sat
+    d[i * 4] = clamp01(r * (1 - k) + (warm[0] / 255) * k) * 255
+    d[i * 4 + 1] = clamp01(g * (1 - k) + (warm[1] / 255) * k) * 255
+    d[i * 4 + 2] = clamp01(b * (1 - k) + (warm[2] / 255) * k) * 255
+  }
+  ctx.putImageData(img, 0, 0)
+  // strălucirea de airbrush
+  const glow = document.createElement('canvas')
+  glow.width = w
+  glow.height = h
+  const g = glow.getContext('2d')!
+  g.filter = `blur(${6 + spec.intensity * 10}px) brightness(1.15)`
+  g.drawImage(c, 0, 0)
+  ctx.globalCompositeOperation = 'screen'
+  ctx.globalAlpha = 0.35
+  ctx.drawImage(glow, 0, 0)
+  ctx.globalAlpha = 1
+  ctx.globalCompositeOperation = 'source-over'
+  return c
+}
+
+function bootlegArt(spec: DesignSpec, w: number, h: number): HTMLCanvasElement {
+  const { photo, crop } = spec
+  const c = document.createElement('canvas')
+  c.width = w
+  c.height = h
+  const ctx = c.getContext('2d')!
+  // 1. tot cadrul, umplând zona, în albastru și încețoșat: scena din spate
+  const pw = photo.width, ph = photo.height
+  const k = Math.max(w / pw, h / ph)
+  const cw = w / k, ch = h / k
+  const cx = Math.min(Math.max(0, (crop.x + crop.w / 2) * pw - cw / 2), pw - cw)
+  const cy = Math.min(Math.max(0, (crop.y + crop.h / 2) * ph - ch / 2), ph - ch)
+  ctx.drawImage(blueGhost(photo, cx, cy, cw, ch, w, h, 5), 0, 0)
+  // 2. două fantome ale artistului, mai mari, sus în stânga și în dreapta
+  const gx = crop.x * pw, gy = crop.y * ph, gw = crop.w * pw, gh = crop.h * ph
+  const ghost = blueGhost(photo, gx, gy, gw, gh, Math.round(w * 0.62), Math.round(h * 0.62), 2)
+  ctx.globalAlpha = 0.55
+  ctx.drawImage(ghost, -w * 0.1, -h * 0.04)
+  ctx.save()
+  ctx.translate(w, 0)
+  ctx.scale(-1, 1)
+  ctx.drawImage(ghost, -w * 0.1, -h * 0.04)
+  ctx.restore()
+  ctx.globalAlpha = 1
+  // umbră în jurul colajului, ca portretul să iasă în față
+  const vg = ctx.createRadialGradient(w / 2, h * 0.45, Math.min(w, h) * 0.3, w / 2, h * 0.5, Math.max(w, h) * 0.7)
+  vg.addColorStop(0, 'rgba(0,0,0,0)')
+  vg.addColorStop(1, 'rgba(0,0,0,0.6)')
+  ctx.fillStyle = vg
+  ctx.fillRect(0, 0, w, h)
+  // 3. portretul cald, cu marginile pierdute în colaj
+  const front = airbrush(spec, w, h)
+  const f = front.getContext('2d')!
+  f.globalCompositeOperation = 'destination-in'
+  const rg = f.createRadialGradient(w / 2, h * 0.5, Math.min(w, h) * 0.26, w / 2, h * 0.55, Math.max(w, h) * 0.55)
+  rg.addColorStop(0, 'rgba(0,0,0,1)')
+  rg.addColorStop(1, 'rgba(0,0,0,0)')
+  f.fillStyle = rg
+  f.fillRect(0, 0, w, h)
+  ctx.drawImage(front, 0, 0)
+  // 4. grăunțele de serigrafie
+  const rng = makeRng(spec.seed)
+  ctx.globalCompositeOperation = 'destination-out'
+  for (let i = 0; i < (w * h) / 70; i++) {
+    ctx.globalAlpha = rng.next() * 0.35
+    ctx.fillRect(rng.next() * w, rng.next() * h, 1.5, 1.5)
+  }
+  ctx.globalAlpha = 1
+  ctx.globalCompositeOperation = 'source-over'
+  return c
+}
+
+/** Numele mare, ca pe tricourile rap: degrade galben-roșu, contur negru gros, margine albă și umbră. */
+function drawBootlegTitle(ctx: CanvasRenderingContext2D, spec: DesignSpec, text: string, cy: number) {
+  const size = fitSize(ctx, spec, text, DESIGN_W - 70, 210)
+  textStyle(ctx, spec, size)
+  ctx.save()
+  ctx.translate(DESIGN_W / 2, cy)
+  ctx.rotate(-0.06)
+  const half = size / 2
+  // umbra
+  ctx.fillStyle = 'rgba(0,0,0,0.6)'
+  ctx.fillText(text, size * 0.05, size * 0.07)
+  ctx.lineJoin = 'round'
+  ctx.strokeStyle = '#f5f1e6'
+  ctx.lineWidth = size * 0.2
+  ctx.strokeText(text, 0, 0)
+  ctx.strokeStyle = '#0a0a0a'
+  ctx.lineWidth = size * 0.12
+  ctx.strokeText(text, 0, 0)
+  const g = ctx.createLinearGradient(0, -half, 0, half)
+  g.addColorStop(0, BOOT_TEXT[0])
+  g.addColorStop(0.4, BOOT_TEXT[1])
+  g.addColorStop(0.78, BOOT_TEXT[2])
+  g.addColorStop(1, '#a50d14')
+  ctx.fillStyle = g
+  ctx.fillText(text, 0, 0)
+  // o lumină subțire pe partea de sus a literelor
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(-DESIGN_W, -half, DESIGN_W * 2, size * 0.22)
+  ctx.clip()
+  ctx.fillStyle = 'rgba(255,255,255,0.35)'
+  ctx.fillText(text, 0, 0)
+  ctx.restore()
+  ctx.restore()
+}
+
+/** Eticheta noastră (nu cea „Parental Advisory”, care e marcă înregistrată). */
+function drawBootlegBadge(ctx: CanvasRenderingContext2D, x: number, y: number) {
+  const w = 170, h = 104
+  ctx.save()
+  ctx.fillStyle = '#0a0a0a'
+  ctx.fillRect(x, y, w, h)
+  ctx.strokeStyle = '#f5f1e6'
+  ctx.lineWidth = 5
+  ctx.strokeRect(x + 6, y + 6, w - 12, h - 12)
+  ctx.fillStyle = '#f5f1e6'
+  ctx.fillRect(x + 6, y + 36, w - 12, 32)
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.font = `400 26px ${FONTS.anton.css}`
+  ctx.fillText('WAVEZ', x + w / 2, y + 22)
+  ctx.fillStyle = '#0a0a0a'
+  ctx.font = `400 26px ${FONTS.anton.css}`
+  ctx.fillText('LIVE', x + w / 2, y + 53)
+  ctx.fillStyle = '#f5f1e6'
+  ctx.font = `700 17px ${FONTS.mono.css}`
+  ctx.fillText('CERTIFIED', x + w / 2, y + 84)
+  ctx.restore()
+}
+
+function renderBootleg(spec: DesignSpec, ctx: CanvasRenderingContext2D, text: string, sub: string) {
+  const hasText = text.length > 0
+  const ay = 30
+  const ah = hasText ? 1000 : 1120
+  const aw = Math.min(840, Math.round(ah * 0.75))
+  const ax = Math.round((DESIGN_W - aw) / 2)
+  const layer = document.createElement('canvas')
+  layer.width = DESIGN_W
+  layer.height = DESIGN_H
+  const lctx = layer.getContext('2d')!
+  if (spec.ai) {
+    const k = Math.min(aw / spec.ai.width, ah / spec.ai.height)
+    const w = spec.ai.width * k, h = spec.ai.height * k
+    lctx.drawImage(spec.ai, ax + (aw - w) / 2, ay + (ah - h) / 2, w, h)
+  } else {
+    lctx.imageSmoothingQuality = 'high'
+    lctx.drawImage(bootlegArt(spec, Math.round(aw * 0.8), Math.round(ah * 0.8)), ax, ay, aw, ah)
+    // marginile se pierd în tricou, ca la un print airbrush
+    shapeMask(lctx, 'fade', ax, ay, aw, ah, spec.seed)
+  }
+  ctx.drawImage(layer, 0, 0)
+  drawBootlegBadge(ctx, ax + aw - 200, ay + ah - 390)
+  if (hasText) drawBootlegTitle(ctx, spec, text, ay + ah - 110)
+  if (sub) {
+    ctx.save()
+    ctx.font = `700 46px ${FONTS.mono.css}`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.letterSpacing = '10px'
+    ctx.lineWidth = 10
+    ctx.strokeStyle = '#0a0a0a'
+    ctx.strokeText(sub, DESIGN_W / 2, Math.min(DESIGN_H - 40, ay + ah + 40))
+    ctx.fillStyle = '#f5f1e6'
+    ctx.fillText(sub, DESIGN_W / 2, Math.min(DESIGN_H - 40, ay + ah + 40))
+    ctx.restore()
+  }
+}
+
 // ------------------------------------------------ totul la un loc
 
 export function renderDesign(spec: DesignSpec, canvas: HTMLCanvasElement) {
@@ -471,6 +713,10 @@ export function renderDesign(spec: DesignSpec, canvas: HTMLCanvasElement) {
   ctx.clearRect(0, 0, DESIGN_W, DESIGN_H)
   const text = (FONTS[spec.font].upper ? spec.text.toLocaleUpperCase('ro-RO') : spec.text).trim()
   const sub = spec.subtitle.trim().toLocaleUpperCase('ro-RO')
+  if (spec.style === 'bootleg') {
+    renderBootleg({ ...spec, font: 'anton' }, ctx, text.toLocaleUpperCase('ro-RO'), sub)
+    return
+  }
 
   // unde stă imaginea, după unde e textul
   const hasText = text.length > 0
