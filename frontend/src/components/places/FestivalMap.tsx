@@ -46,7 +46,8 @@ export default function FestivalMap({ places, filtered = false, selectedSlug, on
   // Locul ales din listă sau ruta ajunge în centru; fără ele, harta pornește de la festival, nu de la parcări
   const middle = route && ([routeFocus(route), (route.line[0][1] + route.line[route.line.length - 1][1]) / 12.8] as [number, number])
   return (
-    <MapScroller label="Planul festivalului" focus={middle ?? target?.map_xy ?? 55} minWidth="min-w-[760px]" reveal={quiet || !route ? undefined : `${route.from.slug}>${route.to.slug}`} zoom={zoom} onZoom={setZoom}>
+    <MapScroller label="Planul festivalului" focus={middle ?? target?.map_xy ?? 55} minWidth="min-w-[760px]" reveal={quiet || !route ? undefined : `${route.from.slug}>${route.to.slug}`} zoom={zoom} onZoom={setZoom}
+      fullscreen={{ landscape: true }}>
       <PlanImage src={site?.plan} />
       {zones && (
         <svg viewBox="0 0 1000 640" aria-hidden className="absolute inset-0 size-full">

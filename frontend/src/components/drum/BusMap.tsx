@@ -4,6 +4,7 @@
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import './drum.css'
+import { FULL_CLASS, FullscreenButton, useMapFullscreen } from './fullscreen'
 import { useEffect, useMemo, useState } from 'react'
 import { CircleMarker, MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap } from 'react-leaflet'
 import { getLiveBuses, hhmm, LEVEL_COLOR, LEVEL_LABEL, type BusLines, type LiveBus } from './busApi'
@@ -180,6 +181,7 @@ export default function BusMap({ lines, line, stop, runId }: { lines: BusLines; 
     }
   }, [])
 
+  const fs = useMapFullscreen<HTMLDivElement>()
   const fest = lines.festival
   // la pornire și la schimbarea liniei, harta se încadrează pe linia aleasă și festival (#285)
   const points = useMemo<[number, number][]>(
@@ -190,8 +192,11 @@ export default function BusMap({ lines, line, stop, runId }: { lines: BusLines; 
   return (
     <div className="flex flex-col gap-2">
     <style>{DARK_TILES}</style>
+    {/* harta pe tot ecranul: butonul sus, în dreapta */}
+    {/* mărimea stă pe container: MapContainer (react-leaflet) nu-și schimbă clasele după ce e creat */}
+    <div ref={fs.ref} className={fs.full ? FULL_CLASS : 'relative h-[70vh] min-h-[24rem] overflow-hidden rounded-3xl lg:h-[min(78vh,820px)]'}>
     <MapContainer center={[fest.lat, fest.lng]} zoom={9} zoomSnap={0.25} scrollWheelZoom={false} touchZoom
-      className="bus-map isolate h-[70vh] min-h-[24rem] w-full rounded-3xl bg-surface lg:h-[min(78vh,820px)]">
+      className="bus-map isolate size-full bg-surface">
       <PinchZoom />
       <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} className="bus-tiles-dark"
         attribution='&copy; contribuitorii <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' />
@@ -213,6 +218,8 @@ export default function BusMap({ lines, line, stop, runId }: { lines: BusLines; 
       </CircleMarker>
       <BusMarkers buses={buses} runId={runId} />
     </MapContainer>
+      <FullscreenButton full={fs.full} onClick={fs.toggle} className="absolute top-3 right-3 z-[1000]" />
+    </div>
     <p className="text-sm text-muted" aria-live="polite">
       {buses.length ? `${buses.length} ${buses.length === 1 ? 'autobuz' : 'autobuze'} pe drum acum` : 'Niciun autobuz pe drum acum'}
       {buses.some((b) => b.live) ? ' · cele cu punct verde au GPS-ul șoferului' : ''}
