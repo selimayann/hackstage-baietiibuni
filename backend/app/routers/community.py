@@ -35,12 +35,28 @@ class ClipRequest(BaseModel):
 
 
 class PostRequest(BaseModel):
-    kind: Literal["news", "sneak_peek", "listening_party", "behind_scenes", "merch_drop"]
+    kind: Literal["news", "sneak_peek", "listening_party", "behind_scenes", "merch_drop", "question", "poll", "giveaway"]
     title: str = Field(min_length=1, max_length=120)
-    body: str = Field(min_length=1, max_length=2000)
+    # la întrebare și sondaj textul e opțional (titlul e întrebarea)
+    body: str = Field("", max_length=2000)
     media_url: str | None = Field(None, max_length=300)
     early_access_hours: float | None = Field(None, ge=0, le=168)
     starts_at: str | None = Field(None, max_length=40)
+    options: list[str] | None = Field(None, max_length=4)   # sondajul: 2–4 variante
+    winners: int | None = Field(None, ge=1, le=10)           # concursul: câți câștigă
+
+
+class AnswerRequest(BaseModel):
+    body: str = Field(min_length=1, max_length=200)
+
+
+class ShareRequest(BaseModel):
+    shared: bool = True
+    reply: str | None = Field(None, max_length=200)
+
+
+class PollVoteRequest(BaseModel):
+    option: int = Field(ge=0, le=3)
 
 
 @router.get("/artists/{slug}/hub")
@@ -119,3 +135,41 @@ def get_clips(artist: str | None = None):
 def add_clip(body: ClipRequest, user: dict = Depends(auth.require_user)):
     """Doar un link. Trece prin moderare; aprobat dă puncte."""
     return store.add_clip(body.artist_slug, body.title, body.url, user, body.event_slug)
+
+
+# ------------------------------------------------ interacțiunile artist–fani: întrebare anonimă, sondaj, concurs
+
+@router.post("/posts/{post_id}/answers")
+def answer(post_id: str, body: AnswerRequest, user: dict = Depends(auth.require_user)):
+    """Răspuns anonim la întrebarea artistului (trece prin moderare). Întoarce postarea."""
+    return store.answer(post_id, body.body, user)
+
+
+@router.get("/posts/{post_id}/answers")
+def answers(post_id: str, user: dict = Depends(auth.require_role("artist"))):
+    """Doar artistul: toate răspunsurile, fără nume, plus cele mai cerute."""
+    return store.answers_for_artist(post_id, user)
+
+
+@router.post("/posts/{post_id}/answers/{answer_id}/share")
+def share_answer(post_id: str, answer_id: str, body: ShareRequest, user: dict = Depends(auth.require_role("artist"))):
+    """Artistul arată răspunsul pe postare (anonim), cu un răspuns al lui, sau îl ascunde."""
+    return store.share_answer(post_id, answer_id, user, shared=body.shared, reply=body.reply)
+
+
+@router.post("/posts/{post_id}/vote")
+def vote_poll(post_id: str, body: PollVoteRequest, user: dict = Depends(auth.require_user)):
+    """Un vot de om. 409 dacă ai votat deja. Întoarce postarea, cu rezultatul."""
+    return store.vote_poll(post_id, body.option, user)
+
+
+@router.post("/posts/{post_id}/enter")
+def enter_giveaway(post_id: str, user: dict = Depends(auth.require_user)):
+    """Participarea la concurs: doar abonații (403 altfel)."""
+    return store.enter_giveaway(post_id, user)
+
+
+@router.post("/posts/{post_id}/draw")
+def draw_giveaway(post_id: str, user: dict = Depends(auth.require_role("artist"))):
+    """Artistul trage la sorți câștigătorii. O singură dată (409 apoi)."""
+    return store.draw_giveaway(post_id, user)
