@@ -4,26 +4,7 @@
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import type { MerchProduct } from '../../api/merch'
-
-type P = [number, number]
-
-// Jumătatea dreaptă a siluetei, de la mijlocul gâtului, în sensul acelor de ceas. Unități: ~1 = jumătate de piept.
-const SHAPES: Record<MerchProduct, { front: P[]; back: P[]; print: { top: number; width: number } }> = {
-  tricou: {
-    front: [[0, 1.06], [0.14, 1.1], [0.24, 1.2], [0.29, 1.31], [0.55, 1.25], [0.8, 1.16], [1.05, 0.98], [1.3, 0.74],
-      [1.08, 0.5], [0.86, 0.64], [0.7, 0.7], [0.69, 0.3], [0.68, -0.4], [0.7, -1.18], [0.35, -1.21], [0, -1.22]],
-    back: [[0, 1.24], [0.16, 1.26], [0.29, 1.31]],
-    print: { top: 0.99, width: 1.0 },
-  },
-  hanorac: {
-    front: [[0, 1.12], [0.18, 1.16], [0.3, 1.28], [0.58, 1.22], [0.84, 1.12], [1.02, 0.7], [1.18, 0.1], [1.3, -0.55],
-      [1.06, -0.66], [1.0, -0.05], [0.86, 0.45], [0.74, 0.62], [0.74, 0.2], [0.74, -0.9], [0.71, -1.22], [0.35, -1.25], [0, -1.26]],
-    back: [[0, 1.24], [0.18, 1.26], [0.3, 1.28]],
-    print: { top: 0.8, width: 0.8 },   // sub șnururi
-  },
-}
-// Gluga lăsată pe spate (#270, Alex): mai joasă și mai lată decât capul, cu vârful ușor ascuțit, ca la un hanorac adevărat.
-const HOOD: P[] = [[0, 1.7], [0.2, 1.69], [0.42, 1.6], [0.56, 1.42], [0.58, 1.24], [0.46, 1.1], [0, 1.04]]
+import { HOOD, SHAPES, type P } from './silhouette'
 
 /** Silueta întreagă (cu jumătatea stângă în oglindă), netezită. `neck` = gâtul din față sau din spate. */
 function outline(product: MerchProduct, side: 'front' | 'back'): THREE.Vector2[] {
@@ -836,8 +817,3 @@ export function webglAvailable(): boolean {
 }
 
 /** Silueta ca drum SVG (viewBox „-1.45 -2.05 2.9 3.4”), pentru miniaturile din galerie. */
-export function svgOutline(product: MerchProduct): string {
-  const pts = outline(product, 'front')
-  return pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(3)} ${(-p.y).toFixed(3)}`).join(' ') + 'Z'
-}
-export const SVG_PRINT = SHAPES
