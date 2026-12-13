@@ -131,23 +131,24 @@ export default function Map3D({ planet, world: given, spots, people = NO_PEOPLE,
       }
     }
     let timer: ReturnType<typeof setInterval> | undefined
-    // construcția ține sub o secundă pe laptop și câteva pe telefon: întâi lăsăm pagina să deseneze mesajul de încărcare
+    // întâi lăsăm pagina să deseneze mesajul de încărcare; harta se construiește apoi pe bucăți
+    let gone = false
     const start = setTimeout(() => {
-    try {
-      engine = new FestivalScene(canvas.current!, {
+      FestivalScene.open(canvas.current!, {
         theme, spots, world, night: true, still: matchMedia('(prefers-reduced-motion: reduce)').matches,
         onPick: (slug) => now.current.onSelect(slug),
         onFrame: place,
         onLost: () => setBroken(true),
-      })
-    } catch {
-      setBroken(true) // fără WebGL; pagina poate arăta harta 2D
-      return
-    }
-    setScene(engine)
-    if (onStats) timer = setInterval(() => engine && onStats({ ...engine.stats }), 1000)
+      }, () => gone).then((made) => {
+        if (!made) return
+        if (gone) return made.dispose()
+        engine = made
+        setScene(made)
+        if (onStats) timer = setInterval(() => onStats({ ...made.stats }), 1000)
+      }, () => gone || setBroken(true)) // fără WebGL; pagina poate arăta harta 2D
     }, 60)
     return () => {
+      gone = true
       clearTimeout(start)
       clearInterval(timer)
       setScene(null)

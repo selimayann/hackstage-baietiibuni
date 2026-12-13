@@ -14,7 +14,7 @@ export interface Walk { line: THREE.Vector2[]; length: number; /** lățimea ale
 /** Tot ce trebuie să știe motorul despre un teren. */
 export interface World {
   plate: Plate
-  ground: (k: Kit, spots: Spot3D[], few: boolean) => Walk[]
+  ground: (k: Kit, spots: Spot3D[], few: boolean) => Generator<void, Walk[]>
   water?: { color: Hex; geometry: () => THREE.BufferGeometry }
   /** de câte ori e o unitate mai lungă decât la Costinești, pentru minutele de mers */
   pace?: number
