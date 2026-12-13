@@ -1,4 +1,4 @@
-// Owner: Ayan. Tricoul și hanoracul în 3D, fără modele descărcate: pornim de la silueta plată a produsului
+// Owner: Ayan (hanoracul ajustat de Alex, #270). Tricoul și hanoracul în 3D, fără modele descărcate: pornim de la silueta plată a produsului
 // și o „umflăm” (fața în față, spatele în spate), ca o haină pusă pe un manechin plat. Printul e o textură
 // desenată pe canvas, peste culoarea materialului, cu tivuri și cusături desenate tot de noi.
 import * as THREE from 'three'
@@ -19,10 +19,11 @@ const SHAPES: Record<MerchProduct, { front: P[]; back: P[]; print: { top: number
     front: [[0, 1.12], [0.18, 1.16], [0.3, 1.28], [0.58, 1.22], [0.84, 1.12], [1.02, 0.7], [1.18, 0.1], [1.3, -0.55],
       [1.06, -0.66], [1.0, -0.05], [0.86, 0.45], [0.74, 0.62], [0.74, 0.2], [0.74, -0.9], [0.71, -1.22], [0.35, -1.25], [0, -1.26]],
     back: [[0, 1.24], [0.18, 1.26], [0.3, 1.28]],
-    print: { top: 0.97, width: 0.88 },
+    print: { top: 0.8, width: 0.8 },   // sub șnururi
   },
 }
-const HOOD: P[] = [[0, 1.98], [0.36, 1.9], [0.54, 1.62], [0.54, 1.28], [0.36, 1.06], [0, 1.02]]
+// Gluga lăsată pe spate (#270, Alex): mai joasă și mai lată decât capul, cu vârful ușor ascuțit, ca la un hanorac adevărat.
+const HOOD: P[] = [[0, 1.7], [0.2, 1.69], [0.42, 1.6], [0.56, 1.42], [0.58, 1.24], [0.46, 1.1], [0, 1.04]]
 
 /** Silueta întreagă (cu jumătatea stângă în oglindă), netezită. `neck` = gâtul din față sau din spate. */
 function outline(product: MerchProduct, side: 'front' | 'back'): THREE.Vector2[] {
@@ -673,8 +674,10 @@ export class GarmentStage {
       m.map = t
       return m
     }
-    const f = new THREE.Mesh(panel(front, 1, bounds), mat(tex(pf)))
-    const b = new THREE.Mesh(panel(back, -1, bounds), mat(tex(pb), THREE.DoubleSide))
+    // hanoracul e mai puțin „umflat” decât tricoul, ca să nu arate ca o pernă
+    const body = opts.product === 'hanorac' ? 0.72 : 1
+    const f = new THREE.Mesh(panel(front, 1, bounds, body), mat(tex(pf)))
+    const b = new THREE.Mesh(panel(back, -1, bounds, body), mat(tex(pb), THREE.DoubleSide))
     g.add(f, b)
     const dark = css(shade(opts.color, -0.18))
     if (opts.product === 'hanorac') {
@@ -682,18 +685,43 @@ export class GarmentStage {
       const hb = boundsOf(hood)
       const ph = painter(hb, 512)
       fabric(ph, opts.color)
-      ph.ctx.fillStyle = css(shade(opts.color, -0.62))
-      ph.ctx.beginPath()
-      ph.ctx.ellipse(...ph.toPx(0, 1.43), 0.3 * ph.unit, 0.36 * ph.unit, 0, 0, Math.PI * 2)
-      ph.ctx.fill()
+      // deschiderea glugii: interiorul, mai închis, cu tivul gros în jur
+      const { ctx, toPx, unit } = ph
+      const opening: P[] = [[0, 1.6], [0.26, 1.56], [0.42, 1.4], [0.42, 1.2], [0.26, 1.09], [0, 1.07]]
+      const ring = closedMirror(opening)
+      ctx.beginPath()
+      ring.forEach((v, k) => (k ? ctx.lineTo(...toPx(v.x, v.y)) : ctx.moveTo(...toPx(v.x, v.y))))
+      ctx.closePath()
+      ctx.fillStyle = css(shade(opts.color, -0.55))
+      ctx.fill()
+      ctx.strokeStyle = css(shade(opts.color, -0.12))
+      ctx.lineWidth = 0.07 * unit
+      ctx.stroke()
       const hg = new THREE.Group()
-      const hf = new THREE.Mesh(panel(hood, 1, hb, 0.6), mat(tex(ph)))
-      const hk = new THREE.Mesh(panel(hood, -1, hb, 0.9), mat(null, THREE.FrontSide, opts.color))
+      const hf = new THREE.Mesh(panel(hood, 1, hb, 0.45), mat(tex(ph)))
+      const hk = new THREE.Mesh(panel(hood, -1, hb, 0.7), mat(null, THREE.FrontSide, opts.color))
       hf.position.y = hk.position.y = -1.05
       hg.add(hf, hk)
-      hg.position.set(0, 1.05, -0.14)
-      hg.rotation.x = -0.28
+      // gluga stă pe umeri, lăsată pe spate
+      hg.position.set(0, 1.04, -0.09)
+      hg.rotation.x = -0.32
       g.add(hg)
+      // gulerul: un tiv gros în jurul gâtului
+      const neck: P[] = [[0.3, 1.26], [0.22, 1.16], [0.11, 1.1], [0, 1.08]]
+      const npts = [...neck.slice(1).reverse().map(([x, y]) => [-x, y] as P), ...neck]
+      const ncurve = new THREE.CatmullRomCurve3(npts.map(([x, y]) => new THREE.Vector3(x, y, bend(x) + 0.08)))
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(ncurve, 40, 0.045, 10), mat(null, THREE.FrontSide, css(shade(opts.color, -0.08)))))
+      // șnururile, cu capetele de plastic
+      const lace = css(shade(opts.color, opts.color === '#f2efe8' ? -0.25 : 0.55))
+      for (const x of [-0.1, 0.1]) {
+        const c = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(x, 1.1, 0.12), new THREE.Vector3(x * 1.1, 1.0, 0.19), new THREE.Vector3(x * 1.2, 0.88, 0.2),
+        ])
+        g.add(new THREE.Mesh(new THREE.TubeGeometry(c, 16, 0.012, 6), mat(null, THREE.FrontSide, lace)))
+        const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.07, 8), mat(null, THREE.FrontSide, css(shade(opts.color, -0.4))))
+        tip.position.set(x * 1.2, 0.85, 0.2)
+        g.add(tip)
+      }
     } else {
       const neck = SHAPES.tricou.front.slice(0, 4)
       const pts = [...neck.slice(1).reverse().map(([x, y]) => [-x, y] as P), ...neck]
