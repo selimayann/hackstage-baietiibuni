@@ -243,6 +243,10 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-13 | `map3d/city/**`, `map3d/{worlds,sites,plans,scene,scenery,planets,models,graph,Explorer,Map3D}`, `route.ts`, `useActiveInView.ts`, `MapPage.tsx`, `zones.json`, `locations.json` | Hărțile pentru București, Iași, Timișoara, Brașov, Sibiu, Craiova și Oradea (3D, plan 2D, rute, aglomerație simulată): teren real din OpenStreetMap, clădirile-reper desenate după fotografii publice, scenele și tarabele sunt de probă; rutele ocolesc clădirile și zidurile | da |
 | 2026-12-13 | `map3d/people.ts`, `map3d/scene.ts` | Oamenii de pe hărțile 3D: corp articulat, haine și păr diferite, mers, dans, vorbit, stat jos, filmat, trupa de pe scenă; mișcările se calculează pe placa video, iar corpul detaliat îl au doar cei apropiați | da |
 | 2026-12-13 | `map3d/{planets,Map3D}` | Legătura cu harta de pe `/familie` și `/prieteni`: zonele orașelor noi ca pini, iar oamenii de la NIBIRU Arena, Central Stage și camping apar pe hartă | nu |
+| 2026-12-13 | `map3d/{scene,kit,glow,scenery,Map3D}`, `nibiru/world.ts`, `city/world.ts` | Harta 3D se construiește pe bucăți scurte, ca telefonul să răspundă cât se încarcă (#265) | nu |
+| 2026-12-13 | `festival/store.py`, `test_festival.py` | Avertizarea pentru o zonă plină rămâne aprinsă cel puțin 3 minute, fără să clipească (#258) | nu |
+| 2026-12-13 | `planets.json`, `events.json`, `API_CONTRACT.md` (ale lui Ayan, #260, la cererea lui Onete) | Locurile și coordonatele reale ale planetelor, artiști români în spațiile mici | nu |
+| 2026-12-13 | `map3d/{wheel,Map3D,Explorer}` | Rotița peste etichetele hărții 3D mărește harta, nu mai derulează pagina | da |
 
 ## Denis
 

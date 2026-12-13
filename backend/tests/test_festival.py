@@ -106,6 +106,17 @@ def test_oferta_indoaie_curba(at):
         assert sum(o["active"] for o in s["offers"]) <= 1 and len(s["offers"]) <= store.OFFER_MAX
 
 
+@pytest.mark.parametrize("start", range(0, 26, 2))  # du-te-vino-ul simulat depinde de minutul la care apeși butonul
+def test_avertizarea_de_zona_nu_clipeste(at, start):
+    at(start)
+    lit = [any(a["id"] == "crowd-fata-scenei" for a in s["alerts"]) for s in surge(at, 60)]
+    first = lit.index(True)
+    assert first <= 13 and all(lit[first:first + store.CROWD_HOLD]), (first, lit)
+    store.simulate("normal")  # butonul „normal” o stinge imediat
+    at(1)
+    assert not any(a["id"] == "crowd-fata-scenei" for a in store.organizer_status()["alerts"])
+
+
 def test_fara_reduceri_pornite_nu_pleaca_nicio_oferta(at, monkeypatch):
     monkeypatch.setattr(discounts, "settings", lambda: {"enabled": False, "max_percent": 15})
     assert not any(s["offers"] for s in surge(at, 30))

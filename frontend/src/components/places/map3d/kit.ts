@@ -183,9 +183,15 @@ export class Kit {
 
   /** Lipește tot. După asta trusa e goală. Cu `cell`, bucățile se grupează pe pătrate de latura asta: ce nu e în cadru nu se mai desenează. */
   build(lit: THREE.Material, shiny: THREE.Material, cell = 0) {
+    const work = this.parts(lit, shiny, cell)
+    for (;;) { const step = work.next(); if (step.done) return step.value }
+  }
+  /** La fel, dar cu pauze: telefonul poate răspunde între ele. */
+  *parts(lit: THREE.Material, shiny: THREE.Material, cell = 0): Generator<void, THREE.Group> {
     const group = new THREE.Group()
     for (const [list, material] of [[this.lit, lit], [this.shiny, shiny]] as const) {
       const cells = new Map<string, THREE.BufferGeometry[]>()
+      let n = 0
       for (const g of list.reverse()) { // ce e deasupra se desenează întâi, iar ce e acoperit nu mai costă
         let key = ''
         if (cell) {
@@ -196,6 +202,7 @@ export class Kit {
         const same = cells.get(key)
         if (same) same.push(g)
         else cells.set(key, [g])
+        if (n++ % 100 === 0) yield
       }
       for (const [key, some] of cells) {
         const mesh = new THREE.Mesh(mergeGeometries(some), material)
@@ -203,6 +210,7 @@ export class Kit {
         mesh.castShadow = mesh.receiveShadow = material === lit
         mesh.renderOrder = key || !cell ? 0 : 1 // terenul, după clădiri
         group.add(mesh)
+        yield
       }
     }
     this.lit = []
