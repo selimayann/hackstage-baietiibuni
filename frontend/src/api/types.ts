@@ -957,10 +957,15 @@ export interface CrowdCampaignInput {
   send_at?: string
   /** pus în fața textului notificării, max 140 */
   message?: string
+  /** #316: reducerea doar la un produs al standului (sku din /wallet/menu, cu `vendor` = standul); fără = la tot standul */
+  sku?: string
 }
 
-export interface CrowdCampaign extends Required<Omit<CrowdCampaignInput, 'from_zone' | 'send_at' | 'message'>> {
+export interface CrowdCampaign extends Required<Omit<CrowdCampaignInput, 'from_zone' | 'send_at' | 'message' | 'sku'>> {
   id: string
+  /** produsul cu reducere (#316); null = tot standul */
+  sku: string | null
+  item_name: string | null
   from_zone: string | null
   send_at: string | null
   message: string | null

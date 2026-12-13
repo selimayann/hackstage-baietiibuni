@@ -264,9 +264,11 @@ def people_in_zone(zone: str | None = None) -> list[int]:
 
 
 def send_offers(user_ids: list[int], rnd: int, percent: int, minutes: int, *, title: str, where_from: str,
-                to_zone: str, to_name: str, stand: str | None = None, message: str | None = None) -> dict:
+                to_zone: str, to_name: str, stand: str | None = None, message: str | None = None,
+                sku: str | None = None, item_name: str | None = None) -> dict:
     """Trimite câte o ofertă fiecărui cont (cel mult una pe cont în runda `rnd`). Procentul e plafonat la maximul
-    organizatorului. Cu `stand`, reducerea se aplică singură la plata cu portofelul sau brățara (core/crowdflow.py)."""
+    organizatorului. Cu `stand`, reducerea se aplică singură la plata cu portofelul sau brățara (core/crowdflow.py);
+    cu `sku` (#316), doar la produsul acela al standului."""
     s = _settings()
     pct = max(STEP, min(int(percent), s["max_percent"]))
     pct -= pct % STEP
@@ -288,8 +290,8 @@ def send_offers(user_ids: list[int], rnd: int, percent: int, minutes: int, *, ti
         if stand:
             from app.core import crowdflow
 
-            crowdflow.remember(row["code"], uid, to_zone, stand)
-            body = (f"Mergi la {to_name}: ai −{pct}% la tot, următoarele {minutes} minute. "
+            crowdflow.remember(row["code"], uid, to_zone, stand, sku)
+            body = (f"Mergi la {to_name}: ai −{pct}% la {item_name if sku and item_name else 'tot'}, următoarele {minutes} minute. "
                     "Se aplică singur când plătești cu portofelul sau brățara.")
         else:
             body = f"În {to_name} ai −{pct}% în următoarele {minutes} minute. Codul {row['code']} e doar al tău."

@@ -52,7 +52,7 @@ def crowd_preview(audience: str, from_zone: str | None = None,
 def crowd_campaign(body: CrowdCampaignBody, user: dict = Depends(auth.require_role("organizer"))) -> dict:
     """Trimite acum (fără `send_at`) sau programează oferta."""
     return crowdflow.create_campaign(user["id"], body.audience, body.to_zone, body.percent, body.minutes,
-                                     body.from_zone, body.send_at, body.message)
+                                     body.from_zone, body.send_at, body.message, body.sku)
 
 
 @router.delete("/organizer/crowd/campaigns/{cid}")

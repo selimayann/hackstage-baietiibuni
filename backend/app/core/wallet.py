@@ -108,7 +108,7 @@ def pay(user: dict, sku: str, qty: int = 1, vendor: str | None = None) -> dict:
         raise Forbidden("Produsul e doar pentru adulți, iar contul tău e de minor.")
     where = stand if stand in crowdflow.ZONE_OF_STAND else item["vendor"]   # numele de pe cititor sau vendorul produsului
     # Un singur avantaj pe plată, cel mai bun pentru om: oferta anti-aglomerație (#210) sau voucherul din puncte
-    offer_total, offer = crowdflow.apply_at_stand(user["id"], where, full)
+    offer_total, offer = crowdflow.apply_at_stand(user["id"], where, full, sku)
     voucher, saved = perks.best_for(user["id"], where, sku, item["price"], qty)
     if voucher and full - saved < offer_total:
         total, offer, note = round(full - saved, 2), None, f" (voucher: {voucher['title']})"
