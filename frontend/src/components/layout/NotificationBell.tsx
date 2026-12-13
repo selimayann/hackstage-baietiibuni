@@ -30,7 +30,8 @@ export function NotificationRow({ n, highlight, onNavigate }: { n: AppNotificati
   const kind = n.kind as AnyNotificationKind
   const Icon = ICONS[kind] ?? Bell
   // Notificările despre locația copilului duc la familie, chiar dacă serverul nu a pus link.
-  const link = n.link ?? (kind === 'location' ? '/familie' : null)
+  // Editorul de planete nu are încă pagină (/organizator/planete dă 404): până atunci, galaxia de pe Acasă.
+  const link = n.link === '/organizator/planete' ? '/#galaxie' : n.link ?? (kind === 'location' ? '/familie' : null)
   const content = (
     <>
       <span
