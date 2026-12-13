@@ -140,32 +140,63 @@ export default function AssistantWidget() {
   // se încarcă și mai târziu). Se dezlipește DOAR când omul derulează el în sus (rotiță, deget, tastatură),
   // nu la derulările noastre; se lipește la loc când trimite un mesaj sau coboară singur până jos.
   const pinned = useRef(true)
+  // clicul de după o atingere poate ajunge pe fundalul abia apărut: în primele 400 ms fundalul nu închide
+  const openedAt = useRef(0)
+  useEffect(() => {
+    if (open) openedAt.current = performance.now()
+  }, [open])
   const turnsRef = useRef(turns)
   turnsRef.current = turns
   useEffect(() => {
     const list = listRef.current
     if (!open || !list) return
+    // Degetul pe listă = omul citește: nu-l mai tragem la capăt până nu ridică degetul și nu rămâne jos de tot.
+    // (Înainte, soarele animat din mesaje schimba atribute la fiecare cadru, iar lista sărea înapoi la capăt:
+    // după ce derulai până jos, nu mai puteai urca.)
+    let touching = false
+    let ours = false // derularea pornită de noi nu contează ca derulare a omului
+    const nearBottom = () => list.scrollHeight - list.scrollTop - list.clientHeight < 60
     const toBottom = () => {
-      if (pinned.current) list.scrollTop = list.scrollHeight
+      if (!pinned.current || touching) return
+      ours = true
+      list.scrollTop = list.scrollHeight
+      requestAnimationFrame(() => (ours = false))
     }
     const stick = () => {
       toBottom()
       requestAnimationFrame(toBottom) // după ce s-a așezat pagina
     }
-    const userScrolled = () =>
-      requestAnimationFrame(() => {
-        pinned.current = list.scrollHeight - list.scrollTop - list.clientHeight < 60
-      })
+    // doar după ce omul a întrebat ceva: cu salutul singur, lista nu se lipește niciodată de capăt
+    const repin = () => {
+      pinned.current = turnsRef.current.length > 1 && nearBottom()
+    }
+    const onTouchStart = () => {
+      touching = true
+      pinned.current = false
+    }
+    const onTouchEnd = () => {
+      touching = false
+      window.setTimeout(repin, 400) // după alunecarea de după deget
+    }
+    const onWheel = (e: WheelEvent) => {
+      if (e.deltaY < 0) pinned.current = false
+      else requestAnimationFrame(repin)
+    }
+    const onScroll = () => {
+      if (!ours && !touching) repin()
+    }
     const mo = new MutationObserver(stick)
-    mo.observe(list, { childList: true, subtree: true, characterData: true, attributes: true })
+    mo.observe(list, { childList: true, subtree: true, characterData: true })
     const ro = new ResizeObserver(stick)
     ro.observe(list)
     for (const el of Array.from(list.children)) ro.observe(el)
     const watchNew = new MutationObserver(() => Array.from(list.children).forEach((el) => ro.observe(el)))
     watchNew.observe(list, { childList: true })
-    list.addEventListener('wheel', userScrolled, { passive: true })
-    list.addEventListener('touchmove', userScrolled, { passive: true })
-    list.addEventListener('keyup', userScrolled)
+    list.addEventListener('wheel', onWheel, { passive: true })
+    list.addEventListener('touchstart', onTouchStart, { passive: true })
+    list.addEventListener('touchend', onTouchEnd, { passive: true })
+    list.addEventListener('touchcancel', onTouchEnd, { passive: true })
+    list.addEventListener('scroll', onScroll, { passive: true })
     list.addEventListener('load', stick, true) // pozele cartelelor (load nu urcă, deci pe captură)
     pinned.current = turnsRef.current.length > 1 // doar salutul: omul vede propunerile de sus, nu sare la capăt
     stick()
@@ -173,16 +204,56 @@ export default function AssistantWidget() {
       mo.disconnect()
       ro.disconnect()
       watchNew.disconnect()
-      list.removeEventListener('wheel', userScrolled)
-      list.removeEventListener('touchmove', userScrolled)
-      list.removeEventListener('keyup', userScrolled)
+      list.removeEventListener('wheel', onWheel)
+      list.removeEventListener('touchstart', onTouchStart)
+      list.removeEventListener('touchend', onTouchEnd)
+      list.removeEventListener('touchcancel', onTouchEnd)
+      list.removeEventListener('scroll', onScroll)
       list.removeEventListener('load', stick, true)
     }
   }, [open])
 
+  // Pe telefon (deget, nu mouse) câmpul NU ia focus la deschidere: tastatura ar acoperi jumătate din foaie și propunerile.
+  const touch = () => window.matchMedia('(pointer: coarse)').matches
   useEffect(() => {
-    if (open) inputRef.current?.focus()
+    if (open && !touch()) inputRef.current?.focus()
   }, [open])
+
+  // Telefon: cât e foaia deschisă, pagina din spate nu se derulează; iar când apare tastatura, foaia urcă deasupra ei
+  // și se scurtează (pe iPhone, `dvh` nu scade la tastatură; `visualViewport` arată cât a mai rămas din ecran).
+  const [kb, setKb] = useState<{ bottom: number; height: number } | null>(null)
+  useEffect(() => {
+    if (!open || !window.matchMedia('(max-width: 639px)').matches) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const vv = window.visualViewport
+    const fit = () => {
+      if (!vv) return
+      const bottom = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop))
+      setKb(bottom > 80 ? { bottom, height: Math.round(vv.height - 8) } : null)
+    }
+    vv?.addEventListener('resize', fit)
+    vv?.addEventListener('scroll', fit)
+    fit()
+    return () => {
+      document.body.style.overflow = prev
+      vv?.removeEventListener('resize', fit)
+      vv?.removeEventListener('scroll', fit)
+      setKb(null)
+    }
+  }, [open])
+
+  // Telefon: răspunsul lung se citește de la început. Când a venit tot, lista urcă la începutul lui (nu la capăt).
+  useEffect(() => {
+    const list = listRef.current
+    if (busy || reveal || !open || !list || turns[turns.length - 1]?.role !== 'assistant' || turns.length < 2) return
+    const el = [...list.querySelectorAll<HTMLElement>('[data-turn="assistant"]')].pop()
+    if (!el || el.offsetHeight < list.clientHeight * 0.6) return
+    pinned.current = false
+    requestAnimationFrame(() =>
+      list.scrollTo({ top: list.scrollTop + el.getBoundingClientRect().top - list.getBoundingClientRect().top - 12 }),
+    )
+  }, [busy, reveal, open, turns])
 
   // Helios vorbește primul: o avertizare din /live sau o întrebare potrivită paginii, lângă bulă
   const [live, setLive] = useState<LiveStatus | null>(null)
@@ -211,13 +282,19 @@ export default function AssistantWidget() {
   }, [open])
   // întâi autobuzul tău, apoi siguranța (aglomerația), apoi concertul care începe, apoi întrebarea paginii
   const nudge = [bus, crowdNudge(live), showNudge(show)].find((n) => n && !seenNudges.includes(n.id)) ?? pageNudge(pathname)
-  // pe telefon, oferta lui Helios apare lângă bulă la fiecare pagină nouă și se retrage singură după 9 secunde.
-  // Nu și pe Acasă: acolo ar sta peste butonul „Bilete” din primul ecran, iar pagina are deja plăcuța „Helios”.
-  const [hintFresh, setHintFresh] = useState(pathname !== '/')
+  // pe telefon, oferta lui Helios apare lângă bulă o singură dată pe vizită (prima pagină, alta decât Acasă) și se
+  // retrage după 9 secunde: la fiecare pagină ar acoperi conținutul. Avertizările urgente apar mereu; pe calculator, mereu.
+  const hintOnce = () => pathname !== '/' && !sessionStorage.getItem('helios-eticheta')
+  const [hintFresh, setHintFresh] = useState(hintOnce)
   useEffect(() => {
-    setHintFresh(pathname !== '/')
-    const t = window.setTimeout(() => setHintFresh(false), 9000)
+    if (!hintOnce()) return setHintFresh(false)
+    setHintFresh(true)
+    const t = window.setTimeout(() => {
+      setHintFresh(false)
+      sessionStorage.setItem('helios-eticheta', '1')
+    }, 9000)
     return () => window.clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname])
   const takeNudge = () => {
     if (!nudge) return setOpen(true)
@@ -342,7 +419,9 @@ export default function AssistantWidget() {
       setBusy(false)
       setLiveStatus(null)
       setLiveText('')
-      inputRef.current?.focus()
+      // pe telefon tastatura se închide, ca răspunsul să se vadă întreg; pe calculator rămâi în câmp
+      if (touch()) inputRef.current?.blur()
+      else inputRef.current?.focus()
     }
   }
 
@@ -404,7 +483,7 @@ export default function AssistantWidget() {
     const formPage = /^\/(cos|checkout)(\/|$)/.test(pathname)
     return (
       <div
-        className={`${formPage ? 'max-lg:hidden ' : ''}fixed right-4 bottom-[calc(var(--bottom-nav-h,0px)+1rem)] z-50 flex items-center gap-2`}
+        className={`helios-dock ${formPage ? 'max-lg:hidden ' : ''}fixed right-4 bottom-[calc(var(--bottom-nav-h,0px)+1rem)] z-50 flex items-center gap-2`}
       >
         {voice.listening ? (
           <span aria-hidden className="zirka-hint pointer-events-none rounded-full rounded-br-md bg-ink px-3.5 py-2 font-display text-sm font-bold tracking-tight text-canvas shadow-lg">
@@ -450,12 +529,13 @@ export default function AssistantWidget() {
   return (
     <>
       {/* pe telefon panoul e o foaie de jos, cu fundal întunecat în spate */}
-      <div aria-hidden data-closing={closing} onClick={close} className="zirka-backdrop fixed inset-0 z-50 bg-black/60 sm:hidden lg:block lg:bg-black/35" />
+      <div aria-hidden data-closing={closing} onClick={() => performance.now() - openedAt.current > 400 && close()} className="zirka-backdrop fixed inset-0 z-50 bg-black/60 sm:hidden lg:block lg:bg-black/35" />
       <section
         role="dialog"
         aria-label={`${ASSISTANT_NAME}, asistentul ${BRAND.name}`}
         data-closing={closing}
         onKeyDown={(e) => e.key === 'Escape' && close()}
+        style={kb ? { bottom: kb.bottom, height: kb.height } : undefined}
         className="zirka-panel fixed inset-x-0 bottom-0 z-50 flex h-[94dvh] flex-col overflow-hidden rounded-t-[28px] bg-surface text-ink shadow-[0_-20px_60px_-20px_rgba(0,0,0,0.8)] sm:inset-x-auto sm:right-4 sm:bottom-[calc(var(--bottom-nav-h,0px)+1rem)] sm:h-[min(760px,calc(100dvh-var(--bottom-nav-h,0px)-2rem))] sm:w-[480px] lg:top-4 lg:bottom-4 lg:h-auto lg:w-[min(780px,calc(100vw-2rem))] xl:w-[min(860px,48vw)] sm:rounded-[28px] sm:shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9),0_0_0_1px_rgba(255,255,255,0.05)]"
       >
         <div className="mx-auto mt-2 h-1.5 w-10 shrink-0 rounded-full bg-line-strong sm:hidden" aria-hidden />
@@ -543,7 +623,7 @@ export default function AssistantWidget() {
 
           {!onlyGreeting &&
             turns.map((t, ti) => (
-              <div key={ti} className={`zirka-msg flex gap-2 ${t.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+              <div key={ti} data-turn={t.role} className={`zirka-msg flex gap-2 ${t.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 {t.role === 'assistant' && (
                   <span className="mt-0.5 shrink-0" aria-hidden>
                     <MiniOrb error={t.error} />
@@ -661,7 +741,7 @@ export default function AssistantWidget() {
                 maxLength={4000}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={onKeyDown}
-                placeholder={voice.state === 'listening' ? voice.transcript || 'Te ascult…' : online ? `Întreabă-l pe ${ASSISTANT_NAME} orice…` : 'Întreabă-mă, merge și offline'}
+                placeholder={voice.state === 'listening' ? voice.transcript || 'Te ascult…' : online ? `Întreabă-l pe ${ASSISTANT_NAME}…` : 'Merge și fără semnal…'}
                 className="min-h-11 flex-1 resize-none overflow-hidden bg-transparent px-3 py-2.5 text-base leading-6 text-ink placeholder:text-faint focus:outline-none"
               />
               {voice.canListen && (

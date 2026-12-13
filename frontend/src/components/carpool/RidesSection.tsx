@@ -2,14 +2,15 @@
 // - `carpool` (tab-ul „Carpooling”): un fan cu eticheta „Șofer verificat” împarte costurile drumului lui;
 // - `certified` (tab-ul „Ride sharing”): șoferi cu eticheta „Șofer certificat NIBIRU”, tarif fix pe loc.
 // Plățile sunt SIMULATE, din portofelul de festival. Contract: backend/app/core/carpool.py.
-import { BadgeCheck, Car, ShieldCheck } from 'lucide-react'
+// Aspectul (Petru): o frază despre tab, cursele pe zile ca rânduri de orar, filtrele pe un rând lângă titlu.
+import { BadgeCheck, Car, ChevronDown, ShieldCheck } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   getCarpoolOptions, getMyCarpool, searchRides,
   type CarpoolOptions, type MyCarpool, type Ride, type RideDirection, type RideKind,
 } from '../../api/carpool'
-import { Button, Card, cn, EmptyState, ErrorState, Input, PageSpinner, Select, Spinner } from '../ui'
+import { Button, Card, cn, EmptyState, ErrorState, PageSpinner } from '../ui'
 import { toast } from '../ui/Toast'
 import { useAuth } from '../../state/AuthContext'
 import CertifiedApply from './CertifiedApply'
@@ -18,7 +19,17 @@ import MyTrips from './MyTrips'
 import OrganizerPanel from './OrganizerPanel'
 import PublishRide from './PublishRide'
 import RideCard, { DriverTagBadge } from './RideCard'
-import { dateOf, lei, TAB } from './format'
+import { dateOf, dayOf, lei, TAB } from './format'
+
+/** cursele, pe zile, în ordinea plecării: [„lun., 14 dec.”, curse] */
+function byDay(rides: Ride[]): [string, Ride[]][] {
+  const out = new Map<string, Ride[]>()
+  for (const r of [...rides].sort((a, b) => a.departs_at.localeCompare(b.departs_at))) {
+    const d = dayOf(r.departs_at)
+    out.set(d, [...(out.get(d) ?? []), r])
+  }
+  return [...out]
+}
 
 type View = 'cauta' | 'ale-mele' | 'sofer' | 'organizator'
 
@@ -85,66 +96,79 @@ export default function RidesSection({ kind }: { kind: RideKind }) {
 
   return (
     <div className="space-y-6">
-      <Card padding="md" className="space-y-3">
-        {certified ? (
-          <>
-            <h2 className="flex items-center gap-2 text-xl text-ink"><ShieldCheck className="size-5 text-primary" aria-hidden /> Ride sharing cu șoferi certificați NIBIRU</h2>
-            <p className="max-w-prose text-sm text-muted">
-              Pentru gară și stațiunile vecine, unde nu sunt aplicații de ride-hailing. Îți rezervi un loc într-o mașină cu șofer profesionist și mergi împreună cu alți fani.
-              Tarif fix pe loc, fără scumpiri la ieșirea de la concert: {example.name}, {lei(example.certified_price)} pe loc, față de aproximativ {lei(example.hail_estimate)} o cursă
-              întreagă de ride-hailing (estimare). Un grup plătește cel mult {r.group_cap_percent}% din ea.
-            </p>
-            <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
-              <DriverTagBadge tag="certified" />
-              înseamnă: permis și istoric de sancțiuni verificate, cel puțin {r.pro_min_age} de ani, atestat profesional, cazier fără înscrieri, aviz medical și psihologic,
-              mașină autorizată, și văzut față în față de organizator.
-            </p>
-          </>
-        ) : (
-          <>
-            <h2 className="flex items-center gap-2 text-xl text-ink"><Car className="size-5 text-primary" aria-hidden /> Carpooling între fani</h2>
-            <p className="max-w-prose text-sm text-muted">
-              Un fan cu mașină te ia pe drumul lui și împărțiți costurile, fără profit: contribuția pe loc are plafon, iar șoferul publică cel mult {r.carpool_max_per_day} curse pe zi.
-              Pentru drumuri scurte cu șofer profesionist, vezi tab-ul „Ride sharing”.
-            </p>
-            <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
-              <DriverTagBadge tag="driver" />
-              înseamnă: permis valabil de cel puțin {r.min_experience_years} ani și, în istoricul de sancțiuni emis de MAI, nicio suspendare pentru alcool, substanțe sau fugă de la accident
-              în ultimii {r.serious_lookback_years} ani.
-            </p>
-          </>
-        )}
-      </Card>
+      {/* ce e tab-ul, într-o frază; ce înseamnă eticheta șoferului, la cerere */}
+      <div className="flex flex-col gap-2">
+        <p className="max-w-[68ch] text-[17px] text-ink">
+          {certified ? (
+            <>Loc într-o mașină cu șofer profesionist, la tarif fix: {example.name}, {lei(example.certified_price)} pe loc, față de ~{lei(example.hail_estimate)} o cursă întreagă de ride-hailing. Fără scumpiri la ieșirea de la concert.</>
+          ) : (
+            <>Un fan cu mașină te ia pe drumul lui și împărțiți benzina, fără profit. Contribuția are plafon, iar un șofer publică cel mult {r.carpool_max_per_day} curse pe zi.</>
+          )}
+        </p>
+        <details className="group text-sm text-muted">
+          <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 font-semibold transition hover:text-ink [&::-webkit-details-marker]:hidden">
+            {certified ? <ShieldCheck className="size-4 text-primary" aria-hidden /> : <BadgeCheck className="size-4 text-primary" aria-hidden />}
+            Ce verificăm la {certified ? 'un șofer certificat NIBIRU' : 'un șofer verificat'}
+            <ChevronDown className="size-4 transition group-open:rotate-180" aria-hidden />
+          </summary>
+          <p className="max-w-[68ch] pb-1 pl-6">
+            {certified
+              ? <>Permisul și istoricul de sancțiuni, cel puțin {r.pro_min_age} de ani, atestat profesional, cazier fără înscrieri, aviz medical și psihologic, mașină autorizată și o întâlnire față în față cu organizatorul. Pentru gară și stațiunile vecine, unde nu sunt aplicații de ride-hailing; un grup plătește cel mult {r.group_cap_percent}% din cursa întreagă.</>
+              : <>Permis de cel puțin {r.min_experience_years} ani și, în istoricul de sancțiuni de la MAI, nicio suspendare pentru alcool, substanțe sau fugă de la accident în ultimii {r.serious_lookback_years} ani. Pentru drumuri scurte cu șofer profesionist, vezi „Ride sharing”.</>}
+          </p>
+        </details>
+      </div>
 
-      <Chips label="Ce vrei să faci" value={view} onChange={(v) => go(v)} items={views} />
+      {views.length > 1 && <Chips label="Ce vrei să faci" value={view} onChange={(v) => go(v)} items={views} />}
 
       {view === 'cauta' && (
-        <section aria-label="Curse" className="space-y-4">
-          <Card padding="md" className="space-y-4">
-            <Chips label="Sensul" value={direction} onChange={setDirection} items={[['', 'Ambele sensuri'], ['to', 'Spre festival'], ['from', 'De la festival']]} />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Select label="Localitatea" value={place} onChange={(e) => setPlace(e.target.value)} placeholder="Oricare"
-                options={places.map((p) => ({ value: p.slug, label: `${p.name} (~${p.km} km)` }))} />
-              <Input label="Ziua" type="date" value={day} onChange={(e) => setDay(e.target.value)} />
+        <section aria-labelledby="curse-h" className="space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+            <h2 id="curse-h" className="text-2xl font-semibold text-ink">
+              {rides ? `${rides.length} ${rides.length === 1 ? 'cursă' : 'curse'}` : 'Curse'}
+            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <Chips label="Sensul" value={direction} onChange={setDirection} items={[['', 'Ambele sensuri'], ['to', 'Spre festival'], ['from', 'De la festival']]} />
+              <label className="relative">
+                <span className="sr-only">Localitatea</span>
+                <select value={place} onChange={(e) => setPlace(e.target.value)}
+                  className="min-h-11 max-w-[15rem] cursor-pointer appearance-none truncate rounded-full bg-subtle pr-9 pl-4 text-sm font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-focus">
+                  <option value="">Orice localitate</option>
+                  {places.map((p) => <option key={p.slug} value={p.slug}>{p.name} · {p.km} km</option>)}
+                </select>
+                <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted" />
+              </label>
+              <label className={cn('relative flex min-h-11 items-center rounded-full px-4 text-sm font-semibold', day ? 'bg-ink text-canvas' : 'bg-subtle text-ink')}>
+                {day ? dayOf(`${day}T12:00:00`) : 'Orice zi'}
+                <input type="date" aria-label="Ziua" value={day} onChange={(e) => setDay(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0" />
+              </label>
+              {day && <button type="button" onClick={() => setDay('')} className="min-h-11 px-2 text-sm font-semibold text-muted hover:text-ink">Orice zi</button>}
             </div>
-          </Card>
-          {!rides ? <div className="grid place-items-center py-10"><Spinner /></div> : rides.length === 0 ? (
+          </div>
+          {!rides ? <div className="h-48 rounded-3xl bg-surface" aria-hidden /> : rides.length === 0 ? (
             <EmptyState level={2} icon={<Car className="size-8" aria-hidden />} title="Nicio cursă pentru ce cauți"
               description={certified ? 'Schimbă ziua sau localitatea. Șoferii certificați publică mai multe curse înaintea vârfurilor.' : 'Schimbă ziua sau localitatea. Dacă ai mașină, oferă tu o cursă.'}
               action={user && !certified ? <Button onClick={() => go('sofer')}>Oferă o cursă</Button> : undefined} />
           ) : (
-            <ul className="grid gap-4 lg:grid-cols-2">
-              {rides.map((ride) => (
-                <li key={ride.id}>
-                  <RideCard ride={ride} options={options} onBooked={(m) => {
-                    setMine(m)
-                    loadRides()
-                    toast({ title: ride.instant ? 'Ai loc în mașină' : 'Cererea a plecat la șofer', body: 'Codul de urcare e în „Cursele mele”.', tone: 'success' })
-                    go('ale-mele')
-                  }} />
-                </li>
+            <div className="space-y-6">
+              {byDay(rides).map(([d, list]) => (
+                <section key={d} aria-label={d} className="space-y-2">
+                  <h3 className="text-sm font-semibold text-muted first-letter:uppercase">{d}</h3>
+                  <ul className="overflow-hidden rounded-3xl bg-surface">
+                    {list.map((ride, i) => (
+                      <li key={ride.id} className={i ? 'border-t border-line' : ''}>
+                        <RideCard ride={ride} options={options} onBooked={(m) => {
+                          setMine(m)
+                          loadRides()
+                          toast({ title: ride.instant ? 'Ai loc în mașină' : 'Cererea a plecat la șofer', body: 'Codul de urcare e în „Cursele mele”.', tone: 'success' })
+                          go('ale-mele')
+                        }} />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
               ))}
-            </ul>
+            </div>
           )}
           <p className="text-sm text-muted">Plățile sunt simulate, din portofelul de festival. Distanțele și estimările sunt aproximative.</p>
         </section>

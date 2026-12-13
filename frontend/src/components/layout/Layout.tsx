@@ -20,6 +20,7 @@ import {
   Radar,
   Mic2,
   Search,
+  Shirt,
   ShoppingBag,
   Ticket,
   UserRound,
@@ -70,12 +71,16 @@ const FAMILY: NavItem = { to: '/familie', label: 'Familie', icon: HeartHandshake
 // WAVEZ 2: găsește-ți oamenii (harta-radar) și Helios (fost Zirka), asistentul cu voce; ruta rămâne /zirka.
 const FRIENDS: NavItem = { to: '/prieteni', label: 'Prietenii', icon: Radar }
 const ZIRKA: NavItem = { to: '/zirka', label: 'Helios', icon: AudioLines }
+// #296: merch-ul de la fani; artistul și organizatorul ajung direct la tab-ul „Captură live” (pagina citește #captura)
+const MERCH: NavItem = { to: '/merch', label: 'Merch', icon: Shirt }
+const MERCH_LIVE: NavItem = { to: '/merch#captura', label: 'Merch din live', icon: Shirt }
 const PERSONAL_NAV: NavItem[] = [
   FRIENDS,
   ZIRKA,
   TICKETS,
   WALLET,
   { to: '/puncte', label: 'Puncte', icon: Star },
+  MERCH,
   { to: '/clipuri-virale', label: 'Clipuri virale', icon: Clapperboard },
   { to: '/reduceri', label: 'Reduceri', icon: BadgePercent },
   // Biletele înaintea boților și revânzarea la preț corect (issue #107: să se găsească din meniu).
@@ -88,10 +93,11 @@ const PERSONAL_NAV: NavItem[] = [
 const ORGANIZER_NAV: NavItem[] = [
   { to: '/organizator/reduceri', label: 'Reduceri pentru fani', icon: BadgePercent },
   { to: '/organizator/clipuri', label: 'Clipuri virale', icon: Clapperboard },
+  MERCH_LIVE,
   ZIRKA,
 ]
 /** Artistul nu cumpără bilete și nu-și caută gașca prin festival (#254, #256): are Studio (din roleNav) și Helios. */
-const ARTIST_NAV: NavItem[] = [ZIRKA]
+const ARTIST_NAV: NavItem[] = [MERCH_LIVE, ZIRKA]
 const isFan = (user: User | null) => user?.role !== 'organizer' && user?.role !== 'artist'
 const personalNav = (user: User | null): NavItem[] =>
   user?.role === 'organizer' ? ORGANIZER_NAV : user?.role === 'artist' ? ARTIST_NAV : PERSONAL_NAV

@@ -11,6 +11,7 @@ import { CATEGORIES, GROUPS } from '../categories'
 import CrowdNote from '../CrowdNote'
 import { levelsKey, withLive, type Trip } from '../crowdRoute'
 import { useLoad } from '../useLoad'
+import { useMapWheel } from './wheel'
 import Map3D from './Map3D'
 import { hasLogo, logoStyle } from './nibiru/logos'
 import { LIVE_ZONE, NIBIRU_ZONES, nibiruSpots } from './nibiru/places'
@@ -87,6 +88,7 @@ export default function Explorer({ planet, onPlanet, className, rounded, onBroke
   const chip = 'shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold bg-canvas/85 text-ink ring-1 ring-white/20 ring-inset aria-pressed:bg-primary aria-pressed:text-on-primary'
 
   const box = useRef<HTMLDivElement>(null)
+  useMapWheel(box)
   const row = useActiveInView<HTMLElement>(planet, sky.data)
   const [full, setFull] = useState(false)
   useEffect(() => {
@@ -131,7 +133,7 @@ export default function Explorer({ planet, onPlanet, className, rounded, onBroke
           <p className="text-muted">{CATEGORIES[spot.category].label}{spot.open_hours && ` · ${spot.open_hours}`}</p>
           {spot.description && <p className="mt-2 line-clamp-3">{spot.description}</p>}
           {spot.program && (
-            <ul className="mt-2 max-h-44 space-y-1 overflow-y-auto">
+            <ul data-scroll className="mt-2 max-h-44 space-y-1 overflow-y-auto overscroll-contain">
               {spot.program.map((p) => <li key={p.when} className="flex gap-2"><span className="w-24 shrink-0 text-muted">{p.when}</span><span className="font-semibold">{p.what}</span></li>)}
             </ul>
           )}

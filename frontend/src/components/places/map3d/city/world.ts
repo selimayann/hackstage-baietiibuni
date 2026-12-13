@@ -89,23 +89,29 @@ const car = (k: Kit) => {
   for (const x of [-0.95, 0.95]) for (const z of [-1.3, 1.3]) k.geo(new THREE.CylinderGeometry(0.42, 0.42, 0.3, 8).rotateZ(Math.PI / 2), '#15131c', x, 0.42, z)
 }
 
-const groundOf = (c: City) => (k: Kit, spots: Spot3D[], few: boolean): Walk[] => {
+const groundOf = (c: City) => function* (k: Kit, spots: Spot3D[], few: boolean): Generator<void, Walk[]> {
   const t = c.terrain
   const rand = seeded(17)
   const { colors } = c
   const pick = <T,>(list: T[]) => list[Math.floor(rand() * list.length)]
   k.flat(plateOutline(plate), colors.earth, -7, 4)
   rocks(k, plate, colors.earth)
+  yield
   for (const p of t.land) slab(k, p, colors.grass, 0, 3, 'grass')
+  yield
   for (const p of t.greens) slab(k, p, colors.park, 0.06, 0, 'grass')
+  yield
   for (const p of c.plazas) k.flat(p, colors.plaza ?? '#d9cdb8', 0.1, 0, { kind: 'paving' })
+  yield
   for (const p of t.squares ?? []) slab(k, p, colors.plaza ?? '#d9cdb8', 0.16, 0, 'paving')
   t.sport.forEach((p) => k.flat(points(p), colors.sport ?? '#7fae58', 0.14, 0, { kind: 'grass' }))
   const rise = c.relief ?? (() => 0)
   if (c.relief) mountain(k, c.relief, colors.park, vec(c.piste ?? []), colors.grass)
   // podeaua de lemn a tarabelor
+  yield
   for (const p of spots) if (p.model === 'namedStand') k.at(X(p.x), 0, Z(p.y), p.ry ?? 0, 1, () => k.strip(5.6, 5.4, '#b98a5e', 0, 0.2, 0.65, { kind: 'wood' }))
   // malul de piatră al apei
+  yield
   for (const p of t.water) for (const ring of p) {
     const line = vec(points(ring)).filter((q) => inside(q.x, q.y, plate, 0.5))
     if (line.length > 2) line.forEach((q, i) => { const n = line[i + 1]; if (n && q.distanceTo(n) < 60) k.bar([q.x, 0.05, q.y], [n.x, 0.05, n.y], 0.42, '#b9ae9c') })
@@ -117,7 +123,9 @@ const groundOf = (c: City) => (k: Kit, spots: Spot3D[], few: boolean): Walk[] =>
     const dense = line.flatMap((p, i) => { const q = line[i + 1]; const n = q ? Math.max(1, Math.ceil(p.distanceTo(q) / 4)) : 1; return Array.from({ length: n }, (_, j) => (q ? p.clone().lerp(q, j / n) : p)) })
     return dense.reduce<THREE.Vector2[][]>((all, p) => { if (rise(p.x, p.y) > 0.15) all.push([]); else all[all.length - 1].push(p); return all }, [[]]).filter((l) => l.length > 1)
   }
+  yield
   const lines = [...t.roads.flatMap((r) => flatOnly(vec(points(r, 2))).map((line) => ({ line, w: r[0] / 10, road: true }))), ...t.paths.flatMap((r) => flatOnly(vec(points(r, 2))).map((line) => ({ line, w: r[0] / 10, road: false }))), ...c.lanes.map((l) => ({ line: vec(l.at), w: l.w, road: false }))]
+  yield
   lines.forEach(({ line, w, road }, i) => {
     if (road) {
       k.flat(ribbon(line, w + 1.2), '#b7b0a4', 0.2 + i * 0.0004, 0, { kind: 'paving' })
@@ -135,6 +143,7 @@ const groundOf = (c: City) => (k: Kit, spots: Spot3D[], few: boolean): Walk[] =>
       line.forEach((p) => k.disc(w / 2, colors.path, p.x, 0.368 + i * 0.0004, p.y, { kind: 'paving' }))
     }
   })
+  yield
   for (const b of t.bridges) {
     const line = vec(points(b, 1))
     const w = b[0] / 10
@@ -149,12 +158,14 @@ const groundOf = (c: City) => (k: Kit, spots: Spot3D[], few: boolean): Walk[] =>
 
   // ---------- orașul din jur
   const homes = t.houses.map((h) => ({ x: h[0] / 10, z: h[1] / 10, w: h[2] / 10, d: h[3] / 10, h: h[4] / 10, ry: h[5] / 100 }))
+  yield
   homes.forEach(({ x, z, w, d, h, ry }, i) => k.at(x, 0, z, ry, 1, () => {
     k.box(w, h, d, colors.walls[i % colors.walls.length], 0, 0, 0, { kind: 'house' })
     k.box(w + 0.9, 0.22, d + 0.9, '#f3eee6', 0, h)
     k.geo(roof(w + 1.2, d + 1.2, Math.min(3.2, d * 0.36)), colors.roofs[i % colors.roofs.length], 0, h + 0.2, 0)
     if (i % 2) k.box(0.8, 1.8, 0.8, '#cbb9a6', w * 0.22, h + 1, d * 0.16)
   }))
+  yield
   t.blocks.forEach((b, i) => {
     const p = points(b, 1)
     const h = b[0] / 10
@@ -163,6 +174,7 @@ const groundOf = (c: City) => (k: Kit, spots: Spot3D[], few: boolean): Walk[] =>
     p.forEach((q, n) => { const r = p[(n + 1) % p.length]; k.bar([q[0], h + 0.2, q[1]], [r[0], h + 0.2, r[1]], 0.28, '#f3eee6') })
   })
 
+  yield
   for (const [i, b] of (t.tiled ?? []).entries()) {
     const p = points(b, 2)
     const [h, slope] = [b[0] / 10, b[1] / 10]
@@ -175,9 +187,11 @@ const groundOf = (c: City) => (k: Kit, spots: Spot3D[], few: boolean): Walk[] =>
   }
 
   // ---------- ce e ocupat
+  yield
   const solids = [...Object.values(t.shapes).map((s) => vec(points(s[0]))), ...t.blocks.map((b) => vec(points(b, 1))), ...(t.tiled ?? []).map((b) => vec(points(b, 2))), ...c.clear.map(vec)]
   const water = t.water.map((p) => p.map((r) => vec(points(r))))
   const wet = (x: number, z: number) => water.some(([rim, ...holes]) => within(x, z, rim) && !holes.some((h) => within(x, z, h)))
+  yield
   const segments = lines.flatMap(({ line, w }) => line.slice(1).map((b, i) => ({ a: line[i], b, w })))
   const gap = (x: number, z: number) => segments.reduce((best, { a, b, w }) => {
     const [dx, dz] = [b.x - a.x, b.y - a.y]
@@ -201,14 +215,19 @@ const groundOf = (c: City) => (k: Kit, spots: Spot3D[], few: boolean): Walk[] =>
   const grow = (x: number, z: number, size: number, kinds = c.trees) => k.at(x, rise(x, z), z, rand() * 6, size, () => { const kind = pick(kinds); tree(k, kind, pick(colors.pines && /pine/i.test(kind) ? colors.pines : colors.leaves), rand) })
   const woods = (t.woods ?? []).map((p) => p.map((r) => vec(points(r))))
   const inWood = (x: number, z: number) => woods.some(([rim, ...holes]) => within(x, z, rim) && !holes.some((h) => within(x, z, h)))
+  yield
   for (let i = 0, n = 0; i < 9000 && n < (c.dense ?? 0) * (few ? 0.45 : 1); i++) {
+    if (i % 40 === 0) yield
     const [x, z] = [(rand() - 0.5) * 2 * plate.half, plate.top + rand() * (plate.bottom - plate.top)]
     if (!inWood(x, z) || (c.piste && within(x, z, vec(c.piste))) || !(rise(x, z) > 0.15 ? inside(x, z, plate, 2.5) && used.every(([a, b, q]) => Math.hypot(a - x, b - z) > q + 1.4) && used.push([x, z, 1.4]) : free(x, z, 1.4))) continue
     n++
     grow(x, z, 0.9 + rand() * 0.7, c.trees.filter((s) => /pine/i.test(s)).length ? c.trees.filter((s) => /pine/i.test(s)) : c.trees)
   }
+  yield
   points(t.trees).forEach(([x, z], i) => { if ((!few || i % 2) && free(x, z, 1)) grow(x, z, 0.85 + rand() * 0.5) })
+  yield
   for (let i = 0, n = 0; i < 5000 && n < c.wild * (few ? 0.5 : 1); i++) {
+    if (i % 40 === 0) yield
     const [x, z] = [(rand() - 0.5) * 2 * plate.half, plate.top + rand() * (plate.bottom - plate.top)]
     if (rise(x, z) > 0.15 || paved.some((p) => within(x, z, p)) || !free(x, z, 1.5)) continue
     n++
@@ -216,7 +235,9 @@ const groundOf = (c: City) => (k: Kit, spots: Spot3D[], few: boolean): Walk[] =>
   }
 
   // ---------- viața: flori, tufe, felinare, bănci, mașini
+  yield
   for (let i = 0, n = 0; i < 9000 && n < (few ? 350 : 1300); i++) {
+    if (i % 40 === 0) yield
     const [x, z] = [(rand() - 0.5) * 2 * plate.half, plate.top + rand() * (plate.bottom - plate.top)]
     if (!inPark(x, z) || rise(x, z) > 0.1 || paved.some((p) => within(x, z, p)) || !free(x, z, 0.3, false)) continue
     n++
@@ -224,8 +245,10 @@ const groundOf = (c: City) => (k: Kit, spots: Spot3D[], few: boolean): Walk[] =>
     else if (Math.sin(x * 0.11) * Math.cos(z * 0.13) > 0.45) k.at(x, 0.12, z, rand() * 6, 1, () => k.copy('flowers', pick(colors.leaves), flowers))
     else if (!c.trees.includes('snowPine')) k.at(x, 0.1, z, rand() * 6, 0.9 + rand(), () => k.copy('tuft', rand() > 0.5 ? colors.park : colors.grass, tuft))
   }
+  yield
   const walks: Walk[] = lanesOf(t, c.lanes).flatMap(({ at, w, road }) => flatOnly(vec(at)).map((line) => ({ line, width: w, bare: road, length: lengthOf(line) })))
   let step = 0
+  yield
   for (const w of walks) w.line.forEach((p, i) => {
     const q = w.line[i + 1]
     if (!q || w.length < 10 || step++ % 4) return
@@ -237,12 +260,14 @@ const groundOf = (c: City) => (k: Kit, spots: Spot3D[], few: boolean): Walk[] =>
     k.light(x, 3.7, z, '#ffc861', 7)
     if (step % 3 === 0 && free(x + side.x * 0.9, z + side.y * 0.9, 1.4)) k.at(x + side.x * 0.9, 0, z + side.y * 0.9, Math.atan2(-side.x, -side.y), 1, () => k.copy('bench', '#b98a5e', bench))
   })
+  yield
   t.roads.filter((r) => r[0] >= 55 && !r[1]).map((r) => vec(points(r, 2))).filter((l) => lengthOf(l) > 40).slice(0, 8).forEach((l, i) => l.slice(1).forEach((b, n) => {
     const a = l[n]
     if (a.distanceTo(b) < 30) return
     const off = b.clone().sub(a).rotateAround(new THREE.Vector2(), Math.PI / 2).normalize().multiplyScalar(1.6)
     k.rider([a.x + off.x, 0.3, a.y + off.y], [b.x + off.x, 0.3, b.y + off.y], 0.05 + (i % 3) * 0.015, car)
   }))
+  yield
   c.extra?.(k, few)
   return walks
 }

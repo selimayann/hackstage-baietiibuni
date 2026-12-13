@@ -171,8 +171,8 @@ Checkout-ul **nu procesează plăți**. `payment_method` poate fi:
 | `faleza-valurilor` | Promenada NIBIRU |
 | `curtea-cu-nuci` | Berăria NIBIRU by Ursus |
 | `scena-plajei` | NIBIRU Central Stage |
-| `arena-zenit` | Arena Zenit, București (planeta `zenit`) |
-| `parcul-brumar` | Parcul Brumar, Cluj-Napoca (planeta `brumar`) |
+| `arena-zenit` | Arena Națională, București (planeta `zenit`) |
+| `parcul-brumar` | Cluj Arena și Parcul Central, Cluj-Napoca (planeta `brumar`) |
 
 **Formatul `bookables.json`** pe care îl citește store-ul lui Ayan: o listă de produse sau `{"products": [...]}`. Câmpurile:
 - obligatorii: `sku`, `name`, `kind` (`camping`, `table` sau `padel`), `base_price`, `stock`, `needs_selection`;
