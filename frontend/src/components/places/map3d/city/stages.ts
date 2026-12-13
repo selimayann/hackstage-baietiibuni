@@ -89,7 +89,7 @@ const marsStage: Model = (k, look) => {
   for (let i = 0; i < 5; i++) for (const ry of [0, Math.PI]) k.geo(new THREE.RingGeometry(22.8 - i * 2.1, 26.2 - i * 2.1, 44, 1, 0, Math.PI), '#e8dccf', 0, 1.6, 3.75 - i * 3.2, { ry })
   for (const ry of [0, Math.PI]) k.geo(new THREE.CircleGeometry(15.8, 40, 0, Math.PI), ry ? '#e8dccf' : '#3a1f28', 0, 1.6, -12.2 - (ry ? 0.05 : 0), { ry })
   torus(k, 25.4, 0.4, look.accent, [0, 1.6, 7.2], { arc: Math.PI }); torus(k, 26.6, 0.18, look.accent2, [0, 1.6, 7], { arc: Math.PI })
-  rig(k, look, { acts: ['PHOENIX', 'MARTE'], body: '#2a1520', deck: '#6a4438', light: '#ffd9a8', wings: 0, wall: [19, 9.4], tower: 16.5, band: [['singer', 0, 4.8], ['guitar', -5.6, 3.6], ['guitar', 5.6, 3.6], ['guitar', -10, 1.4], ['dj', 0, -1]] })
+  rig(k, look, { acts: ['PHOENIX', 'MARTE'], body: '#2a1520', deck: '#6a4438', light: '#ffd9a8', wings: 0, wall: [16.5, 8.2], tower: 16.5, band: [['singer', 0, 4.8], ['guitar', -5.6, 3.6], ['guitar', 5.6, 3.6], ['guitar', -10, 1.4], ['dj', 0, -1]] })
   const rand = seeded(12)
   for (const s of [-1, 1]) for (let i = 0; i < 11; i++) { const r = 2 + rand() * 3.4; boulder(k, r, s * (28 + rand() * 11), r * 0.4 + (i < 4 ? i * 2.2 : 0), -11 + rand() * 7, ['#a8432c', '#c25a38', '#8a3424', '#d06a44'][i % 4], i) }
   for (const s of [-1, 1]) { k.at(s * 31, 0, 4, -s * 0.35, 1, () => { k.rbox(9, 13, 1, '#2a1520', 0, 4, 0, 0.2); k.screen(8, 12, 0, 4.5, 0.58) }); k.light(s * 32, 6, 3, look.accent, 22) }
