@@ -78,6 +78,8 @@ export function usePressToTalk({
   }
 
   return {
+    // index.css: fără derulare, meniu de copiere sau selecție cât ții degetul (altfel telefonul tăia microfonul)
+    'data-ptt': '',
     onPointerDown: (e: PointerEvent) => {
       if (e.button !== 0) return
       from.current = { x: e.clientX, y: e.clientY }

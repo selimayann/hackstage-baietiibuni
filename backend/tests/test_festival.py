@@ -3,9 +3,11 @@ import math
 
 import pytest
 
+from app.content import store as content
 from app.core import db, discounts
+from app.core.errors import CoreError
 from app.core.store import store as core
-from app.festival import gates, store
+from app.festival import gates, stands, store
 from tests.test_wavez import with_role
 
 
@@ -164,7 +166,7 @@ def test_portile_sunt_locuri_de_pe_harta(client):
 def test_canicula_si_revenire(at):
     at(10)
     store.simulate("heat")
-    at(6)
+    at(2)
     alerts = store.organizer_status()["alerts"]
     assert [(a["kind"], a["severity"]) for a in alerts] == [("heat", "warning")]
     at(40)
@@ -279,3 +281,70 @@ def test_celelalte_planete_au_zonele_lor(client, planet):
 def test_fiecare_eveniment_are_pagina_locatiei(client):
     for slug in {e["location_slug"] for e in client.get("/api/events").json()}:
         assert client.get(f"/api/locations/{slug}").status_code == 200, slug
+
+
+def test_standurile_exista_pe_harta_si_au_coada(client, at):
+    data = client.get("/api/stands").json()
+    places = {p["slug"]: p for p in client.get("/api/places").json()}
+    assert {s["slug"] for s in data["stands"]} <= set(places)
+    assert set(content.list_products()[0]["stands"]) <= {s["slug"] for s in data["stands"]}
+    assert all("now" not in p for p in places.values())  # telefonul ține locurile minte, coada nu
+    assert places["shaormeria-baneasa"]["description"] == "Shaorma."
+    assert "now" in next(p for p in content.list_places("mancare") if p["slug"] == "shaormeria-baneasa")
+
+
+@pytest.mark.parametrize("text,slug", [
+    ("vreau o shaormă", "shaorma"), ("niște mici", "mici"), ("Apă plată", "apa"), ("ceva dulce", "dulciuri"), ("pneuri", None),
+])
+def test_produsul_din_ce_scrie_omul(text, slug):
+    assert (stands.find_product(text) or {}).get("slug") == slug
+
+
+def stand(slug):
+    return next(s for s in stands.list_stands() if s["slug"] == slug)
+
+
+def test_recomandarea_tine_cont_de_coada(at):
+    at(10)
+    store.simulate("surge")
+    at(45)
+    r = stands.recommend("apa", near="fata-scenei")
+    assert r["nearest"]["slug"] == "bar-6" and r["nearest"]["level"] == "crowded"  # barul de lângă scenă
+    assert r["best"]["level"] == "ok" and r["best"]["score"] + stands.WORTH <= r["nearest"]["score"]
+    asked = stands.recommend("apa", near="fata-scenei", stand="bar-6")  # cine cere standul rămâne la el
+    assert asked["best"]["slug"] == "bar-6" and asked["others"][0]["slug"] == r["best"]["slug"]
+
+
+def test_lumea_din_zona_nu_inseamna_coada(at):
+    """Două standuri din aceeași zonă plină: coada e doar la cel de la care se comandă."""
+    at(60)
+    quiet, popular = stand("trenta-pizza"), stand("kaf")
+    assert quiet["area"] == popular["area"] == "busy"
+    assert quiet["level"] == "ok" and popular["wait_minutes"] >= quiet["wait_minutes"] + stands.WORTH
+
+
+def test_fara_comenzi_nu_inventam_minute(at, client):
+    at(10)
+    for s in client.get("/api/stands").json()["stands"]:
+        assert (s["wait_minutes"] is not None) == (s["source"] == "orders")
+        assert (s["level"] == "unknown") == (s["source"] == "none")
+    assert stand("domino-s")["source"] == "none"  # a cerut să nu-i arătăm coada, dar rămâne în listă
+    assert "domino-s" in {o["slug"] for o in stands.recommend("pizza", limit=9)["others"]}
+
+
+def test_estimarea_din_comenzi_si_din_plati():
+    def till(placed, done, pending):
+        return {"speed": 2.0, "log": [{"placed": placed, "done": done, "pending": pending}] * 20}
+    full = stands._from_orders(till(2, 2, 18))
+    assert (full["wait_minutes"], full["pending"], full["level"]) == (9, 18, "busy") and full["expected"] == 9 + stands.HIDDEN
+    assert stands._from_orders(till(0, 0, 0))["wait_minutes"] == 0  # stand gol: fără împărțire la zero
+    assert stands._from_payments(till(0.4, 0.4, 0))["level"] == "ok" and stands._from_payments(till(3, 2, 30))["level"] == "crowded"
+
+
+def test_recomandarea_refuza_ce_nu_se_poate(at):
+    with pytest.raises(CoreError):
+        stands.recommend("bere", minor=True)
+    with pytest.raises(CoreError):
+        stands.recommend("pneuri")
+    with pytest.raises(CoreError):
+        stands.recommend("apa", near="nicaieri")

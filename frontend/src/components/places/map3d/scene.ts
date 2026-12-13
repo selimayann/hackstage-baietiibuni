@@ -35,9 +35,10 @@ const bigStage = (x: number, z: number) => (Math.abs(x) < 37 && z < 10.5) || (Ma
 const STAGES: Partial<Record<ModelName, (x: number, z: number) => boolean>> = {
   arena: (x, z) => (Math.abs(x) < 53 && z < 13.5) || (Math.abs(x) < 5.8 && z < 31.5) || (Math.abs(x) < 6 && Math.abs(z - 45) < 4.5) || (Math.abs(Math.abs(x) - 21) < 3 && Math.abs(z - 37) < 3),
   centralStage: (x, z) => Math.abs(x) < 41 && z < 10.5,
+  bpEssence: (x, z) => Math.abs(x) < 41 && z < 10.5,
   bpMain: (x, z) => (Math.abs(x) < 54 && z < 12) || (Math.abs(x) < 4 && z < 38) || Math.hypot(x, z - 40) < 7.5 || (Math.abs(x) < 6.5 && Math.abs(z - 54.6) < 4.5) || (Math.abs(Math.abs(x) - 21.5) < 3 && Math.abs(z - 46) < 3),
   ...Object.fromEntries((['satStage', 'jupiterStage', 'neptuneStage', 'marsStage', 'venusStage', 'mercuryStage', 'terraStage', 'uranusStage'] as ModelName[]).map((m) => [m, bigStage])),
-  smallStage: (x, z) => Math.hypot(x, z) < 10,
+  smallStage: (x, z) => Math.hypot(x, z) < 10 || (Math.abs(x) < 11.5 && Math.abs(z) < 2.4),
   leafStage: (x, z) => Math.hypot(x, z) < 16.5,
   hallStage: (x, z) => Math.abs(x) < 12 && z < 5.5,
   // mesele rămân libere, doar scena și remorcile sunt ocupate
@@ -569,7 +570,8 @@ export class FestivalScene {
     this.renderer.setSize(w, h)
     this.bloom.setSize(Math.round(w * this.ratio), Math.round(h * this.ratio))
     this.camera.aspect = w / h
-    this.camera.updateProjectionMatrix()
+    // cadrul e ridicat puțin: sus ar rămâne doar cer, iar jos stă fișa locului
+    this.camera.setViewOffset(w, h, 0, h * 0.09, w, h)
     this.scale.value = (h * this.ratio) / Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) / 2
   }
   /** Pe un dispozitiv slab scădem întâi rezoluția, apoi strălucirea, nu cadrele. Prima secundă nu se pune: atunci se pregătesc materialele. */

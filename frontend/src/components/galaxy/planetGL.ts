@@ -26,7 +26,7 @@ export type OrbParams = {
   res?: number
 }
 
-type Item = { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; get: () => OrbParams; visible: boolean; n: number; css: number; last: number }
+type Item = { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; get: () => OrbParams; visible: boolean; n: number; css: number; last: number; onDraw?: () => void }
 
 const VERT = 'attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }'
 
@@ -37,7 +37,8 @@ precision highp float;
 precision mediump float;
 #endif
 uniform vec2 uRes;
-uniform float uTime, uSpin, uSeed, uLook, uRing, uAura, uMoons, uR, uSun, uDetail, uOct, uMax;
+// uLook, uRing, uAura și uSun nu sunt uniforme: sunt scrise cu #define în programul fiecărui fel de planetă (vezi compile)
+uniform float uTime, uSpin, uSeed, uMoons, uR, uDetail, uOct, uMax;
 uniform vec3 uColor, uLight;
 
 float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -271,10 +272,14 @@ void main() {
 }
 `
 
-const UNIFORMS = ['uRes', 'uTime', 'uSpin', 'uSeed', 'uLook', 'uRing', 'uAura', 'uMoons', 'uR', 'uSun', 'uDetail', 'uOct', 'uMax', 'uColor', 'uLight'] as const
+const UNIFORMS = ['uRes', 'uTime', 'uSpin', 'uSeed', 'uMoons', 'uR', 'uDetail', 'uOct', 'uMax', 'uColor', 'uLight'] as const
 const DEFAULT_LIGHT = [-0.55, 0.5, 0.67]
 
-let state: null | false | { cv: HTMLCanvasElement; gl: WebGLRenderingContext; u: Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null> } = null
+type Program = { prog: WebGLProgram; u: Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null> }
+let state: null | false | { cv: HTMLCanvasElement; gl: WebGLRenderingContext } = null
+/** programele gata, pe fel de planetă; `null` = nu s-a putut compila, planeta rămâne sfera din CSS */
+const programs = new Map<string, Program | null>()
+let nextCompile = 0
 const items = new Set<Item>()
 let raf = 0
 let timer = 0 // pe telefon, între două desene așteptăm cu un timer, nu cerem câte un cadru la fiecare împrospătare a ecranului
@@ -320,33 +325,47 @@ function init() {
     cv.width = cv.height = 256
     const gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' })
     if (!gl) return state
-    const make = (type: number, src: string) => {
-      const s = gl.createShader(type)!
-      gl.shaderSource(s, src)
-      gl.compileShader(s)
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? 'shader')
-      return s
-    }
-    const prog = gl.createProgram()!
-    gl.attachShader(prog, make(gl.VERTEX_SHADER, VERT))
-    gl.attachShader(prog, make(gl.FRAGMENT_SHADER, FRAG))
-    gl.linkProgram(prog)
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) ?? 'link')
-    gl.useProgram(prog)
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
-    const loc = gl.getAttribLocation(prog, 'p')
-    gl.enableVertexAttribArray(loc)
-    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
+    gl.enableVertexAttribArray(0)
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
     gl.disable(gl.BLEND)
-    const u = Object.fromEntries(UNIFORMS.map((n) => [n, gl.getUniformLocation(prog, n)])) as Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>
-    cv.addEventListener('webglcontextlost', () => { state = false; cancelAnimationFrame(raf); clearTimeout(timer); raf = timer = 0 })
-    state = { cv, gl, u }
+    cv.addEventListener('webglcontextlost', () => { state = false; programs.clear(); cancelAnimationFrame(raf); clearTimeout(timer); raf = timer = 0 })
+    state = { cv, gl }
   } catch (err) {
     console.warn('Planetele se desenează simplu, fără WebGL:', err)
     state = false
   }
   return state
+}
+
+const kindOf = (o: OrbParams) => (o.sun ? 'sun' : `${o.look}|${o.ring ? 1 : 0}|${o.aura}`)
+
+/**
+ * Programul pentru un fel de planetă. Compilarea ține pagina pe loc, iar un singur program cu toate suprafețele,
+ * soarele și aura dura peste 1,5 s. Cu #define, compilatorul scoate tot ce nu folosește planeta asta.
+ * Sateliții rămân uniformă: planeta din față îi are, cele din lateral nu, și nu vrem să compilăm la glisare.
+ */
+function compile(gl: WebGLRenderingContext, o: OrbParams): Program | null {
+  try {
+    const f = (n: number) => n.toFixed(1)
+    const defines = `#define uLook ${f(o.look)}\n#define uRing ${f(o.ring ? 1 : 0)}\n#define uAura ${f(o.aura)}\n#define uSun ${f(o.sun ? 1 : 0)}\n`
+    const prog = gl.createProgram()!
+    for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, defines + FRAG]] as const) {
+      const sh = gl.createShader(type)!
+      gl.shaderSource(sh, src)
+      gl.compileShader(sh)
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh) ?? 'shader')
+      gl.attachShader(prog, sh)
+    }
+    gl.bindAttribLocation(prog, 0, 'p')
+    gl.linkProgram(prog)
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) ?? 'link')
+    return { prog, u: Object.fromEntries(UNIFORMS.map((n) => [n, gl.getUniformLocation(prog, n)])) as Program['u'] }
+  } catch (err) {
+    console.warn('Planeta se desenează simplu, fără WebGL:', err)
+    return null
+  }
 }
 
 /** Merge WebGL pe dispozitivul ăsta? Dacă nu, PlanetOrb desenează o sferă simplă din CSS. */
@@ -383,8 +402,25 @@ function tick(now: number) {
   const interval = Math.max(BASE_PACE, pace)
   // galaxia deschisă pe tot ecranul acoperă pagina: planetele de dedesubt nu se mai desenează
   const top = overlays?.[0] ?? null
-  const { gl, u, cv } = s
+  const { gl, cv } = s
   let next = Infinity // peste câte ms îi vine rândul următoarei planete; Infinity = nu e nimic de desenat
+  // cel mult o compilare odată, cu o pauză între ele ca pagina să răspundă: întâi planeta cea mai mare de pe ecran,
+  // la urmă cele ascunse, ca să fie gata înainte să ajungi la ele prin glisare
+  if (now >= nextCompile) {
+    let pending: Item | null = null
+    let best = -1
+    for (const it of items) {
+      if (top && !top.contains(it.canvas)) continue
+      const o = it.get()
+      const rank = it.visible && !o.off ? it.css : 0
+      if (rank > best && !programs.has(kindOf(o))) { pending = it; best = rank }
+    }
+    if (pending) {
+      const o = pending.get()
+      programs.set(kindOf(o), compile(gl, o))
+      nextCompile = performance.now() + 120
+    }
+  }
   for (const it of items) {
     if (!it.visible) continue
     const o = it.get()
@@ -392,6 +428,10 @@ function tick(now: number) {
     const css = it.css
     if (css < 2) continue
     if (top && !top.contains(it.canvas)) continue
+    const program = programs.get(kindOf(o))
+    // încă necompilat: se vede sfera din CSS și revenim după pauza dintre compilări; null = n-a putut fi compilat, rămâne sfera
+    if (!program) { if (program === undefined) next = Math.min(next, 130); continue }
+    const { u } = program
     const res = mobile ? Math.min(1, Math.max(0.3, o.res ?? 1)) : 1
     const small = css < 170 || res < 1 // pe telefon, și cele arătate micșorate (se rotesc încet, în penumbră)
     if (interval) {
@@ -410,17 +450,14 @@ function tick(now: number) {
     if (it.canvas.width !== size) it.canvas.width = it.canvas.height = size
     if (cv.width < size) cv.width = cv.height = Math.min(1536, Math.ceil(size / 128) * 128)
     const detail = Math.min(1, Math.max(0, (size / o.k - 140) / 360)) // diametrul sferei: sub 140 px fără detaliu fin, peste 500 px tot
+    gl.useProgram(program.prog)
     gl.viewport(0, 0, size, size)
     gl.uniform2f(u.uRes, size, size)
     gl.uniform1f(u.uTime, t % 3600)
     gl.uniform1f(u.uSpin, ((t / Math.max(4, o.spin)) * Math.PI * 2 + o.seed) % (Math.PI * 2))
     gl.uniform1f(u.uSeed, o.seed % 97)
-    gl.uniform1f(u.uLook, o.look)
-    gl.uniform1f(u.uRing, o.ring ? 1 : 0)
-    gl.uniform1f(u.uAura, o.aura)
     gl.uniform1f(u.uMoons, o.moons)
     gl.uniform1f(u.uR, 1 / o.k)
-    gl.uniform1f(u.uSun, o.sun ? 1 : 0)
     gl.uniform1f(u.uDetail, detail)
     gl.uniform1f(u.uOct, 4 + Math.round(detail * 2))
     gl.uniform1f(u.uMax, reach(o))
@@ -430,6 +467,8 @@ function tick(now: number) {
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     it.ctx.clearRect(0, 0, size, size)
     it.ctx.drawImage(cv, 0, cv.height - size, size, size, 0, 0, size, size)
+    it.onDraw?.()
+    it.onDraw = undefined
   }
   // Pe desktop (fără ritm impus) cerem cadrul următor, ca înainte. Pe telefon ne trezim abia când îi vine rândul
   // unei planete: între timp firul principal nu mai are de pregătit câte un cadru la fiecare împrospătare a ecranului.
@@ -439,11 +478,11 @@ function tick(now: number) {
   schedule(Math.max(0, next - 8)) // ne trezim puțin mai devreme: cadrul propriu-zis vine la următoarea împrospătare
 }
 
-/** Leagă un canvas 2D de desenul unei planete. Întoarce funcția de dezlegare. */
-export function mountPlanet(canvas: HTMLCanvasElement, get: () => OrbParams): () => void {
+/** Leagă un canvas 2D de desenul unei planete; `onDraw` anunță primul desen. Întoarce funcția de dezlegare. */
+export function mountPlanet(canvas: HTMLCanvasElement, get: () => OrbParams, onDraw?: () => void): () => void {
   const ctx = canvas.getContext('2d')
   if (!ctx || !init()) return () => {}
-  const it: Item = { canvas, ctx, get, visible: true, n: counter, css: canvas.clientWidth, last: performance.now() - ((counter++ * 17) % 50) } // desenele planetelor, decalate pe cadre diferite
+  const it: Item = { onDraw, canvas, ctx, get, visible: true, n: counter, css: canvas.clientWidth, last: performance.now() - ((counter++ * 17) % 50) } // desenele planetelor, decalate pe cadre diferite
   const io = new IntersectionObserver(([e]) => { it.visible = e.isIntersecting; if (it.visible) wake() }, { rootMargin: '80px' })
   io.observe(canvas)
   // mărimea vine de la ResizeObserver: citită la fiecare cadru (clientWidth), ar forța browserul să recalculeze stilurile

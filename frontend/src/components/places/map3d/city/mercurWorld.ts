@@ -87,6 +87,7 @@ function eyes(k: Kit) {
     const p = points(b, 2)
     const [h, slope] = [b[0] / 10, b[1] / 10]
     const line = inset(p, slope * 0.42)
+    const up = h + (slope * 0.42 + 0.5) * 0.8 - 0.35 // panta din build.py
     const area = p.reduce((n, [x, z], i) => { const [a, c] = p[(i + 1) % p.length]; return n + x * c - a * z }, 0)
     line.forEach((q, i) => {
       const r = line[(i + 1) % line.length]
@@ -95,7 +96,7 @@ function eyes(k: Kit) {
       if (long < 7 || slope < 2.4) return
       const n = Math.min(4, Math.floor(long / 5.5))
       const s = Math.sign(area)
-      for (let j = 0; j < n; j++) { const f = (j + 0.5) / n; k.at(q[0] + dx * f, h + slope * 0.36, q[1] + dz * f, Math.atan2(dz * s, -dx * s), 0.8, () => k.copy('eye', '#9a4530', eye)) }
+      for (let j = 0; j < n; j++) { const f = (j + 0.5) / n; k.at(q[0] + dx * f, up, q[1] + dz * f, Math.atan2(dz * s, -dx * s), 0.8, () => k.copy('eye', '#9a4530', eye)) }
     })
   }
 }

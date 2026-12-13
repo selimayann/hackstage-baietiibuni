@@ -55,7 +55,7 @@ const LANDMARKS: Spot3D[] = [
 ]
 const STANDS = [
   // aleea mare, de la Poarta de Vest la stadion
-  ...row([-146, 36.2], [-112, 25.6], -6.4, 'mbmcm'), ...row([-112, 25.6], [-90, 18.6], 6.4, 'mmb'),
+  ...row([-146, 36.2], [-112, 25.6], -6.4, 'mbmcm'), ...row([-104, 23.1], [-88, 18], -6.4, 'mmb'),
   // inelul din jurul stadionului
   ...row([-50, 72.5], [-20, 89], 7, 'mmbcm'), ...row([36, 84.5], [62, 67], 6.5, 'mbmm'), ...row([86, -34], [94, -14], 7.5, 'mbm'), ...row([22, -92], [46, -80], -7, 'mmbc'),
   // târgul de pe aleea din sud

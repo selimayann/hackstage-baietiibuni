@@ -7,6 +7,9 @@ const fmtDec = new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'RO
 
 /** 149 → „149 RON”, 149.5 → „149,50 RON”. */
 export function formatRON(amount: number) {
+  // serverul poate trimite -0 (de ex. „cât a cheltuit azi” = minus suma cheltuielilor, adică -0 când n-a cheltuit nimic),
+  // iar Intl scrie „-0 RON”; la fel orice rest de rotunjire sub un ban
+  if (Math.abs(amount) < 0.005) amount = 0
   return Number.isInteger(amount) ? fmtInt.format(amount) : fmtDec.format(amount)
 }
 

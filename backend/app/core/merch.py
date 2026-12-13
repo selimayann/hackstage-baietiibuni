@@ -504,3 +504,209 @@ def _order_out(o: dict, user: dict) -> dict:
 def my_orders(user: dict) -> list[dict]:
     items = docstore.find(ORDERS, buyer_id=user["id"])
     return [_order_out(o, user) for o in sorted(items, key=lambda o: o["created_at"], reverse=True)]
+
+
+# ------------------------------------------------ modelele de demo (galeria nu e goală pe o bază nouă)
+
+# (cheia, artistul, ora din live, stilul, produsul, culoarea produsului, culorile printului)
+# Printurile sunt desenate de noi (SVG), cu logo-ul NIBIRU (data/nibiru-logo.svg, public pe nibiru.net, folosit cu
+# acordul lui Andrei Șelaru, CEO Beach, Please!). Pe ele: numele artistului, festivalul și ora din live, fără
+# sloganuri puse în gura artiștilor și fără poze reale (#281).
+DEMO_DESIGNS = [
+    ("demo-irina", "luna-valcu", "22:14", "neon", "tricou", "negru", ("#ff3d9a", "#7b5cff", "#ffd23f")),
+    ("demo-inna", "meduza", "23:52", "duotone", "tricou", "alb", ("#ff4d2e", "#1d3557", "#ffb703")),
+    ("demo-phoenix", "faruri", "21:40", "grunge", "hanorac", "negru", ("#ff6b35", "#f7c548", "#f2efe8")),
+    ("demo-theo", "corali", "22:48", "halftone", "tricou", "nisip", ("#1f3a5a", "#e63971", "#141414")),
+    ("demo-dua", "dua-lipa", "23:05", "chrome", "hanorac", "ocean", ("#21d4fd", "#b721ff", "#fffb7d")),
+    ("demo-garrix", "martin-garrix", "00:30", "poster", "tricou", "negru", ("#00f5d4", "#f15bb5", "#fee440")),
+    ("demo-alternosfera", "nisip-si-sare", "20:55", "duotone", "hanorac", "nisip", ("#7b2d26", "#141414", "#e9c46a")),
+    ("demo-coldplay", "coldplay", "22:30", "neon", "hanorac", "negru", ("#ffd23f", "#21d4fd", "#ff3d9a")),
+]
+# Crește când se schimbă desenul: modelele de demo deja puse primesc printul nou (vânzările rămân).
+DEMO_VERSION = 2
+_FONT = "Anton, Impact, 'Arial Black', 'Helvetica Neue', sans-serif"
+_logo_cache: str | None = None
+
+
+def _xml(s: str) -> str:
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+def _logo_paths() -> str:
+    """Conținutul logo-ului NIBIRU (viewBox 0 0 126 24), cu `currentColor`."""
+    global _logo_cache
+    if _logo_cache is None:
+        from pathlib import Path
+
+        raw = (Path(__file__).resolve().parent.parent / "data" / "nibiru-logo.svg").read_text(encoding="utf-8")
+        _logo_cache = raw[raw.index(">", raw.index("<svg")) + 1:raw.rindex("</svg>")]
+    return _logo_cache
+
+
+def _logo(cx: float, y: float, width: float, color: str, extra: str = "") -> str:
+    k = width / 126
+    return (f'<g transform="translate({cx - width / 2:.1f} {y:.1f}) scale({k:.4f})" color="{color}" {extra}>'
+            f'{_logo_paths()}</g>')
+
+
+def _rnd(seed: str):
+    """Generator stabil: același model, același desen la fiecare pornire."""
+    x = sum(ord(ch) * (i + 1) for i, ch in enumerate(seed)) or 1
+
+    def nxt() -> float:
+        nonlocal x
+        x = (x * 1103515245 + 12345) % 2147483648
+        return x / 2147483648
+    return nxt
+
+
+def _name(title: str, y: int, fill: str, stroke: str | None = None, max_w: int = 780, base: int = 168) -> str:
+    """Numele artistului, cât de mare încape pe lățimea printului (Anton are literele înguste: ~0,45 din mărime)."""
+    size = min(base, int(max_w / max(1, len(title)) / 0.47))
+    st = f' stroke="{stroke}" stroke-width="{max(3, size // 28)}" paint-order="stroke" stroke-linejoin="round"' if stroke else ""
+    return (f'<text x="450" y="{y}" text-anchor="middle" font-family="{_FONT}" font-size="{size}" '
+            f'letter-spacing="2" fill="{fill}"{st}>{title}</text>')
+
+
+def _caption(text: str, y: int, fill: str, size: int = 34, spacing: int = 10) -> str:
+    return (f'<text x="450" y="{y}" text-anchor="middle" font-family="{_FONT}" font-size="{size}" '
+            f'letter-spacing="{spacing}" fill="{fill}">{_xml(text)}</text>')
+
+
+def _performer(x: float, y: float, k: float, fill: str) -> str:
+    """Silueta cântărețului cu microfonul: forme simple, nu portretul cuiva real."""
+    return (f'<g transform="translate({x} {y}) scale({k})" fill="{fill}"><circle cx="0" cy="-310" r="46"/>'
+            '<path d="M-70 -255 Q0 -280 70 -255 L95 -40 L55 -40 L45 -170 L30 -40 L40 200 L5 200 L0 -10 L-5 200 '
+            'L-40 200 L-30 -40 L-45 -170 L-55 -40 L-95 -40 Z"/><path d="M60 -240 L150 -330 L165 -318 L80 -225 Z"/>'
+            '<circle cx="160" cy="-332" r="16"/></g>')
+
+
+def _crowd(r, y: float, fill: str, n: int = 26, x0: float = 130, x1: float = 770) -> str:
+    out = ""
+    for i in range(n):
+        x = x0 + (x1 - x0) * (i + .5) / n + (r() - .5) * 14
+        h = 30 + r() * 26
+        out += f'<circle cx="{x:.0f}" cy="{y - h:.0f}" r="{11 + r() * 4:.0f}"/>'
+        out += f'<rect x="{x - 16:.0f}" y="{y - h + 8:.0f}" width="32" height="{h + 30:.0f}" rx="14"/>'
+        if r() > .5:
+            out += (f'<path d="M{x:.0f} {y - h:.0f} l{(1 if r() > .5 else -1) * 12} -58" stroke="{fill}" '
+                    'stroke-width="9" stroke-linecap="round"/>')
+    return f'<g fill="{fill}">{out}</g>'
+
+
+def _distress(key: str, n: int = 90) -> str:
+    """Masca de imprimare uzată: pete mici care „mănâncă” din cerneală."""
+    r = _rnd(key + "-d")
+    spots = "".join(f'<circle cx="{r() * 900:.0f}" cy="{r() * 1200:.0f}" r="{.8 + r() * 3:.1f}"/>' for _ in range(n))
+    scratches = "".join(f'<rect x="{r() * 900:.0f}" y="{r() * 1200:.0f}" width="{20 + r() * 90:.0f}" height="{.6 + r() * 1.2:.1f}" '
+                        f'transform="rotate({(r() - .5) * 30:.0f} 450 600)"/>' for _ in range(24))
+    return (f'<mask id="wear"><rect width="900" height="1200" fill="#fff"/>'
+            f'<g fill="#000">{spots}{scratches}</g></mask>')
+
+
+def _demo_svg(key: str, name: str, time: str, style: str, colors: tuple[str, str, str]) -> str:
+    """Printul unui model de demo: 900×1200, fundal transparent, ca designurile salvate din browser."""
+    a, b, c = colors
+    r = _rnd(key)
+    title = _xml(name.upper())
+    live = f"LIVE · {time}"
+    defs = _distress(key)
+    if style == "neon":
+        defs += ('<filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6" result="b"/>'
+                 '<feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>')
+        beams = "".join(f'<path d="M450 420 L{450 + dx - 26} 40 L{450 + dx + 26} 40 Z" fill="{col}" opacity=".28"/>'
+                        for dx, col in ((-300, a), (-150, b), (0, c), (150, b), (300, a)))
+        art = (_logo(450, 70, 560, c, 'filter="url(#glow)"') + beams
+               + f'<g fill="none" stroke-width="12" filter="url(#glow)"><circle cx="450" cy="470" r="230" stroke="{a}"/>'
+               f'<circle cx="450" cy="470" r="175" stroke="{b}"/></g>'
+               + _performer(450, 590, .62, "#0b0b12")
+               + _name(title, 870, "#ffffff", a)
+               + _caption(live, 940, c) + _caption("COSTINEȘTI · 2027", 1000, b, 28, 14))
+    elif style == "halftone":
+        dots = ""
+        for y in range(240, 720, 22):
+            for x in range(170, 740, 22):
+                d = ((x - 450) ** 2 + (y - 470) ** 2) ** .5
+                if d < 260:
+                    rad = 2 + 9 * ((y - 240) / 480) * (1 - d / 330)
+                    dots += f'<circle cx="{x + (11 if (y // 22) % 2 else 0)}" cy="{y}" r="{rad:.1f}"/>'
+        palms = "".join(
+            f'<g transform="translate({px} 720) scale({sx} 1)" fill="{c}"><path d="M0 0 C6 -120 14 -220 4 -300 L16 -300 C26 -220 20 -120 14 0 Z"/>'
+            '<path d="M10 -300 C-40 -330 -100 -320 -140 -280 C-90 -300 -40 -298 10 -290 Z"/>'
+            '<path d="M10 -300 C60 -340 120 -330 150 -290 C100 -305 55 -300 10 -290 Z"/>'
+            '<path d="M10 -300 C-10 -360 -60 -390 -100 -380 C-50 -365 -20 -335 10 -295 Z"/>'
+            '<path d="M10 -300 C40 -370 90 -390 120 -372 C80 -360 45 -335 10 -295 Z"/></g>'
+            for px, sx in ((230, 1), (690, -1)))
+        art = (_logo(450, 90, 520, a) + f'<g fill="{b}">{dots}</g>' + palms
+               + f'<rect x="150" y="720" width="600" height="10" fill="{c}"/>'
+               + _name(title, 880, a) + _caption(live, 960, b) + _caption("COSTINEȘTI · 2027", 1018, c, 28, 14))
+    elif style == "duotone":
+        cuts = "".join(f'<rect x="170" y="{470 + i * 40 + i * i * 3}" width="560" height="{6 + i * 5}" fill="#000"/>'
+                       for i in range(7))
+        defs += f'<mask id="sun"><rect width="900" height="1200" fill="#fff"/>{cuts}</mask>'
+        defs += (f'<linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{c}"/>'
+                 f'<stop offset="1" stop-color="{a}"/></linearGradient>')
+        waves = "".join(f'<path d="M150 {760 + i * 34} q75 -28 150 0 t150 0 t150 0 t150 0" fill="none" stroke="{b}" '
+                        f'stroke-width="{12 - i * 2}" stroke-linecap="round"/>' for i in range(4))
+        art = (_logo(450, 80, 600, b)
+               + '<circle cx="450" cy="500" r="270" fill="url(#sg)" mask="url(#sun)"/>' + waves
+               + _name(title, 960, b) + _caption(f"{live} · COSTINEȘTI 2027", 1030, a, 30, 8))
+    elif style == "chrome":
+        defs += (f'<linearGradient id="ch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/>'
+                 f'<stop offset=".42" stop-color="{a}"/><stop offset=".5" stop-color="#0b0b20"/><stop offset=".58" stop-color="{b}"/>'
+                 f'<stop offset="1" stop-color="{c}"/></linearGradient>'
+                 f'<radialGradient id="pl" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/>'
+                 f'<stop offset=".35" stop-color="{a}"/><stop offset="1" stop-color="{b}"/></radialGradient>')
+        stars = "".join(f'<path d="M{x:.0f} {y - s:.0f} L{x + s / 4:.0f} {y:.0f} L{x:.0f} {y + s:.0f} L{x - s / 4:.0f} {y:.0f} Z" fill="{c}"/>'
+                        for x, y, s in ((r() * 700 + 100, r() * 460 + 120, 8 + r() * 18) for _ in range(14)))
+        ring = ('<ellipse cx="450" cy="420" rx="330" ry="70" fill="none" stroke="url(#ch)" stroke-width="22" '
+                'transform="rotate(-14 450 420)"{}/>')
+        defs += '<clipPath id="front"><rect x="0" y="420" width="900" height="400" transform="rotate(-14 450 420)"/></clipPath>'
+        art = (stars + ring.format("") + '<circle cx="450" cy="420" r="190" fill="url(#pl)"/>'
+               + ring.format(' clip-path="url(#front)"')
+               + _logo(450, 720, 520, c)
+               + _name(title, 960, "url(#ch)", "#0b0b20") + _caption(live, 1030, a) + _caption("COSTINEȘTI · 2027", 1084, c, 28, 14))
+    elif style == "poster":
+        lines = "".join(f'<rect x="120" y="{300 + i * 26}" width="660" height="12" fill="{[a, b, c][i % 3]}"/>' for i in range(9))
+        art = (f'<rect x="100" y="60" width="700" height="1040" fill="none" stroke="{c}" stroke-width="10"/>'
+               + _logo(450, 110, 620, c) + lines
+               + _performer(450, 640, .55, "#0b0b12")
+               + f'<rect x="120" y="680" width="660" height="210" fill="{a}"/>'
+               + _name(title, 840, "#0b0b12", None, 620)
+               + _caption(live, 960, c, 40, 12) + _caption("COSTINEȘTI · LITORAL · 2027", 1030, b, 28, 10))
+    else:  # grunge
+        stack = "".join(_logo(450, 80 + i * 70, 640, [a, b, c][i % 3], f'opacity="{1 - i * .22:.2f}"') for i in range(4))
+        art = (stack + f'<path d="M170 760 L450 330 L730 760 Z" fill="none" stroke="{a}" stroke-width="30" stroke-linejoin="round"/>'
+               + f'<path d="M300 760 L450 520 L600 760 Z" fill="{b}"/>'
+               + _crowd(r, 790, c)
+               + _name(title, 1000, c, None) + _caption(live, 1080, a, 38, 14))
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200">'
+            f'<defs>{defs}</defs><g mask="url(#wear)">{art}</g></svg>')
+
+
+def seed_demo(owner_id: int) -> int:
+    """Pune în galerie modelele de demo (aprobate, ca alese de artist). Sigur la rulări repetate: nu le dublează,
+    iar cele dintr-o versiune mai veche primesc printul nou. Întoarce câte modele a pus sau a adus la zi."""
+    changed = 0
+    base = _now() - timedelta(hours=len(DEMO_DESIGNS))
+    for i, (key, slug, time, style, product, color, colors) in enumerate(DEMO_DESIGNS):
+        artist = store.artists.get(slug)
+        if not artist:
+            continue
+        old = docstore.get(DESIGNS, key)
+        if old and (not old.get("demo") or old.get("demo_version") == DEMO_VERSION):
+            continue
+        svg = _demo_svg(key, artist["name"], time, style, colors)
+        when = _iso(base + timedelta(hours=i))
+        d = {
+            "id": key, "owner_id": owner_id, "designer": "WAVEZ AI", "demo": True, "demo_version": DEMO_VERSION,
+            "artist_slug": slug, "artist_name": artist["name"], "title": f"{artist['name']} · Live {time}",
+            "text": artist["name"], "style": style, "product": product, "color": color,
+            "mime": "image/svg+xml", "image": base64.b64encode(svg.encode("utf-8")).decode("ascii"),
+            "status": "public", "sales": 0, "created_at": when, "updated_at": when, "reviewed_at": when,
+        }
+        if old:   # printul nou, dar comenzile și data rămân
+            d.update(sales=old.get("sales", 0), created_at=old["created_at"], updated_at=_iso(_now()))
+        docstore.put(DESIGNS, key, d)
+        changed += 1
+    return changed

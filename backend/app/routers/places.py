@@ -10,7 +10,7 @@ router = APIRouter(tags=["places"])
 
 @router.get("/places")
 def list_places(category: str | None = None) -> list[dict]:
-    return store.list_places(category)
+    return [{k: v for k, v in p.items() if k != "now"} for p in store.list_places(category)]
 
 
 @router.get("/locations")

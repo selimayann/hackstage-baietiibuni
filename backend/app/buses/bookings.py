@@ -65,16 +65,34 @@ def run(run_id: str) -> dict | None:
     return sc.build_run(run_id, extra_buses(run_id))
 
 
-def seats_left(r: dict) -> dict:
-    """Ce a mai rămas pe o cursă: scaune rezervate, locuri în picioare și scaunele rezervate ocupate."""
+def _core_occupancy(r: dict, held: bool = True) -> tuple[set[tuple[int, int]], int]:
+    """Locurile ocupate în nucleu, pe autobuze: biletele plătite și (cu `held`) cele ținute acum în coșuri."""
+    from app.buses.store import bus_run
+    from app.core import bus as core_bus
+
+    seats: set[tuple[int, int]] = set()
+    standing = 0
+    for k in range(1, r["buses"] + 1):
+        occ = core_bus.occupancy(bus_run(r["id"], k))
+        seats |= {(k, int(s)) for s in [*occ["seats_taken"], *(occ["seats_held"] if held else [])] if str(s).isdigit()}
+        standing += occ["standing"] + (occ["standing_held"] if held else 0)
+    return seats, standing
+
+
+def seats_left(r: dict, held: bool = True) -> dict:
+    """Ce a mai rămas pe o cursă: scaune rezervate, locuri în picioare și scaunele rezervate ocupate.
+    Numără și rezervările vechi (docstore), și biletele din coșul comun (nucleul lui Ayan)."""
     bus = sc.data()["bus"]
     taken = _active(run_id=r["id"])
-    reserved = [b for b in taken if b["kind"] == "reserved"]
-    standing = [b for b in taken if b["kind"] == "standing"]
+    seats = {(b["bus"], b["seat"]) for b in taken if b["kind"] == "reserved"}
+    standing = len([b for b in taken if b["kind"] == "standing"])
+    core_seats, core_standing = _core_occupancy(r, held)
+    seats |= core_seats
+    standing += core_standing
     return {
-        "reserved": max(0, r["buses"] * bus["reserved_seats"] - len(reserved)),
-        "standing": max(0, r["buses"] * bus["standing"] - len(standing)),
-        "taken": sorted([b["bus"], b["seat"]] for b in reserved),
+        "reserved": max(0, r["buses"] * bus["reserved_seats"] - len(seats)),
+        "standing": max(0, r["buses"] * bus["standing"] - standing),
+        "taken": sorted([b, s] for b, s in seats),
     }
 
 
@@ -84,13 +102,20 @@ def free_left(line_slug: str, direction: str, day: date) -> int:
     unreserved = bus["seats"] - bus["reserved_seats"]
     total = sum(run(rid)["buses"] * unreserved for rid in sc.runs_for(line_slug, direction, day))
     sold = len(_active(line=line_slug, direction=direction, service_date=day.isoformat(), kind="free"))
+    from app.core import bus as core_bus
+
+    sold += core_bus.free_tickets(day.isoformat(), f"bus-{line_slug}")  # bilete din coș, pe orice sens al zilei
     return max(0, total - sold)
 
 
 def carpool_seats_leaving(start: datetime, end: datetime) -> int:
-    """Câte locuri în mașini pleacă din festival în fereastra asta (carpooling-ul lui Ayan, #276).
-    Până îl are, 0: suplimentarea ține cont doar de rezervări."""
-    return 0
+    """Câte locuri în mașini pleacă din festival în fereastra asta (carpooling-ul lui Ayan, #276)."""
+    try:
+        from app.core import carpool
+
+        return int(carpool.seats_leaving(start, end))
+    except Exception:  # carpooling-ul e un bonus: fără el, suplimentarea ține cont doar de rezervări
+        return 0
 
 
 def _maybe_supplement(r: dict) -> None:
@@ -98,7 +123,8 @@ def _maybe_supplement(r: dict) -> None:
     La întoarcerea din festival, locurile din mașinile care pleacă în același timp scad din cerere."""
     bus = sc.data()["bus"]
     cap = r["buses"] * (bus["reserved_seats"] + bus["standing"])
-    taken = len([b for b in _active(run_id=r["id"]) if b["kind"] in ("reserved", "standing")])
+    left = seats_left(r, held=False)  # doar locurile plătite: coșurile neplătite nu cer autobuze în plus
+    taken = cap - left["reserved"] - left["standing"]
     if r["direction"] == "back":
         at = datetime.fromisoformat(r["departs_at"])
         taken = max(0, taken - carpool_seats_leaving(at - timedelta(minutes=15), at + timedelta(minutes=15)))
@@ -138,7 +164,11 @@ def book(user: dict, *, line_slug: str, direction: str, stop_slug: str, kind: st
             raise BusError("În picioare se merge doar din stațiile la cel mult 30 de minute de festival.")
     _check_day(day)
 
-    with _lock:
+    from app.core.store import store as core_store
+
+    # același blocaj ca la coșul comun (services.add_item ține store.lock cât verifică și ține locul): rezervarea
+    # veche și cea prin coș nu se pot suprapune pe același loc. Ordinea e mereu store.lock, apoi _lock.
+    with core_store.lock, _lock:
         today = [b for b in _active(user_id=user["id"], service_date=day.isoformat())]
         if len(today) >= MAX_PER_DAY:
             raise BusError(f"Ai deja {MAX_PER_DAY} bilete de autobuz în ziua asta.")

@@ -200,6 +200,54 @@ const QUIET_MS = 1100
 // După ridicarea degetului de pe „ține apăsat”, atât mai așteptăm textul final al browserului.
 const RELEASE_MS = 450
 
+// ------------------------------------------------------------ sunetul deblocat la prima atingere
+// Pe telefon (mai ales iPhone), un <audio> pornește din cod doar dacă a mai fost pornit o dată chiar din atingerea
+// omului; la fel speechSynthesis. Vocea lui Helios vine însă după răspunsul serverului, departe de atingere, deci
+// telefonul o bloca, iar vocea browserului de rezervă la fel: Helios răspundea în tăcere. La fiecare atingere
+// pornim, fără sunet, câteva playere și vocea browserului; Helios le folosește apoi pe ele.
+const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='
+const POOL_SIZE = 4
+const pool: HTMLAudioElement[] = []
+let synthPrimed = false
+
+function unlockAudio() {
+  if (typeof Audio === 'undefined') return
+  while (pool.length < POOL_SIZE) {
+    const a = new Audio()
+    a.src = SILENCE
+    a.play().then(() => a.pause(), () => {}) // în atingere: de acum playerul pornește și din cod
+    pool.push(a)
+  }
+  if (!synthPrimed && !nativeApp() && 'speechSynthesis' in window) {
+    synthPrimed = true
+    const u = new SpeechSynthesisUtterance(' ')
+    u.volume = 0
+    window.speechSynthesis.speak(u)
+  }
+}
+
+/** Un player deblocat, dacă mai e unul liber; altfel unul nou (pe desktop merge oricum). */
+function takeAudio(url: string): HTMLAudioElement {
+  const a = pool.shift() ?? new Audio()
+  a.src = url
+  a.preload = 'auto'
+  return a
+}
+
+/** Playerul a terminat: se întoarce în rezervă, încă deblocat. */
+function giveBack(a: HTMLAudioElement) {
+  a.onended = null
+  a.onerror = null
+  a.pause()
+  a.removeAttribute('src')
+  a.load()
+  if (pool.length < POOL_SIZE) pool.push(a)
+}
+
+if (typeof document !== 'undefined') {
+  for (const ev of ['touchend', 'click', 'keydown'] as const) document.addEventListener(ev, unlockAudio, { capture: true, passive: true })
+}
+
 const ERRORS: Record<string, string> = {
   'not-allowed': 'Microfonul e blocat. Dă-i voie din bara browserului și încearcă din nou.',
   'service-not-allowed': 'Browserul nu permite recunoașterea vocală aici. Scrie-i lui Helios.',
@@ -274,14 +322,12 @@ export function useZirkaVoice({
   const cancelSpeech = useCallback(() => {
     speechGen.current++
     if (audio.current) {
-      audio.current.onended = null
-      audio.current.onerror = null
-      audio.current.pause()
+      giveBack(audio.current)
       audio.current = null
     }
     const q = voiceQueue.current
     if (q.flushTimer !== null) window.clearTimeout(q.flushTimer)
-    for (const c of q.clips) c.audio.src = ''
+    for (const c of q.clips) giveBack(c.audio)
     voiceQueue.current = { ...q, gen: -1, clips: [], buffer: '', flushTimer: null }
     if (levelTimer.current !== null) window.clearInterval(levelTimer.current)
     levelTimer.current = null
@@ -630,6 +676,7 @@ export function useZirkaVoice({
         if (!alive()) return
         if (broken) serverDownUntil.current = Date.now() + 60_000
         const left = [rest, ...next.clips.map((c) => c.text), next.buffer].join(' ').trim()
+        for (const c of next.clips) giveBack(c.audio)
         next.clips = []
         next.buffer = ''
         audio.current = null
@@ -645,7 +692,10 @@ export function useZirkaVoice({
         }
         next.idle = false
         audio.current = clip.audio
-        clip.audio.onended = playNext
+        clip.audio.onended = () => {
+          giveBack(clip.audio)
+          playNext()
+        }
         clip.audio.onerror = () => fallback(clip.text, true)
         clip.audio.play().catch(() => fallback(clip.text, false)) // browserul n-a lăsat sunetul să pornească
       }
@@ -662,8 +712,7 @@ export function useZirkaVoice({
         next.loading--
         if (!alive()) return
         if (!url) return fallback(t, false) // limba n-are voce pe server
-        const a = new Audio(url)
-        a.preload = 'auto'
+        const a = takeAudio(url)
         next.clips.push({ audio: a, text: t })
         if (!audio.current || next.idle) playNext()
       }

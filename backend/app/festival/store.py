@@ -24,6 +24,7 @@ TZ = ZoneInfo("Europe/Bucharest")
 SPEED = 15  # timpul simulat merge de 15 ori mai repede: 30 de minute trec în 2, cât să se vadă în demo
 HORIZON = 30  # minute, cât de departe estimăm
 WINDOW = 5  # minute, din cât trecut calculăm tendința
+STEADY = 0.15  # schimbare estimată în 30 de minute sub care zona e „stabilă” și prognoza rămâne cât e acum
 SCENARIOS = ("normal", "surge", "heat")
 SURGE_ZONE = "fata-scenei"
 
@@ -32,6 +33,7 @@ CLEAR = 0.90  # o avertizare pornită se stinge abia sub pragul ăsta, ca să nu
 CROWD_HOLD = 45  # minute simulate (3 reale): cât rămâne sigur aprinsă o avertizare de zonă, chiar dacă prognoza coboară puțin
 CROWD_CLEAR = 0.80  # avertizarea de zonă: până zona și prognoza ei coboară sub „aglomerat”
 HOT, HOT_CROWD = 35.0, 0.60  # caniculă periculoasă: ambele praguri trecute deodată
+HEAT_UP = 1.0  # °C pe minut simulat: de la 29 la 35 în 6 minute simulate (24 de secunde reale)
 
 # Oferta anti-aglomerație: când o zonă se umple, trimitem o parte din oameni la mâncare, în altă zonă
 OFFER_AHEAD = 15  # minute: o pornim când zona devine aglomerată cel târziu peste atât
@@ -113,7 +115,8 @@ def _without_offers(zone: dict, p: dict, t: float) -> float:
 def _temperature(t: float) -> float:
     p = _phase(t)
     target = 37.5 if p["scenario"] == "heat" else 29.0
-    step = 0.2 * max(0.0, t - p["at"])
+    # Se încălzește repede, cât să vină avertizarea în ~25 de secunde reale de la „Caniculă”; se răcește încet
+    step = (HEAT_UP if target > p["temp"] else 0.2) * max(0.0, t - p["at"])
     return min(target, p["temp"] + step) if target > p["temp"] else max(target, p["temp"] - step)
 
 
@@ -153,12 +156,14 @@ def _measure(t: float) -> tuple[list[dict], float, float]:
     for z in _zones():
         density = _people(z, t) / z["capacity"]
         slope = (density - _people(z, t - WINDOW) / z["capacity"]) / WINDOW
+        if abs(slope * HORIZON) <= STEADY:  # du-te-vino: nu-l ducem 30 de minute înainte, altfel prognoza sare la fiecare citire
+            slope = 0.0
         forecast = max(0.0, density + slope * HORIZON)
         change = slope * HORIZON
         zones.append({
             "slug": z["slug"], "name": z["name"], "lat": z["lat"], "lng": z["lng"],
             "capacity": z["capacity"], "people": _people(z, t), "density": round(density, 3), "level": _level(density),
-            "trend": "up" if change > 0.1 else "down" if change < -0.1 else "steady",
+            "trend": "up" if change > STEADY else "down" if change < -STEADY else "steady",
             "forecast_density": round(forecast, 3), "forecast_level": _level(forecast),
             "_slope": slope, "_where": z["where"],
         })
@@ -266,7 +271,7 @@ def _gate_name(doors: list[dict], slug: str) -> str:
 @lru_cache
 def _food_zones() -> frozenset[str]:
     """Zonele care au standuri de mâncare."""
-    food = content.list_places("mancare")
+    food = [p for p in content.base_places() if p["category"] == "mancare"]  # fără cozi: ele cer lacătul de aici
     return frozenset(z["slug"] for z in _zones() if any(_meters(p, z) <= z["radius_m"] for p in food))
 
 
@@ -398,6 +403,17 @@ def list_zones(planet: str = PLANET) -> list[dict]:
         | {"level": live.get(z["slug"]) or _level(z["usual"])}
         for z in _all_zones() if z["planet"] == planet
     ]
+
+
+def zones_past(minutes: int) -> list[dict]:
+    """Ce au citit senzorii simulați în ultimele minute, de la cel mai vechi la acum, fără avertizări și oferte:
+    zonele cu `density`, temperatura și minutul simulat."""
+    with _lock:
+        now = _now()
+        return [
+            {"zones": [{**z, "density": _people(z, t) / z["capacity"]} for z in _zones()], "temperature": _temperature(t), "minute": t}
+            for t in (now - m for m in range(minutes, -1, -1))
+        ]
 
 
 # ---------------------------------------------------------------- autobuzul și cazarea
