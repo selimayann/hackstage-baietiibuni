@@ -36,3 +36,6 @@ export const GROUPS: { id: string; label: string; categories: PlaceCategory[] }[
 
 /** Se repetă peste tot pe hartă: pini mici, ca să nu acopere scenele și intrările. */
 export const MINOR: PlaceCategory[] = ['water', 'toalete']
+
+/** Reperele NIBIRU, cu nume mereu scris pe plan și pe harta reală. Restul locurilor își arată numele când apropii harta sau treci peste ele. */
+export const NAMED = ['scena-dunelor', 'scena-plajei', 'faleza-valurilor', 'curtea-cu-nuci', 'camping-pescarusul', 'poarta-vest', 'poarta-sud', 'plaja', 'muzeul-planetelor', 'hype-play', 'parcare-1']
