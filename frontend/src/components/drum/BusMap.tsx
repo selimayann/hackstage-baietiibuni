@@ -1,0 +1,83 @@
+// Owner: Robert. Harta autobuzelor: liniile, stațiile, festivalul și autobuzele care merg acum (la 5 secunde).
+// Autobuzul cu GPS-ul șoferului are un punct verde „live”; celelalte merg după orar. Separată de harta
+// mașinilor lui Ayan. Se importă cu lazy(), ca Leaflet să se încarce doar pe /drum.
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
+import { useEffect, useMemo, useState } from 'react'
+import { CircleMarker, MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap } from 'react-leaflet'
+import { getLiveBuses, hhmm, type BusLines, type LiveBus } from './busApi'
+
+function busIcon(b: LiveBus, mine: boolean) {
+  const size = mine ? 34 : 28
+  return L.divIcon({
+    className: '',
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+    html: `<div style="width:${size}px;height:${size}px;border-radius:50%;background:${b.color};display:grid;place-items:center;
+      box-shadow:0 0 0 ${mine ? 4 : 2}px #0b0d12${mine ? ',0 0 0 7px ' + b.color + '66' : ''};position:relative">
+      <svg width="${size * 0.55}" height="${size * 0.55}" viewBox="0 0 24 24" fill="none" stroke="#0b0d12" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>
+      </svg>
+      ${b.live ? '<span style="position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#34d399;box-shadow:0 0 0 2px #0b0d12"></span>' : ''}
+    </div>`,
+  })
+}
+
+function Fit({ points }: { points: [number, number][] }) {
+  const map = useMap()
+  useEffect(() => {
+    if (points.length) map.fitBounds(L.latLngBounds(points), { padding: [24, 24] })
+  }, [map, points])
+  return null
+}
+
+export default function BusMap({ lines, stop, runId }: { lines: BusLines; stop?: string | null; runId?: string | null }) {
+  const [buses, setBuses] = useState<LiveBus[]>([])
+  useEffect(() => {
+    let alive = true
+    const load = () => getLiveBuses().then((r) => alive && setBuses(r.buses)).catch(() => {})
+    load()
+    const t = window.setInterval(load, 5000)
+    return () => {
+      alive = false
+      window.clearInterval(t)
+    }
+  }, [])
+
+  const fest = lines.festival
+  const points = useMemo<[number, number][]>(
+    () => [[fest.lat, fest.lng], ...lines.lines.flatMap((l) => l.stops.map((s) => [s.lat, s.lng] as [number, number]))],
+    [lines, fest],
+  )
+
+  return (
+    <MapContainer center={[fest.lat, fest.lng]} zoom={9} scrollWheelZoom={false} className="isolate h-80 w-full rounded-2xl sm:h-96">
+      <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19}
+        attribution='&copy; contribuitorii <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' />
+      <Fit points={points} />
+      {lines.lines.map((l) => (
+        <Polyline key={l.slug} positions={[...l.stops.map((s) => [s.lat, s.lng] as [number, number]), [fest.lat, fest.lng]]}
+          pathOptions={{ color: l.color, weight: 4, opacity: 0.55 }} />
+      ))}
+      {lines.lines.flatMap((l) =>
+        l.stops.map((s) => (
+          <CircleMarker key={`${l.slug}-${s.slug}`} center={[s.lat, s.lng]} radius={s.slug === stop ? 9 : 6}
+            pathOptions={{ color: '#0b0d12', weight: 2, fillColor: s.slug === stop ? '#ffffff' : l.color, fillOpacity: 1 }}>
+            <Tooltip>{s.name} · {s.minutes} min până la festival</Tooltip>
+          </CircleMarker>
+        )),
+      )}
+      <CircleMarker center={[fest.lat, fest.lng]} radius={11} pathOptions={{ color: '#0b0d12', weight: 3, fillColor: '#ff3d9a', fillOpacity: 1 }}>
+        <Tooltip permanent direction="right">NIBIRU</Tooltip>
+      </CircleMarker>
+      {buses.map((b) => (
+        <Marker key={`${b.run_id}-${b.bus}`} position={[b.lat, b.lng]} icon={busIcon(b, b.run_id === runId)}>
+          <Tooltip>
+            {b.direction === 'to' ? 'Spre festival' : 'Înapoi'} · autobuzul {b.bus}
+            {b.live ? ' · live' : ''} · urmează {b.next_stop_name}, la {hhmm(b.next_at)}
+          </Tooltip>
+        </Marker>
+      ))}
+    </MapContainer>
+  )
+}

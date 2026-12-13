@@ -1,0 +1,37 @@
+{
+  "_doc": "Owner: Robert. Liniile de autobuz spre NIBIRU (Costinești) și înapoi, pentru /drum. Prețul `price` e locul nerezervat din stația aceea (după distanță); rezervat = dublu, în picioare = jumătate. `minutes` = cât face autobuzul din stație până la festival. Date pentru demo.",
+  "festival": {"slug": "nibiru", "name": "NIBIRU, autogara", "lat": 43.966413, "lng": 28.639958},
+  "bus": {"seats": 45, "reserved_seats": 30, "standing": 15, "standing_max_minutes": 30},
+  "reserve_until_minutes": 60,
+  "cancel_free_minutes": 120,
+  "max_buses": 4,
+  "lines": [
+    {
+      "slug": "nord", "name": "Linia Nord", "color": "#22d3ee",
+      "stops": [
+        {"slug": "mamaia", "name": "Mamaia", "lat": 44.2486, "lng": 28.6197, "minutes": 75, "price": 35},
+        {"slug": "constanta", "name": "Constanța, gara", "lat": 44.1712, "lng": 28.6295, "minutes": 55, "price": 28},
+        {"slug": "eforie-nord", "name": "Eforie Nord", "lat": 44.0640, "lng": 28.6340, "minutes": 35, "price": 20},
+        {"slug": "eforie-sud", "name": "Eforie Sud", "lat": 44.0236, "lng": 28.6504, "minutes": 25, "price": 15}
+      ]
+    },
+    {
+      "slug": "sud", "name": "Linia Sud", "color": "#ff6fae",
+      "stops": [
+        {"slug": "vama-veche", "name": "Vama Veche", "lat": 43.7524, "lng": 28.5763, "minutes": 55, "price": 28},
+        {"slug": "2-mai", "name": "2 Mai", "lat": 43.7840, "lng": 28.5770, "minutes": 50, "price": 25},
+        {"slug": "mangalia", "name": "Mangalia", "lat": 43.8170, "lng": 28.5830, "minutes": 40, "price": 22},
+        {"slug": "saturn", "name": "Saturn", "lat": 43.8395, "lng": 28.6000, "minutes": 32, "price": 18},
+        {"slug": "venus", "name": "Venus", "lat": 43.8580, "lng": 28.6035, "minutes": 28, "price": 15},
+        {"slug": "neptun", "name": "Neptun", "lat": 43.8860, "lng": 28.6120, "minutes": 22, "price": 12},
+        {"slug": "olimp", "name": "Olimp", "lat": 43.9040, "lng": 28.6150, "minutes": 18, "price": 10}
+      ]
+    }
+  ],
+  "schedule": {
+    "_doc": "Plecările, ora de la capătul liniei: spre festival din prima stație, înapoi din festival. Ziua de după miezul nopții ține de ziua de dinainte. `peak` = câte autobuze pleacă deodată în intervalul acela; `every` = din câte în câte minute.",
+    "to": {"from": "06:00", "until": "23:30", "every": 30, "peak": [{"from": "17:00", "until": "21:00", "buses": 2}]},
+    "back": {"from": "12:00", "until": "29:45", "every": 30,
+             "peak": [{"from": "23:30", "until": "26:30", "buses": 2, "every": 15}, {"from": "24:00", "until": "25:30", "buses": 3, "every": 15}]}
+  }
+}

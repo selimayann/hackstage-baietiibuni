@@ -1,0 +1,109 @@
+"""Drum: autobuzele spre NIBIRU (Robert, #276). Prețuri, rezervări, QR la șofer, autobuze pe hartă."""
+from datetime import datetime, timedelta
+
+import pytest
+
+from app.buses import bookings, live, schedule as sc
+from app.core import docstore
+from tests.test_wavez import account, with_role
+
+TZ = sc.TZ
+
+
+@pytest.fixture(autouse=True)
+def at_noon(monkeypatch):
+    """„Acum” = o zi fixă, la 12:00, ca plecările să fie mereu în viitor."""
+    noon = datetime(2027, 7, 16, 12, 0, tzinfo=TZ)
+    monkeypatch.setattr(sc, "now", lambda: noon)
+    for col in (bookings.COL, bookings.EXTRA):
+        for k in docstore.keys(col):
+            docstore.delete(col, k)
+    live._real.clear()
+    live._driving.clear()
+    return noon
+
+
+def test_pretul_dupa_distanta_rezervat_dublu_in_picioare_jumatate():
+    assert sc.price("nord", "mamaia", "free") == 35 and sc.price("nord", "mamaia", "reserved") == 70
+    assert sc.price("nord", "eforie-sud", "standing") == 8           # 15 / 2, rotunjit
+    assert sc.standing_allowed("nord", "eforie-sud") and not sc.standing_allowed("nord", "mamaia")
+
+
+def test_plecari_la_30_de_minute_si_mai_multe_autobuze_la_orele_aglomerate():
+    runs = [sc.build_run(r) for r in sc.runs_for("sud", "to", datetime(2027, 7, 16).date())]
+    times = [r["departs_at"][11:16] for r in runs]
+    assert times[:3] == ["06:00", "06:30", "07:00"]
+    assert next(r for r in runs if r["departs_at"][11:16] == "18:00")["buses"] == 2
+    back = {sc.build_run(r)["departs_at"][11:16]: sc.build_run(r)["buses"] for r in sc.runs_for("sud", "back", datetime(2027, 7, 16).date())}
+    assert back["00:30"] == 3 and back["00:15"] == 3 and back["23:45"] == 2   # după concerte, la 15 minute
+
+
+def test_rezervare_loc_numerotat_qr_si_scanare_la_sofer(at_noon):
+    fan, user = account(first_name="Ioana")
+    rid = sc.run_id("nord", "to", at_noon.date(), 17 * 60)
+    r = fan.post("/api/bus/book", json={"line": "nord", "direction": "to", "stop": "eforie-nord", "kind": "reserved",
+                                        "run_id": rid, "bus": 1, "seat": 14})
+    assert r.status_code == 200, r.text
+    b = r.json()
+    assert (b["bus"], b["seat"], b["price"], b["at"][11:16]) == (1, 14, 40, "17:40")
+    other, _ = account()
+    taken = other.post("/api/bus/book", json={"line": "nord", "direction": "to", "stop": "mamaia", "kind": "reserved",
+                                              "run_id": rid, "bus": 1, "seat": 14})
+    assert taken.status_code == 400 and "tocmai a fost luat" in taken.json()["detail"]
+    assert [1, 14] in fan.get(f"/api/bus/runs/{rid}").json()["taken"]
+
+    driver, _ = with_role("organizer")
+    assert driver.post("/api/bus/driver/start", json={"run_id": rid}).status_code == 200
+    ok = driver.post("/api/bus/driver/scan", json={"token": b["qr"]}).json()
+    assert ok["ok"] and "locul 14" in ok["reason"]
+    again = driver.post("/api/bus/driver/scan", json={"token": b["qr"]}).json()
+    assert not again["ok"] and "deja folosit" in again["reason"]
+    assert not driver.post("/api/bus/driver/scan", json={"token": b["qr"][:-1] + "0"}).json()["ok"]  # semnătură greșită
+    assert fan.post("/api/bus/driver/start", json={"run_id": rid}).status_code == 403            # fanul nu e șofer
+
+
+def test_termen_de_o_ora_in_picioare_doar_aproape_si_nerezervat_pe_orice_cursa(at_noon):
+    fan, _ = account()
+    soon = sc.run_id("nord", "to", at_noon.date(), 11 * 60 + 30)   # la Eforie Sud ajunge la 12:20: prea curând
+    r = fan.post("/api/bus/book", json={"line": "nord", "direction": "to", "stop": "eforie-sud", "kind": "reserved", "run_id": soon})
+    assert r.status_code == 400 and "o oră" in r.json()["detail"]
+    later = sc.run_id("nord", "to", at_noon.date(), 18 * 60)
+    far = fan.post("/api/bus/book", json={"line": "nord", "direction": "to", "stop": "mamaia", "kind": "standing", "run_id": later})
+    assert far.status_code == 400 and "30 de minute" in far.json()["detail"]
+    stand = fan.post("/api/bus/book", json={"line": "nord", "direction": "to", "stop": "eforie-sud", "kind": "standing", "run_id": later})
+    assert stand.status_code == 200 and stand.json()["price"] == 8
+    free = fan.post("/api/bus/book", json={"line": "nord", "direction": "to", "stop": "constanta", "kind": "free", "day": "2027-07-16"})
+    assert free.status_code == 200 and free.json()["run_id"] is None and free.json()["price"] == 28
+
+    driver, _ = with_role("organizer")
+    driver.post("/api/bus/driver/start", json={"run_id": sc.run_id("nord", "to", at_noon.date(), 19 * 60)})
+    assert driver.post("/api/bus/driver/scan", json={"token": free.json()["qr"]}).json()["ok"]        # orice cursă a zilei
+    wrong = driver.post("/api/bus/driver/scan", json={"token": stand.json()["qr"]}).json()
+    assert not wrong["ok"] and "nu pentru cursa asta" in wrong["reason"]
+
+
+def test_anulare_gratuita_cu_doua_ore_inainte_si_suplimentare(at_noon):
+    fan, _ = account()
+    rid = sc.run_id("sud", "to", at_noon.date(), 20 * 60)
+    b = fan.post("/api/bus/book", json={"line": "sud", "direction": "to", "stop": "olimp", "kind": "reserved", "run_id": rid}).json()
+    assert fan.delete(f"/api/me/bus/{b['code']}").json()["status"] == "cancelled"
+    assert fan.get("/api/me/bus").json() == []
+    # 80% din locurile cu loc ocupate → încă un autobuz
+    r = bookings.run(rid)
+    for i in range(int(0.8 * r["buses"] * 45) + 1):
+        docstore.put(bookings.COL, f"T{i}", {"code": f"T{i}", "user_id": 0, "run_id": rid, "kind": "reserved" if i < 60 else "standing",
+                                             "bus": 1 + i // 30, "seat": 1 + i % 30, "status": "paid", "line": "sud",
+                                             "direction": "to", "service_date": r["service_date"]})
+    bookings._maybe_supplement(r)
+    assert bookings.run(rid)["buses"] == r["buses"] + 1
+
+
+def test_pe_harta_sunt_mereu_autobuze_si_soferul_real_le_inlocuieste(at_noon):
+    assert len(live.buses()) >= 4
+    driver, user = with_role("organizer")
+    rid = sc.run_id("nord", "to", at_noon.date(), 11 * 60 + 30)
+    driver.post("/api/bus/driver/start", json={"run_id": rid})
+    driver.post("/api/bus/driver/position", json={"lat": 44.05, "lng": 28.64})
+    mine = [b for b in driver.get("/api/bus/live").json()["buses"] if b["run_id"] == rid and b["bus"] == 1]
+    assert mine and mine[0]["live"] and mine[0]["lat"] == 44.05
+    assert driver.post("/api/bus/driver/position", json={"lat": 47.0, "lng": 26.0}).status_code == 400   # departe de litoral
