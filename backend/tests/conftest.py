@@ -11,6 +11,11 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app.core import ratelimit  # noqa: E402
 from app.main import app  # noqa: E402
 
+# Cheile de pe calculatorul omului (.env) nu intră în teste: niciun test nu sună la un serviciu plătit.
+# Un test care are nevoie de o cheie și-o pune singur, falsă (monkeypatch.setenv).
+for _key in ("ELEVENLABS_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"):
+    os.environ.pop(_key, None)
+
 CONTACT = {"email": "vizitator@exemplu.ro", "first_name": "Ion", "last_name": "Popescu", "phone": "0712345678"}
 
 

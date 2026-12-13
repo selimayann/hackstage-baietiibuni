@@ -2,7 +2,8 @@
 
 Se rulează de mână, o dată pentru fiecare oraș; aplicația citește doar JSON-ul rezultat.
     pip install shapely
-    python build.py cluj
+    python build.py cluj [osm.json] [ours.json]
+`ours.json` are locurile și aleile puse de noi, {"things": [[x, z, rază]], "lanes": [[lățime, x, z, …]]}: un drum care duce la ele nu se taie.
 Coordonatele ies în zecimi de unitate 3D, cu nordul în sus: x spre est, z spre sud.
 """
 import json
@@ -13,7 +14,9 @@ import urllib.request
 from pathlib import Path
 
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box
-from shapely.ops import linemerge, polygonize, unary_union
+from shapely import constrained_delaunay_triangles
+from shapely.affinity import scale
+from shapely.ops import linemerge, polygonize, substring, unary_union
 
 # placa hărții, aceeași ca la NIBIRU (nibiru/world.ts), ca planul 2D să aibă același cadru
 HALF, TOP, BOTTOM, CORNER = 237, -158, 162, 20
@@ -87,7 +90,138 @@ def fetch(lat, lng, meters):
     return json.load(urllib.request.urlopen(req, timeout=90))["elements"]
 
 
-def build(city, raw=None):
+PITCH = 0.8  # panta acoperișurilor de țiglă, aceeași ca în mercurWorld.ts
+EAVES = 0.5
+
+
+def network(lines, ours, edge, solid, things):
+    """Drumuri fără capete în gol: un capăt se leagă de cel mai apropiat drum, iese din hartă sau se taie până la ultima intersecție."""
+    lanes = [(LineString(list(zip(l[1::2], l[2::2]))), l[0]) for l in ours.get("lanes", [])]
+    rim = edge.exterior
+
+    def others(i):
+        return [(l["line"], l["w"]) for j, l in enumerate(lines) if j != i] + lanes
+
+    def joined(p, rest):
+        return any(line.distance(p) < w / 2 + 0.3 for line, w in rest)
+
+    for _ in range(8):
+        changed = False
+        for i, l in enumerate(lines):
+            if l["line"] is None:
+                continue
+            rest = [(a, w) for a, w in others(i) if a is not None]
+            for end in (0, -1):
+                pts = list(l["line"].coords)
+                p = Point(pts[end])
+                ring = p.distance(Point(pts[-1 - end])) < 0.5
+                if ring and all(a.distance(l["line"]) > w / 2 + 0.3 for a, w in rest):  # un inel la care nu duce nimic
+                    l["line"], changed = None, True
+                    break
+                if ring or rim.distance(p) < 3.5 or joined(p, rest) or any(p.distance(Point(x, z)) < r + 3 for x, z, r, *_ in things):
+                    continue
+                near = min(((a.distance(p), a) for a, _ in rest), key=lambda q: q[0], default=(99, None))
+                if near[0] < 13:
+                    q = near[1].interpolate(near[1].project(p))
+                    if LineString([p, q]).intersection(solid).length < 0.5:
+                        l["line"] = LineString([(q.x, q.y), *pts] if end == 0 else [*pts, (q.x, q.y)])
+                        changed = True
+                        continue
+                if solid.distance(p) < 3:
+                    continue
+                line = l["line"] if end == -1 else LineString(pts[::-1])
+                cuts = [line.project(Point(c)) for a, w in rest if a.distance(line) < 0.6 for c in [*a.coords, *line.coords] if line.distance(Point(c)) < 0.6 and a.distance(Point(c)) < 0.6]
+                cuts += [line.length - 0 for a, w in lanes if a.distance(p) < w]
+                cut = max([c for c in cuts if c < line.length - 0.5], default=0)
+                changed = True
+                if cut < 3:
+                    l["line"] = None
+                    break
+                kept = substring(line, 0, cut)
+                l["line"] = kept if end == -1 else LineString(list(kept.coords)[::-1])
+        if not changed:
+            break
+    return [l for l in lines if l["line"] is not None and l["line"].length > 2]
+
+
+def to_rim(line, edge):
+    """Linia prelungită peste marginea plăcii, ca drumul să iasă din hartă, nu să se oprească înainte."""
+    pts = list(line.coords)
+    for end in (0, -1):
+        if edge.exterior.distance(Point(pts[end])) < 3.5:
+            a, b = (pts[1], pts[0]) if end == 0 else (pts[-2], pts[-1])
+            n = math.dist(a, b) or 1
+            far = (b[0] + (b[0] - a[0]) / n * 8, b[1] + (b[1] - a[1]) / n * 8)
+            pts = [far, *pts] if end == 0 else [*pts, far]
+    return LineString(pts)
+
+
+def hipped(shape):
+    """Acoperiș în pante egale de la fiecare perete: triunghiuri [x, z, înălțime]. Conturul se trage spre interior până dispare."""
+    base = shape.buffer(EAVES, join_style="mitre", mitre_limit=4)
+    at = lambda d: base.buffer(-d, join_style="mitre", mitre_limit=12) if d else base
+    comps = lambda g: [p for p in (g.geoms if hasattr(g, "geoms") else [g]) if isinstance(p, Polygon) and p.area > 1e-4]
+    sign = lambda g: sorted((len(p.exterior.coords), tuple(sorted(len(i.coords) for i in p.interiors))) for p in comps(g))
+    levels, d = [0.0], 0.0
+    while d < 10 and comps(at(d)):
+        n = d + 0.1
+        if sign(at(n)) != sign(at(d)):
+            lo, hi = d, n
+            while hi - lo > 0.004:
+                m = (lo + hi) / 2
+                lo, hi = (m, hi) if sign(at(m)) == sign(at(d)) else (lo, m)
+            if lo - levels[-1] > 0.02:
+                levels.append(lo)
+            n = hi + 0.004
+        d = n
+    if comps(at(min(d, 10))):
+        levels.append(min(d, 10))
+    tris = []
+
+    def add(a, b, c):
+        up = (b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1])
+        if abs(up) > 1e-3:
+            tris.append((a, b, c) if up > 0 else (a, c, b))
+
+    for lo, hi in zip(levels, levels[1:]):
+        inner = at(hi)
+        corners = [c for p in comps(inner) for r in (p.exterior, *p.interiors) for c in r.coords[:-1]]
+        for part in comps(at(lo)):
+            quads, good = [], True
+            for ring in (part.exterior, *part.interiors):
+                pts = list(ring.coords[:-1])
+                if not ring.is_ccw:
+                    pts.reverse()
+                turn = 1 if ring is part.exterior else -1
+                moved = []
+                for k, q in enumerate(pts):
+                    a, b = pts[k - 1], pts[(k + 1) % len(pts)]
+                    u, v = math.dist(a, q) or 1, math.dist(q, b) or 1
+                    m = (-(q[1] - a[1]) / u * turn, (q[0] - a[0]) / u * turn)
+                    n = (-(b[1] - q[1]) / v * turn, (b[0] - q[0]) / v * turn)
+                    f = (hi - lo) / max(0.02, 1 + m[0] * n[0] + m[1] * n[1])
+                    want = (q[0] + (m[0] + n[0]) * f, q[1] + (m[1] + n[1]) * f)
+                    hit = min(corners, key=lambda c: math.dist(c, want), default=None)
+                    good = good and hit is not None and math.dist(hit, want) < 0.25
+                    moved.append(hit)
+                quads += [(pts[k], pts[(k + 1) % len(pts)], moved[(k + 1) % len(pts)], moved[k]) for k in range(len(pts))]
+            if good:
+                for a, b, c, e in quads:
+                    a, b, c, e = (*a, lo), (*b, lo), (*c, hi), (*e, hi)
+                    add(a, b, c)
+                    add(a, c, e)
+                continue
+            left = part.difference(inner)
+            for t in constrained_delaunay_triangles(left).geoms:
+                add(*[(x, z, hi if inner.boundary.distance(Point(x, z)) < 1e-3 else lo) for x, z in t.exterior.coords[:3]])
+    for part in comps(at(levels[-1])):  # coama sau, la clădirile foarte late, terasa de sus
+        if part.area > 0.3:
+            for t in constrained_delaunay_triangles(part).geoms:
+                add(*[(x, z, levels[-1]) for x, z in t.exterior.coords[:3]])
+    return tris
+
+
+def build(city, raw=None, ours=None):
     conf = CITIES[city]
     lat0, lng0 = conf["center"]
     METERS = conf.get("meters", globals()["METERS"])
@@ -142,8 +276,91 @@ def build(city, raw=None):
     outlines = {conf["outline"][e["tags"]["name"]]: flat(LineString(ring(e["geometry"])).simplify(0.3).coords) for e in tagged("name") if e["type"] == "way" and e["tags"]["name"] in conf.get("outline", {})}
     landmarks = unary_union(taken)
 
-    houses, blocks, tiled = [], [], []
-    for e in tagged("building"):
+    fest = Polygon(conf["festival"]).buffer(0)
+    widths = {"primary": 7, "secondary": 7, "tertiary": 6, "residential": 4.6, "unclassified": 4.6, "living_street": 4.4, "service": 3.2}
+    walkable = {"footway", "path", "pedestrian", "cycleway", "track"}
+    ours = json.loads(Path(ours).read_text()) if ours else {}
+    built = unary_union([area(e) for e in tagged("building")])
+    ends = [p for l in ours.get("lanes", []) for p in (l[1:3], l[-2:])]
+    lines, bridges = [], []
+    for e in tagged("highway"):
+        t = e["tags"]
+        kind = t["highway"].replace("_link", "")
+        if len(e["geometry"]) < 2 or (t.get("tunnel") and kind not in ("primary", "secondary", "tertiary")) or t.get("area") == "yes" or (kind not in widths and kind not in walkable):
+            continue
+        line = LineString(ring(e["geometry"])).intersection(edge.buffer(-1.2))
+        # în afara festivalului, rândurile din parcări și intrările în curți doar încurcă harta, dacă nu duce o alee de-a noastră la ele
+        if t.get("service") in ("parking_aisle", "driveway") and line.length < 30 and not fest.contains(line.centroid) and not any(line.distance(Point(p)) < 3 for p in ends):
+            continue
+        for part in line.geoms if hasattr(line, "geoms") else [line]:
+            if part.is_empty or part.length < 1 or part.geom_type != "LineString":
+                continue
+            if part.intersection(landmarks).length > part.length * 0.5:
+                continue
+            w = widths.get(kind, 3 if kind != "cycleway" else 2.2) * min(1.3, max(0.8, real))
+            lines.append({"line": part.simplify(0.2), "w": w, "road": kind not in walkable, "bridge": bool(t.get("bridge"))})
+    lines = network(lines, ours, edge, unary_union([built, water.difference(unary_union([l["line"].buffer(6) for l in lines if l["bridge"]] or [Point(0, 0)])), landmarks]), ours.get("things", []))
+    roads, paths = [], []
+    for l in lines:
+        pts = flat(l["line"].coords)
+        (roads if l["road"] else paths).append([num(l["w"]), int(fest.contains(l["line"].centroid)), *pts])
+        if l["bridge"]:
+            bridges.append([num(l["w"]), *pts])
+
+    # suprafețele: toate străzile sunt o singură formă, la fel aleile, cu carosabilul deasupra
+    def surface(some, close):
+        g = unary_union([to_rim(l["line"], edge).buffer(l["w"] / 2) for l in some]) if some else Polygon()
+        g = g.buffer(close).buffer(-close)
+        return unary_union([Polygon(p.exterior, [h for h in p.interiors if Polygon(h).area > 25]) for p in parts(g)])
+
+    board = edge.buffer(-0.05)
+    road = surface([l for l in lines if l["road"]], 1.2)
+    kerb = road.buffer(0.6).intersection(board)
+    path = surface([l for l in lines if not l["road"]], 0.8).difference(squares)
+    path = path.difference(road).buffer(-0.45).buffer(0.45).intersection(board)
+    # pe apă trec doar podurile; pâraiele înguste se trec oriunde
+    decks = unary_union([l["line"].buffer(l["w"] / 2 + 0.7, cap_style="flat") for l in lines if l["bridge"]] or [Polygon()])
+    path = path.difference(water.buffer(-2.2).buffer(2.2).difference(decks))
+    rings = lambda g: [poly(p) for p in parts(g.simplify(0.1))]
+    surfaces = {"road": rings(road.intersection(board)), "kerb": rings(kerb), "path": rings(path), "edge": rings(path.buffer(0.35).intersection(board))}
+
+    # marcaje: treceri de pietoni unde o alee taie strada și linia întreruptă, oprită la intersecții
+    def way(line, p):
+        f = line.project(p)
+        a, b = line.interpolate(max(0, f - 0.5)), line.interpolate(min(line.length, f + 0.5))
+        return math.atan2(b.x - a.x, b.y - a.y)
+
+    slant = lambda a, b: abs((a - b + math.pi / 2) % math.pi - math.pi / 2)
+    streets = [l for l in lines if l["road"] and l["w"] > 3.5]
+    busy = lambda p, l, a, more: any(o is not l and o["road"] and o["line"].distance(p) < o["w"] / 2 + more and slant(way(o["line"], p), a) > 0.45 for o in lines)
+    zebras, dashes = [], []
+    for l in streets:
+        for q in lines:
+            if q["road"] or not q["line"].intersects(l["line"]):
+                continue
+            hit = q["line"].intersection(l["line"])
+            for p in getattr(hit, "geoms", [hit]):
+                if p.geom_type != "Point" or not edge.buffer(-4).contains(p):
+                    continue
+                a = way(l["line"], p)
+                if slant(way(q["line"], p), a) < 0.7 or busy(p, l, a, 2) or any(math.dist((p.x, p.y), z[:2]) < 9 for z in zebras):
+                    continue
+                zebras.append((p.x, p.y, a, l["w"]))
+    for l in streets:
+        if l["w"] < 5.5 or l["bridge"] and l["line"].length < 6:
+            continue
+        d = 2
+        while d < l["line"].length - 1:
+            p = l["line"].interpolate(d)
+            a = way(l["line"], p)
+            if not busy(p, l, a, 1.5) and all(math.dist((p.x, p.y), z[:2]) > 4 for z in zebras) and all(math.dist((p.x, p.y), q[:2]) > 2.5 for q in dashes):
+                dashes.append((p.x, p.y, a))
+            d += 4.5
+
+    # clădirile nu intră una în alta și nici în stradă: cele mari au întâietate, cele mici se strâng
+    houses, blocks, tiled, roofs = [], [], [], []
+    placed = road.buffer(0.5)
+    for e in sorted(tagged("building"), key=lambda e: -area(e).area):
         shape = area(e)
         t = e["tags"]
         if shape.is_empty or shape.area < 8 or not edge.buffer(-1).contains(shape) or shape.intersection(landmarks).area > shape.area * 0.3:
@@ -157,39 +374,42 @@ def build(city, raw=None):
             c = list(box_.exterior.coords)
             a, b = math.dist(c[0], c[1]), math.dist(c[1], c[2])
             long = (c[0], c[1]) if a >= b else (c[1], c[2])
+            fit = next((q for q in (scale(box_, f, f) for f in (1, 0.94, 0.88, 0.8, 0.72, 0.64)) if q.buffer(0.3, join_style="mitre").intersection(placed).area < 0.6), None)
+            if fit is None:
+                continue
+            shrink = math.sqrt(fit.area / box_.area)
+            placed = unary_union([placed, fit])
             turn = -math.atan2(long[1][1] - long[0][1], long[1][0] - long[0][0])
-            houses.append([num(box_.centroid.x), num(box_.centroid.y), num(max(a, b)), num(min(a, b)), num(floors * floor), round(turn * 100)])
+            houses.append([num(box_.centroid.x), num(box_.centroid.y), num(max(a, b) * shrink), num(min(a, b) * shrink), num(floors * floor), round(turn * 100)])
             continue
-        line = list(shape.simplify(0.3).exterior.coords[:-1]) if shape.geom_type == "Polygon" else []
-        if not line:
+        if shape.geom_type != "Polygon":
             continue
-        # acoperiș de țiglă: marginea urcă spre interior cu `slope`, atât cât lasă forma casei
-        slope = next((d for d in (4.5, 3.4, 2.4, 1.5) if shape.buffer(-d * 1.15).geom_type == "Polygon" and not shape.buffer(-d * 1.15).is_empty), 0) if conf.get("tiled") and floors <= 4 else 0
-        if slope:
+        whole = shape.area
+        roofed = conf.get("tiled") and floors <= 5
+        # un turn poate sta peste un corp mai jos; țigla nu
+        shape = max(parts(shape.difference(placed if roofed else road.buffer(0.5))), key=lambda p: p.area, default=Polygon())
+        if shape.area < whole * 0.6:
+            continue
+        # colțurile mărunte ar da acoperișuri fărâmițate
+        neat = shape.buffer(-0.7, join_style="mitre").buffer(0.7, join_style="mitre").simplify(0.6) if roofed else shape.simplify(0.3)
+        hull = neat.convex_hull.simplify(1)
+        if roofed and len(getattr(neat, "exterior", hull.exterior).coords) > 12 and neat.area > hull.area * 0.82 and hull.intersection(placed).area < 1:
+            neat = hull  # o casă aproape dreptunghiulară, cu multe ieșituri mici
+        shape = max(parts(neat), key=lambda p: p.area, default=Polygon())
+        if shape.is_empty:
+            continue
+        shape = Polygon(shape.exterior, [h for h in shape.interiors if Polygon(h).area > 20])
+        placed = unary_union([placed, shape])
+        line = list(shape.exterior.coords[:-1])
+        if roofed:
+            slope = next((d for d in (4.5, 3.4, 2.4, 1.5) if not shape.buffer(-d).is_empty), 1)
             tiled.append([num(floors * floor), num(slope), *flat(line)])
+            corners, index = {}, []
+            for tri in hipped(shape):
+                index += [corners.setdefault((num(x), num(z), num(d * PITCH)), len(corners)) for x, z, d in tri]
+            roofs.append({"at": [c for p in corners for c in p], "index": index, "yards": [flat(h.coords[:-1]) for h in shape.interiors]})
         else:
             blocks.append([num(min(14, floors) * floor), *flat(line)])
-
-    fest = Polygon(conf["festival"]).buffer(0)
-    widths = {"primary": 7, "secondary": 7, "tertiary": 6, "residential": 4.6, "unclassified": 4.6, "living_street": 4.4, "service": 3.2}
-    walkable = {"footway", "path", "pedestrian", "cycleway", "track"}
-    roads, paths, bridges = [], [], []
-    for e in tagged("highway"):
-        t = e["tags"]
-        kind = t["highway"].replace("_link", "")
-        if len(e["geometry"]) < 2 or t.get("tunnel") or t.get("area") == "yes" or (kind not in widths and kind not in walkable):
-            continue
-        line = LineString(ring(e["geometry"])).intersection(edge.buffer(-1.2))
-        for part in line.geoms if hasattr(line, "geoms") else [line]:
-            if part.is_empty or part.length < 3 or part.geom_type != "LineString":
-                continue
-            if part.intersection(landmarks).length > part.length * 0.5:
-                continue
-            w = widths.get(kind, 3 if kind != "cycleway" else 2.2) * min(1.3, max(0.8, real))
-            pts = flat(part.simplify(0.2).coords)
-            (paths if kind in walkable else roads).append([num(w), int(fest.contains(part.centroid)), *pts])
-            if t.get("bridge"):
-                bridges.append([num(w), *pts])
 
     trees = [at(e) for e in els if e["type"] == "node" and e.get("tags", {}).get("natural") == "tree"]
     solid = unary_union([water.buffer(0.8), landmarks.buffer(1)])
@@ -200,7 +420,7 @@ def build(city, raw=None):
         "land": [poly(p) for p in parts(land)], "water": [poly(p) for p in parts(water)], "greens": [poly(p) for p in parts(greens)],
         "sport": [poly(p.intersection(edge).simplify(0.2))[0] for p in sport if p.intersection(edge).area > 10 and isinstance(p.intersection(edge), Polygon)],
         "woods": [poly(p) for p in parts(woods)], "squares": [poly(p) for p in parts(squares)], "outlines": outlines,
-        "houses": houses, "blocks": blocks, "tiled": tiled, "roads": roads, "paths": paths, "bridges": bridges, "trees": flat(trees), "shapes": shapes,
+        "houses": houses, "blocks": blocks, "tiled": tiled, "roofs": roofs, "surfaces": surfaces, "zebras": [[num(x), num(z), round(a * 100), num(w)] for x, z, a, w in zebras], "dashes": [c for x, z, a in dashes for c in (num(x), num(z), round(a * 100))], "roads": roads, "paths": paths, "bridges": bridges, "trees": flat(trees), "shapes": shapes,
     }
     target = Path(__file__).with_name(f"{city}.json")
     target.write_text(json.dumps(out, separators=(",", ":")))

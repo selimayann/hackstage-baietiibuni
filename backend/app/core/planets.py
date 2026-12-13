@@ -24,6 +24,7 @@ from app.core.errors import Conflict, Forbidden, Invalid, NotFound
 from app.core.store import store
 
 DEFAULT = "valuri"   # identificator intern al planetei principale (se afișează NIBIRU)
+FIRST = (DEFAULT, "beach-please")   # mereu primele în galaxie, în ordinea asta: NIBIRU, apoi Beach, Please!
 COLLECTION = "core.planets"
 LOOKS = ("swirl", "bands", "rock", "ice", "lava")
 KINDS = ("festival", "concert")
@@ -105,7 +106,10 @@ def _out(p: dict) -> dict:
 
 
 def _order(p: dict):
-    return (p["slug"] != DEFAULT, p["status"] != "live", p["custom"], p["starts_at"])
+    """Ordinea din galaxie, deci și a favoritelor de pe Acasă: întâi planetele din FIRST, în ordinea de acolo,
+    apoi cele cu bilete, cele de bază înaintea celor din editor, după dată."""
+    pinned = FIRST.index(p["slug"]) if p["slug"] in FIRST else len(FIRST)
+    return (pinned, p["status"] != "live", p["custom"], p["starts_at"])
 
 
 def galaxy() -> dict:

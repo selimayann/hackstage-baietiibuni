@@ -9,3 +9,4 @@ psycopg[binary]==3.3.10
 tzdata==2026.6
 cryptography==51.0.1
 edge-tts==7.4.2
+elevenlabs==2.82.0

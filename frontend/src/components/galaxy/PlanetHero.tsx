@@ -72,20 +72,24 @@ export default function PlanetHero({ galaxyName, planets, favorites, current, on
                   aria-current={far ? undefined : 'true'} tabIndex={far > 1 ? -1 : 0}
                   aria-label={far ? `Mergi pe planeta ${p.name}, ${p.city}` : `Ești pe planeta ${p.name}, ${p.city}`}>
                   <span className="gx-arrive" style={{ '--i': i } as CSSProperties}>
-                    <PlanetOrb color={p.color} look={p.look} ring={p.ring} moons={far ? 0 : p.moons} aura={p.slug === MAIN_PLANET} logo={p.logo} seed={seedOf(p.slug)} spin={far ? 90 : 55} paused={far > 2} />
+                    <PlanetOrb color={p.color} look={p.look} ring={p.ring} moons={far ? 0 : p.moons} aura={p.slug === MAIN_PLANET} logo={p.logo} seed={seedOf(p.slug)} spin={far ? 90 : 55} paused={far > 2}
+                      // planetele din lateral se văd la ~57% (far 1) și ~47% (far 2) din mărime: scară 0,74 și depărtarea din perspectivă
+                      res={far === 0 ? 1 : far === 1 ? 0.6 : 0.5} />
                   </span>
                 </button>
               )
             })}
           </div>
-          {/* săgețile stau sub planete, lângă puncte: titlul mare nu le mai acoperă */}
+          {/* săgețile stau sub planete, lângă puncte: titlul mare nu le mai acoperă. Pe telefon rămân doar punctele:
+              planeta se schimbă glisând cu degetul sau atingând planeta de alături. `!` e necesar, fiindcă
+              .gx-arrow își pune singură `display: grid` în galaxy.css, în afara straturilor Tailwind. */}
           {shown.length > 1 && (
-            <div className="relative z-20 mt-1 flex items-center justify-center gap-4">
-              <button type="button" className="gx-arrow" onClick={() => go(index - 1)} disabled={index === 0} aria-label="Planeta dinainte"><ChevronLeft size={22} aria-hidden="true" /></button>
+            <div className="relative z-20 mt-1 flex items-center justify-center gap-4 max-sm:py-3">
+              <button type="button" className="gx-arrow max-sm:!hidden" onClick={() => go(index - 1)} disabled={index === 0} aria-label="Planeta dinainte"><ChevronLeft size={22} aria-hidden="true" /></button>
               <div className="flex gap-2.5" aria-hidden="true">
                 {shown.map((p, i) => <span key={p.slug} className={`gx-dot ${i === index ? 'is-on' : ''}`} />)}
               </div>
-              <button type="button" className="gx-arrow" onClick={() => go(index + 1)} disabled={index === shown.length - 1} aria-label="Planeta următoare"><ChevronRight size={22} aria-hidden="true" /></button>
+              <button type="button" className="gx-arrow max-sm:!hidden" onClick={() => go(index + 1)} disabled={index === shown.length - 1} aria-label="Planeta următoare"><ChevronRight size={22} aria-hidden="true" /></button>
             </div>
           )}
         </div>
