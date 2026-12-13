@@ -134,6 +134,12 @@ def seed() -> list[str]:
         carpool.seed_demo({"certified": ids[f"sofer@{DOMAIN}"], "carpool": ids[f"dan@{DOMAIN}"]})
     except Exception as exc:  # cursele de demo sunt un plus
         print(f"[demo] cursele demo nu au putut fi pregatite: {type(exc).__name__}")
+    try:
+        from app.core import merch
+
+        merch.seed_demo(ids[f"artist@{DOMAIN}"])   # galeria de merch nu e goală pe o bază nouă
+    except Exception as exc:  # modelele de demo sunt un plus
+        print(f"[demo] merch-ul demo nu a putut fi pregatit: {type(exc).__name__}")
     print(f"[demo] {len(ids)} conturi demo pregatite")
     return list(ids)
 
