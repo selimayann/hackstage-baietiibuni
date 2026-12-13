@@ -1,6 +1,6 @@
 // Owner: Ayan (texte pentru merch-ul din live: Alex, #281). Galeria designurilor aprobate de artiști, fereastra de cumpărare și listele contului.
 import { Check, Package, Send, Shirt, Trash2, X } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import {
   deleteMerchDesign, getMerchGallery, getMyMerchDesigns, getMyMerchOrders, getPendingMerch, orderMerch,
   publishMerchDesign, reviewMerchDesign,
@@ -8,8 +8,10 @@ import {
 } from '../../api/merch'
 import { Badge, Button, Card, Dialog, EmptyState, ErrorState, formatRON, Input, Select, Spinner, type BadgeTone } from '../ui'
 import BuyPanel from './BuyPanel'
-import Garment3D from './Garment3D'
 import TeeThumb from './TeeThumb'
+
+// three.js (~620 kB) se încarcă abia când cineva deschide un model în 3D, nu odată cu galeria
+const Garment3D = lazy(() => import('./Garment3D'))
 
 const hexOf = (options: MerchOptions, id: string) => options.colors.find((c) => c.id === id)?.hex ?? '#141414'
 
@@ -48,8 +50,10 @@ export function DesignDialog({ design, options, onClose, onBought }: {
     <Dialog open={!!design} onClose={onClose} size="lg" title={design.title}
       description={`${design.artist_name} · design de ${design.designer}${design.sales ? ` · ${design.sales} vândute` : ''}`}>
       <div className="grid gap-5 sm:grid-cols-2">
-        <Garment3D product={product} color={hexOf(options, color)} art={img} className="aspect-[4/5] w-full rounded-2xl bg-canvas"
-          label={`${design.title}, pe ${product}`} />
+        <Suspense fallback={<TeeThumb product={product} color={hexOf(options, color)} image={design.image_url} className="aspect-[4/5] w-full rounded-2xl bg-canvas p-6" label={design.title} />}>
+          <Garment3D product={product} color={hexOf(options, color)} art={img} className="aspect-[4/5] w-full rounded-2xl bg-canvas"
+            label={`${design.title}, pe ${product}`} />
+        </Suspense>
         <BuyPanel options={options} product={product} color={color} onProduct={setProduct} onColor={setColor}
           approved={design.status === 'public'}
           onBuy={async (size, qty) => {
