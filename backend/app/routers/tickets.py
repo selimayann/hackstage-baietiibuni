@@ -7,7 +7,7 @@ deține comanda. Check-in-ul la poartă îl face personalul, cu QR-ul scanat și
 from fastapi import APIRouter, Depends, Header
 
 from app.core import auth, family, services, ticketkeys
-from app.core.models import AssignTicketBody, CheckinBody, DeviceKeyBody, PersonalizeBody, Ticket
+from app.core.models import AssignTicketBody, CheckinBody, DeviceKeyBody, PersonalizeBody, Ticket, UpgradeBody
 
 router = APIRouter(tags=["tickets"])
 
@@ -40,6 +40,23 @@ def personalize(
 ):
     services.require_ticket_owner(code, x_order_token, _uid(user))
     return services.personalize_ticket(code, body.holder_name)
+
+
+@router.post("/tickets/{code}/upgrade", response_model=Ticket)
+def upgrade(
+    code: str, body: UpgradeBody,
+    user: dict | None = Depends(auth.optional_user), x_order_token: str | None = Header(default=None),
+):
+    """#219: trece biletul la categoria superioară, cu diferența plătită simulat."""
+    services.require_ticket_owner(code, x_order_token, _uid(user))
+    return services.upgrade_ticket(code, body.to_sku)
+
+
+@router.post("/tickets/{code}/refund", response_model=Ticket)
+def refund(code: str, user: dict | None = Depends(auth.optional_user), x_order_token: str | None = Header(default=None)):
+    """#219: banii înapoi pe asigurare, în portofel; biletul se anulează."""
+    services.require_ticket_owner(code, x_order_token, _uid(user))
+    return services.refund_insured(code)
 
 
 @router.post("/tickets/{code}/device-key", response_model=Ticket)

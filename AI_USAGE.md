@@ -132,6 +132,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-13 | `core/carpool.py`, `routers/carpool.py`, `api/carpool.ts`, `components/carpool/MyTrips.tsx`, `tests/test_carpool{,_pin}.py` | #311: codul de urcare din carpooling are 6 cifre, după 5 coduri greșite pe o cursă urcarea cu cod se blochează, iar pasagerul poate confirma singur „Am urcat” | da |
 | 2026-12-13 | `core/crowdflow.py`, `tests/test_crowdflow.py`, `tests/conftest.py` | #315: sugestia de ofertă din prognoză rămâne pe ecran cel puțin 3 minute și până când zona coboară sub 75%, cu aceeași zonă-țintă; testele rulează fără conturile demo | da |
 | 2026-12-13 | `api/types.ts`, `api/client.ts`, `components/places/stands.ts`, `docs/API_CONTRACT.md` | #283: ruta pentru cozile la standuri (GET /stands) e în contract, iar tipurile și funcția ei stau în src/api | da |
+| 2026-12-13 | `core/{services,pricing,models}.py`, `routers/{cart,tickets}.py`, `tests/test_insurance_upgrade.py`, `state/CartContext.tsx`, `api/{types,client}.ts`, `pages/checkout/{Checkout,TicketView}.tsx`, `docs/API_CONTRACT.md` | #219: asigurarea biletelor (5%, oprită din start) cu banii înapoi în portofel și „Treci la VIP” pe bilet, cu plata diferenței (simulată) | da |
 
 ## Alex
 

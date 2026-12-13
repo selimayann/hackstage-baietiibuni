@@ -331,6 +331,12 @@ def _cart_view(c: dict) -> dict:
             warnings.append(f"Codul {c['coupon']} a fost scos: {exc.message}")
             c["coupon"] = None
     tot = pricing.totals(lines, c["coupon"])
+    # #219: asigurarea acoperă doar biletele la evenimente și nu e bifată din start
+    amount = pricing.insurance_amount(sum(l["line_total"] for l in lines if _insurable(l["sku"])), tot)
+    insurance = {"available": amount > 0, "percent": pricing.INSURANCE_PERCENT, "amount": amount,
+                 "selected": amount > 0 and bool(c.get("insured"))}
+    if insurance["selected"]:
+        tot = pricing.with_insurance(tot, amount)
     warnings += _conflicts(c["items"])
     products = [store.products[it["sku"]] for it in c["items"]]
     return {
@@ -342,7 +348,24 @@ def _cart_view(c: dict) -> dict:
         "can_extend": bool(c["hold_expires_at"]) and not c["extended"],
         "warnings": warnings,
         "installment_options": pricing.installment_options(products, tot),
+        "insurance": insurance,
     }
+
+
+def _insurable(sku: str) -> bool:
+    p = store.products[sku]
+    return p["kind"] in TICKET_KINDS and bool(p.get("event_slug"))
+
+
+@_persist
+def set_insurance(cart_id: str, selected: bool) -> dict:
+    """#219: pune sau scoate asigurarea biletelor din coș."""
+    with store.lock:
+        c = _cart_or_404(cart_id)
+        if selected and not any(_insurable(it["sku"]) for it in c["items"]):
+            raise Invalid("Asigurarea e doar pentru biletele la evenimente.")
+        c["insured"] = selected
+        return _cart_view(c)
 
 
 @_persist
@@ -608,7 +631,109 @@ def _ticket_view(t: dict, manage: bool = True) -> dict:
         "device_bound": _device_bound(t["code"]),
         "run_id": t.get("run_id"),
         "seat": t.get("seat"),
+        "insured": _insured(t),
+        "refundable": manage and _insured(t) and t["status"] == "valid" and _now() < _refund_deadline(t),
+        "upgrade": _upgrade(t) if manage else None,
     }
+
+
+# ---------------------------------------------------------------- #219: asigurarea și upgrade-ul
+
+
+def _insured(t: dict) -> bool:
+    return bool((store.orders.get(t["order"]) or {}).get("insured")) and _insurable(t["sku"])
+
+
+def _refund_deadline(t: dict) -> datetime:
+    """Până începe evenimentul; la biletul de o zi, până începe ziua lui."""
+    start = store.events[store.products[t["sku"]]["event_slug"]]["_start"]
+    try:
+        day = date.fromisoformat(t["valid_on"] or "")
+    except ValueError:
+        return start
+    return max(start, datetime(day.year, day.month, day.day, tzinfo=start.tzinfo))
+
+
+def _upgrade(t: dict) -> dict | None:
+    """Categoria superioară de la același eveniment: VIP dacă există și mai sunt locuri, altfel următoarea ca preț.
+    Doar între bilete de același fel, fără alegerea zilei. Diferența e față de prețul plătit la cumpărare, fără cupon."""
+    p = store.products[t["sku"]]
+    e = store.events.get(p.get("event_slug") or "")
+    if t["status"] != "valid" or not e or _now() >= e["_start"] or not _insurable(t["sku"]) or p.get("needs_selection"):
+        return None
+    now_paid = ticket_purchase(t["code"])["face_value"]
+    options = []
+    for x in e["products"]:
+        if x["sku"] == t["sku"] or x["kind"] != p["kind"] or x.get("needs_selection") or store.stock[x["sku"]] <= 0:
+            continue
+        base, fees = pricing.unit_price(x, store.fee_policy)
+        list_base, list_fees = pricing.unit_price(p, store.fee_policy)
+        total = pricing.r2(base + sum(f["amount"] for f in fees))
+        if total > now_paid and total > list_base + sum(f["amount"] for f in list_fees):
+            options.append((total, x))
+    if not options:
+        return None
+    total, best = min((o for o in options if "VIP" in o[1]["name"].upper()), default=None, key=lambda o: o[0]) \
+        or min(options, key=lambda o: o[0])
+    return {"to_sku": best["sku"], "to_name": best["name"], "price_diff": pricing.r2(total - now_paid)}
+
+
+def _not_listed(code: str) -> None:
+    from app.core import docstore
+
+    if any(l["ticket_code"] == code for l in docstore.find("core.resale", status="active")):
+        raise Conflict("Biletul e pus la revânzare. Scoate-l întâi de acolo.")
+
+
+@_persist
+def upgrade_ticket(code: str, to_sku: str) -> dict:
+    """Trece biletul la categoria superioară. Diferența e plătită SIMULAT, ca la checkout. Codul rămâne același.
+    `to_sku` e oferta văzută de om: dacă între timp s-a schimbat (stoc epuizat), nu plătește altceva."""
+    with store.lock:
+        t = store.tickets.get(code.upper())
+        if not t:
+            raise NotFound("Biletul nu există.")
+        _not_listed(t["code"])
+        offer = _upgrade(t)
+        if not offer or offer["to_sku"] != to_sku:
+            raise Conflict("Oferta de upgrade s-a schimbat. Reîncarcă biletul.")
+        order = store.orders[t["order"]]
+        done = dict(order.get("upgrades") or {})
+        before = done.get(t["code"], {}).get("paid", 0.0)
+        done[t["code"]] = {"to_sku": to_sku, "paid": pricing.r2(before + offer["price_diff"]), "at": _iso(_now())}
+        order["upgrades"] = done
+        store.stock[t["sku"]] += 1
+        store.stock[to_sku] -= 1
+        t["sku"] = to_sku
+        return _ticket_view(t)
+
+
+@_persist
+def _cancel_insured(code: str) -> tuple[int, float, dict]:
+    with store.lock:
+        t = store.tickets.get(code.upper())
+        if not t:
+            raise NotFound("Biletul nu există.")
+        if not _insured(t):
+            raise Conflict("Biletul nu are asigurare.")
+        if t["status"] != "valid" or _now() >= _refund_deadline(t):
+            raise Conflict("Banii se pot cere înapoi doar pentru un bilet nefolosit, înainte de eveniment.")
+        _not_listed(t["code"])
+        info = ticket_purchase(t["code"])
+        if not info["owner_id"]:
+            raise Conflict("Banii ajung în portofelul WAVEZ: intră în cont și leagă comanda de el, apoi încearcă din nou.")
+        t["status"], t["assigned_to"] = "cancelled", None
+        store.stock[t["sku"]] += 1
+        return info["owner_id"], info["paid"], _ticket_view(t)
+
+
+def refund_insured(code: str) -> dict:
+    """Asigurarea: biletul se anulează, iar cât s-a plătit pe el (fără asigurare) intră în portofelul cumpărătorului."""
+    from app.core import wallet
+
+    owner, amount, view = _cancel_insured(code)
+    wallet.credit(owner, amount, f"Bani înapoi pe asigurare: {view['event_title']}, {view['product_name']}")
+    return view
 
 
 def _device_bound(code: str) -> bool:
@@ -685,6 +810,7 @@ def checkout(
             "number": number, "status": "paid", "created_at": _iso(_now()), "contact": contact,
             "items": view["items"], "totals": tot, "payment_method": payment_method,
             "installments": inst, "ticket_codes": tickets, "user_id": user_id,
+            "insured": view["insurance"]["selected"],
             # Numerele de comandă sunt la rând, deci nu țin loc de secret: comanda se deschide doar cu acest token.
             "access_token": secrets.token_urlsafe(24),
         }
@@ -853,13 +979,15 @@ def ticket_purchase(code: str) -> dict:
         e = store.events.get(p.get("event_slug") or "")
         face = line["line_total"] / max(1, line["qty"])
         listed = sum(l["line_total"] for l in o["items"])
-        paid_total = o["totals"]["grand_total"] - o["totals"].get("installment_fee", 0)
+        insurance = sum(f["amount"] for f in o["totals"]["fees"] if f["type"] == "insurance")
+        paid_total = o["totals"]["grand_total"] - o["totals"].get("installment_fee", 0) - insurance
+        extra = (o.get("upgrades") or {}).get(t["code"], {}).get("paid", 0.0)  # diferența plătită la upgrade
         ratio = min(1.0, paid_total / listed) if listed > 0 else 1.0
         return {
             "code": t["code"], "status": t["status"], "assigned_to": t.get("assigned_to"),
             "order_number": o["number"], "owner_id": o.get("user_id"),
             "product": p, "event": e, "valid_on": t["valid_on"], "selection": line.get("selection"),
-            "face_value": pricing.r2(face), "paid": pricing.r2(face * ratio),
+            "face_value": pricing.r2(face + extra), "paid": pricing.r2(face * ratio + extra),
             "resalable": p["kind"] in TICKET_KINDS and not _by_slot(p),
             "started": bool(e) and _now() >= e["_start"],
         }

@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends
 
 from app.core import auth, services
 from app.core.errors import NotFound
-from app.core.models import AddItemBody, Cart, CouponBody, UpdateQtyBody
+from app.core.models import AddItemBody, Cart, CouponBody, InsuranceBody, UpdateQtyBody
 
 router = APIRouter(tags=["cart"])
 
@@ -56,6 +56,11 @@ def apply_coupon(cart_id: str, body: CouponBody, uid: int | None = Depends(owner
 @router.delete("/cart/{cart_id}/coupon", response_model=Cart)
 def remove_coupon(cart_id: str, uid: int | None = Depends(owner)):
     return services.remove_coupon(cart_id)
+
+
+@router.put("/cart/{cart_id}/insurance", response_model=Cart)
+def set_insurance(cart_id: str, body: InsuranceBody, uid: int | None = Depends(owner)):
+    return services.set_insurance(cart_id, body.selected)
 
 
 @router.post("/cart/{cart_id}/extend", response_model=Cart)

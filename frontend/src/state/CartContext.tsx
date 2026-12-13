@@ -18,6 +18,7 @@ interface CartState {
   removeItem: (uid: string) => Promise<void>
   applyCoupon: (code: string) => Promise<void>
   removeCoupon: () => Promise<void>
+  setInsurance: (selected: boolean) => Promise<void>
   extendHold: () => Promise<void>
   /** după checkout reușit sau când asistentul trimite un coș actualizat */
   replaceCart: (cart: Cart | null) => void
@@ -102,6 +103,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     },
     removeCoupon: async () => {
       if (cart) await run(() => apiClient.removeCoupon(cart.id))
+    },
+    setInsurance: async (selected) => {
+      if (cart) await run(() => apiClient.setCartInsurance(cart.id, selected))
     },
     extendHold: async () => {
       if (cart) await run(() => apiClient.extendHold(cart.id))

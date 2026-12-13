@@ -51,7 +51,7 @@ function addDays(n: number): string {
 }
 
 function CheckoutContent() {
-  const { cart, replaceCart } = useCart()
+  const { cart, replaceCart, setInsurance, loading: cartBusy } = useCart()
   const ready = useCartReady()
   const navigate = useNavigate()
   const [placed, setPlaced] = useState(false)
@@ -70,6 +70,8 @@ function CheckoutContent() {
     }))
   }
   const [terms, setTerms] = useState(false)
+  /** bifa asigurării se schimbă la atingere, înainte să răspundă serverul */
+  const [insuring, setInsuring] = useState<boolean | null>(null)
   const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({})
   const [submitted, setSubmitted] = useState(false)
   const [method, setMethod] = useState<PaymentMethod>('mock_card')
@@ -297,6 +299,24 @@ function CheckoutContent() {
             )}
           </Card>
 
+          {cart.insurance.available && (
+            <Card as="section" aria-label="Asigurarea biletelor">
+              <Checkbox
+                checked={insuring ?? cart.insurance.selected}
+                disabled={cartBusy || busy}
+                onChange={(e) => {
+                  setServerError(null)
+                  setInsuring(e.target.checked)
+                  setInsurance(e.target.checked)
+                    .catch((err) => setServerError(err instanceof Error ? err.message : 'Asigurarea nu s-a putut schimba.'))
+                    .finally(() => setInsuring(null))
+                }}
+                label={`Asigură biletele pentru ${formatRon(cart.insurance.amount)}`}
+                hint={`Nu mai poți veni? Îți dăm înapoi în portofelul WAVEZ cât ai plătit pe bilet, până începe evenimentul. Costă ${cart.insurance.percent}% din preț și nu se returnează. Nu acoperă autobuzul, campingul sau mesele.`}
+              />
+            </Card>
+          )}
+
           <Card>
             <Checkbox
               id={fieldId('terms')}
@@ -326,7 +346,7 @@ function CheckoutContent() {
             </p>
           )}
 
-          <Button type="submit" size="lg" fullWidth loading={busy} icon={<ShieldCheck className="size-5" aria-hidden />} className="min-h-14 text-lg">
+          <Button type="submit" size="lg" fullWidth loading={busy} disabled={cartBusy} icon={<ShieldCheck className="size-5" aria-hidden />} className="min-h-14 text-lg">
             {busy ? 'Se procesează…' : `Plătește ${formatRon(option ? option.per_installment : cart.totals.grand_total)}${option ? ' acum' : ''} (demo)`}
           </Button>
           {days.length > 0 && (

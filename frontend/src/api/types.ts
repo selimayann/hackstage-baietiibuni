@@ -3,7 +3,7 @@
 
 export type ISODate = string
 
-export type FeeType = 'issuing' | 'booking' | 'platform'
+export type FeeType = 'issuing' | 'booking' | 'platform' | 'insurance'
 export interface Fee {
   type: FeeType
   label: string
@@ -122,6 +122,8 @@ export interface Cart {
   warnings: string[]
   /** gol dacă vreun produs din coș nu permite rate */
   installment_options: InstallmentOption[]
+  /** asigurarea biletelor la evenimente: opțională, oprită din start; `amount` = cât costă pentru coșul de acum */
+  insurance: { available: boolean; percent: number; amount: number; selected: boolean }
 }
 
 export interface Contact {
@@ -164,6 +166,12 @@ export interface Ticket {
   run_id?: string | null
   /** autobuze: locul numerotat. Cu `run_id` și fără `seat`, biletul e „în picioare”. */
   seat?: string | null
+  /** cumpărat cu asigurare */
+  insured?: boolean
+  /** banii se mai pot cere înapoi pe asigurare (doar pentru cumpărător) */
+  refundable?: boolean
+  /** categoria superioară la care poate trece biletul, cu diferența de plată; null dacă nu se poate */
+  upgrade?: { to_sku: string; to_name: string; price_diff: number } | null
 }
 
 export interface Order {
@@ -176,6 +184,7 @@ export interface Order {
   payment_method: PaymentMethod
   installments?: { count: number; schedule: { due_date: string; amount: number }[] }
   tickets: Ticket[]
+  insured?: boolean
   /** Tokenul comenzii. Îl ține minte clientul (src/api/client.ts); paginile nu au nevoie de el. */
   access_token?: string | null
 }
