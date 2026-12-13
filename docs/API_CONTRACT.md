@@ -299,7 +299,7 @@ Content-Type: application/json
 | DELETE | `/artists/{slug}/subscribe` | Renunță la abonament. |
 | GET | `/me/subscriptions` | `Subscription[]`. |
 
-**Cum se câștigă puncte:** intrare la festival (`intrat` la poartă) 100, o dată pe zi (în `PointsSummary`: `gate_entries`, câte intrări, și `gate_days`, în câte zile), prieten adus 100, clip aprobat 10, abonare 2, vot „Vreau concert aici” 5, comandă plătită 1 punct la 1 leu, plată la stand 1 punct la 1 leu. **Niveluri:** Val (0), Maree (500), Furtună (1500).
+**Cum se câștigă puncte:** intrare la festival (`intrat` la poartă) 100, o dată pe zi (în `PointsSummary`: `gate_entries`, câte intrări, și `gate_days`, în câte zile), prieten adus 100, clip postat cu #wavez ajuns viral (100 de puncte la 100.000 de vizualizări, cel mult 500 pe clip; clipul aprobat în comunitate nu mai dă puncte), abonare 2, vot „Vreau concert aici” 5, comandă plătită 1 punct la 1 leu, plată la stand 1 punct la 1 leu. **Niveluri:** Val (0), Maree (500), Furtună (1500).
 
 ### Presale și revânzare (Ayan; paginile: Alex)
 

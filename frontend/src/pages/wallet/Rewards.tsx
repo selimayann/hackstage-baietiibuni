@@ -1,7 +1,7 @@
 // Owner: Alex. Task: docs/team/alex.md, secțiunea „WAVEZ” (P1: 6, P2: 7, P3: 11). Contract: docs/API_CONTRACT.md, „Puncte, recompense și abonamente”.
 // Puncte și recompense: soldul de puncte, cum câștigi puncte, codul de recomandare. Fără niveluri afișate (cerut de Alex, 12 dec.).
 import FanOnly from '../../components/wallet/FanOnly'
-import { Check, Copy, DoorOpen, Film, Gift, Heart, MapPin, ShoppingBag, Sparkles, Store, Users, type LucideIcon } from 'lucide-react'
+import { Check, Copy, DoorOpen, Flame, Gift, Heart, MapPin, ShoppingBag, Sparkles, Store, Users, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { claimReferral, getPoints, getRewards } from '../../api/client'
 import type { PointsSummary, Reward } from '../../api/types'
@@ -19,7 +19,7 @@ import { useAuth } from '../../state/AuthContext'
 const EARN: { icon: LucideIcon; label: string; points: string }[] = [
   { icon: Users, label: 'Aduci un prieten cu codul tău', points: '+100' },
   { icon: Heart, label: 'Te abonezi la un artist', points: '+2' },
-  { icon: Film, label: 'Îți e aprobat un clip de la concert', points: '+10' },
+  { icon: Flame, label: 'Un clip postat cu #wavez ajunge viral', points: 'până la +500' },
   { icon: MapPin, label: 'Votezi „Vreau concert aici”', points: '+5' },
   { icon: ShoppingBag, label: 'Plătești o comandă', points: '1 / 1 leu' },
   { icon: Store, label: 'Plătești la un stand (portofel sau brățară)', points: '1 / 1 leu' },
@@ -194,6 +194,19 @@ function RewardsContent() {
                 {codeOk}
               </p>
             )}
+          </Card>
+
+          {/* clipurile virale: singurele clipuri care dau puncte (core/viral.py) */}
+          <Card as="section" aria-labelledby="viral-h">
+            <h2 id="viral-h" className="mb-1 flex items-center gap-2 text-2xl text-ink">
+              <Flame className="size-5 text-primary" aria-hidden /> Ajungi viral cu #wavez
+            </h2>
+            <p className="mb-4 text-sm text-muted">
+              Postează pe TikTok un clip de la concert cu #wavez. Primești 100 de puncte la fiecare 100.000 de vizualizări, până la 500 pe clip.
+            </p>
+            <Button to="/clipuri-virale" variant="secondary" size="sm" icon={<Flame className="size-4" aria-hidden />}>
+              Trimite clipul tău
+            </Button>
           </Card>
         </div>
       </div>
