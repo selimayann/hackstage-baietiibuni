@@ -7,11 +7,11 @@ import { Link, useSearchParams } from 'react-router-dom'
 import {
   ApiError, clearMeetingPoint, createGroup, getGroups, getMyLocation, getZones, joinGroup, leaveGroup, sendLocation, setMeetingPoint,
 } from '../../api/client'
-import { getPeopleOffline, onNearby, startLocationSharing, stopLocationSharing, type LocationProblem, type Nearby } from '../../api/location'
-import type { FriendGroup, LocationStatus, Person, Zone } from '../../api/types'
+import { canUseGps, getPeopleOffline, onNearby, startLocationSharing, stopLocationSharing, type LocationProblem, type Nearby } from '../../api/location'
+import type { FriendGroup, LastPlace, LocationStatus, Person, Zone } from '../../api/types'
 import RadarMap, { type RadarDot } from '../../components/hud/RadarMap'
 import BluetoothNearby from './BluetoothNearby'
-import { toPoints } from './mapPoints'
+import { isImprecise, MAX_ACCURACY, settle, toPoints } from './mapPoints'
 import type { LivePerson } from '../../components/livemap/LiveMap3D'
 import { PLANETS_3D, zoneLabel } from '../../components/livemap/zones'
 import '../../components/hud/hud.css'
@@ -86,6 +86,14 @@ export default function Friends() {
   const [near, setNear] = useState<Nearby[]>([])
   useEffect(() => onNearby((friends) => setNear(friends)), [])
 
+  // #339: un loc imprecis nu se arată; rămâne ultimul bun, iar mie îmi cerem zona
+  const good = useRef(new Map<string, LastPlace>())
+  const [weakGps, setWeakGps] = useState(false)
+  const applyStatus = useCallback((s: LocationStatus) => {
+    setWeakGps(isImprecise(s.place))
+    setStatus({ ...s, place: settle(good.current, 'me', s.place) })
+  }, [])
+
   const keepGroups = useCallback((g: FriendGroup[]) => {
     setGroups(g)
     for (const x of g) rememberMeetingPoint(x.id, x.meeting_point)
@@ -95,17 +103,17 @@ export default function Friends() {
     setNow(Date.now())
     const p = await getPeopleOffline().catch(() => null)
     if (p) {
-      setPeople(p.people)
+      setPeople(p.people.map((x) => ({ ...x, place: settle(good.current, String(x.user_id), x.place) })))
       setStale(p.stale)
     }
     if (!navigator.onLine) return
-    getMyLocation().then(setStatus).catch(() => {})
+    getMyLocation().then(applyStatus).catch(() => {})
     getGroups().then(keepGroups).catch(() => {})
     getZones(planet).then((z) => {
       setZones(z)
       localStorage.setItem(zonesKey(planet), JSON.stringify(z))
     }).catch(() => {})
-  }, [planet, keepGroups])
+  }, [planet, keepGroups, applyStatus])
 
   useEffect(() => {
     if (!user) return
@@ -118,8 +126,16 @@ export default function Friends() {
   // cât e pagina deschisă și împărțirea pornită, trimitem locul din GPS (și pe cel ținut minte fără semnal)
   const startWatch = useCallback(() => {
     watch.current?.()
-    watch.current = startLocationSharing({ onStatus: (s) => { setStatus(s); setProblem(null) }, onProblem: setProblem })
-  }, [])
+    watch.current = startLocationSharing({ onStatus: (s) => { applyStatus(s); setProblem(null) }, onProblem: setProblem })
+  }, [applyStatus])
+  // Am ales zona cu mâna pentru că GPS-ul e slab: nu mai trimitem coordonate până nu vine un loc bun, altfel
+  // următorul loc slab ar șterge zona aleasă (serverul păstrează doar ultimul loc, vezi #338).
+  const waitForGoodGps = useCallback(() => {
+    if (!canUseGps()) return
+    watch.current?.()
+    const id = navigator.geolocation.watchPosition((pos) => { if (pos.coords.accuracy <= MAX_ACCURACY) startWatch() }, () => {}, { enableHighAccuracy: true })
+    watch.current = () => navigator.geolocation.clearWatch(id)
+  }, [startWatch])
   useEffect(() => {
     if (status?.sharing && !watch.current) startWatch()
   }, [status?.sharing, startWatch])
@@ -191,6 +207,7 @@ export default function Friends() {
     }),
     ...(meeting?.zone && zoneSlugs.has(meeting.zone) ? [{ id: 'meet', name: 'Ne vedem aici', kind: 'meet' as const, zone: meeting.zone }] : []),
   ]
+  const zoneOnly = people.filter((p) => p.place && !p.place.exact && p.place.zone && zoneSlugs.has(p.place.zone))
   const routeTarget = routeTo ? onMap.find((x) => x.id === routeTo) : undefined
   const showRoute = (id: string) => {
     setView('festival') // drumul pe jos se desenează pe harta festivalului
@@ -199,11 +216,11 @@ export default function Friends() {
     setRouteTo(id)
     document.getElementById('harta-prieteni')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }
-  const imHere = async () => {
-    if (!selected) return
+  const imHere = async (slug: string) => {
     try {
-      setStatus(await sendLocation({ zone: selected }))
-      toast({ title: `Ești la ${zoneName(selected)}`, body: 'Grupul tău și familia te văd acolo.', tone: 'success' })
+      if (weakGps) waitForGoodGps()
+      applyStatus(await sendLocation({ zone: slug }))
+      toast({ title: `Ești la ${use3d ? place3d(slug) : zoneName(slug)}`, body: 'Grupul tău și familia te văd acolo.', tone: 'success' })
     } catch (e) {
       toast({ title: 'Nu am putut trimite locul', body: e instanceof ApiError && e.status === 409 ? 'Pornește întâi „Împarte locația mea”.' : errText(e, 'Încearcă din nou.') })
     }
@@ -276,11 +293,24 @@ export default function Friends() {
                   className={`min-h-10 flex-1 rounded-full px-3 transition-colors ${view === k ? 'bg-ink text-canvas' : 'text-muted hover:text-ink'}`}>{label}</button>
               ))}
             </div>
+            {/* zonele, direct ca butoane: pe harta 3D multe locuri nu sunt zone de locație și nu pot fi alese */}
+            {weakGps && zones.length > 0 && (
+              <div role="status" className="mb-3 w-full rounded-2xl bg-warning-soft px-4 py-3 text-sm">
+                <p className="text-ink"><strong>Nu te găsim exact.</strong> Unde ești?</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {zones.map((z) => (
+                    <button key={z.slug} type="button" onClick={() => imHere(z.slug)} className="min-h-11 rounded-full bg-canvas px-4 font-semibold text-ink ring-1 ring-line-strong transition-transform ring-inset active:scale-95">
+                      {use3d ? place3d(z.slug) : z.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             {view === 'real' ? (
               <div className="relative h-[60dvh] min-h-[26rem] w-full overflow-hidden rounded-[22px] bg-canvas ring-1 ring-line-strong ring-inset">
                 <Suspense fallback={<p className="grid size-full place-items-center text-muted">Se încarcă harta…</p>}>
                   <FriendsRealMap points={toPoints(status?.place, people, now, (p) => online && !stale && !!p.place?.live)}
-                    focus={focusId} onFocus={(id) => { if (id !== 'me') setPicked(id) }}
+                    sharing={!!status?.sharing} focus={focusId} onFocus={(id) => { if (id !== 'me') setPicked(id) }}
                     recenter={recenter} onRecenter={() => setRecenter((n) => n + 1)} />
                 </Suspense>
               </div>
@@ -311,6 +341,18 @@ export default function Friends() {
             ) : (
               <p className="py-20 text-muted">{online ? 'Se încarcă harta…' : 'Harta apare după prima conectare.'}</p>
             )}
+            {/* cei cărora le știm doar zona nu au punct pe harta reală: îi arătăm pe harta festivalului */}
+            {view === 'real' && zoneOnly.length > 0 && (
+              <div className="mt-3 flex w-full flex-wrap gap-2">
+                {zoneOnly.map((p) => (
+                  <button key={p.user_id} type="button" onClick={() => { setRouteTo(null); setPicked(String(p.user_id)); setView('festival') }}
+                    className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-full bg-canvas px-4 text-left text-sm ring-1 ring-line-strong ring-inset active:scale-95">
+                    <MapPin size={15} aria-hidden="true" className="shrink-0 text-muted" />
+                    <span className="min-w-0 truncate"><strong>{p.first_name}</strong> · {use3d ? place3d(p.place!.zone) : zoneName(p.place!.zone)}</span>
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1.5 text-[13px] text-muted">
               <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-pop-cyan" aria-hidden="true" /> tu</span>
               <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-[#b79bff]" aria-hidden="true" /> prieteni</span>
@@ -320,7 +362,7 @@ export default function Friends() {
             </div>
             {view === 'festival' && selected && (
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                <button type="button" onClick={imHere} className="flex min-h-11 items-center gap-2 rounded-full bg-pop-cyan px-5 text-sm font-semibold text-canvas transition-transform active:scale-95">
+                <button type="button" onClick={() => imHere(selected)} className="flex min-h-11 items-center gap-2 rounded-full bg-pop-cyan px-5 text-sm font-semibold text-canvas transition-transform active:scale-95">
                   <MapPin size={16} aria-hidden="true" /> Sunt aici: {use3d ? place3d(selected) : zoneName(selected)}
                 </button>
                 {group && (
@@ -335,7 +377,7 @@ export default function Friends() {
           <aside className="space-y-4">
             <ShareToggle status={status} zoneName={use3d ? place3d : zoneName}
               onStart={startWatch}
-              onStop={async () => { watch.current?.(); watch.current = null; setStatus(await stopLocationSharing()) }} />
+              onStop={async () => { watch.current?.(); watch.current = null; applyStatus(await stopLocationSharing()) }} />
             <GroupPanel groups={groups} active={group} onActive={setActiveId} meetingZone={meeting ? (use3d ? place3d(meeting.zone) : (meeting.zone_name ?? zoneName(meeting.zone))) : null} meetingNote={meeting?.note}
               meetingRoute={meeting?.zone && routeZones.has(meeting.zone) ? routeLink(meeting.zone) : null}
               onMeetingRoute={use3d && meeting?.zone && zoneSlugs.has(meeting.zone) ? () => showRoute('meet') : undefined}
@@ -622,7 +664,7 @@ function PeopleList({ people, stale, focus, now, canRoute, placeName, onRoute, o
                   {live(p) && <span className="text-[11px] font-semibold text-wave">live</span>}
                 </span>
                 <span className="block truncate text-[13px] text-faint">
-                  {pl ? <>{pl.zone ? (placeName?.(pl) ?? pl.zone_name) : 'în afara zonelor'} · {seenAgo(pl.seen_at, now)} · {SOURCE_LABEL[pl.source]}{label ? ` · ${label}` : ''}</> : p.sharing ? 'Loc necunoscut' : 'Nu își împarte locația'}
+                  {pl && !pl.exact && !pl.zone ? 'Loc nesigur · GPS slab' : pl ? <>{pl.zone ? (placeName?.(pl) ?? pl.zone_name) : 'în afara zonelor'} · {seenAgo(pl.seen_at, now)} · {SOURCE_LABEL[pl.source]}{label ? ` · ${label}` : ''}</> : p.sharing ? 'Loc necunoscut' : 'Nu își împarte locația'}
                 </span>
                 {onRoute && onMap?.(p) ? (
                   <button type="button" onClick={() => onRoute(p)} className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-[#67e8f9] hover:underline">
