@@ -32,6 +32,7 @@ RULES: list[tuple[str | re.Pattern, tuple[str, ...], int, int]] = [
     (re.compile(r"^/api/posts/[^/]+/comments/?$"), ("POST",), 20, 60),
     ("/api/clips", ("POST",), 10, 60),
     ("/api/viral/clips", ("POST",), 6, 600),     # TikTok + verificarea cu Claude: fiecare trimitere costă
+    ("/api/social/tiktok/sync", ("POST",), 6, 600),  # fiecare clip nou găsit trece prin Claude
     (re.compile(r"^/api/artists/[^/]+/posts/?$"), ("POST",), 10, 60),  # anunță toți urmăritorii
     ("/api/artists/", ("POST",), 30, 60),                               # urmărire și vot
     ("/api/family/join", ("POST",), 10, 60),      # codul de familie are 6 caractere: nu-l lăsăm ghicit

@@ -38,6 +38,7 @@ import type {
   CrowdOverview,
   Voucher,
   PointsEconomy,
+  TikTokSync,
   ViralClip,
   ViralMe,
   ViralQueue,
@@ -443,9 +444,16 @@ export const getMyVouchers = () => api<Voucher[]>('/me/vouchers')
 /** organizator: cât costă programul de puncte */
 export const getPointsEconomy = () => api<PointsEconomy>('/organizer/points')
 
-// Clipuri virale pe TikTok: linkul + captura postării (base64, cu sau fără prefixul data:). Vezi core/viral.py.
+// Clipuri virale pe TikTok. Vezi core/viral.py și core/tiktok.py.
 export const getMyViral = () => api<ViralMe>('/viral/me')
-export const submitViralClip = (url: string, screenshot: string) => api<ViralClip>('/viral/clips', post({ url, screenshot }))
+/** Clipul trimis cu linkul. Captura e opțională (base64): fără ea, AI-ul se uită la coperta clipului. */
+export const submitViralClip = (url: string, screenshot?: string) => api<ViralClip>('/viral/clips', post({ url, screenshot }))
+/** Adresa de pe TikTok unde fanul își dă acordul: `window.location.assign(url)`. TikTok îl trimite înapoi la
+ *  /clipuri-virale?tiktok=conectat | refuzat | eroare(&motiv=…). */
+export const connectTikTok = () => api<{ url: string }>('/social/tiktok/connect')
+/** Caută acum clipurile noi cu #wavez din contul conectat (serverul o face oricum singur, la 2 minute). */
+export const syncTikTok = () => api<TikTokSync>('/social/tiktok/sync', post({}))
+export const disconnectTikTok = () => api<{ ok: boolean }>('/social/tiktok', del())
 /** Views noi, citite de server de pe TikTok. */
 export const refreshViralClip = (id: string) => api<ViralClip>(`/viral/clips/${id}/refresh`, post({}))
 /** Doar conturile @wavez.demo (`demo_available`): un clip care crește singur, fără TikTok. */
