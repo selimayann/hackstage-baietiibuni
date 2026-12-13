@@ -1,6 +1,6 @@
 // Owner: Alex (#270, #281, preluat de la Ayan). Merch-ul din live (/merch): un AI urmărește concertul, prinde
 // momentele bune cu artistul, le decupează (Claude) și le redesenează (OpenAI), cu numele sau sloganul artistului.
-// Artistul alege din contul lui ce păstrează la vânzare; fanii cumpără din galerie, cu tricoul în 3D.
+// Artistul alege din contul lui ce păstrează la vânzare; fanii cumpără din galerie, pe pozele de produs.
 import '@fontsource/anton/400.css'
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -46,7 +46,7 @@ export default function MerchStudio() {
         title={canCapture ? 'Merch făcut de AI din concert' : 'Momentele concertului, pe tricou'}
         description={canCapture
           ? 'Un AI urmărește live-ul, prinde momentele bune cu artistul, le decupează și le redesenează ca grafică de tricou, cu numele sau sloganul artistului. Artistul alege apoi ce păstrează la vânzare.'
-          : 'Modelele sunt făcute de AI din momentele live-ului și alese de artist. Vezi tricoul în 3D, alege mărimea și plătește din portofel.'}
+          : 'Modelele sunt făcute de AI din momentele live-ului și alese de artist. Vezi tricoul, alege mărimea și plătește din portofel.'}
       />
       {error ? <ErrorState error={error} onRetry={() => { setError(null); getMerchOptions().then(setOptions, setError) }} />
         : !options ? <PageSpinner /> : (

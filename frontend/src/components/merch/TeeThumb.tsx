@@ -1,4 +1,4 @@
-// Owner: Ayan (pozele de produs: Alex). Miniatura produsului, pentru galerie: o singură scenă 3D pe pagină e destul.
+// Owner: Ayan (pozele de produs: Alex). Miniatura produsului, pentru galerie și pentru fereastra designului.
 // Pentru culorile din magazin folosim fotografii reale de mockup (./photos), cu printul pus pe piept.
 // Sursele (licența Pexels: gratuit, și comercial, fără atribuire obligatorie; le notăm oricum):
 // - tricoul: „A blank white shirt”, Mr. Mockup, https://www.pexels.com/photo/a-blank-white-shirt-12025472/

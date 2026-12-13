@@ -1,5 +1,5 @@
 // Owner: Alex (#270). Siluetele plate ale produselor, fără three.js: le folosesc și miniaturile din galerie
-// (TeeThumb), ca pagina /merch să nu încarce biblioteca 3D până nu deschide cineva tricoul în 3D.
+// (TeeThumb), pentru culorile care nu au poză de produs.
 import type { MerchProduct } from '../../api/merch'
 
 export type P = [number, number]
@@ -19,8 +19,6 @@ export const SHAPES: Record<MerchProduct, { front: P[]; back: P[]; print: { top:
     print: { top: 0.8, width: 0.8 },   // sub șnururi
   },
 }
-// Gluga lăsată pe spate (#270, Alex): mai joasă și mai lată decât capul, cu vârful ușor ascuțit, ca la un hanorac adevărat.
-export const HOOD: P[] = [[0, 1.7], [0.2, 1.69], [0.42, 1.6], [0.56, 1.42], [0.58, 1.24], [0.46, 1.1], [0, 1.04]]
 
 function chaikin(pts: P[], rounds: number): P[] {
   let out = pts
