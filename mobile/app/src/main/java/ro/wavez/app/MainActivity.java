@@ -62,6 +62,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        // build-ul de test: pagina se poate inspecta de pe laptop (chrome://inspect), ca să vedem erorile
+        if (BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true);
         web = new WebView(this);
         web.setBackgroundColor(0xFF0B1220);
         setContentView(web);
