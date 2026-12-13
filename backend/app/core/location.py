@@ -91,59 +91,6 @@ def zone_at(lat: float, lng: float) -> str | None:
     return best[1] if best else None
 
 
-# Demo: telefoanele de la hackathon sunt departe de orice festival, iar radarul arată doar zonele planetei.
-# Un loc aflat la peste RELOCATE_FAR_M de toate zonele e mutat pe harta planetei principale: primul astfel de loc
-# devine „ancora” și cade în RELOCATE_TARGET, iar celelalte se pun față de ea, la aceeași distanță și în aceeași
-# direcție. Așa doi oameni aflați la 50 m unul de altul în București sunt tot la 50 m pe harta festivalului.
-# Pornit implicit; pentru un festival adevărat se oprește cu WAVEZ_DEMO_RELOCATE=0.
-RELOCATE_FAR_M = 3000
-RELOCATE_TARGET = "fata-scenei"
-RELOCATE_RESET_S = 6 * 3600   # după 6 ore fără locuri de departe, ancora se ia de la capăt
-_anchor: list[float] | None = None   # [lat, lng, ultima folosire]
-
-
-def _relocate_on() -> bool:
-    """Pornit implicit (aplicația e un demo de hackathon); WAVEZ_DEMO_RELOCATE=0 îl oprește."""
-    return os.environ.get("WAVEZ_DEMO_RELOCATE", "1").strip() != "0"
-
-
-def relocate(lat: float | None, lng: float | None) -> tuple[float | None, float | None]:
-    """Locul de departe, adus pe harta planetei principale (vezi mai sus). Altfel, neschimbat."""
-    global _anchor
-    if lat is None or lng is None:
-        return lat, lng
-    zs, target = zones(), zone(RELOCATE_TARGET)
-    if not zs or not target or any(_meters(lat, lng, z["lat"], z["lng"]) <= RELOCATE_FAR_M for z in zs):
-        return lat, lng
-    if not _relocate_on():
-        return lat, lng
-    now = time.time()
-    if _anchor is None or now - _anchor[2] > RELOCATE_RESET_S or _meters(lat, lng, _anchor[0], _anchor[1]) > 20000:
-        _anchor = [lat, lng, now]
-    _anchor[2] = now
-    k = math.cos(math.radians(_anchor[0])) / math.cos(math.radians(target["lat"]))
-    return target["lat"] + (lat - _anchor[0]), target["lng"] + (lng - _anchor[1]) * k
-
-
-# Demo: conturile din drumul de demo au zona lor fixă când sunt departe de festival, ca radarul să-i arate
-# mereu, fiecare în alt loc. Cine e auzit prin Bluetooth de unul dintre ei apare în zona celui care l-a auzit.
-DEMO_ZONES = {"ioana@wavez.demo": "fata-scenei", "lena@wavez.demo": "faleza"}
-_demo_ids: dict[int, str | None] = {}
-
-
-def _demo_spot(conn, user_id: int, lat: float | None, lng: float | None) -> tuple[float, float, str] | None:
-    """(lat, lng, zonă) fixă pentru un cont de demo aflat departe de festival; altfel None."""
-    if lat is None or lng is None or not _relocate_on():
-        return None
-    if user_id not in _demo_ids:
-        email = conn.execute(select(db.users.c.email).where(db.users.c.id == user_id)).scalar()
-        _demo_ids[user_id] = DEMO_ZONES.get((email or "").lower())
-    z = zone(_demo_ids[user_id])
-    if not z or any(_meters(lat, lng, x["lat"], x["lng"]) <= RELOCATE_FAR_M for x in zones()):
-        return None
-    return z["lat"], z["lng"], z["slug"]
-
-
 def _check_zone(slug: str | None) -> str | None:
     if slug is None:
         return None
@@ -278,11 +225,6 @@ def _save(conn, user_id: int, *, lat, lng, accuracy, zone_slug, source, label=No
             return False
         if own_fix_wins and r["source"] == "gps" and (seen_at - last).total_seconds() < OWN_FIX_WINS_SECONDS:
             return False
-    spot = _demo_spot(conn, user_id, lat, lng) if source == "gps" else None
-    if spot:
-        lat, lng, zone_slug = spot
-    else:
-        lat, lng = relocate(lat, lng)
     if zone_slug is None and lat is not None:
         zone_slug = zone_at(lat, lng)
     conn.execute(update(db.locations).where(db.locations.c.user_id == user_id).values(
@@ -387,11 +329,6 @@ def sightings(reporter_id: int, codes: list[str], lat: float | None = None, lng:
                 continue
             if lat is None:  # martorul știe doar zona: o dăm mai departe
                 saved += _save(conn, owner, lat=None, lng=None, accuracy=accuracy, zone_slug=zone_slug,
-                               source="relay", label="văzut de un telefon din apropiere", own_fix_wins=True)
-                continue
-            spot = _demo_spot(conn, reporter_id, lat, lng)
-            if spot:  # martorul e un cont de demo departe de festival: omul auzit apare în zona lui
-                saved += _save(conn, owner, lat=spot[0], lng=spot[1], accuracy=10, zone_slug=spot[2],
                                source="relay", label="văzut de un telefon din apropiere", own_fix_wins=True)
                 continue
             fused = _fuse(owner, reporter_id, lat, lng, accuracy, rssi_meters(power.get(code)), now)

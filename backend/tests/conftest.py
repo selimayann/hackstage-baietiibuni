@@ -3,7 +3,6 @@ import os
 
 os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL", "sqlite://")
 os.environ["OTP_DEMO"] = "1"
-os.environ["WAVEZ_DEMO_RELOCATE"] = "0"  # mutarea pe harta festivalului (demo) e oprită; testele ei o pornesc
 os.environ.setdefault("TICKET_SECRET", "secret-de-test")
 
 import pytest  # noqa: E402
