@@ -35,11 +35,16 @@ export interface CarpoolOptions {
     group_cap_percent: number
     late_cancel_hours: Record<RideKind, number>
     parking_spots: number
+    pro_min_age: number
+    car_max_age_years: number
+    certified_car_max_seats: number
   }
   /** false: serverul nu poate citi documente acum (fără cheie de AI) */
   ai: boolean
   /** doar în demo: documente de test, fără acte reale */
   demo_cases: { id: string; label: string }[]
+  /** doar în demo: dosare de test pentru eticheta de șofer certificat */
+  pro_demo_cases: { id: string; label: string }[]
   simulated: true
 }
 
@@ -55,6 +60,17 @@ export interface Vehicle {
 
 export interface DriverCheck { key: string; ok: boolean; label: string }
 
+/** Eticheta din aplicație: șofer verificat (`driver`) sau șofer certificat NIBIRU (`certified`). */
+export type DriverTag = 'driver' | 'certified'
+
+/** Dosarul de șofer certificat: `pending` = trecut, așteaptă întâlnirea cu organizatorul. */
+export interface ProDossier {
+  status: 'pending' | 'approved' | 'refused'
+  applied_at: string
+  demo: boolean
+  checks: DriverCheck[]
+}
+
 export interface DriverStatus {
   state: 'verified' | 'refused' | 'expired' | 'suspended'
   checked_at: string
@@ -63,16 +79,21 @@ export interface DriverStatus {
   experience_years: number
   certified: boolean
   demo: boolean
+  tag: DriverTag | null
   rating: number | null
   ratings: number
   rides_done: number
   vehicle?: Vehicle
+  pro?: ProDossier | null
 }
 
 /** Ce vede oricine despre șofer: prenumele, verificările trecute, nota. */
 export interface PublicDriver {
   name: string
+  tag: DriverTag | null
   badges: string[]
+  /** la șoferii certificați: ce a trecut din dosarul profesional */
+  pro_badges: string[]
   experience_years: number
   certified: boolean
   checked_at: string | null
@@ -160,6 +181,10 @@ export interface AdminDriver {
   passed: number
   checks: number
   demo: boolean
+  tag: DriverTag | null
+  pro_status: ProDossier['status'] | null
+  pro_passed: number
+  pro_checks: number
   rating: number | null
   ratings: number
   rides_done: number
@@ -190,6 +215,11 @@ export const getMyCarpool = () => api<MyCarpool>('/me/carpool')
 export const verifyDriver = (body: { licence?: string; history?: string; vehicle: Vehicle; declared: boolean; demo_case?: string }) =>
   post<VerifyResult>('/carpool/driver/verify', body)
 
+/** Dosarul de șofer certificat: patru documente (imagine sau PDF, ca data URL) sau un caz de test. */
+export const applyCertified = (body: {
+  atestat?: string; cazier?: string; aviz?: string; copie?: string; car_year: number; itp_on: string; demo_case?: string
+}) => post<VerifyResult>('/carpool/driver/certified', body)
+
 export const publishRide = (body: {
   kind: RideKind; direction: RideDirection; place: string; departs_at: string; seats: number
   price?: number; instant?: boolean; pickup?: string; notes?: string
@@ -204,7 +234,7 @@ export const rateRide = (id: string, stars: number, comment?: string) => post<My
 export const reportRide = (id: string, reason: string) => post<{ ok: true }>(`/carpool/bookings/${id}/report`, { reason })
 
 export const getCarpoolAdmin = () => api<CarpoolAdmin>('/carpool/admin')
-export const certifyDriver = (userId: number, body: { approve: boolean; atestat?: boolean; autorizatie?: boolean; masina?: boolean }) =>
+export const certifyDriver = (userId: number, body: { approve: boolean; identity?: boolean; car?: boolean; contract?: boolean }) =>
   post<CarpoolAdmin>(`/carpool/admin/drivers/${userId}/certify`, body)
 export const simulatePeak = (kind: Peak['kind'], minutes: number) => post<CarpoolAdmin>('/carpool/admin/peaks', { kind, minutes })
 

@@ -548,6 +548,37 @@ notify_gate_queue(gate, better, gate_slug=None, better_slug=None, minutes=None) 
 - `stopLocationSharing()`: oprește acordul.
 - `getPeopleOffline()`: ca `getPeople()`, dar fără semnal întoarce lista ținută minte, cu `stale: true`.
 
+## Drumul cu mașina: carpooling și NIBIRU Certified (Ayan)
+
+Server: `core/carpool.py`, `routers/carpool.py`. Pagini: `/drum?tab=carpooling` (`pages/drum/Carpool.tsx`) și `/drum?tab=ridesharing` (`pages/drum/RideShare.tsx`), ambele cu `components/carpool/**`. Tipuri și funcții: `src/api/carpool.ts`. Plățile sunt simulate, din portofel.
+
+**Două feluri de curse** (`kind`): `carpool` (un fan împarte costurile drumului lui; preț plafonat pe kilometru, cel mult 2 curse pe zi) și `certified` (șofer certificat de organizator; tarif fix pe loc, sub estimarea de ride-hailing; un grup plătește cel mult 85% din ea; loc rezervat în parcarea NIBIRU).
+
+**Două etichete** (`tag` pe șofer, calculat de server): `driver` („Șofer verificat”, pentru carpooling) și `certified` („Șofer certificat NIBIRU”, pentru ride sharing). Nu sunt roluri de cont. Eticheta `certified` cere, peste `driver`, dosarul pe care OUG 49/2019 îl cere șoferilor de transport alternativ (cel puțin 21 de ani, atestat profesional ARR, cazier fără înscrieri, aviz medical și psihologic, copie conformă pentru mașină, mașină de cel mult 15 ani și 5 locuri, ITP în ultimele 6 luni) și întâlnirea față în față cu organizatorul.
+
+**Verificarea șoferului.** Amenzile și starea permisului nu sunt publice. Șoferul încarcă poza permisului și PDF-ul „Istoric sancțiuni rutiere” pe care și-l scoate singur din HUB MAI (semnat electronic). Claude scoate faptele din documente, iar regulile le aplică serverul. Documentele și lista de sancțiuni nu se păstrează: rămân doar verificările trecute. Pasagerii văd insignele, niciodată motivele.
+
+| Metodă | Rută | Ce face |
+|---|---|---|
+| GET | `/carpool` | `CarpoolOptions`: localitățile cu distanțe și prețuri, regulile, `demo_cases` (doar în demo). Public. |
+| POST | `/carpool/driver/verify` `{licence?, history?, vehicle, declared, demo_case?}` | Verifică șoferul. `licence` e o imagine, `history` un PDF, ambele ca data URL. Întoarce `{driver, reasons}`; `reasons` apare doar aici. 409 dacă serverul nu poate citi documente. Cel mult 4 pe minut. |
+| POST | `/carpool/driver/certified` `{atestat?, cazier?, aviz?, copie?, car_year, itp_on, demo_case?}` | Dosarul de șofer certificat (imagini sau PDF-uri, ca data URL). Cere eticheta `driver`. Întoarce `{driver, reasons}`; `driver.pro.status` e `pending` (trecut, așteaptă organizatorul) sau `refused`. |
+| GET | `/carpool/rides?kind&direction&place&day` | Cursele deschise, cu șoferul public (`PublicDriver`). `plate` e `null` până ai loc confirmat. Public. |
+| POST | `/carpool/rides` `{kind, direction, place, departs_at, seats, price?, instant?, pickup?, notes?}` | Publică o cursă. Doar șofer verificat; `certified` doar șofer certificat (prețul îl pune serverul). |
+| DELETE | `/carpool/rides/{id}` | Șoferul anulează: toți pasagerii își primesc banii înapoi. |
+| POST | `/carpool/rides/{id}/book` `{seats}` | Rezervă și plătește din portofel (409 fără bani sau fără locuri; 403 sub 18 ani). Întoarce `MyCarpool`. |
+| POST | `/carpool/rides/{id}/board` `{pin}` | Șoferul introduce codul de urcare al pasagerului: abia acum primește banii. |
+| POST | `/carpool/bookings/{id}/decide` `{accept}` | Șoferul acceptă sau refuză o cerere (la cursele cu `instant: false`). |
+| DELETE | `/carpool/bookings/{id}` | Pasagerul renunță: toți banii înapoi devreme, jumătate târziu (24 de ore la carpooling, 2 la certificate). |
+| POST | `/carpool/bookings/{id}/rate` `{stars, comment?}` | Nota pasagerului, după drum. Cu 3 note și media de cel mult 3, șoferul nu mai publică. |
+| POST | `/carpool/bookings/{id}/report` `{reason}` | Sesizare către organizator. |
+| GET | `/me/carpool` | `MyCarpool`: starea de șofer, cursele mele cu pasagerii, locurile mele (cu `pin`), vârfurile (șoferi certificați). |
+| GET | `/carpool/admin` | Organizator: șoferii (fără documente și fără motive), sesizările, vârfurile, parcarea. |
+| POST | `/carpool/admin/drivers/{user_id}/certify` `{approve, identity, car, contract}` | Organizatorul dă eticheta `certified` unui șofer cu dosarul trecut (toate cele trei bife) sau i-o retrage. |
+| POST | `/carpool/admin/peaks` `{kind: "exit" \| "arrival", minutes}` | Demo: simulează un vârf; șoferii certificați sunt anunțați. |
+
+**Vârfurile** vin din program (sosiri cu o oră înaintea primului concert al serii, plecări la sfârșitul ultimului). Șoferii certificați primesc o notificare cu două ore înainte, o singură dată pe vârf. Nu există proces de fundal: verificarea se face când cineva deschide pagina.
+
 ## Interfața Python internă (pentru tool-urile asistentului)
 
 Petru nu apelează HTTP-ul propriu, ci importă direct funcțiile de mai jos.

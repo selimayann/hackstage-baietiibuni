@@ -3,7 +3,7 @@ import { ArrowRight, ExternalLink, Flag, ParkingSquare, Phone, Share2, Star } fr
 import { useState } from 'react'
 import {
   boardPassenger, cancelBooking, cancelRide, decideBooking, rateRide, reportRide,
-  type MyBooking, type MyCarpool, type MyRide,
+  type MyBooking, type MyCarpool, type MyRide, type RideKind,
 } from '../../api/carpool'
 import { Badge, Button, Card, cn, Dialog, EmptyState, Input } from '../ui'
 import { toast } from '../ui/Toast'
@@ -12,6 +12,8 @@ import { AIDA_URL, dayOf, hourOf, lei, routeOf, seatsText, STATUS } from './form
 
 interface Props {
   mine: MyCarpool
+  /** secțiunea: doar cursele de felul ăsta */
+  kind: RideKind
   onChange: (mine: MyCarpool) => void
 }
 
@@ -151,7 +153,6 @@ function RideRow({ ride, onChange }: { ride: MyRide; onChange: (mine: MyCarpool)
       <div className="flex flex-wrap items-start justify-between gap-2">
         <Route ride={ride} />
         <div className="flex flex-wrap gap-2">
-          {ride.kind === 'certified' && <Badge tone="primary">NIBIRU Certified</Badge>}
           {ride.status === 'cancelled' ? <Badge tone="neutral">Anulată</Badge> : ride.past ? <Badge tone="neutral">Încheiată</Badge>
             : <Badge tone="success">{ride.seats - ride.seats_left} din {ride.seats} locuri luate</Badge>}
         </div>
@@ -196,22 +197,24 @@ function RideRow({ ride, onChange }: { ride: MyRide; onChange: (mine: MyCarpool)
   )
 }
 
-export default function MyTrips({ mine, onChange }: Props) {
-  if (!mine.bookings.length && !mine.rides.length) {
-    return <EmptyState title="Nu ai nicio cursă" description="Locurile pe care le rezervi și cursele pe care le oferi apar aici." level={2} />
+export default function MyTrips({ mine, kind, onChange }: Props) {
+  const bookings = mine.bookings.filter((b) => b.ride.kind === kind)
+  const rides = mine.rides.filter((r) => r.kind === kind)
+  if (!bookings.length && !rides.length) {
+    return <EmptyState title="Nu ai nicio cursă aici" description="Locurile pe care le rezervi și cursele pe care le oferi apar aici." level={2} />
   }
   return (
     <div className="space-y-8">
-      {mine.bookings.length > 0 && (
+      {bookings.length > 0 && (
         <section aria-labelledby="loc-h" className="space-y-3">
           <h2 id="loc-h" className="text-2xl text-ink">Locurile mele</h2>
-          <ul className="space-y-3">{mine.bookings.map((b) => <BookingCard key={b.id} b={b} onChange={onChange} />)}</ul>
+          <ul className="space-y-3">{bookings.map((b) => <BookingCard key={b.id} b={b} onChange={onChange} />)}</ul>
         </section>
       )}
-      {mine.rides.length > 0 && (
+      {rides.length > 0 && (
         <section aria-labelledby="ofer-h" className="space-y-3">
           <h2 id="ofer-h" className="text-2xl text-ink">Cursele pe care le ofer</h2>
-          <ul className="space-y-3">{mine.rides.map((r) => <RideRow key={r.id} ride={r} onChange={onChange} />)}</ul>
+          <ul className="space-y-3">{rides.map((r) => <RideRow key={r.id} ride={r} onChange={onChange} />)}</ul>
         </section>
       )}
     </div>

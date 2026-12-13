@@ -3,15 +3,23 @@ import { ArrowRight, BadgeCheck, Car, ChevronDown, ParkingSquare, ShieldCheck, S
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../../api/client'
-import { bookRide, quoteRide, type CarpoolOptions, type MyCarpool, type PublicDriver, type Ride } from '../../api/carpool'
+import { bookRide, quoteRide, type CarpoolOptions, type DriverTag, type MyCarpool, type PublicDriver, type Ride } from '../../api/carpool'
 import { useAuth } from '../../state/AuthContext'
 import { Badge, Button, Card, cn, Dialog, QuantityStepper } from '../ui'
-import { dateOf, dayOf, hourOf, lei, routeOf, seatsText } from './format'
+import { dateOf, dayOf, hourOf, lei, routeOf, seatsText, TAB } from './format'
+
+/** Eticheta șoferului, aceeași peste tot în aplicație. */
+export function DriverTagBadge({ tag }: { tag: DriverTag | null }) {
+  if (tag === 'certified') return <Badge tone="primary"><ShieldCheck className="mr-1 inline size-3.5" aria-hidden />Șofer certificat NIBIRU</Badge>
+  if (tag === 'driver') return <Badge tone="success"><BadgeCheck className="mr-1 inline size-3.5" aria-hidden />Șofer verificat</Badge>
+  return null
+}
 
 export function DriverLine({ driver }: { driver: PublicDriver }) {
   return (
     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
       <span className="font-semibold text-ink">{driver.name}</span>
+      <DriverTagBadge tag={driver.tag} />
       {driver.rating != null ? (
         <span className="flex items-center gap-1"><Star className="size-4 fill-primary text-primary" aria-hidden />
           {driver.rating.toLocaleString('ro-RO')} <span className="sr-only">din 5,</span> ({driver.ratings})</span>
@@ -25,23 +33,24 @@ export function DriverLine({ driver }: { driver: PublicDriver }) {
 /** Ce am verificat la șofer. Pasagerul vede ce a trecut, niciodată documentele. */
 export function Checks({ driver }: { driver: PublicDriver }) {
   const [open, setOpen] = useState(false)
-  if (!driver.badges.length) return null
+  const all = [...driver.badges, ...driver.pro_badges]
+  if (!all.length) return null
   return (
     <div>
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
         className="flex min-h-10 items-center gap-1.5 text-sm font-semibold text-success">
-        <ShieldCheck className="size-4" aria-hidden /> Șofer verificat: {driver.badges.length} verificări trecute
+        <ShieldCheck className="size-4" aria-hidden /> Ce am verificat: {all.length} verificări trecute
         <ChevronDown className={cn('size-4 transition', open && 'rotate-180')} aria-hidden />
       </button>
       {open && (
         <div className="mt-1 rounded-2xl bg-subtle p-4 text-sm">
           <ul className="space-y-1.5">
-            {driver.badges.map((b) => (
+            {all.map((b) => (
               <li key={b} className="flex gap-2"><BadgeCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />{b}</li>
             ))}
           </ul>
           <p className="mt-3 text-muted">
-            {driver.checked_at && <>Verificat pe {dateOf(driver.checked_at)}, din permis și din istoricul de sancțiuni emis de MAI. </>}
+            {driver.checked_at && <>Verificat pe {dateOf(driver.checked_at)}, din permis și din istoricul de sancțiuni emis de MAI{driver.pro_badges.length > 0 && ', plus dosarul de șofer profesionist'}. </>}
             Documentele nu se păstrează.{driver.demo && ' Cont de demo: verificarea e făcută cu documente de test.'}
           </p>
         </div>
@@ -98,9 +107,6 @@ export default function RideCard({ ride, options, onBooked }: Props) {
         <span className="text-sm font-normal text-muted">~{ride.km} km</span>
       </h3>
       <div className="flex flex-wrap gap-2">
-        {certified
-          ? <Badge tone="primary"><ShieldCheck className="mr-1 inline size-3.5" aria-hidden />NIBIRU Certified</Badge>
-          : <Badge tone="neutral">Carpooling între fani</Badge>}
         <Badge tone={ride.seats_left > 0 ? 'success' : 'neutral'}>
           <Users className="mr-1 inline size-3.5" aria-hidden />{ride.seats_left > 0 ? `${seatsText(ride.seats_left)} ${ride.seats_left === 1 ? 'liber' : 'libere'}` : 'Complet'}
         </Badge>
@@ -114,14 +120,13 @@ export default function RideCard({ ride, options, onBooked }: Props) {
       )}
       {certified && (
         <p className="text-sm text-muted">
-          Tarif fix, fără scumpiri la ieșirea de la concert. O cursă întreagă cu o aplicație de ride-hailing ar fi în jur de {lei(ride.hail_estimate)} (estimare);
-          {' '}un grup plătește aici cel mult {lei(ride.group_max ?? 0)}.
+          Tarif fix, fără scumpiri la ieșirea de la concert. Ride-hailing: în jur de {lei(ride.hail_estimate)} pe cursă (estimare); un grup plătește aici cel mult {lei(ride.group_max ?? 0)}.
         </p>
       )}
       {ride.own ? (
         <p className="text-sm font-semibold text-muted">E cursa ta. Pasagerii sunt în „Cursele mele”.</p>
       ) : !user ? (
-        <Button to={`/autentificare?next=${encodeURIComponent('/drum?tab=carpooling')}`} variant="secondary">Intră în cont ca să rezervi</Button>
+        <Button to={`/autentificare?next=${encodeURIComponent(`/drum?tab=${TAB[ride.kind]}`)}`} variant="secondary">Intră în cont ca să rezervi</Button>
       ) : (
         <Button onClick={() => { setError(null); setOpen(true) }} disabled={ride.seats_left === 0}>
           {ride.seats_left === 0 ? 'Complet' : ride.instant ? 'Rezervă un loc' : 'Cere un loc'}
@@ -134,7 +139,7 @@ export default function RideCard({ ride, options, onBooked }: Props) {
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-4">
             <span className="text-ink">Câte locuri?</span>
-            <QuantityStepper value={seats} onChange={setSeats} min={1} max={Math.max(1, ride.seats_left)} label="Locuri" />
+            <QuantityStepper value={seats} onChange={setSeats} min={1} max={Math.max(1, ride.seats_left)} label="locuri" />
           </div>
           <div className="flex items-baseline justify-between gap-4 rounded-2xl bg-subtle p-4">
             <span className="text-muted">Total</span>

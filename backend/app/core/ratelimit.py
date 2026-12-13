@@ -55,7 +55,7 @@ RULES: list[tuple[str | re.Pattern, tuple[str, ...], int, int]] = [
     ("/api/merch/designs", ("POST", "DELETE"), 20, 60),
     ("/api/merch/orders", ("POST",), 15, 60),
     # drumul cu mașina (Ayan): verificarea șoferului trimite două documente la Claude
-    ("/api/carpool/driver/verify", ("POST",), 4, 60),
+    ("/api/carpool/driver/", ("POST",), 4, 60),
     (re.compile(r"^/api/carpool/rides/[^/]+/board$"), ("POST",), 12, 60),   # codul de urcare are 4 cifre: nu-l lăsăm ghicit
     ("/api/carpool/", ("POST", "DELETE"), 30, 60),
     ("/api/", ("GET", "POST", "PATCH", "PUT", "DELETE"), 600, 60),

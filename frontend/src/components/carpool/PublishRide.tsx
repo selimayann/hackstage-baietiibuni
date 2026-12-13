@@ -8,6 +8,8 @@ import { dayOf, hourOf, lei, toLocalInput } from './format'
 interface Props {
   options: CarpoolOptions
   driver: DriverStatus
+  /** secțiunea din care se publică: carpooling sau ride sharing */
+  kind: RideKind
   peaks: Peak[]
   onPublished: (ride: Ride) => void
 }
@@ -25,8 +27,7 @@ function Choice<T extends string>({ label, value, onChange, items }: { label: st
   )
 }
 
-export default function PublishRide({ options, driver, peaks, onPublished }: Props) {
-  const [kind, setKind] = useState<RideKind>(driver.certified ? 'certified' : 'carpool')
+export default function PublishRide({ options, driver, kind, peaks, onPublished }: Props) {
   const [direction, setDirection] = useState<RideDirection>('to')
   const [place, setPlace] = useState('')
   const [when, setWhen] = useState(() => toLocalInput(new Date(Date.now() + 24 * 3600_000)))
@@ -46,7 +47,6 @@ export default function PublishRide({ options, driver, peaks, onPublished }: Pro
   const upcoming = peaks.filter((p) => new Date(p.at).getTime() > Date.now())
 
   function fromPeak(p: Peak) {
-    setKind('certified')
     setDirection(p.kind === 'exit' ? 'from' : 'to')
     // la plecări, mașina pleacă odată cu lumea; la sosiri, cu o oră înainte, ca fanii să ajungă la timp
     setWhen(toLocalInput(new Date(new Date(p.at).getTime() - (p.kind === 'exit' ? 0 : 3600_000))))
@@ -75,9 +75,9 @@ export default function PublishRide({ options, driver, peaks, onPublished }: Pro
 
   return (
     <Card as="section" aria-labelledby="pub-h" className="space-y-5">
-      <h2 id="pub-h" className="text-2xl text-ink">Oferă o cursă</h2>
+      <h2 id="pub-h" className="text-2xl text-ink">{certified ? 'Publică o cursă cu tarif fix' : 'Oferă o cursă'}</h2>
 
-      {driver.certified && upcoming.length > 0 && (
+      {certified && upcoming.length > 0 && (
         <div className="space-y-2 rounded-2xl bg-subtle p-4">
           <p className="flex items-center gap-2 font-semibold text-ink"><BellRing className="size-5 text-primary" aria-hidden /> Vârfuri prognozate</p>
           <ul className="space-y-2">
@@ -96,9 +96,6 @@ export default function PublishRide({ options, driver, peaks, onPublished }: Pro
       )}
 
       <form onSubmit={submit} className="space-y-5">
-        {driver.certified && (
-          <Choice label="Felul cursei" value={kind} onChange={setKind} items={[['certified', 'NIBIRU Certified (tarif fix)'], ['carpool', 'Carpooling (împart costurile)']]} />
-        )}
         <Choice label="Sensul" value={direction} onChange={setDirection} items={[['to', 'Spre festival'], ['from', 'De la festival']]} />
         <div className="grid gap-4 sm:grid-cols-2">
           <Select label={direction === 'to' ? 'De unde pleci' : 'Unde mergi'} value={place} onChange={(e) => { setPlace(e.target.value); setPrice('') }}

@@ -6,6 +6,7 @@ import { certifyDriver, getCarpoolAdmin, simulatePeak, type AdminDriver, type Ca
 import { Badge, Button, Card, Checkbox, cn, Dialog, ErrorState, PageSpinner, type BadgeTone } from '../ui'
 import { toast } from '../ui/Toast'
 import { dateOf, dayOf, hourOf } from './format'
+import { DriverTagBadge } from './RideCard'
 
 const STATE: Record<AdminDriver['state'], { label: string; tone: BadgeTone }> = {
   verified: { label: 'Verificat', tone: 'success' },
@@ -18,7 +19,7 @@ export default function OrganizerPanel() {
   const [data, setData] = useState<CarpoolAdmin | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [target, setTarget] = useState<AdminDriver | null>(null)
-  const [ticks, setTicks] = useState({ atestat: false, autorizatie: false, masina: false })
+  const [ticks, setTicks] = useState({ identity: false, car: false, contract: false })
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
@@ -48,8 +49,8 @@ export default function OrganizerPanel() {
       <Card as="section" aria-labelledby="sof-h" className="space-y-4">
         <h2 id="sof-h" className="flex items-center gap-2 text-2xl text-ink"><ShieldCheck className="size-6 text-primary" aria-hidden /> Șoferii</h2>
         <p className="max-w-prose text-sm text-muted">
-          Un șofer NIBIRU Certified e un șofer verificat pe care l-ai văzut și tu: are atestat profesional și autorizație de transport de persoane,
-          iar mașina i-a fost verificată. Doar ei pot lua bani peste costul drumului, la tariful fix.
+          Un șofer certificat NIBIRU a trecut două verificări automate (permisul cu istoricul de la MAI, apoi dosarul de șofer profesionist)
+          și a fost văzut de tine față în față. Doar ei pot face curse cu tarif fix. Tu nu vezi documentele, doar câte verificări au trecut.
         </p>
         {data.drivers.length === 0 ? <p className="text-muted">Niciun șofer încă.</p> : (
           <ul className="divide-y divide-line">
@@ -58,16 +59,16 @@ export default function OrganizerPanel() {
                 <div className="text-sm">
                   <p className="font-semibold text-ink">{d.name} <span className="font-normal text-muted">· {d.car} · {d.plate}</span></p>
                   <p className="text-muted">
-                    {d.passed} din {d.checks} verificări trecute · {dateOf(d.checked_at)}
+                    Șofer: {d.passed} din {d.checks} verificări{d.pro_checks > 0 && ` · dosar profesionist: ${d.pro_passed} din ${d.pro_checks}`} · {dateOf(d.checked_at)}
                     {d.rating != null && ` · nota ${d.rating.toLocaleString('ro-RO')} (${d.ratings})`} · {d.rides_done} curse{d.demo && ' · demo'}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge tone={STATE[d.state].tone}>{STATE[d.state].label}</Badge>
-                  {d.certified && <Badge tone="primary">Certified</Badge>}
+                  {d.tag ? <DriverTagBadge tag={d.tag} /> : <Badge tone={STATE[d.state].tone}>{STATE[d.state].label}</Badge>}
+                  {!d.certified && d.pro_status === 'pending' && <Badge tone="warning">Dosar trecut: de văzut</Badge>}
                   {d.certified
                     ? <Button size="sm" variant="ghost" loading={busy} onClick={() => act(() => certifyDriver(d.user_id, { approve: false }), 'Certificarea a fost retrasă')}>Retrage</Button>
-                    : d.state === 'verified' && <Button size="sm" onClick={() => { setTicks({ atestat: false, autorizatie: false, masina: false }); setActionError(null); setTarget(d) }}>Certifică</Button>}
+                    : d.state === 'verified' && d.pro_status === 'pending' && <Button size="sm" onClick={() => { setTicks({ identity: false, car: false, contract: false }); setActionError(null); setTarget(d) }}>Certifică</Button>}
                 </div>
               </li>
             ))}
@@ -123,12 +124,12 @@ export default function OrganizerPanel() {
 
       <Dialog open={!!target} onClose={() => setTarget(null)} title={`Certifică: ${target?.name ?? ''}`}
         description="Bifează ce ai văzut cu ochii tăi. Toate trei sunt obligatorii."
-        footer={<Button fullWidth loading={busy} disabled={!(ticks.atestat && ticks.autorizatie && ticks.masina)}
+        footer={<Button fullWidth loading={busy} disabled={!(ticks.identity && ticks.car && ticks.contract)}
           onClick={() => target && act(() => certifyDriver(target.user_id, { approve: true, ...ticks }), 'Șofer certificat')}>Certifică șoferul</Button>}>
         <div className="space-y-3">
-          <Checkbox checked={ticks.atestat} onChange={(e) => setTicks({ ...ticks, atestat: e.target.checked })} label="Are atestat profesional pentru transport de persoane" />
-          <Checkbox checked={ticks.autorizatie} onChange={(e) => setTicks({ ...ticks, autorizatie: e.target.checked })} label="Are autorizație de transport (taxi sau transport alternativ) și contract cu festivalul" />
-          <Checkbox checked={ticks.masina} onChange={(e) => setTicks({ ...ticks, masina: e.target.checked })} label="Am văzut mașina: curată, cu centuri pe toate locurile, cu RCA și ITP" />
+          <Checkbox checked={ticks.identity} onChange={(e) => setTicks({ ...ticks, identity: e.target.checked })} label="L-am văzut față în față, cu actul de identitate și permisul: e omul din cont" />
+          <Checkbox checked={ticks.car} onChange={(e) => setTicks({ ...ticks, car: e.target.checked })} label="Am văzut mașina: e cea din dosar, curată, cu centuri pe toate locurile și cu ecusoanele de transport alternativ" />
+          <Checkbox checked={ticks.contract} onChange={(e) => setTicks({ ...ticks, contract: e.target.checked })} label="Are contract cu festivalul, prin operatorul lui de transport autorizat" />
           {actionError && <p role="alert" className="text-sm text-danger">{actionError}</p>}
         </div>
       </Dialog>

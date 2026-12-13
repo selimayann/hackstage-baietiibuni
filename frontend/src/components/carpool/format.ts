@@ -25,6 +25,8 @@ export const STATUS: Record<BookingStatus, { label: string; tone: BadgeTone }> =
   rejected: { label: 'Refuzată de șofer', tone: 'danger' },
 }
 
+export const TAB: Record<'carpool' | 'certified', string> = { carpool: 'carpooling', certified: 'ridesharing' }
+
 /** Unde verifică oricine, gratuit, dacă o mașină are RCA valabil (baza AIDA, ținută de BAAR). */
 export const AIDA_URL = 'https://www.aida.info.ro/polite-rca'
 /** De unde își scoate șoferul, gratuit, istoricul sancțiunilor și starea permisului. */
@@ -41,6 +43,9 @@ export async function imageToDataUrl(file: File, max = 1600): Promise<string> {
   bitmap.close()
   return canvas.toDataURL('image/jpeg', 0.86)
 }
+
+/** Un document al dosarului: PDF-ul rămâne cum e, poza se micșorează. */
+export const docToDataUrl = (file: File) => (file.type === 'application/pdf' ? pdfToDataUrl(file) : imageToDataUrl(file))
 
 export async function pdfToDataUrl(file: File): Promise<string> {
   const bytes = new Uint8Array(await file.arrayBuffer())

@@ -88,6 +88,7 @@ def test_verificarea_trece_si_pasagerii_vad_doar_insignele():
     assert ride(c).status_code == 200
     seen = TestClient(app).get("/api/carpool/rides").json()[0]
     assert seen["driver"]["name"] == "Ana P." and len(seen["driver"]["badges"]) == 8 and seen["plate"] is None
+    assert seen["driver"]["tag"] == "driver" and seen["driver"]["pro_badges"] == []
     stored = docstore.get(carpool.DRIVERS, str(c.get("/api/auth/me").json()["user"]["id"]))
     assert "sanctions" not in str(stored) and "why" not in str(stored)   # nu păstrăm nici sancțiuni, nici motive
 
@@ -233,18 +234,82 @@ def test_trei_note_mici_opresc_soferul():
     assert TestClient(app).get("/api/carpool/rides").json() == []      # cursele lui nu mai apar
 
 
-def test_certificat_tarif_fix_grup_plafonat_loc_de_parcare_si_varf():
-    driver, user = account("Mihai", "Dobre")
+OK3 = {"approve": True, "identity": True, "car": True, "contract": True}
+
+
+def dossier(c, case="complet", **extra):
+    body = {"car_year": TODAY.year - 4, "itp_on": (TODAY - timedelta(days=30)).isoformat(), "demo_case": case}
+    return c.post("/api/carpool/driver/certified", json={**body, **extra})
+
+
+def certified_driver(first="Mihai", last="Dobre"):
+    driver, user = account(first, last, born="1986-11-02")
+    org, _ = account(role="organizer")
+    verify(driver)
+    assert dossier(driver).json()["driver"]["pro"]["status"] == "pending"
+    r = org.post(f"/api/carpool/admin/drivers/{user['id']}/certify", json=OK3)
+    assert r.status_code == 200, r.text
+    return driver, user, org
+
+
+def test_dosarul_de_sofer_certificat_si_etichetele():
+    driver, user = account("Mihai", "Dobre", born="1986-11-02")
     org, _ = account(role="organizer")
     certify = f"/api/carpool/admin/drivers/{user['id']}/certify"
-    assert org.post(certify, json={"approve": True, "atestat": True, "autorizatie": True, "masina": True}).status_code == 404
+    assert dossier(driver).status_code == 409                    # întâi eticheta de șofer verificat
+    assert org.post(certify, json=OK3).status_code == 404
     verify(driver)
-    assert driver.post(certify, json={"approve": True, "atestat": True, "autorizatie": True, "masina": True}).status_code == 403
-    assert org.post(certify, json={"approve": True, "atestat": True}).status_code == 400    # toate cele trei
-    r = org.post(certify, json={"approve": True, "atestat": True, "autorizatie": True, "masina": True})
-    assert r.status_code == 200 and r.json()["drivers"][0]["certified"] is True
+    assert driver.get("/api/me/carpool").json()["driver"]["tag"] == "driver"
+    assert org.post(certify, json=OK3).status_code == 409        # fără dosar nu se certifică
+    for case, key in (("cazier", "cazier"), ("atestat", "atestat")):
+        r = dossier(driver, case).json()
+        assert r["driver"]["pro"]["status"] == "refused" and len(r["reasons"]) == 1
+        assert [c["key"] for c in r["driver"]["pro"]["checks"] if not c["ok"]] == [key]
+    ratelimit.reset()
+    old_car = dossier(driver, car_year=TODAY.year - 20).json()   # mașină de 20 de ani
+    assert [c["key"] for c in old_car["driver"]["pro"]["checks"] if not c["ok"]] == ["car"]
+    old_itp = dossier(driver, itp_on=(TODAY - timedelta(days=300)).isoformat()).json()
+    assert [c["key"] for c in old_itp["driver"]["pro"]["checks"] if not c["ok"]] == ["car"]
+    ratelimit.reset()
+    good = dossier(driver).json()
+    assert good["driver"]["pro"]["status"] == "pending" and len(good["driver"]["pro"]["checks"]) == 6 and good["reasons"] == []
+    assert good["driver"]["tag"] == "driver"                      # până nu-l vede organizatorul, rămâne șofer verificat
+    assert driver.post(certify, json=OK3).status_code == 403
+    assert org.post(certify, json={"approve": True, "identity": True}).status_code == 400    # toate cele trei
+    seen = org.post(certify, json=OK3).json()["drivers"][0]
+    assert seen["certified"] is True and seen["tag"] == "certified" and seen["pro_status"] == "approved"
+    assert "why" not in str(docstore.get(carpool.DRIVERS, str(user["id"])))
+    me = driver.get("/api/me/carpool").json()["driver"]
+    assert me["tag"] == "certified" and me["pro"]["status"] == "approved"
+    # sub 21 de ani nu trece, oricâte acte ar avea
+    young, _ = account("Vlad", "Tudor", born=(TODAY - timedelta(days=19 * 365)).isoformat())
+    verify(young)
+    assert [c["key"] for c in dossier(young).json()["driver"]["pro"]["checks"] if not c["ok"]] == ["age"]
+
+
+def test_dosarul_cu_documente_reale(monkeypatch):
+    driver, user = account("Mihai", "Dobre", born="1986-11-02")
+    verify(driver)
+    files = {k: JPG for k in ("atestat", "cazier", "copie")} | {"aviz": pdf(UNSIGNED)}
+    body = {**files, "car_year": TODAY.year - 2, "itp_on": TODAY.isoformat()}
+    assert driver.post("/api/carpool/driver/certified", json=body).status_code == 409      # fără AI nu ghicim
+    facts = carpool._demo_pro(user, "complet", "B123ABC", TODAY)
+    monkeypatch.setattr(carpool, "_read_pro", lambda files: facts)
+    assert driver.post("/api/carpool/driver/certified", json=body).json()["driver"]["pro"]["status"] == "pending"
+    facts["copie"]["plate"] = "CJ 99 XYZ"                         # copia conformă e pentru altă mașină
+    r = driver.post("/api/carpool/driver/certified", json=body).json()
+    assert [c["key"] for c in r["driver"]["pro"]["checks"] if not c["ok"]] == ["copie"]
+    ratelimit.reset()
+    assert driver.post("/api/carpool/driver/certified", json={**body, "cazier": None}).status_code == 400
+
+
+def test_certificat_tarif_fix_grup_plafonat_loc_de_parcare_si_varf():
+    driver, user, org = certified_driver()
+    certify = f"/api/carpool/admin/drivers/{user['id']}/certify"
     first = ride(driver, kind="certified", direction="from", place="gara-costinesti", seats=4, price=999).json()
-    assert first["price"] == 7 and first["instant"] is True and first["spot"] == "C1" and first["driver"]["certified"]
+    assert first["price"] == 7 and first["instant"] is True and first["spot"] == "C1" and first["driver"]["tag"] == "certified"
+    assert len(first["driver"]["pro_badges"]) == 7
+    assert ride(driver, kind="certified", place="mangalia", seats=5).status_code == 400    # cel mult 4 pasageri
     second = ride(driver, kind="certified", direction="from", place="constanta", seats=4).json()
     assert second["spot"] == "C2" and second["price"] == 33 and second["group_max"] == 80   # 0,85 × (4 + 2,9 × 31)
     group, _ = account("Ioana", "Marin")
@@ -261,9 +326,10 @@ def test_certificat_tarif_fix_grup_plafonat_loc_de_parcare_si_varf():
     carpool._announce_due(force=True)
     assert len(driver.get("/api/me/notifications").json()) == before + 1
     assert driver.get("/api/me/carpool").json()["peaks"][0]["kind"] == "exit"
-    # certificarea retrasă: nu mai publică la tarif fix
+    # certificarea retrasă: nu mai publică la tarif fix și eticheta redevine „șofer verificat”
     assert org.post(certify, json={"approve": False}).status_code == 200
     assert ride(driver, kind="certified", place="mangalia").status_code == 403
+    assert driver.get("/api/me/carpool").json()["driver"]["tag"] == "driver"
 
 
 def test_varfurile_din_program_si_conturile_de_demo(monkeypatch):

@@ -64,9 +64,21 @@ class ReportBody(BaseModel):
 
 class CertifyBody(BaseModel):
     approve: bool
-    atestat: bool = False
-    autorizatie: bool = False
-    masina: bool = False
+    identity: bool = False
+    car: bool = False
+    contract: bool = False
+
+
+class ProBody(BaseModel):
+    """Dosarul de șofer certificat: patru documente (imagine sau PDF, ca data URL). Nu se păstrează."""
+
+    atestat: str | None = Field(None, max_length=4_100_000)
+    cazier: str | None = Field(None, max_length=4_100_000)
+    aviz: str | None = Field(None, max_length=4_100_000)
+    copie: str | None = Field(None, max_length=4_100_000)
+    car_year: int
+    itp_on: str = Field(max_length=10)
+    demo_case: str | None = Field(None, max_length=20)
 
 
 class PeakBody(BaseModel):
@@ -82,6 +94,12 @@ def carpool_options(user: dict | None = Depends(auth.optional_user)):
 @router.post("/carpool/driver/verify")
 def carpool_verify(body: VerifyBody, user: dict = Depends(auth.require_user)):
     return carpool.verify(user, body.licence, body.history, body.vehicle.model_dump(), body.declared, body.demo_case)
+
+
+@router.post("/carpool/driver/certified")
+def carpool_apply_certified(body: ProBody, user: dict = Depends(auth.require_user)):
+    files = {k: getattr(body, k) for k in carpool.PRO_DOCS}
+    return carpool.apply_certified(user, files, body.car_year, body.itp_on, body.demo_case)
 
 
 @router.get("/carpool/rides")
@@ -143,7 +161,7 @@ def carpool_admin(user: dict = Depends(auth.require_user)):
 
 @router.post("/carpool/admin/drivers/{user_id}/certify")
 def carpool_certify(user_id: int, body: CertifyBody, user: dict = Depends(auth.require_user)):
-    return carpool.certify(user, user_id, body.approve, body.atestat, body.autorizatie, body.masina)
+    return carpool.certify(user, user_id, body.approve, body.identity, body.car, body.contract)
 
 
 @router.post("/carpool/admin/peaks")
