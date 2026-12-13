@@ -18,7 +18,8 @@ from app.buses import schedule as sc
 
 COL = "bus.bookings"
 EXTRA = "bus.extra"   # autobuzele puse în plus pe o cursă, după rezervări
-MAX_PER_RUN = 6       # câte locuri ia un cont pe aceeași cursă
+MAX_PER_RUN = 6       # câte locuri ia un cont pe aceeași cursă (și câte bilete nerezervate pe linie, sens și zi)
+MAX_PER_DAY = 20      # câte bilete de autobuz are un cont într-o zi, pe toate cursele (plata e simulată)
 LAST_DAY = date(2027, 9, 30)
 _lock = threading.Lock()
 
@@ -138,6 +139,9 @@ def book(user: dict, *, line_slug: str, direction: str, stop_slug: str, kind: st
     _check_day(day)
 
     with _lock:
+        today = [b for b in _active(user_id=user["id"], service_date=day.isoformat())]
+        if len(today) >= MAX_PER_DAY:
+            raise BusError(f"Ai deja {MAX_PER_DAY} bilete de autobuz în ziua asta.")
         if r:
             mine = [b for b in _active(run_id=r["id"]) if b["user_id"] == user["id"]]
             if len(mine) >= MAX_PER_RUN:
@@ -158,8 +162,12 @@ def book(user: dict, *, line_slug: str, direction: str, stop_slug: str, kind: st
                     raise BusError("Locul ăsta nu se poate rezerva.")
                 if (bus, seat) in taken:
                     raise BusError(f"Locul {seat} din autobuzul {bus} tocmai a fost luat. Alege altul.")
-        elif free_left(line_slug, direction, day) <= 0:
-            raise BusError("Nu mai sunt bilete nerezervate pe ziua asta.")
+        else:
+            mine = [b for b in today if b["kind"] == "free" and b["line"] == line_slug and b["direction"] == direction]
+            if len(mine) >= MAX_PER_RUN:
+                raise BusError(f"Ai deja {MAX_PER_RUN} bilete nerezervate pe linia asta, în ziua asta.")
+            if free_left(line_slug, direction, day) <= 0:
+                raise BusError("Nu mai sunt bilete nerezervate pe ziua asta.")
 
         code = secrets.token_hex(4).upper()
         st = sc.stop(line_slug, stop_slug)

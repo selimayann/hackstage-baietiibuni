@@ -107,3 +107,11 @@ def test_pe_harta_sunt_mereu_autobuze_si_soferul_real_le_inlocuieste(at_noon):
     mine = [b for b in driver.get("/api/bus/live").json()["buses"] if b["run_id"] == rid and b["bus"] == 1]
     assert mine and mine[0]["live"] and mine[0]["lat"] == 44.05
     assert driver.post("/api/bus/driver/position", json={"lat": 47.0, "lng": 26.0}).status_code == 400   # departe de litoral
+
+
+def test_un_cont_nu_poate_lua_toate_biletele_nerezervate(at_noon):
+    fan, _ = account()
+    body = {"line": "sud", "direction": "back", "stop": "mangalia", "kind": "free", "day": "2027-07-16"}
+    assert all(fan.post("/api/bus/book", json=body).status_code == 200 for _ in range(bookings.MAX_PER_RUN))
+    r = fan.post("/api/bus/book", json=body)
+    assert r.status_code == 400 and "nerezervate" in r.json()["detail"]
