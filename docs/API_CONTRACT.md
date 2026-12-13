@@ -339,7 +339,7 @@ Content-Type: application/json
 |---|---|---|
 | GET | `/organizer/crowd` | `CrowdOverview`: zonele (cu `audience`, adică câți ar primi oferta, și `stand`), sugestiile din prognoză, campaniile, încasările, `outside` și `inside` |
 | GET | `/organizer/crowd/preview?audience=&from_zone=` | `{count}`: câți primesc, înainte de trimitere |
-| POST | `/organizer/crowd/campaigns` | `CrowdCampaignInput` → `CrowdCampaign`. Fără `send_at` se trimite acum; cu `send_at` se programează (ora fără fus e ora României) |
+| POST | `/organizer/crowd/campaigns` | `CrowdCampaignInput` → `CrowdCampaign`. Fără `send_at` se trimite acum; cu `send_at` se programează (ora fără fus e ora României). Cu `sku` (#316), reducerea e doar la produsul acela al standului (422 dacă nu se vinde la standul zonei); campania întoarce `sku` și `item_name` |
 | DELETE | `/organizer/crowd/campaigns/{id}` | Anulează o campanie programată (409 dacă a plecat) |
 
 - **`audience`:**

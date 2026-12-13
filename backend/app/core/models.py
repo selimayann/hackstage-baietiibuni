@@ -499,6 +499,8 @@ class CrowdCampaignBody(BaseModel):
     minutes: int = Field(default=30, ge=5, le=240)
     send_at: datetime | None = None
     message: str | None = Field(default=None, max_length=140)
+    # #316: reducerea doar la un produs al standului (sku din wallet_menu.json); fără = la tot standul
+    sku: str | None = Field(default=None, max_length=60)
 
 
 class PlanetBody(BaseModel):

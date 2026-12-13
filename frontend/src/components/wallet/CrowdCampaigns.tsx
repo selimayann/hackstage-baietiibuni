@@ -5,8 +5,8 @@
 import { Bell, CalendarClock, PencilLine, Send, Sparkles, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { cancelCrowdCampaign, createCrowdCampaign, getCrowdOverview, previewCrowdAudience } from '../../api/client'
-import type { CrowdAudience, CrowdCampaign, CrowdOverview } from '../../api/types'
+import { cancelCrowdCampaign, createCrowdCampaign, getCrowdOverview, getWalletMenu, previewCrowdAudience } from '../../api/client'
+import type { CrowdAudience, CrowdCampaign, CrowdOverview, WalletMenuItem } from '../../api/types'
 import { formatDateTime, formatRon } from '../checkout/format'
 import { LEVELS } from '../festival/levels'
 import { Badge, Button, Card, ErrorState, Input, Select, Spinner, type BadgeTone } from '../ui'
@@ -31,6 +31,8 @@ interface Form {
   audience: CrowdAudience
   from_zone: string
   to_zone: string
+  /** '' = tot standul */
+  sku: string
   percent: string
   minutes: string
   message: string
@@ -42,6 +44,7 @@ const EMPTY: Form = {
   audience: 'zone',
   from_zone: '',
   to_zone: '',
+  sku: '',
   percent: '15',
   minutes: '30',
   message: '',
@@ -70,6 +73,10 @@ export default function CrowdCampaigns() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   // pasul de verificare dinaintea trimiterii: notificarea ca la fan, câți o primesc, cât costă
   const [confirm, setConfirm] = useState(false)
+  const [menu, setMenu] = useState<WalletMenuItem[]>([])
+  useEffect(() => {
+    getWalletMenu().then(setMenu, () => setMenu([]))
+  }, [])
   const formRef = useRef<HTMLFormElement>(null)
   const [params] = useSearchParams()
   const zoneParamDone = useRef(false)
@@ -132,9 +139,11 @@ export default function CrowdCampaigns() {
   // ce vede fanul: același text ca în core/discounts.py (send_offers) și core/crowdflow.py (_send)
   const pct = cappedPercent(Number(form.percent), data.max_percent)
   const toZone = data.zones.find((z) => z.slug === form.to_zone)
+  const standItems = menu.filter((m) => m.vendor === toZone?.stand)
+  const item = standItems.find((m) => m.sku === form.sku)
   const notifTitle =
     form.audience === 'zone' ? `E plin la ${zoneName(form.from_zone)}` : form.audience === 'outside' ? 'Intră mai devreme, ai reducere' : 'Ofertă de la organizatori'
-  const notifBody = `${form.message.trim() ? `${form.message.trim()} ` : ''}Mergi la ${toZone?.name ?? ''}, la ${toZone?.stand ?? ''}: ai −${pct}% la tot, următoarele ${
+  const notifBody = `${form.message.trim() ? `${form.message.trim()} ` : ''}Mergi la ${toZone?.name ?? ''}, la ${toZone?.stand ?? ''}: ai −${pct}% la ${item?.name ?? 'tot'}, următoarele ${
     Number(form.minutes) || 30
   } minute. Se aplică singur când plătești cu portofelul sau brățara.`
   // costul: reducerea × bonul mediu × câți o primesc (dacă toți ar folosi-o); bonul mediu din plățile reale cu ofertă, altfel estimat
@@ -206,6 +215,7 @@ export default function CrowdCampaigns() {
         audience: form.audience,
         from_zone: form.audience === 'zone' ? form.from_zone : undefined,
         to_zone: form.to_zone,
+        sku: form.sku || undefined,
         percent: Number(form.percent),
         minutes: Number(form.minutes),
         message: form.message.trim() || undefined,
@@ -215,7 +225,7 @@ export default function CrowdCampaigns() {
       'form',
     )
     if (ok) {
-      setForm({ ...EMPTY, to_zone: form.to_zone })
+      setForm({ ...EMPTY, to_zone: form.to_zone, sku: form.sku })
       setConfirm(false)
     }
   }
@@ -316,12 +326,27 @@ export default function CrowdCampaigns() {
               placeholder="Alege zona cu stand…"
               value={form.to_zone}
               error={errors.to_zone}
-              onChange={(e) => set('to_zone', e.target.value)}
+              onChange={(e) => {
+                setForm((f) => ({ ...f, to_zone: e.target.value, sku: '' }))
+                setConfirm(false)
+              }}
               options={standZones.map((z) => ({
                 value: z.slug,
                 label: `${z.name} · ${z.stand}`,
               }))}
             />
+            {form.to_zone && (
+              <Select
+                label="La ce"
+                value={form.sku}
+                onChange={(e) => set('sku', e.target.value)}
+                hint={form.sku ? undefined : 'Reducerea se aplică la tot standul.'}
+                options={[
+                  { value: '', label: `Tot standul (${toZone?.stand ?? ''})` },
+                  ...standItems.map((m) => ({ value: m.sku, label: `${m.name} · ${m.price} lei` })),
+                ]}
+              />
+            )}
             <Input
               label="Reducerea (%)"
               type="number"
@@ -481,7 +506,7 @@ export default function CrowdCampaigns() {
                 <li key={c.id} className="flex flex-wrap items-start gap-3 py-3">
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-2 font-semibold text-ink">
-                      −{c.percent}% la {c.stand} <Badge tone={st.tone}>{st.label}</Badge>
+                      −{c.percent}% la {c.item_name ? `${c.item_name}, ${c.stand}` : c.stand} <Badge tone={st.tone}>{st.label}</Badge>
                     </p>
                     <p className="text-sm text-muted">
                       Pentru {who} · {c.minutes} min
