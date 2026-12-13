@@ -9,8 +9,8 @@ interface Props {
   focus: number | [number, number]
   /** lățimea sub care desenul nu se mai micșorează, ca pinii să rămână ușor de atins */
   minWidth: string
-  /** se schimbă când harta trebuie adusă pe ecran, pe telefon */
-  reveal?: unknown
+  /** se schimbă când harta trebuie adusă pe ecran, pe telefon; un text, ca aceeași rută recalculată să nu mute pagina */
+  reveal?: string
   /** de câte ori e mărit desenul; fără `onZoom` nu apar butoanele */
   zoom?: number
   onZoom?: (zoom: number) => void

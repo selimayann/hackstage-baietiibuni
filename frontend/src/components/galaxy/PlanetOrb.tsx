@@ -41,6 +41,7 @@ export default function PlanetOrb({ color, look = 'swirl', ring = false, moons =
   className?: string
 }) {
   const [gl] = useState(planetsSupported)
+  const [drawn, setDrawn] = useState(false) // până la primul desen WebGL se vede sfera din CSS
   const canvas = useRef<HTMLCanvasElement>(null)
   const count = Math.max(0, Math.min(3, moons))
   // canvasul e mai mare decât sfera, ca să încapă atmosfera, inelul, sateliții sau coroana soarelui
@@ -51,16 +52,15 @@ export default function PlanetOrb({ color, look = 'swirl', ring = false, moons =
 
   useEffect(() => {
     if (!gl || !canvas.current) return
-    return mountPlanet(canvas.current, () => params.current ?? make())
+    return mountPlanet(canvas.current, () => params.current ?? make(), () => setDrawn(true))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gl])
 
   const pad = `${(-(k - 1) / 2) * 100}%`
   return (
     <span className={`gx-orb ${float ? 'gx-float' : ''} ${className}`} style={{ '--pc': color, width: size, animationDelay: `${-(seed % 7)}s` } as CSSProperties} aria-hidden="true">
-      {gl
-        ? <canvas ref={canvas} className="gx-orb-gl" style={{ left: pad, top: pad, width: `${k * 100}%`, height: `${k * 100}%` }} />
-        : <span className={`gx-orb-flat ${sun ? 'is-sun' : ''}`} />}
+      {!drawn && <span className={`gx-orb-flat ${sun ? 'is-sun' : ''}`} />}
+      {gl && <canvas ref={canvas} className="gx-orb-gl" style={{ left: pad, top: pad, width: `${k * 100}%`, height: `${k * 100}%` }} />}
       {logo && <img className="gx-orb-logo" src={logo} alt="" draggable={false} />}
     </span>
   )

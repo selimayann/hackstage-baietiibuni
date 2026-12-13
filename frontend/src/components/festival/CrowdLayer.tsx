@@ -17,11 +17,10 @@ export default function CrowdLayer({ zones, labels }: { zones: CrowdZone[]; labe
         pathOptions={{ color, weight: e.stroke, opacity: z.level === 'ok' ? 0.6 : 1, fillColor: color, fillOpacity: e.fill, className: e.pulse ? (z.level === 'danger' ? 'crowd-pulse crowd-pulse-fast' : 'crowd-pulse') : undefined }}
       >
         {labels && (
-          <Tooltip permanent direction="center" className="!rounded-lg !border-0 !p-0 before:!hidden">
-            <span className="block rounded-lg border-2 px-1.5 py-0.5 text-center text-xs leading-tight font-semibold text-slate-950" style={{ borderColor: color }}>
-              {z.name}
-              <br />
-              {label}
+          <Tooltip permanent direction="center" className="real-zone map-label">
+            <span className="flex items-center gap-1.5">
+              <span aria-hidden className="size-2.5 rounded-full ring-1 ring-white" style={{ background: color }} />
+              {z.name}: {label}
             </span>
           </Tooltip>
         )}

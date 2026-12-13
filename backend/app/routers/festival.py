@@ -4,9 +4,10 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
+from app.content import store as content
 from app.core import auth
 from app.core.models import Product
-from app.festival import store
+from app.festival import stands, store
 
 router = APIRouter(tags=["festival"])
 
@@ -127,6 +128,37 @@ class Zone(BaseModel):
 @router.get("/zones", response_model=list[Zone])
 def zones(planet: str = store.PLANET):
     return store.list_zones(planet)
+
+
+class StandProduct(BaseModel):
+    slug: str
+    name: str
+    adults_only: bool = False
+
+
+class Stand(BaseModel):
+    slug: str  # și locul de pe hartă (Place.slug)
+    name: str
+    map_xy: tuple[float, float]
+    products: list[str]
+    source: Literal["orders", "payments", "none"]  # de unde știm coada
+    level: Literal["ok", "busy", "crowded", "unknown"]
+    wait_minutes: int | None  # doar din comenzi; plățile nu spun minutele
+    pending: int | None  # comenzi în așteptare
+    growth: float  # cu câte minute crește coada pe minut
+    expected: int  # minutele cu care o comparăm cu celelalte, cu tot cu nesiguranța
+    area: Level  # cât de plin e în jur, indiferent de coadă
+
+
+class StandsNow(BaseModel):
+    """Ce se vinde și cât se stă la coadă acum (simulat). Harta adună drumul și alege standul."""
+    products: list[StandProduct]
+    stands: list[Stand]
+
+
+@router.get("/stands", response_model=StandsNow)
+def stands_now():
+    return {"products": content.list_products(), "stands": stands.list_stands()}
 
 
 class TransportTrip(BaseModel):
