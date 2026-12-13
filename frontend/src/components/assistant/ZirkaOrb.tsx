@@ -1,23 +1,25 @@
-// Helios, asistentul cu voce: un soare cu inele de instrument în jur, în stilul unui asistent de bord.
-// - discul: soarele (alb fierbinte în centru, auriu, portocaliu pe margine), cu o coroană fină de raze;
-// - razele sunt undele vocii: stau (coroană liniștită), ascultă (un val trece prin ele, cu vocea omului),
-//   gândește (o rază lungă se rotește), vorbește (bat simetric, ca un egalizator în cerc);
-// - două inele subțiri se rotesc încet în sensuri opuse; culoarea lor spune starea (chihlimbar, cyan când ascultă,
-//   roz când gândește), iar când gândește un arc luminos aleargă pe inelul din afară.
-// Desen propriu, SVG. Straturile care se rotesc sunt elemente separate, mișcate doar cu `transform` (nu costă nimic
-// cât stă); razele se redesenează din JavaScript doar cât ascultă, gândește sau vorbește. Cu „mișcare redusă” rămâne
-// nemișcat. Numele componentei și al fișierului rămân cele vechi (#195).
-import { useEffect, useId, useRef, type CSSProperties } from 'react'
+// Helios, asistentul cu voce: un soare adevărat, animat din straturi.
+// Imaginea e a lui Ayan (soarele dat de el, `sun/`), decupată de pe fundal și despărțită în două:
+// - discul (suprafața): două copii suprapuse care se rotesc încet în sensuri opuse, a doua în mod „overlay”;
+//   petele luminoase alunecă unele peste altele și suprafața pare că fierbe;
+// - coroana (razele): două copii, una întoarsă în oglindă, care se leagănă și se lungesc în ritmuri diferite,
+//   peste o rotire foarte lentă: flăcările se mișcă, nu se învârt ca o roată;
+// - fumul: câteva rotocoale care se ridică de pe margine, se lărgesc și se sting (mai puține la iconița mică).
+// Starea se vede fără să strice soarele: ascultă (un cerc cyan care se lărgește), gândește (un arc luminos aleargă
+// în jur, razele se rotesc mai repede), vorbește (soarele pulsează cu vocea).
+// Totul se mișcă doar cu `transform` și `opacity` (fără JavaScript pe cadru, fără filtre). Cu „mișcare redusă”
+// rămâne nemișcat. Numele componentei și al fișierului rămân cele vechi (#195).
+import type { CSSProperties } from 'react'
+import corona192 from './sun/corona-192.webp'
+import corona512 from './sun/corona-512.webp'
+import disc192 from './sun/disc-192.webp'
+import disc512 from './sun/disc-512.webp'
+import sun96 from './sun/sun-96.webp'
 import './zirka.css'
 
 export type ZirkaOrbState = 'idle' | 'listening' | 'thinking' | 'speaking'
 
-const RAYS = 36
-const INNER = 27.5 // de unde pornesc razele (discul are raza 22)
-const MAX_RAY = 13 // peste atât ar atinge inelul cu gradații
-const TAU = Math.PI * 2
-
-/** Culoarea inelelor, după stare (aceleași culori ca punctul de stare din fereastra de chat). */
+/** Culoarea semnelor de stare (aceleași culori ca punctul de stare din fereastra de chat). */
 const ACCENT: Record<ZirkaOrbState, string> = {
   idle: '#ffb648',
   listening: '#5ad8f2',
@@ -25,30 +27,29 @@ const ACCENT: Record<ZirkaOrbState, string> = {
   speaking: '#ffd36a',
 }
 
-/** Coroana în repaus: o rază lungă, una scurtă. */
-const rest = (i: number) => (i % 2 === 0 ? 6.5 : 3.6)
-const angle = (i: number) => (i / RAYS) * TAU - Math.PI / 2
+/** Rotocoalele de fum: de unde pleacă (x, % din lățime), cât de mari (% din lățime), cât durează, când pornesc, încotro alunecă. */
+const SMOKE_BACK = [
+  { x: 32, s: 36, d: 5.4, delay: -0.6, drift: -42 },
+  { x: 52, s: 44, d: 6.8, delay: -3.1, drift: 18 },
+  { x: 68, s: 34, d: 4.9, delay: -1.9, drift: 46 },
+  { x: 44, s: 30, d: 6.1, delay: -4.4, drift: -12 },
+  { x: 60, s: 38, d: 7.6, delay: -6.0, drift: 34 },
+]
+const SMOKE_FRONT = [
+  { x: 58, s: 26, d: 7.4, delay: -2.6, drift: 30 },
+  { x: 40, s: 24, d: 6.3, delay: -5.2, drift: -30 },
+]
 
-/** Lungimea fiecărei raze la momentul t, după stare și volum. */
-function rayLength(state: ZirkaOrbState, i: number, t: number, level: number) {
-  const a = (i / RAYS) * TAU
-  const mirror = Math.min(i, RAYS - i) // stânga și dreapta bat la fel: arată desenat, nu întâmplător
-  let len: number
-  switch (state) {
-    case 'listening': // un val care trece prin raze, mai mare când omul vorbește mai tare
-      len = rest(i) * 0.7 + (2.5 + level * 9) * (0.5 + 0.5 * Math.sin(a * 3 - t * 6))
-      break
-    case 'thinking': // o rază lungă care se rotește
-      len = rest(i) * 0.55 + 9 * Math.max(0, Math.cos(a - t * 5)) ** 4
-      break
-    case 'speaking': // egalizator în cerc, în ritmul vocii
-      len = rest(i) * 0.6 + (2 + level * 10) * (0.5 + 0.5 * Math.sin(t * 10 + mirror * 2.4))
-      break
-    default:
-      len = rest(i)
-  }
-  return Math.min(MAX_RAY, len)
-}
+const wisp = (w: (typeof SMOKE_BACK)[number], i: number) => (
+  <i
+    key={i}
+    style={
+      { '--x': `${w.x}%`, '--s': `${w.s}%`, '--d': `${w.d}s`, '--delay': `${w.delay}s`, '--drift': `${w.drift}%` } as CSSProperties
+    }
+  />
+)
+
+const img = (src: string, className?: string) => <img src={src} className={className} alt="" draggable={false} decoding="async" />
 
 export default function ZirkaOrb({
   state,
@@ -62,149 +63,52 @@ export default function ZirkaOrb({
   size?: number
   className?: string
 }) {
-  const uid = useId().replace(/:/g, '')
-  const rays = useRef<(SVGLineElement | null)[]>([])
-  const core = useRef<SVGSVGElement>(null)
-  const live = useRef({ state, level })
-  const loop = useRef({ raf: 0, t0: 0, cur: Array.from({ length: RAYS }, (_, i) => rest(i)) })
-
-  // Bucla de desen pornește doar când Helios face ceva și se oprește singură după ce razele s-au așezat la loc.
-  useEffect(() => {
-    live.current = { state, level }
-    const L = loop.current
-    if (state === 'idle' || L.raf) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    L.t0 = performance.now()
-    const draw = () => {
-      const { state: s, level: raw } = live.current
-      const l = Math.min(1, Math.max(0, raw))
-      const t = (performance.now() - L.t0) / 1000
-      let moving = s !== 'idle'
-      for (let i = 0; i < RAYS; i++) {
-        const d = rayLength(s, i, t, l) - L.cur[i]
-        L.cur[i] += d * 0.22
-        if (Math.abs(d) > 0.05) moving = true
-        const el = rays.current[i]
-        if (el) {
-          const a = angle(i)
-          el.setAttribute('x2', (50 + (INNER + L.cur[i]) * Math.cos(a)).toFixed(2))
-          el.setAttribute('y2', (50 + (INNER + L.cur[i]) * Math.sin(a)).toFixed(2))
-        }
-      }
-      // discul pulsează ușor cu vocea
-      if (core.current) core.current.style.transform = s === 'speaking' || s === 'listening' ? `scale(${(1 + l * 0.06).toFixed(3)})` : ''
-      L.raf = moving ? requestAnimationFrame(draw) : 0
-    }
-    L.raf = requestAnimationFrame(draw)
-  }, [state, level])
-  useEffect(() => {
-    const L = loop.current
-    return () => {
-      cancelAnimationFrame(L.raf)
-      L.raf = 0
-    }
-  }, [])
-
+  const big = size > 96
+  const disc = big ? disc512 : disc192
+  const corona = big ? corona512 : corona192
+  const l = Math.min(1, Math.max(0, level))
+  // soarele pulsează cu vocea: a omului când ascultă, a lui când vorbește
+  const pulse = state === 'speaking' || state === 'listening' ? 1 + l * 0.08 : 1
   return (
     <span
       className={`helios zirka-orb ${className}`}
       data-state={state}
-      style={{ '--helios-size': `${size}px`, '--helios-accent': ACCENT[state] } as CSSProperties}
+      style={{ '--helios-size': `${size}px`, '--helios-accent': ACCENT[state], '--helios-pulse': pulse.toFixed(3) } as CSSProperties}
       aria-hidden="true"
     >
+      <span className="helios-smoke">{(big ? SMOKE_BACK : SMOKE_BACK.slice(0, 3)).map(wisp)}</span>
       <span className="helios-glow" />
-
-      {/* coroana: razele sunt undele vocii */}
-      <svg viewBox="0 0 100 100" className="helios-layer helios-rays">
-        <defs>
-          <radialGradient id={`hr${uid}`} gradientUnits="userSpaceOnUse" cx="50" cy="50" r="42">
-            <stop offset="58%" stopColor="#fff3c4" />
-            <stop offset="78%" stopColor="#ffb648" />
-            <stop offset="100%" stopColor="#ff7a2e" stopOpacity="0.35" />
-          </radialGradient>
-        </defs>
-        <g stroke={`url(#hr${uid})`} strokeWidth="1.7" strokeLinecap="round">
-          {Array.from({ length: RAYS }, (_, i) => {
-            const a = angle(i)
-            const r2 = INNER + rest(i)
-            return (
-              <line
-                key={i}
-                ref={(el) => { rays.current[i] = el }}
-                x1={(50 + INNER * Math.cos(a)).toFixed(2)}
-                y1={(50 + INNER * Math.sin(a)).toFixed(2)}
-                x2={(50 + r2 * Math.cos(a)).toFixed(2)}
-                y2={(50 + r2 * Math.sin(a)).toFixed(2)}
-              />
-            )
-          })}
-        </g>
-      </svg>
-
-      {/* discul */}
-      <svg ref={core} viewBox="0 0 100 100" className="helios-layer helios-core">
-        <defs>
-          <radialGradient id={`hb${uid}`}>
-            <stop offset="62%" stopColor="#ffae3d" stopOpacity="0.6" />
-            <stop offset="100%" stopColor="#ff8a2e" stopOpacity="0" />
-          </radialGradient>
-          <radialGradient id={`hc${uid}`}>
-            <stop offset="0%" stopColor="#fffef6" />
-            <stop offset="30%" stopColor="#fff0b8" />
-            <stop offset="58%" stopColor="#ffc859" />
-            <stop offset="82%" stopColor="#ff9a32" />
-            <stop offset="100%" stopColor="#f2601f" />
-          </radialGradient>
-          <radialGradient id={`hh${uid}`} cx="36%" cy="30%" r="46%">
-            <stop offset="0%" stopColor="#fff" stopOpacity="0.7" />
-            <stop offset="100%" stopColor="#fff" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <circle cx="50" cy="50" r="29.5" fill={`url(#hb${uid})`} />
-        <circle cx="50" cy="50" r="22" fill={`url(#hc${uid})`} />
-        <circle cx="50" cy="50" r="22" fill={`url(#hh${uid})`} />
-        <circle cx="50" cy="50" r="22" fill="none" stroke="#fff6d6" strokeOpacity="0.55" strokeWidth="0.7" />
-      </svg>
-
-      {/* inelul din afară: arce, în sensul acelor de ceas */}
-      <svg viewBox="0 0 100 100" className="helios-layer helios-ring-a">
-        <circle cx="50" cy="50" r="46.5" fill="none" stroke="var(--helios-accent)" strokeWidth="1.1" strokeLinecap="round" pathLength="360" strokeDasharray="72 14 8 14 104 18 4 18 88 20" />
-      </svg>
-      {/* inelul cu gradații: invers */}
-      <svg viewBox="0 0 100 100" className="helios-layer helios-ring-b">
-        <circle cx="50" cy="50" r="42.6" fill="none" stroke="var(--helios-accent)" strokeOpacity="0.45" strokeWidth="1.8" pathLength="360" strokeDasharray="0.8 5.2" />
-        <circle cx="50" cy="50" r="42.6" fill="none" stroke="var(--helios-accent)" strokeWidth="3" pathLength="360" strokeDasharray="2.4 87.6" />
-      </svg>
-      {/* gândește: un arc luminos aleargă pe inel; ascultă: un cerc care se lărgește */}
+      <span className="helios-sun">
+        <span className="helios-rays">
+          <span className="helios-flare helios-flare-a">{img(corona)}</span>
+          <span className="helios-flare helios-flare-b">{img(corona)}</span>
+        </span>
+        <span className="helios-disc">
+          {img(disc, 'helios-surface')}
+          {img(disc, 'helios-boil')}
+        </span>
+      </span>
+      <span className="helios-smoke helios-smoke-front">{(big ? SMOKE_FRONT : SMOKE_FRONT.slice(0, 1)).map(wisp)}</span>
+      {/* gândește: un arc luminos aleargă în jur; ascultă: un cerc care se lărgește */}
       <svg viewBox="0 0 100 100" className="helios-layer helios-scan">
-        <circle cx="50" cy="50" r="46.5" fill="none" stroke="var(--helios-accent)" strokeWidth="2.4" strokeLinecap="round" pathLength="360" strokeDasharray="64 296" />
+        <circle cx="50" cy="50" r="47" fill="none" stroke="var(--helios-accent)" strokeWidth="2.2" strokeLinecap="round" pathLength="360" strokeDasharray="70 290" />
       </svg>
       <span className="helios-ripple" />
     </span>
   )
 }
 
-/** Soarele mic și nemișcat de lângă mesajele lui Helios (28 px): doar discul și coroana, ca să rămână curat la mărimea asta. */
+/** Soarele mic și nemișcat de lângă mesajele lui Helios (28 px). La un mesaj de eroare e stins (gri). */
 export function HeliosMark({ error = false, className = 'block size-7' }: { error?: boolean; className?: string }) {
-  const id = error ? 'helios-mark-err' : 'helios-mark'
-  const ray = error ? '#b8a06a' : '#ffb648'
   return (
-    <svg viewBox="0 0 28 28" className={className} aria-hidden="true">
-      <defs>
-        <radialGradient id={id}>
-          <stop offset="0%" stopColor={error ? '#f1e6cf' : '#fffef6'} />
-          <stop offset="45%" stopColor={error ? '#d9c08a' : '#ffd77a'} />
-          <stop offset="100%" stopColor={error ? '#a8875a' : '#f2601f'} />
-        </radialGradient>
-      </defs>
-      <g stroke={ray} strokeWidth="1.5" strokeLinecap="round">
-        {Array.from({ length: 12 }, (_, i) => {
-          const a = (i / 12) * TAU - Math.PI / 2
-          const r2 = i % 2 === 0 ? 12.6 : 11
-          return <line key={i} x1={14 + 9.2 * Math.cos(a)} y1={14 + 9.2 * Math.sin(a)} x2={14 + r2 * Math.cos(a)} y2={14 + r2 * Math.sin(a)} />
-        })}
-      </g>
-      <circle cx="14" cy="14" r="7" fill={`url(#${id})`} />
-    </svg>
+    <img
+      src={sun96}
+      className={className}
+      style={error ? { filter: 'grayscale(0.85) brightness(0.85)' } : undefined}
+      alt=""
+      aria-hidden="true"
+      draggable={false}
+      decoding="async"
+    />
   )
 }

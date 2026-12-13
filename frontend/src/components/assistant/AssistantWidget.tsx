@@ -632,9 +632,9 @@ export default function AssistantWidget() {
           aria-label={`Deschide-l pe ${ASSISTANT_NAME}, asistentul ${BRAND.name}. Ține apăsat ca să vorbești, trage ca să-l muți.`}
           title="Apasă ca să scrii (Alt+H), ține apăsat ca să vorbești, trage ca să-l muți"
           data-dragging={dragging || undefined}
-          className="zirka-launcher relative grid size-16 touch-none place-items-center rounded-full bg-canvas shadow-[0_10px_30px_-6px_rgba(255,179,71,0.5)] select-none focus-visible:ring-4 focus-visible:ring-focus focus-visible:outline-none"
+          className="zirka-launcher relative grid size-16 touch-none place-items-center rounded-full select-none focus-visible:ring-4 focus-visible:ring-focus focus-visible:outline-none"
         >
-          <ZirkaOrb state={orbState} level={voice.level} size={58} />
+          <ZirkaOrb state={orbState} level={voice.level} size={84} />
         </button>
       </div>
     )
