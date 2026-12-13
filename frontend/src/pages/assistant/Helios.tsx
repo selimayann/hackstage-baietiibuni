@@ -9,10 +9,13 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEve
 import { Link, useNavigate } from 'react-router-dom'
 import { useZirkaVoice } from '../../components/assistant/useZirkaVoice'
 import { useCart } from '../../state/CartContext'
+import { useAuth } from '../../state/AuthContext'
 import { chatStream, getLive } from '../../api/client'
 import { isOffline, nextPrompts, offlineAnswer, warmOffline } from '../../components/assistant/offline'
 import { usePressToTalk } from '../../components/assistant/pressToTalk'
 import { spokenStream } from '../../components/assistant/spokenStream'
+import { earcon } from '../../components/assistant/earcon'
+import { localCommand } from '../../components/assistant/voiceCommands'
 import VoicePicker from '../../components/assistant/VoicePicker'
 import type { AssistantAction, ChatMessage, LiveStatus } from '../../api/types'
 import RichText from '../../components/assistant/RichText'
@@ -25,10 +28,10 @@ import { FollowUps, OfflineTiles } from '../../components/assistant/Suggestions'
 const SUGGESTIONS = ['Unde e Lena?', 'Cine cântă acum?', 'Unde găsesc apă?', 'Am vreo reducere la mâncare?']
 const CHIP_DOTS = ['bg-pop-lime', 'bg-pop-cyan', 'bg-pop-coral', 'bg-pop-pink']
 const LABEL: Record<ZirkaOrbState, string> = {
-  idle: 'Apasă și întreabă',
+  idle: 'Sunt aici',
   listening: 'Te ascult…',
-  thinking: 'Mă gândesc…',
-  speaking: 'Vorbesc',
+  thinking: 'Procesez…',
+  speaking: 'Îți răspund',
 }
 
 export default function Helios() {
@@ -52,9 +55,11 @@ export default function Helios() {
   const crowdTip = tip && { text: tip.text, to: tip.to }
   const [liveStatus, setLiveStatus] = useState<string | null>(null)
   const navigate = useNavigate()
+  // biletele și prietenii se salvează pentru folosirea offline doar pentru un cont logat (#322: altfel 401 în consolă)
+  const { user } = useAuth()
   useEffect(() => {
-    if (navigator.onLine) void warmOffline(true)
-  }, [])
+    if (navigator.onLine) void warmOffline(!!user)
+  }, [user])
   const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine)
   useEffect(() => {
     const on = () => setOnline(true)
@@ -66,7 +71,7 @@ export default function Helios() {
       window.removeEventListener('offline', off)
     }
   }, [])
-  const voiceRef = useRef<{ speak: (t: string, append?: boolean) => void; setThinking: (on: boolean) => void } | null>(null)
+  const voiceRef = useRef<{ speak: (t: string, append?: boolean) => void; setThinking: (on: boolean) => void; stop: () => void } | null>(null)
   const { cart, applyCoupon } = useCart()
 
   const ask = useCallback(async (q: string) => {
@@ -80,7 +85,7 @@ export default function Helios() {
       // ce caută acum („Caut pe hartă”), arătat sub soare; fără semnal răspunde din ce a salvat pe telefon
       const talk = voiceRef.current ? spokenStream(voiceRef.current) : null // citește răspunsul cât vine
       const r = !navigator.onLine ? await offlineAnswer(q) : await chatStream(next, {
-        context: { path: '/zirka' },
+        context: { path: '/zirka', voice: true }, // aici răspunsul se aude: Helios răspunde scurt, cum se vorbește
         onStatus: (st) => {
           setLiveStatus(st)
           talk?.onStatus()
@@ -106,7 +111,21 @@ export default function Helios() {
     }
   }, [messages])
 
-  const voice = useZirkaVoice({ onFinal: ask })
+  // comenzile simple spuse cu vocea („du-mă la hartă”, „înapoi”, „taci”) se fac pe loc, fără server
+  const heard = useCallback((said: string) => {
+    const cmd = localCommand(said)
+    if (!cmd) return void ask(said)
+    if (cmd.stop) voiceRef.current?.stop()
+    if (cmd.reply) {
+      setMessages((m) => [...m, { role: 'user', content: said }, { role: 'assistant', content: cmd.reply }])
+      setActions([])
+      voiceRef.current?.speak(cmd.reply)
+    }
+    if (cmd.path) navigate(cmd.path)
+    if (cmd.back) navigate(-1)
+  }, [ask, navigate])
+
+  const voice = useZirkaVoice({ onFinal: heard })
   useEffect(() => {
     voiceRef.current = voice
   }, [voice])
@@ -140,9 +159,13 @@ export default function Helios() {
   const press = usePressToTalk({
     onTap: mic,
     onHold: () => {
-      if (!voice.listen()) setTyping(true)
+      earcon('listen')
+      if (!voice.listen(true)) setTyping(true)
     },
-    onRelease: voice.release,
+    onRelease: () => {
+      earcon('got')
+      voice.release()
+    },
   })
 
   // dacă vocea nu anunță finalul (Chrome, la texte lungi), nu lăsăm sfera blocată pe „vorbește”; vocea de pe server pornește după 1–4 s
@@ -238,7 +261,7 @@ export default function Helios() {
         <div ref={logRef} aria-live="polite" className="mt-8 max-h-72 w-full space-y-3 overflow-y-auto overscroll-contain px-1 text-left [scrollbar-color:var(--color-line-strong)_transparent] [scrollbar-width:thin]">
           {messages.length === 0 && !voice.interim && (
             <p className="mx-auto max-w-sm text-center text-[15px] leading-relaxed text-muted">
-              Apasă microfonul și întreabă: unde ți-e prietenul, cine cântă, unde e apă.
+              Ține apăsat pe microfon și zi: unde ți-s prietenii, cine cântă, unde e apă.
             </p>
           )}
           {messages.slice(-4).map((m, i) => (

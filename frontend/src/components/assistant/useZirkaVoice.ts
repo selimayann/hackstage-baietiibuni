@@ -9,6 +9,7 @@
 //   voice.state       'idle' | 'listening' | 'thinking' | 'speaking'
 //   voice.transcript  ce aude acum (provizoriu, apoi final)
 //   voice.listen() / voice.stop() / voice.speak(text) / voice.setThinking(true)
+//   voice.listen(true) + voice.release()  „ține apăsat ca să vorbești”: întrebarea pleacă la ridicarea degetului
 //   voice.wake        „Hei, Helios”: ascultare continuă cât timp ecranul e deschis (startWake / stopWake)
 //   Forma cerută de ecranul /zirka (#136): listening, speaking, interim, level (0..1 cât vorbește), listen(): boolean
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -141,15 +142,17 @@ interface VoiceQueue {
   flush: () => void
 }
 
-// ------------------------------------------------------------ vocea: masculină sau feminină (#206)
+// ------------------------------------------------------------ vocea: naturală (el, ea) sau cea clasică (#206)
+// `m` și `f` sunt vocile noi, care sună a om (serverul le alege); `c` e vocea românească de dinainte (Emil).
 
-export type HeliosVoice = 'm' | 'f'
+export type HeliosVoice = 'm' | 'f' | 'c'
 const VOICE_KEY = 'helios-voce'
 export const VOICE_EVENT = 'helios:voce'
 /** Vocea aleasă de om, ținută pe telefon. Helios e nume masculin, deci implicit vocea masculină. */
 export function heliosVoice(): HeliosVoice {
   try {
-    return localStorage.getItem(VOICE_KEY) === 'f' ? 'f' : 'm'
+    const v = localStorage.getItem(VOICE_KEY)
+    return v === 'f' || v === 'c' ? v : 'm'
   } catch {
     return 'm'
   }
@@ -186,11 +189,16 @@ export function pickVoice(list: SpeechSynthesisVoice[], lang: string, want: Heli
   const same = list.filter((v) => v.lang.toLowerCase().replace('_', '-') === lang.toLowerCase())
   const pool = same.length ? same : list.filter((v) => v.lang.toLowerCase().startsWith(base))
   if (!pool.length) return { exact: false }
-  const gender = want === 'm' ? MALE : FEMALE
+  const gender = want === 'f' ? FEMALE : MALE
   const score = (v: SpeechSynthesisVoice) => (gender.test(v.name) ? 4 : 0) + (QUALITY.test(v.name) ? 2 : 0) + (v.localService ? 0 : 1)
   const voice = [...pool].sort((a, b) => score(b) - score(a))[0]
   return { voice, exact: gender.test(voice.name) }
 }
+
+// După atâta liniște de la ultimul cuvânt recunoscut, întrebarea pleacă (apăsat o dată pe microfon, fără ținut apăsat).
+const QUIET_MS = 1100
+// După ridicarea degetului de pe „ține apăsat”, atât mai așteptăm textul final al browserului.
+const RELEASE_MS = 450
 
 // ------------------------------------------------------------ sunetul deblocat la prima atingere
 // Pe telefon (mai ales iPhone), un <audio> pornește din cod doar dacă a mai fost pornit o dată chiar din atingerea
@@ -248,7 +256,16 @@ const ERRORS: Record<string, string> = {
   network: 'Recunoașterea vocală are nevoie de internet.',
 }
 
-export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFinal?: (text: string) => void } = {}) {
+export function useZirkaVoice({
+  lang = 'ro-RO',
+  onFinal,
+  instant,
+}: {
+  lang?: string
+  onFinal?: (text: string) => void
+  /** true pentru un text care e o comandă făcută pe loc: la ridicarea degetului pleacă imediat, fără nicio așteptare */
+  instant?: (text: string) => boolean
+} = {}) {
   const Ctor = recognitionCtor()
   const canListen = Ctor !== null
   const bridge = nativeApp()
@@ -270,6 +287,7 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
   const rec = useRef<Recognition | null>(null)
   const wakeRef = useRef(false)
   const onFinalRef = useRef(onFinal)
+  const instantRef = useRef(instant)
   const voices = useRef<SpeechSynthesisVoice[]>([])
 
   // Chrome dă lista de voci abia după `voiceschanged`: o ținem minte din timp, ca prima rostire să aibă voce română
@@ -297,7 +315,9 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
   // vocea de pe server (Emil / Alina): MP3-ul care se aude acum și textul care așteaptă după el
   const audio = useRef<HTMLAudioElement | null>(null)
   const voiceQueue = useRef<VoiceQueue>({ gen: -1, clips: [], buffer: '', flushTimer: null, loading: 0, idle: false, flush: () => {} })
-  const serverVoice = useRef(true) // a căzut o dată: restul sesiunii citește browserul
+  // a căzut vocea de pe server: un minut citește browserul, apoi se încearcă iar (o sughițare a rețelei
+  // nu mai lasă vocea robotică a telefonului pentru tot restul sesiunii)
+  const serverDownUntil = useRef(0)
 
   const cancelSpeech = useCallback(() => {
     speechGen.current++
@@ -320,9 +340,35 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
   }, [bridge])
   useEffect(() => {
     onFinalRef.current = onFinal
+    instantRef.current = instant
   })
 
+  // ce s-a auzit până acum în ascultarea curentă (provizoriu) și dacă întrebarea a plecat deja spre Helios
+  const heard = useRef({ text: '', sent: false })
+  const settle = useRef<number | null>(null)
+  /** Trimite ce s-a auzit până acum, fără să mai aștepte rezultatul final al browserului, și închide ascultarea. */
+  const sendHeard = useCallback((r: Recognition) => {
+    const text = heard.current.text
+    if (heard.current.sent || !text) return
+    heard.current = { text: '', sent: true }
+    setTranscript(text)
+    setInterim('')
+    if (levelTimer.current !== null) window.clearInterval(levelTimer.current)
+    levelTimer.current = null
+    setLevel(0)
+    try {
+      r.abort()
+    } catch {
+      /* se oprise deja */
+    }
+    if (rec.current === r) rec.current = null
+    setState((s) => (s === 'listening' ? 'idle' : s))
+    onFinalRef.current?.(text)
+  }, [])
+
   const stop = useCallback(() => {
+    if (settle.current !== null) window.clearTimeout(settle.current)
+    settle.current = null
     wakeRef.current = false
     setWake(false)
     rec.current?.abort()
@@ -333,7 +379,7 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
   }, [cancelSpeech])
 
   const start = useCallback(
-    (continuous: boolean): boolean => {
+    (continuous: boolean, hold = false): boolean => {
       if (!Ctor) {
         setError('Browserul tău nu are recunoaștere vocală. Scrie-i lui Helios (merge în Chrome, Edge și Safari).')
         return false
@@ -341,6 +387,11 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
       const delay = wasSpeaking() ? 200 : 0 // Helios vorbea: o oprim și ascultăm după ce s-a stins
       cancelSpeech()
       rec.current?.abort()
+      heard.current = { text: '', sent: false }
+      if (settle.current !== null) window.clearTimeout(settle.current)
+      settle.current = null
+      // browserul nu dă volumul microfonului: soarele și barele bat la fiecare cuvânt recunoscut, apoi se liniștesc
+      levelTimer.current = window.setInterval(() => setLevel((l) => (l < 0.03 ? 0 : l * 0.82)), 80)
       const r = new Ctor()
       r.lang = lang
       r.continuous = continuous
@@ -354,6 +405,7 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
             interim += said
             continue
           }
+          if (!continuous && heard.current.sent) continue // întrebarea a plecat deja (vezi `release`)
           if (continuous) {
             // „Hei, Helios, ...”: doar ce vine după cuvântul de trezire ajunge la el
             const m = said.match(WAKE)
@@ -366,11 +418,25 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
           } else {
             setTranscript(said.trim())
             setInterim('')
+            heard.current = { text: '', sent: true }
             if (said.trim()) onFinalRef.current?.(said.trim())
           }
         }
         setInterim(interim.trim())
-        if (interim) setTranscript(interim.trim())
+        if (interim) {
+          setTranscript(interim.trim())
+          setLevel(0.55 + Math.random() * 0.45)
+          if (!continuous) heard.current.text = interim.trim()
+          // cât ține apăsat, omul hotărăște când a terminat (ridică degetul); altfel hotărâm noi, după liniște
+          if (!continuous && !hold) {
+            // omul a tăcut: nu mai așteptăm ca browserul să hotărască singur că a terminat (durează 1–2 secunde în plus)
+            if (settle.current !== null) window.clearTimeout(settle.current)
+            settle.current = window.setTimeout(() => {
+              settle.current = null
+              if (rec.current === r) sendHeard(r)
+            }, QUIET_MS)
+          }
+        }
       }
       r.onerror = (e) => {
         if (e.error === 'aborted') return
@@ -382,6 +448,11 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
         }
       }
       r.onend = () => {
+        if (rec.current === r && !wakeRef.current) {
+          if (levelTimer.current !== null) window.clearInterval(levelTimer.current)
+          levelTimer.current = null
+          setLevel(0)
+        }
         if (wakeRef.current && rec.current === r) {
           try {
             r.start() // browserul oprește singur după o vreme: repornim cât timp „Hei, Helios” e pornit
@@ -390,7 +461,10 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
             /* repornit prea repede; următorul onend încearcă iar */
           }
         }
-        if (rec.current === r) rec.current = null
+        // sfârșitul unei ascultări vechi (oprită ca să pornească alta) vine cu întârziere: nu are voie să oprească
+        // starea „ascultă” a celei noi
+        if (rec.current !== r) return
+        rec.current = null
         setState((s) => (s === 'listening' ? 'idle' : s))
       }
       rec.current = r
@@ -420,22 +494,33 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
       }
       return true
     },
-    [Ctor, cancelSpeech, lang],
+    [Ctor, cancelSpeech, lang, sendHeard],
   )
 
-  const listen = useCallback((): boolean => start(false), [start])
+  /** `hold`: ascultă cât ține omul apăsat (întrebarea pleacă la `release`), nu până tace. */
+  const listen = useCallback((hold = false): boolean => start(false, hold), [start])
 
-  /** „Ține apăsat ca să vorbești”: degetul s-a ridicat, deci întrebarea e gata. `stop()` (nu `abort()`) dă textul final. */
+  /**
+   * „Ține apăsat ca să vorbești”: degetul s-a ridicat, deci întrebarea e gata. `stop()` (nu `abort()`) cere textul final,
+   * dar browserul îl mai rumegă uneori o secundă: dacă nu vine în RELEASE_MS, pleacă ce s-a auzit până atunci.
+   */
   const release = useCallback(() => {
     if (wakeRef.current) return
     const r = rec.current
     if (!r) return
+    // „du-mă la hartă” e deja clar din ce s-a auzit: nu mai așteptăm nimic
+    if (heard.current.text && instantRef.current?.(heard.current.text)) return sendHeard(r)
     try {
       r.stop()
     } catch {
       /* recunoașterea se oprise deja */
     }
-  }, [])
+    if (settle.current !== null) window.clearTimeout(settle.current)
+    settle.current = window.setTimeout(() => {
+      settle.current = null
+      if (rec.current === r) sendHeard(r)
+    }, RELEASE_MS)
+  }, [sendHeard])
 
   const startWake = useCallback(() => {
     wakeRef.current = true
@@ -510,7 +595,7 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
         }
         window.addEventListener('wavez:spoken', onSpoken)
         startLevel(true)
-        if (bridge.speakAs) bridge.speakAs(clean, lang, heliosVoice())
+        if (bridge.speakAs) bridge.speakAs(clean, lang, heliosVoice() === 'f' ? 'f' : 'm')
         else bridge.speak(clean, lang) // aplicație instalată înainte de alegerea vocii
         return
       }
@@ -520,14 +605,14 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
       const want = heliosVoice()
       const { voice, exact } = pickVoice(list, lang, want)
       // n-am găsit genul cerut: aceeași voce, cu tonul mai jos sau mai sus
-      const pitch = exact ? 1 : want === 'm' ? 0.8 : 1.15
+      const pitch = exact ? 1 : want === 'f' ? 1.15 : 0.8
       const parts = sentences(clean)
       utterances.current = []
       parts.forEach((part, k) => {
         const u = new SpeechSynthesisUtterance(part)
         u.lang = lang
         if (voice) u.voice = voice
-        u.rate = 0.95 // puțin mai rar: sună mai cald și se înțelege mai bine în zgomot
+        u.rate = 1
         u.pitch = pitch
         u.onboundary = pulse
         if (k === 0) u.onstart = () => startLevel(false)
@@ -557,7 +642,7 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
   const speakServer = useCallback(
     (text: string, append = false) => {
       const clean = speakable(text)
-      if (!serverVoice.current || !clean || !canSpeakServer) return speakLocal(text, append)
+      if (Date.now() < serverDownUntil.current || !clean || !canSpeakServer) return speakLocal(text, append)
       const q = voiceQueue.current
       if (append && stateRef.current === 'speaking' && q.gen === speechGen.current) {
         q.buffer = `${q.buffer} ${clean}`.trim()
@@ -589,7 +674,7 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
       // n-a mers vocea de pe server: browserul citește ce n-a apucat să se audă
       const fallback = (rest: string, broken: boolean) => {
         if (!alive()) return
-        if (broken) serverVoice.current = false
+        if (broken) serverDownUntil.current = Date.now() + 60_000
         const left = [rest, ...next.clips.map((c) => c.text), next.buffer].join(' ').trim()
         for (const c of next.clips) giveBack(c.audio)
         next.clips = []
@@ -646,6 +731,7 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
   useEffect(
     () => () => {
       wakeRef.current = false
+      if (settle.current !== null) window.clearTimeout(settle.current)
       rec.current?.abort()
       cancelSpeech()
     },

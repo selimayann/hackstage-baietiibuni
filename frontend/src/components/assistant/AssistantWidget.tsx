@@ -12,11 +12,14 @@ import { useCart } from '../../state/CartContext'
 import { BRAND } from '../../brand'
 import RichText from './RichText'
 import { ASSISTANT_NAME, actionTarget, type ZirkaAction } from './zirka'
-import { useZirkaVoice } from './useZirkaVoice'
-import ZirkaOrb, { type ZirkaOrbState } from './ZirkaOrb'
+import { speakable, useZirkaVoice } from './useZirkaVoice'
+import ZirkaOrb, { HeliosMark, type ZirkaOrbState } from './ZirkaOrb'
 import { isOffline, nextPrompts, offlineAnswer, warmOffline } from './offline'
 import { FollowUps, OfflineTiles } from './Suggestions'
 import { usePressToTalk } from './pressToTalk'
+import { useDockPosition } from './useDockPosition'
+import { earcon } from './earcon'
+import { localCommand, wantsToGo } from './voiceCommands'
 import { spokenStream } from './spokenStream'
 import VoicePicker from './VoicePicker'
 import EventActionCard from './EventActionCard'
@@ -37,6 +40,12 @@ const GREETING: Turn = {
 // Câte mesaje trimitem serverului: el primește cel mult 50, fiecare de cel mult 4000 de caractere
 const MAX_TURNS = 20
 const MAX_CHARS = 4000
+
+/** „Bună dimineața”, „Bună ziua” sau „Bună seara”, după ora de pe telefon. */
+function hello(): string {
+  const h = new Date().getHours()
+  return h < 5 ? 'Bună seara' : h < 11 ? 'Bună dimineața' : h < 18 ? 'Bună ziua' : 'Bună seara'
+}
 
 /** Sugestiile de la început, după pagina pe care e omul și după cine e. Cel mult 4. */
 function suggestionsFor(pathname: string, user: User | null): string[] {
@@ -87,6 +96,15 @@ export default function AssistantWidget() {
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const bubbleRef = useRef<HTMLButtonElement>(null)
+  const dockRef = useRef<HTMLDivElement>(null)
+  // bula se trage cu degetul oriunde pe margine; locul se ține minte
+  const { dock, dragging, drag } = useDockPosition(dockRef, bubbleRef)
+  // vorbit cu chatul închis (ținut apăsat pe bulă): ce a spus omul și ce a răspuns Helios, arătate lângă bulă
+  const [talk, setTalk] = useState<{ q: string; a?: string; error?: boolean } | null>(null)
+  const muted = useRef(false) // „taci”: răspunsul care încă vine nu mai e citit
+  // fiecare întrebare are un număr; un răspuns întrerupt (omul a spus altceva peste el) nu mai schimbă nimic pe ecran
+  const asked = useRef(0)
+  const inFlight = useRef<AbortController | null>(null)
 
   // fără semnal: Helios spune ce poate face și răspunde din ce a salvat pe telefon
   const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine)
@@ -327,16 +345,38 @@ export default function AssistantWidget() {
   const voice = useZirkaVoice({
     lang: SPEECH_LANG[user?.language ?? 'ro'] ?? 'ro-RO',
     onFinal: (text) => void sendRef.current(text, true),
+    instant: (text) => localCommand(text) !== null,
   })
   // bula din colț: atingere scurtă = deschide; ținut apăsat = ascultă, la ridicare trimite și răspunde cu vocea
+  // (chatul NU se mai deschide: Helios răspunde cu vocea și scrie scurt lângă bulă; conversația rămâne în chat)
   const press = usePressToTalk({
     onTap: () => setOpen(true),
-    onHold: () => void voice.listen(),
-    onRelease: () => {
-      voice.release()
-      setOpen(true)
+    onHold: () => {
+      muted.current = true // omul vorbește peste Helios: răspunsul care încă vine rămâne scris, dar nu mai e citit
+      earcon('listen')
+      void voice.listen(true)
     },
+    onRelease: () => {
+      earcon('got')
+      voice.release()
+    },
+    drag,
   })
+  // chatul deschis: nu mai e nevoie de rezumatul de lângă bulă
+  useEffect(() => {
+    if (open) setTalk(null)
+  }, [open])
+  // rezumatul rămâne cât vorbește Helios și încă puțin după, apoi se retrage
+  useEffect(() => {
+    if (!talk?.a || voice.state === 'speaking' || voice.state === 'listening') return
+    const t = window.setTimeout(() => setTalk(null), talk.error ? 5000 : 9000)
+    return () => window.clearTimeout(t)
+  }, [talk, voice.state])
+  // microfonul n-a mers (blocat, n-a auzit nimic): omul află lângă bulă, nu doar în chat
+  useEffect(() => {
+    if (voice.error && !open) setTalk({ q: '', a: voice.error, error: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [voice.error])
   useEffect(() => {
     const onOpen = (e: Event) => {
       const prompt = (e as CustomEvent<{ prompt?: string } | undefined>).detail?.prompt
@@ -363,50 +403,90 @@ export default function AssistantWidget() {
 
   async function send(text: string, spoken = false) {
     const content = text.trim()
-    if (!content || disabledReason) return
-    if (busy) {
+    if (!content) return
+    // comenzile simple spuse cu vocea („du-mă la hartă”, „înapoi”, „taci”) se fac pe loc, fără server
+    const cmd = spoken ? localCommand(content) : null
+    if (cmd) {
+      if (cmd.stop) {
+        muted.current = true
+        voice.stop()
+      }
+      if (cmd.close) close()
+      if (cmd.path) navigate(cmd.path)
+      if (cmd.back) navigate(-1)
+      if (cmd.reply) {
+        // cât Helios încă răspunde la altceva, conversația e a acelui răspuns: comanda se face, dar nu se mai scrie
+        if (!busy) setTurns([...turns.filter((t) => !t.error), { role: 'user', content }, { role: 'assistant', content: cmd.reply }])
+        if (!open) setTalk({ q: content, a: cmd.reply })
+        voice.speak(cmd.reply)
+      } else setTalk(null)
+      return
+    }
+    if (disabledReason) return
+    if (busy && !spoken) {
       setInput(content) // Helios încă răspunde: întrebarea venită de pe altă pagină așteaptă în câmp, nu se pierde
       return
     }
+    // spusă cu vocea peste un răspuns care încă vine: Helios se oprește și răspunde la ce i s-a spus acum
+    inFlight.current?.abort()
+    const abort = new AbortController()
+    inFlight.current = abort
+    const mine = ++asked.current
+    const current = () => mine === asked.current
     const next: Turn[] = [...turns.filter((t) => !t.error), { role: 'user', content }]
     pinned.current = true // a întrebat ceva: îi arătăm răspunsul, oricât ar fi urcat înainte
     setTurns(next)
     setInput('')
     setBusy(true)
+    muted.current = false
+    if (spoken && !open) setTalk({ q: content })
     try {
       // ultimele mesaje, începând cu unul de la om (salutul și răspunsurile foarte lungi nu blochează conversația)
       let recent = next.slice(-MAX_TURNS)
       while (recent.length > 1 && recent[0].role !== 'user') recent = recent.slice(1)
       let shownLive = false
-      const talk = spoken ? spokenStream(voice) : null // întrebat cu vocea: citește răspunsul cât vine
+      // întrebat cu vocea: citește răspunsul cât vine (dacă între timp omul n-a spus „taci”)
+      const say = spoken ? spokenStream({ speak: (t, append) => !muted.current && voice.speak(t, append) }) : null
       const res = !navigator.onLine
         ? await offlineAnswer(content) // știm deja că nu e rețea: răspunde pe loc, fără să aștepte serverul
         : await chatStream(
         recent.map(({ role, content }) => ({ role, content: content.slice(0, MAX_CHARS) })),
         {
           cart_id: cart?.id,
-          context: { path: pathname }, // Helios știe pe ce pagină ești („biletul ăsta”)
+          context: { path: pathname, voice: spoken }, // Helios știe pe ce pagină ești („biletul ăsta”) și că i s-a vorbit
+          signal: abort.signal,
           onStatus: (st) => {
+            if (!current()) return
             setLiveStatus(st)
-            talk?.onStatus()
+            say?.onStatus()
           },
           onText: (t) => {
+            if (!current()) return
             shownLive = shownLive || t.length > 0
             setLiveText(t)
-            talk?.onText(t)
+            say?.onText(t)
           },
         },
       ).catch(async (e) => {
-        if (!isOffline(e)) throw e
+        if (!current() || !isOffline(e)) throw e
         setOnline(false)
         return offlineAnswer(content) // fără semnal: răspunde din ce a salvat pe telefon
       })
+      if (!current()) return
       if (res.cart) replaceCart(res.cart)
       setTurns([...next, { role: 'assistant', content: res.reply, actions: res.actions }])
       // textul curs deja pe ecran nu se mai scrie încă o dată
       if (!shownLive && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) setReveal({ idx: next.length, n: 0 })
-      talk?.finish(res.reply) // întrebat cu vocea: răspunde cu vocea (restul, dacă a început deja)
+      say?.finish(res.reply) // întrebat cu vocea: răspunde cu vocea (restul, dacă a început deja)
+      if (spoken) {
+        setTalk((t) => t && { ...t, a: res.reply })
+        // „du-mă la…”, „arată-mi…”: dacă răspunsul are un singur buton care duce undeva, Helios îl apasă singur
+        const only = res.actions?.length === 1 ? res.actions[0] : null
+        const to = only && only.type !== 'add_to_cart' && (only.type === 'navigate' || wantsToGo(content)) ? actionTarget(only) : null
+        if (to) navigate(to)
+      }
     } catch (e) {
+      if (!current()) return // întrerupt de o întrebare nouă: ecranul e al ei
       const msg =
         e instanceof ApiError && e.status === 422
           ? 'Mesajul e prea lung. Scrie-l mai scurt sau începe o conversație nouă.'
@@ -415,13 +495,17 @@ export default function AssistantWidget() {
             : 'Ceva n-a mers. Încearcă din nou.'
       if (e instanceof ApiError && e.status === 503 && msg.includes('dezactivat')) setDisabledReason(msg)
       setTurns([...next, { role: 'assistant', content: msg, error: true }])
+      if (spoken) setTalk((t) => t && { ...t, a: msg, error: true })
     } finally {
-      setBusy(false)
-      setLiveStatus(null)
-      setLiveText('')
-      // pe telefon tastatura se închide, ca răspunsul să se vadă întreg; pe calculator rămâi în câmp
-      if (touch()) inputRef.current?.blur()
-      else inputRef.current?.focus()
+      if (current()) {
+        inFlight.current = null
+        setBusy(false)
+        setLiveStatus(null)
+        setLiveText('')
+        // pe telefon tastatura se închide, ca răspunsul să se vadă întreg; pe calculator rămâi în câmp
+        if (touch()) inputRef.current?.blur()
+        else inputRef.current?.focus()
+      }
     }
   }
 
@@ -468,10 +552,11 @@ export default function AssistantWidget() {
     void send(input)
   }
 
-  const orbState: ZirkaOrbState = busy
-    ? 'thinking'
-    : voice.state === 'listening'
-      ? 'listening'
+  // „ascultă” are întâietate: omul poate vorbi peste un răspuns care încă vine
+  const orbState: ZirkaOrbState = voice.state === 'listening'
+    ? 'listening'
+    : busy
+      ? 'thinking'
       : voice.state === 'speaking'
         ? 'speaking'
         : voice.state === 'thinking'
@@ -481,21 +566,51 @@ export default function AssistantWidget() {
   if (!open) {
     // pe telefon, în coș și la checkout butonul rotund ar acoperi butoanele din dreapta jos (#139)
     const formPage = /^\/(cos|checkout)(\/|$)/.test(pathname)
+    const left = dock.side === 'left'
+    const corner = left ? 'rounded-bl-md' : 'rounded-br-md' // colțul dinspre bulă
     return (
       <div
-        className={`helios-dock ${formPage ? 'max-lg:hidden ' : ''}fixed right-4 bottom-[calc(var(--bottom-nav-h,0px)+1rem)] z-50 flex items-center gap-2`}
+        ref={dockRef}
+        data-side={dock.side}
+        style={{ bottom: `min(calc(var(--bottom-nav-h, 0px) + 1rem + ${dock.lift}px), calc(100dvh - 9.5rem))` }}
+        className={`helios-dock ${formPage ? 'max-lg:hidden ' : ''}fixed z-50 flex items-center gap-2 ${left ? 'left-4 flex-row-reverse' : 'right-4'}`}
       >
-        {voice.listening ? (
-          <span aria-hidden className="zirka-hint pointer-events-none rounded-full rounded-br-md bg-ink px-3.5 py-2 font-display text-sm font-bold tracking-tight text-canvas shadow-lg">
-            Te ascult…
-          </span>
+        {dragging ? null : voice.listening ? (
+          // ține apăsat și vorbește: ce aude apare pe loc, fără să se deschidă chatul
+          <div role="status" className={`helios-hud ${corner}`}>
+            <span className="helios-hud-label">
+              <LevelBars level={voice.level} />
+              Te ascult
+            </span>
+            <span className="helios-hud-text">{voice.transcript || 'Zi, te ascult…'}</span>
+          </div>
+        ) : talk ? (
+          // ce a înțeles și ce răspunde; atins, deschide conversația întreagă
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            data-error={talk.error || undefined}
+            aria-live="polite"
+            className={`helios-hud ${corner} focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none`}
+          >
+            <span className="helios-hud-label">
+              {talk.a ? ASSISTANT_NAME : `${liveStatus ?? 'Procesez'}…`}
+            </span>
+            {talk.q && !talk.a && <span className="helios-hud-q">„{talk.q}”</span>}
+            {talk.a && <span className="helios-hud-text">{speakable(talk.a)}</span>}
+            {talk.a && !talk.error && (
+              <span className="helios-hud-more">
+                Deschide conversația <ArrowRight className="size-3.5" aria-hidden />
+              </span>
+            )}
+          </button>
         ) : nudge ? (
           // Helios se oferă: apăsat, deschide chatul și trimite întrebarea potrivită
           <button
             key={nudge.id}
             type="button"
             onClick={takeNudge}
-            className={`zirka-hint max-w-[16rem] rounded-[18px] rounded-br-md px-3.5 py-2 text-left text-sm font-semibold leading-snug shadow-lg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none ${
+            className={`zirka-hint max-w-[16rem] rounded-[18px] ${corner} px-3.5 py-2 text-left text-sm font-semibold leading-snug shadow-lg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none ${
               nudge.urgent ? 'bg-warning text-canvas' : `bg-ink text-canvas ${hintFresh ? '' : 'max-sm:hidden'}`
             }`}
           >
@@ -505,20 +620,21 @@ export default function AssistantWidget() {
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className={`zirka-hint rounded-full rounded-br-md bg-ink px-3.5 py-2 font-display text-sm font-bold tracking-tight text-canvas shadow-lg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none ${hintFresh ? '' : 'max-sm:hidden'}`}
+            className={`zirka-hint rounded-full ${corner} bg-ink px-3.5 py-2 font-display text-sm font-bold tracking-tight text-canvas shadow-lg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none ${hintFresh ? '' : 'max-sm:hidden'}`}
           >
-            {online ? 'Întreabă-mă ceva' : 'Fără semnal? Te ajut eu'}
+            {online ? 'Cu ce te ajut?' : 'Fără semnal? Te ajut eu'}
           </button>
         )}
         <button
           ref={bubbleRef}
           type="button"
           {...press}
-          aria-label={`Deschide-l pe ${ASSISTANT_NAME}, asistentul ${BRAND.name}. Ține apăsat ca să vorbești.`}
-          title="Apasă ca să scrii (Alt+H), ține apăsat ca să vorbești"
-          className="zirka-launcher relative grid size-16 place-items-center rounded-full bg-canvas shadow-[0_10px_30px_-6px_rgba(255,179,71,0.5)] focus-visible:ring-4 focus-visible:ring-focus focus-visible:outline-none"
+          aria-label={`Deschide-l pe ${ASSISTANT_NAME}, asistentul ${BRAND.name}. Ține apăsat ca să vorbești, trage ca să-l muți.`}
+          title="Apasă ca să scrii (Alt+H), ține apăsat ca să vorbești, trage ca să-l muți"
+          data-dragging={dragging || undefined}
+          className="zirka-launcher relative grid size-16 touch-none place-items-center rounded-full select-none focus-visible:ring-4 focus-visible:ring-focus focus-visible:outline-none"
         >
-          <ZirkaOrb state={voice.state === 'speaking' ? 'speaking' : voice.state === 'listening' ? 'listening' : 'idle'} level={voice.level} size={60} />
+          <ZirkaOrb state={orbState} level={voice.level} size={84} />
         </button>
       </div>
     )
@@ -595,10 +711,10 @@ export default function AssistantWidget() {
               </span>
               <div className="min-w-0">
                 <p className="font-display text-[28px] leading-none font-bold tracking-tight lg:text-[44px]">
-                  {user?.first_name ? `Salut, ${user.first_name}!` : 'Salut!'} Sunt <span className="text-wave">{ASSISTANT_NAME}</span>
+                  {user?.first_name ? `${hello()}, ${user.first_name}.` : `${hello()}.`} Sunt <span className="text-wave">{ASSISTANT_NAME}</span>
                 </p>
                 <p className="mt-2 max-w-[52ch] text-[15px] leading-relaxed text-muted lg:text-base">
-                  Îți fac un plan cu buget, îți găsesc prietenii, te duc unde ai nevoie în aplicație și te ajut și fără semnal.
+                  Îți fac un plan cu buget, îți găsesc prietenii, te duc unde ai nevoie în aplicație și te ajut și fără semnal. Ține apăsat pe soare ca să-mi vorbești, de pe orice pagină.
                 </p>
               </div>
             </div>
@@ -626,7 +742,7 @@ export default function AssistantWidget() {
               <div key={ti} data-turn={t.role} className={`zirka-msg flex gap-2 ${t.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 {t.role === 'assistant' && (
                   <span className="mt-0.5 shrink-0" aria-hidden>
-                    <MiniOrb error={t.error} />
+                    <HeliosMark error={t.error} />
                   </span>
                 )}
                 <div className={`min-w-0 space-y-2 ${t.role === 'user' ? 'max-w-[82%] lg:max-w-[70%]' : 'max-w-[88%] lg:max-w-[80%]'}`}>
@@ -671,7 +787,7 @@ export default function AssistantWidget() {
 
           {busy && liveText && (
             <div className="zirka-msg flex items-start gap-2">
-              <MiniOrb />
+              <HeliosMark />
               <div className="max-w-[85%] rounded-[22px] rounded-tl-md bg-subtle px-4 py-3 text-[15px] text-ink">
                 <RichText text={liveText} />
               </div>
@@ -679,7 +795,7 @@ export default function AssistantWidget() {
           )}
           {busy && !liveText && (
             <div className="zirka-msg flex items-center gap-2" role="status">
-              <MiniOrb />
+              <HeliosMark />
               <span className="flex items-center gap-2.5 rounded-[22px] rounded-tl-md bg-subtle px-4 py-3">
                 <span className="zirka-dots flex items-center gap-1" aria-hidden>
                   <span className="bg-wave" />
@@ -780,38 +896,13 @@ export default function AssistantWidget() {
 }
 
 const STATUS: Record<ZirkaOrbState, string> = {
-  idle: 'Pe val, gata de întrebări',
+  idle: 'Sunt aici',
   listening: 'Te ascult…',
-  thinking: 'Mă gândesc…',
-  speaking: 'Îți răspund cu vocea',
+  thinking: 'Procesez…',
+  speaking: 'Îți răspund',
 }
 
 const CHIP_DOTS = ['bg-pop-lime', 'bg-pop-cyan', 'bg-pop-coral', 'bg-pop-pink']
-
-/** Avatarul mic de lângă mesajele lui Helios: același soare, fără animație (la 28 px, doar discul, razele și ochii). */
-function MiniOrb({ error = false }: { error?: boolean }) {
-  const ray = error ? '#b8a06a' : '#ffb347'
-  return (
-    <svg viewBox="0 0 28 28" className="block size-7" aria-hidden="true">
-      <defs>
-        <radialGradient id={error ? 'mini-sun-err' : 'mini-sun'} cx="42%" cy="38%" r="70%">
-          <stop offset="0%" stopColor={error ? '#f1e6cf' : '#fffaf0'} />
-          <stop offset="45%" stopColor={error ? '#d9c08a' : '#ffd27a'} />
-          <stop offset="100%" stopColor={error ? '#a8875a' : '#ff7a59'} />
-        </radialGradient>
-      </defs>
-      <g stroke={ray} strokeWidth="2" strokeLinecap="round">
-        {Array.from({ length: 8 }, (_, i) => {
-          const a = (i / 8) * Math.PI * 2 - Math.PI / 2
-          return <line key={i} x1={14 + 9.2 * Math.cos(a)} y1={14 + 9.2 * Math.sin(a)} x2={14 + 12.4 * Math.cos(a)} y2={14 + 12.4 * Math.sin(a)} />
-        })}
-      </g>
-      <circle cx="14" cy="14" r="7.4" fill={`url(#${error ? 'mini-sun-err' : 'mini-sun'})`} />
-      <rect x="10.9" y="11.6" width="1.7" height="3" rx="0.85" fill="#3b1d12" />
-      <rect x="15.4" y="11.6" width="1.7" height="3" rx="0.85" fill="#3b1d12" />
-    </svg>
-  )
-}
 
 /** Barele de pe microfon, cât timp ascultă: urmăresc volumul vocii. */
 function LevelBars({ level }: { level: number }) {

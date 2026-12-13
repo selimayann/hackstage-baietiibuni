@@ -30,14 +30,14 @@ impact 30% · funcționalitate 25% · originalitate 20% · aplicabilitate 15% ·
 
 ## 2. Pitch-ul (4 minute)
 
-**Povestea într-o frază:** WAVEZ e galaxia **Talaz**, în care fiecare festival e o planetă. Pe fiecare planetă îți găsești oamenii, chiar și fără semnal, și vorbești cu Helios, asistentul care te duce oriunde.
+**Povestea într-o frază:** WAVEZ e galaxia **Onessis**, în care fiecare festival e o planetă. Pe fiecare planetă îți găsești oamenii, chiar și fără semnal, și vorbești cu Helios, asistentul care te duce oriunde.
 
 **[0:00 – 0:30] Problema** *(Denis)*
 > „La un festival cu zeci de mii de oameni, rețeaua pică exact când ai nevoie de ea. Îți pierzi prietenii, mama lui Andrei nu știe dacă a ajuns cu bine,
 > iar organizatorul află că o zonă e prea plină abia când e deja periculoasă. Și relația fanului cu artistul se rezumă tot la un like și un bilet.”
 
 **[0:30 – 0:50] Soluția** *(Denis)*
-> „WAVEZ e o galaxie: Talaz. Fiecare festival sau concert mare e o planetă, cu programul, harta și zonele ei. Alegi planeta, iar aplicația se mută pe ea.
+> „WAVEZ e o galaxie: Onessis. Fiecare festival sau concert mare e o planetă, cu programul, harta și zonele ei. Alegi planeta, iar aplicația se mută pe ea.
 > Pe orice planetă îți găsești oamenii, chiar și fără semnal, și vorbești cu Helios. Iar la poartă avem un montaj real, cu brățară și barieră laser.”
 
 **[0:50 – 3:20] Demo live** *(scriptul de mai jos, 7 pași)*
@@ -49,7 +49,7 @@ impact 30% · funcționalitate 25% · originalitate 20% · aplicabilitate 15% ·
 
 **[3:45 – 4:00] Aplicabilitate și încheiere** *(Denis)*
 > „Poarta și punctele de zonă sunt făcute din piese de câțiva lei și vorbesc cu aplicația printr-un singur request. O planetă nouă înseamnă doar date noi:
-> orice festival poate intra în Talaz mâine. Mulțumim. Întrebări?”
+> orice festival poate intra în Onessis mâine. Mulțumim. Întrebări?”
 
 **Cifra despre minori:** nu spunem „unul din cinci participanți e minor” fără o sursă pe care o putem cita. Fără sursă, spunem „mulți participanți sunt minori”.
 
@@ -78,7 +78,7 @@ impact 30% · funcționalitate 25% · originalitate 20% · aplicabilitate 15% ·
 
 | # | Timp | Cine | Ce face | Ce spune |
 |---|---|---|---|---|
-| 1 | 0:00 | **Robert** | `/planete` (pornit pe BRUMAR): galaxia Talaz → alege planeta VALURI, live; antetul trece pe VALURI. **Cât e pe BRUMAR, nu deschide pagina de start**: titlul și numărătoarea rămân pentru VALURI | „Fiecare festival e o planetă. Alegem VALURI, iar toată aplicația se mută pe ea.” |
+| 1 | 0:00 | **Robert** | `/planete` (pornit pe BRUMAR): galaxia Onessis → alege planeta VALURI, live; antetul trece pe VALURI. **Cât e pe BRUMAR, nu deschide pagina de start**: titlul și numărătoarea rămân pentru VALURI | „Fiecare festival e o planetă. Alegem VALURI, iar toată aplicația se mută pe ea.” |
 | 2 | 0:15 | **Robert** | Contul Ioanei, pe pagina lui Luna Vâlcu: sneak peek blocat → se abonează (simulat) → îl deschide, apar punctele → „Vreau concert aici” pentru Cluj | „Ioana află prima de piesa nouă, iar Clujul tocmai a cerut un concert.” |
 | 3 | 0:40 | **Robert** și **Ayan** | `/prieteni`, harta-radar: Lena apasă „Sunt aici” la NIBIRU Central Stage → Ioana o vede în câteva secunde → **tăiem rețeaua** (modul avion): punctul de întâlnire și ultimul loc rămân pe ecran, marcate „ultimul loc cunoscut” | „Fără semnal, telefonul trimite un cod anonim prin Bluetooth. Un alt telefon cu WAVEZ, care are internet, îl duce la server.” |
 | 4 | 1:10 | **Petru** și **Denis** | Andrei trece pe la poartă (laser + brățară) → pe telefonul mamei apare „Andrei a intrat în festival” → placa de la NIBIRU Central Stage îi vede brățara → pe cardul lui Andrei: „lângă NIBIRU Central Stage, acum câteva secunde” → Andrei încearcă o bere și e refuzat (**Alex**) | „Mama află pe loc. Vede unde e Andrei doar pentru că și el a pornit împărțirea, iar el vede că ea îl vede. Și un minor nu poate cumpăra alcool.” |
