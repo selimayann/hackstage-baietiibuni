@@ -10,8 +10,8 @@
     "faleza-valurilor": "Promenada NIBIRU",
     "curtea-cu-nuci": "Berăria NIBIRU by Ursus",
     "scena-plajei": "NIBIRU Central Stage",
-    "arena-zenit": "Arena Zenit, București",
-    "parcul-brumar": "Parcul Brumar, Cluj-Napoca"
+    "arena-zenit": "Arena Națională, București",
+    "parcul-brumar": "Cluj Arena și Parcul Central, Cluj-Napoca"
   },
   "artists": [
     {
@@ -1378,7 +1378,7 @@
       "starts_at": "2027-09-18T19:30:00+03:00",
       "ends_at": "2027-09-18T23:30:00+03:00",
       "location_slug": "arena-zenit",
-      "location_name": "Arena Zenit, București",
+      "location_name": "Arena Națională, București",
       "poster_url": null,
       "tags": [
         "concert",
@@ -1450,11 +1450,11 @@
       "planet": "brumar",
       "title": "SATURN Festival 2027",
       "short_description": "Trei zile de toamnă la Cluj-Napoca, între dealuri și lumini.",
-      "description": "<p>Planeta SATURN: trei zile de concerte în Parcul Brumar, cu Martin Garrix și Calvin Harris cap de afiș.</p><p>Eveniment fictiv, făcut pentru demo, cu artiști reali.</p>",
+      "description": "<p>Planeta SATURN: trei zile de concerte pe Cluj Arena și în Parcul Central, cu Martin Garrix și Calvin Harris cap de afiș.</p><p>Eveniment fictiv, făcut pentru demo, cu artiști reali.</p>",
       "starts_at": "2027-10-15T17:00:00+03:00",
       "ends_at": "2027-10-17T23:30:00+03:00",
       "location_slug": "parcul-brumar",
-      "location_name": "Parcul Brumar, Cluj-Napoca",
+      "location_name": "Cluj Arena și Parcul Central, Cluj-Napoca",
       "poster_url": null,
       "tags": [
         "festival",
