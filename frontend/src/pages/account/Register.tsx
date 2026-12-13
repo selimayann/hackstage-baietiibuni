@@ -4,6 +4,7 @@
 import { Loader2 } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { claimReferral } from '../../api/client'
 import CodeStep from '../../components/account/CodeStep'
 import { AuthCard, errorText, Field, FormError, linkClass, primaryButton, safeNext } from '../../components/account/ui'
 import { useAuth } from '../../state/AuthContext'
@@ -41,6 +42,8 @@ export default function Register() {
   const [params] = useSearchParams()
   const next = safeNext(params.get('next'))
   const [form, setForm] = useState({ first_name: '', last_name: '', email: '', phone: '', password: '', birth_date: '' })
+  // codul unui prieten (din linkul lui, ?cod=, sau scris de mână): se folosește singur după confirmarea contului
+  const [referral, setReferral] = useState(() => new URLSearchParams(window.location.search).get('cod') ?? '')
   const [submitted, setSubmitted] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -86,7 +89,11 @@ export default function Register() {
   if (pending)
     return (
       <AuthCard title="Confirmă adresa de email" intro="Pasul 2 din 2">
-        <CodeStep email={pending.email} demoCode={pending.demo} onDone={() => navigate(after, { replace: true })} onBack={() => setPending(null)} />
+        <CodeStep email={pending.email} demoCode={pending.demo} onBack={() => setPending(null)} onDone={async () => {
+          // contul e confirmat și omul e logat: codul prietenului dă puncte amândurora (un cod greșit nu oprește intrarea)
+          if (referral.trim()) await claimReferral(referral.trim()).catch(() => undefined)
+          navigate(after, { replace: true })
+        }} />
       </AuthCard>
     )
 
@@ -137,6 +144,14 @@ export default function Register() {
             </label>
           )}
         </fieldset>
+        <Field
+          label="Cod de la un prieten (opțional)"
+          name="referral"
+          autoComplete="off"
+          value={referral}
+          onChange={(e: { target: { value: string } }) => setReferral(e.target.value)}
+          hint="Primiți amândoi câte 100 de puncte."
+        />
         <Field
           label="Parolă"
           type="password"
