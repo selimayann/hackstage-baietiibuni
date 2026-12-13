@@ -1,5 +1,6 @@
 // Owner: Robert. Fotografii de atmosferă (Wikimedia Commons, licențe libere; vezi media/CREDITS.md).
 // Nu arată artiști sau locații reale VALURI: alegem una după genul evenimentului, ca imagine de ambianță.
+// Fotografiile reale ale artiștilor de pe cardurile de eveniment sunt în eventPhotos.ts; cele de aici rămân rezerva.
 // Fiecare poză are o variantă mică (640 px, pentru carduri) și una mare (pentru bannere).
 import beachNight from './media/beach-night.webp'
 import beachNightSm from './media/beach-night-sm.webp'

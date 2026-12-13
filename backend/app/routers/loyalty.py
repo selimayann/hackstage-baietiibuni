@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from app.core import auth, clip_reach, perks, points, subscriptions, viral
-from app.core.models import ReferralBody, SubscribeBody, RedeemBody, ViralClipBody, ViralDecisionBody, ViralRefreshBody
+from app.core.models import ReferralBody, SubscribeBody, RedeemBody, ViralClipBody, ViralDecisionBody, ViralDemoBody, ViralRefreshBody
 
 router = APIRouter(tags=["loyalty"])
 
@@ -104,8 +104,8 @@ def points_economy(user: dict = Depends(auth.require_role("organizer"))) -> dict
 
 @router.get("/viral/me")
 def my_viral(user: dict = Depends(auth.require_user)) -> dict:
-    """Codul personal, regulile și clipurile mele."""
-    return viral.mine(user["id"])
+    """Codul personal, regulile și clipurile mele (cu punctele în așteptare și curba views-urilor)."""
+    return viral.mine(user["id"], demo_ok=viral.can_demo(user))
 
 
 @router.post("/viral/clips")
@@ -116,8 +116,14 @@ def submit_viral(body: ViralClipBody, user: dict = Depends(auth.require_user)) -
 
 @router.post("/viral/clips/{clip_id}/refresh")
 def refresh_viral(clip_id: str, body: ViralRefreshBody, user: dict = Depends(auth.require_user)) -> dict:
-    """Captură nouă: dacă views-urile au trecut de încă un prag de 100.000, dă punctele noi."""
+    """Recitește views-urile de pe TikTok: punctele noi intră în așteptare (72 de ore)."""
     return viral.refresh(user, clip_id, body.screenshot)
+
+
+@router.post("/viral/demo")
+def start_viral_demo(body: ViralDemoBody, user: dict = Depends(auth.require_user)) -> dict:
+    """Doar conturile @wavez.demo: un clip care crește singur, fără TikTok (`organic` sau `bought`)."""
+    return viral.start_demo(user, body.kind)
 
 
 @router.get("/organizer/viral")

@@ -1,9 +1,9 @@
 """Clipurile virale de pe TikTok: fanul postează un clip de la festival cu #wavez și codul lui, pune în aplicație
-linkul și o captură de ecran a postării, iar după views primește puncte: 30 la fiecare 100.000, cel mult 300 pe clip.
+linkul și o captură de ecran a postării, iar după views primește puncte: **100 la 100.000 de views (1 la 1.000), de la
+20.000 de views în sus**, cel mult 500 pe clip și 1.000 pe săptămână pentru un cont.
 
-TikTok nu dă descrierea, imaginea sau views-urile prin link (oEmbed întoarce doar playerul, iar views-urile cer
-TikTok Display API, cu acordul fanului). De aceea fanul trimite și o captură a postării, iar Claude citește din ea
-descrierea, codul și views-urile și se uită dacă e de la festival. Captura nu se păstrează: păstrăm doar ce am citit.
+Descrierea, contul și views-urile vin de pe pagina publică a clipului de pe TikTok. Din captură Claude spune doar dacă
+clipul e de la festival. Captura nu se păstrează: păstrăm doar ce am citit.
 
 Cum oprim punctele date aiurea:
 1. **Codul personal:** descrierea trebuie să aibă `#wavez` **și** codul fanului (`#wvz…`): un clip viral al
@@ -11,7 +11,17 @@ Cum oprim punctele date aiurea:
 2. **Un clip, un singur cont:** același clip TikTok (după id) nu se revendică de două ori, de nimeni.
 3. **Verificarea AI:** sigur de la festival → aprobat; sigur nu → refuzat; nesigur, captură care pare editată
    sau fără AI → organizatorul decide (`review`).
-4. **Views doar în sus și plafon:** la recitire (captură nouă) se plătește doar diferența, cel mult 300 pe clip.
+4. **Puncte în așteptare 72 de ore:** punctele câștigate intră în sold abia după `HOLD`. Dacă între timp views-urile
+   scad (TikTok șterge views-urile false) sau organizatorul refuză clipul, punctele în așteptare se taie.
+   Ce a intrat deja în sold nu se ia înapoi.
+5. **Reacții față de views:** views cumpărate vin aproape fără like-uri, comentarii și share-uri. Sub `MIN_ENGAGEMENT`
+   clipul trece la organizator și nu mai câștigă puncte până decide el.
+6. **Saltul suspect:** serverul citește views-urile la `POLL_SECONDS` (30 s) și ține curba. Peste `JUMP_VIEWS` views
+   în `JUMP_WINDOW`, fără reacții pe măsură, clipul trece la organizator.
+7. **Plafoane:** pe clip și pe săptămână, ca 100.000 de views cumpărate să nu merite banii.
+
+Clipurile demo (`start_demo`, doar conturile @wavez.demo) nu ating TikTok: views-urile urmează o curbă scrisă de noi,
+una naturală și una cu views cumpărate, ca în demo să se vadă cum cresc punctele și cum se prinde saltul.
 """
 from __future__ import annotations
 
@@ -19,21 +29,33 @@ import base64
 import binascii
 import json
 import logging
+import math
+import os
 import re
 import secrets
 import threading
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from app.core import docstore, notifications, points
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
 
 log = logging.getLogger(__name__)
 
-POINTS_PER_STEP = 30
-VIEWS_PER_STEP = 100_000
-MAX_POINTS_PER_CLIP = 300
+POINTS_PER_STEP = 100     # 100 de puncte...
+VIEWS_PER_STEP = 100_000  # ...la 100.000 de views, adică 1 punct la 1.000
+MIN_VIEWS = 20_000        # sub prag, niciun punct
+MAX_POINTS_PER_CLIP = 500
+MAX_POINTS_PER_WEEK = 1000  # pentru un cont, din toate clipurile (în sold + în așteptare)
+HOLD = timedelta(hours=float(os.environ.get("VIRAL_HOLD_HOURS") or 72))
+DEMO_HOLD = timedelta(minutes=3)  # clipurile demo: 3 minute în loc de 72 de ore, ca să se vadă în demo
+POLL_SECONDS = int(os.environ.get("VIRAL_POLL_SECONDS") or 30)  # 0: serverul nu mai citește singur views-urile
+ACTIVE_FOR = timedelta(days=7)  # cât timp după trimitere mai citim views-urile
+MIN_ENGAGEMENT = 0.01     # (like-uri + comentarii + share-uri) / views; sub 1%, views-urile par cumpărate
+JUMP_VIEWS = 50_000       # atâtea views noi...
+JUMP_WINDOW = timedelta(minutes=10)  # ...în atât timp, cu reacții sub MIN_ENGAGEMENT: salt suspect
+HISTORY_MAX = 240         # câte citiri păstrăm pentru curbă
 APPROVE_AT = 0.7      # încrederea AI de la care aprobăm singuri
 AUTO_APPROVE_PER_DAY = 1  # câte clipuri pe zi aprobă AI-ul singur pentru un cont; restul le vede organizatorul
 REJECT_AT = 0.7       # „nu e de la festival” cu cel puțin atâta încredere → refuzat
@@ -116,12 +138,15 @@ def tiktok_video(link: str) -> dict | None:
     m = re.search(r"/video/(\d{6,25})", final)
     if m and m.group(1) != vid:  # pagina a arătat alt clip decât cel din link
         return None
-    try:
-        views = int((item.get("statsV2") or {}).get("playCount") or (item.get("stats") or {}).get("playCount") or 0)
-    except (TypeError, ValueError):
-        views = 0
+    def stat(name: str) -> int:
+        try:
+            return max(0, int((item.get("statsV2") or {}).get(name) or (item.get("stats") or {}).get(name) or 0))
+        except (TypeError, ValueError):
+            return 0
+
     return {"exists": True, "id": vid, "desc": str(item.get("desc") or "")[:2200],
-            "author": str((item.get("author") or {}).get("uniqueId") or "").casefold(), "views": max(0, views)}
+            "author": str((item.get("author") or {}).get("uniqueId") or "").casefold(), "views": stat("playCount"),
+            "likes": stat("diggCount"), "comments": stat("commentCount"), "shares": stat("shareCount")}
 
 
 def link_video_id(link: str) -> str | None:
@@ -211,34 +236,209 @@ def read_screenshot(image: bytes, media_type: str, tag: str) -> dict | None:
         return None
 
 
-# --- puncte -----------------------------------------------------------------------------------------------------
+
+
+# --- puncte: câștigate, în așteptare, în sold -------------------------------------------------------------------
+# Fiecare clip ține `tranches`: [{amount, views, at, release_at, released}]. O tranșă intră în sold (points.award)
+# când trece `release_at` și clipul e aprobat. `points_paid` (în răspuns) = în sold + în așteptare.
 
 def points_for(views: int) -> int:
-    return min(MAX_POINTS_PER_CLIP, max(0, views) // VIEWS_PER_STEP * POINTS_PER_STEP)
-
-
-def _pay(clip: dict) -> int:
-    """Dă diferența de puncte față de ce s-a plătit deja. Întoarce câte a dat acum."""
-    owed = points_for(clip.get("views") or 0) - clip.get("points_paid", 0)
-    if clip["status"] != "approved" or owed <= 0:
+    """1 punct la 1.000 de views, de la MIN_VIEWS în sus, cel mult MAX_POINTS_PER_CLIP."""
+    views = max(0, views or 0)
+    if views < MIN_VIEWS:
         return 0
-    points.award(clip["user_id"], "clip", owed, f"Clip pe TikTok: {_fmt(clip['views'])} de views")
-    clip["points_paid"] = clip.get("points_paid", 0) + owed
-    notifications.notify(clip["user_id"], "points", f"+{owed} puncte pentru clipul tău",
-                         f"Clipul are {_fmt(clip['views'])} de views.", link="/clipuri-virale")
+    return min(MAX_POINTS_PER_CLIP, views * POINTS_PER_STEP // VIEWS_PER_STEP)
+
+
+def _hold(c: dict) -> timedelta:
+    return DEMO_HOLD if c.get("demo") else HOLD
+
+
+def _hold_text(c: dict) -> str:
+    minutes = int(_hold(c).total_seconds() // 60)
+    return f"{minutes // 60} de ore" if minutes >= 120 else f"{minutes} minute"
+
+
+def _released(c: dict) -> int:
+    return sum(t["amount"] for t in c.get("tranches", []) if t["released"])
+
+
+def _pending(c: dict) -> int:
+    return sum(t["amount"] for t in c.get("tranches", []) if not t["released"])
+
+
+def _migrate(c: dict) -> bool:
+    """Clipurile de dinainte de așteptare aveau doar `points_paid`, date deja în sold. Întoarce True dacă a schimbat ceva."""
+    if "tranches" in c:
+        return False
+    paid = c.get("points_paid", 0)
+    c["tranches"] = [{"amount": paid, "views": c.get("views"), "at": c["created_at"], "release_at": c["created_at"],
+                      "released": True}] if paid else []
+    return True
+
+
+def _load(clip_id: str) -> dict | None:
+    c = docstore.get(CLIPS, clip_id)
+    if c:
+        _migrate(c)
+    return c
+
+
+def _week_used(c: dict, now: datetime) -> int:
+    """Punctele din clipuri câștigate de contul clipului în ultimele 7 zile, în sold sau în așteptare."""
+    since = _iso(now - timedelta(days=7))
+    others = [o for o in docstore.find(CLIPS, user_id=c["user_id"]) if o["id"] != c["id"]] + [c]
+    return sum(t["amount"] for o in others for t in o.get("tranches", []) if t["at"] >= since)
+
+
+def _earn(c: dict, now: datetime) -> int:
+    """Pune în așteptare punctele noi ale clipului, după views. Dacă views-urile au scăzut sau clipul a fost refuzat,
+    taie din așteptare (nu din sold). La organizator (`review`), nimic nu se mișcă. Întoarce punctele noi."""
+    tr = c.setdefault("tranches", [])
+    released, pending = _released(c), _pending(c)
+    if c["status"] == "rejected":
+        target = released
+    elif c["status"] != "approved":
+        return 0
+    else:
+        target = max(released, points_for(c.get("views") or 0))
+    have = released + pending
+    if target < have:
+        cut = have - target
+        for t in reversed(tr):
+            if cut <= 0:
+                break
+            if not t["released"]:
+                d = min(cut, t["amount"])
+                t["amount"] -= d
+                cut -= d
+        c["tranches"] = [t for t in tr if t["amount"] > 0]
+        return 0
+    owed = min(target - have, max(0, MAX_POINTS_PER_WEEK - _week_used(c, now)))
+    c["week_capped"] = target - have > owed
+    if owed <= 0:
+        return 0
+    last = tr[-1] if tr else None
+    merge = timedelta(minutes=1) if c.get("demo") else timedelta(hours=1)
+    if last and not last["released"] and now - datetime.fromisoformat(last["at"]) < merge:
+        last["amount"] += owed  # citirile la 30 s nu fac câte o tranșă fiecare
+        last["views"] = c.get("views")
+    else:
+        tr.append({"amount": owed, "views": c.get("views"), "at": _iso(now), "release_at": _iso(now + _hold(c)),
+                   "released": False})
+    if not c.get("notified_pending"):
+        c["notified_pending"] = True
+        notifications.notify(c["user_id"], "points", f"+{owed} puncte în așteptare pentru clipul tău",
+                             f"Intră în sold peste {_hold_text(c)}, dacă views-urile rămân.", link="/clipuri-virale")
     return owed
 
 
+def _release(c: dict, now: datetime) -> int:
+    """Mută în sold tranșele care și-au terminat așteptarea, doar la un clip aprobat. Întoarce câte puncte."""
+    if c["status"] != "approved":
+        return 0
+    due = [t for t in c.get("tranches", []) if not t["released"] and t["release_at"] <= _iso(now)]
+    total = sum(t["amount"] for t in due)
+    if not total:
+        return 0
+    points.award(c["user_id"], "clip", total,
+                 f"Clip pe TikTok: {_fmt(c.get('views') or 0)} de views" + (" (demo)" if c.get("demo") else ""))
+    for t in due:
+        t["released"] = True
+    last = c.get("notified_release_at")
+    if not last or now - datetime.fromisoformat(last) >= timedelta(minutes=10):
+        c["notified_release_at"] = _iso(now)
+        notifications.notify(c["user_id"], "points", f"+{total} puncte în sold",
+                             "Punctele pentru clipul tău și-au terminat așteptarea.", link="/puncte")
+    return total
+
+
+# --- curba views-urilor și semnalele de views cumpărate ---------------------------------------------------------
+
+def _reactions(c: dict) -> int:
+    return sum(c.get(k) or 0 for k in ("likes", "comments", "shares"))
+
+
+def _flag(c: dict, kind: str, text: str, now: datetime) -> bool:
+    flags = c.setdefault("flags", [])
+    if any(f["kind"] == kind and f["open"] for f in flags):
+        return False
+    flags.append({"kind": kind, "text": text, "at": _iso(now), "open": True})
+    return True
+
+
+def _check_risk(c: dict, now: datetime) -> list[str]:
+    """Reacții puține față de views și salturi bruște fără reacții. Întoarce textele semnalelor noi.
+    După ce organizatorul aprobă (`cleared_views`), verificăm doar ce a crescut de atunci."""
+    if not c.get("reactions_known"):
+        return []
+    new = []
+    views, cleared = c.get("views") or 0, c.get("cleared_views") or 0
+    if views >= MIN_VIEWS and views > cleared * 1.5:
+        eng = _reactions(c) / views
+        if eng < MIN_ENGAGEMENT:
+            text = (f"Puține reacții față de views: {eng:.1%} like-uri, comentarii și share-uri "
+                    f"(la clipurile reale sunt de obicei peste {MIN_ENGAGEMENT:.0%}).")
+            if _flag(c, "engagement", text, now):
+                new.append(text)
+    h = c.get("history") or []
+    if len(h) >= 2 and views > cleared:
+        cutoff = _iso(now - JUMP_WINDOW)
+        base = next((s for s in h[:-1] if s[0] >= cutoff), h[-2])
+        dv, dr = h[-1][1] - base[1], h[-1][2] - base[2]
+        span = max(60.0, (datetime.fromisoformat(h[-1][0]) - datetime.fromisoformat(base[0])).total_seconds())
+        if dv >= JUMP_VIEWS and dv / span >= JUMP_VIEWS / JUMP_WINDOW.total_seconds() and dr / dv < MIN_ENGAGEMENT:
+            text = f"Salt suspect: +{_fmt(dv)} de views în {max(1, round(span / 60))} min, cu doar {_fmt(max(0, dr))} reacții noi."
+            if _flag(c, "jump", text, now):
+                new.append(text)
+    return new
+
+
+def _apply(c: dict, tt: dict, now: datetime) -> list[str]:
+    """O citire nouă de pe TikTok: views-urile reale (pot și scădea), reacțiile, curba și semnalele."""
+    c["views"] = tt["views"]
+    if "likes" in tt:
+        c.update(likes=tt["likes"], comments=tt.get("comments", 0), shares=tt.get("shares", 0), reactions_known=True)
+    c["views_checked_at"] = _iso(now)
+    h = c.setdefault("history", [])
+    h.append([_iso(now), c["views"] or 0, _reactions(c)])
+    if len(h) > HISTORY_MAX:
+        c["history"] = [h[0]] + h[-(HISTORY_MAX - 1):]
+    new = _check_risk(c, now)
+    if new and c["status"] == "approved":
+        c["status"] = "review"
+        c["ai_reason"] = " ".join(new) + " Un organizator se uită la clip, iar punctele în așteptare stau pe loc."
+    return new
+
+
+def _alert(c: dict, new: list[str]) -> None:
+    notifications.notify_role("organizer", "points", "Clip cu views suspecte", f"{c['first_name']}: {new[0]}"[:200],
+                              link="/organizator/clipuri")
+    notifications.notify(c["user_id"], "points", "Punctele clipului tău stau pe loc",
+                         "Un organizator verifică views-urile clipului.", link="/clipuri-virale")
+
+
 def _next_step(c: dict) -> int | None:
-    if c.get("points_paid", 0) >= MAX_POINTS_PER_CLIP:
+    if _released(c) + _pending(c) >= MAX_POINTS_PER_CLIP:
         return None
-    return ((c.get("views") or 0) // VIEWS_PER_STEP + 1) * VIEWS_PER_STEP
+    v = c.get("views") or 0
+    return MIN_VIEWS if v < MIN_VIEWS else (v // 1000 + 1) * 1000
 
 
 def _out(c: dict) -> dict:
-    keys = ("id", "url", "caption", "status", "ai_reason", "ai_confidence", "views", "points_paid", "created_at", "views_checked_at",
-            "verified", "author")
-    return {k: c.get(k) for k in keys} | {"next_points_at": _next_step(c)}
+    keys = ("id", "url", "caption", "status", "ai_reason", "ai_confidence", "views", "created_at", "views_checked_at",
+            "verified", "author", "likes", "comments", "shares", "demo")
+    released, pending = _released(c), _pending(c)
+    views = c.get("views") or 0
+    return {k: c.get(k) for k in keys} | {
+        "points_paid": released + pending, "points_released": released, "points_pending": pending,
+        "next_release_at": min((t["release_at"] for t in c.get("tranches", []) if not t["released"]), default=None),
+        "hold_seconds": int(_hold(c).total_seconds()),
+        "engagement": round(_reactions(c) / views, 4) if c.get("reactions_known") and views else None,
+        "flags": [{k: f[k] for k in ("kind", "text", "at", "open")} for f in c.get("flags", [])],
+        "history": [{"at": a, "views": v, "reactions": r} for a, v, r in (c.get("history") or [])[-120:]],
+        "week_capped": bool(c.get("week_capped")), "next_points_at": _next_step(c),
+    }
 
 
 def _check_tags(r: dict, tag: str) -> None:
@@ -284,9 +484,10 @@ def submit(user: dict, url: str, screenshot: str) -> dict:
     if tt:
         _check_real(user["id"], tt, tag)
     r = read_screenshot(image, media, tag)  # AI-ul spune doar dacă e de la festival; descrierea și views-urile vin de la TikTok
+    now = _now()
     c = {"id": vid, "user_id": user["id"], "first_name": user.get("first_name") or "Fan", "url": link,
-         "points_paid": 0, "created_at": _iso(_now()), "views_checked_at": _iso(_now()), "verified": bool(tt),
-         "author": tt["author"] if tt else None}
+         "tranches": [], "created_at": _iso(now), "views_checked_at": _iso(now), "verified": bool(tt),
+         "author": tt["author"] if tt else None, "next_check_at": _iso(now + timedelta(seconds=POLL_SECONDS))}
     if r is None:
         c.update(status="review", caption=tt["desc"][:500] if tt else "", views=tt["views"] if tt else None,
                  ai_confidence=None, ai_reason="Verificarea automată nu a mers. Un organizator se uită la clip.")
@@ -313,14 +514,17 @@ def submit(user: dict, url: str, screenshot: str) -> dict:
             c["status"] = "rejected"
         else:
             c["status"] = "review"
+    new = _apply(c, tt, now) if tt else []
     with _lock:
         if docstore.get(CLIPS, vid):  # trimis între timp de altcineva
             raise Conflict("Clipul ăsta a fost deja trimis.")
         if tt and tt["author"] and not docstore.get(AUTHORS, str(user["id"])):
             docstore.put(AUTHORS, str(user["id"]), {"user_id": user["id"], "author": tt["author"]})
-        got = _pay(c)
+        got = _earn(c, now)
         docstore.put(CLIPS, vid, c)
-    if c["status"] == "review":
+    if new:
+        _alert(c, new)
+    elif c["status"] == "review":
         notifications.notify_role("organizer", "points", "Un clip de pe TikTok așteaptă verificarea",
                                   f"{c['first_name']}: {(c['caption'] or c['url'])[:80]}", link="/organizator/clipuri")
     return _out(c) | {"points_awarded": got}
@@ -331,40 +535,193 @@ def _auto_approved_today(user_id: int) -> int:
     return sum(1 for c in docstore.find(CLIPS, user_id=user_id) if c.get("auto_approved") and c["created_at"][:10] == today)
 
 
-def mine(user_id: int) -> dict:
-    rows = sorted(docstore.find(CLIPS, user_id=user_id), key=lambda c: c["created_at"], reverse=True)
+def can_demo(user: dict) -> bool:
+    from app.core import demo
+
+    return str(user.get("email") or "").endswith("@" + demo.DOMAIN)
+
+
+def mine(user_id: int, demo_ok: bool = False) -> dict:
+    """Clipurile mele și regulile. Mută în sold ce și-a terminat așteptarea, chiar dacă citirea periodică e oprită."""
+    now = _now()
+    rows = []
+    with _lock:
+        for c in docstore.find(CLIPS, user_id=user_id):
+            if c.get("archived"):
+                continue
+            changed = _migrate(c)
+            if _release(c, now) or changed:
+                docstore.put(CLIPS, c["id"], c)
+            rows.append(c)
+    rows.sort(key=lambda c: c["created_at"], reverse=True)
     return {"tag": tag_for(user_id), "hashtag": HASHTAG, "points_per_step": POINTS_PER_STEP, "views_per_step": VIEWS_PER_STEP,
-            "max_points_per_clip": MAX_POINTS_PER_CLIP, "clips": [_out(c) for c in rows]}
+            "min_views": MIN_VIEWS, "max_points_per_clip": MAX_POINTS_PER_CLIP, "max_points_per_week": MAX_POINTS_PER_WEEK,
+            "hold_hours": round(HOLD.total_seconds() / 3600, 2), "poll_seconds": POLL_SECONDS,
+            "min_engagement": MIN_ENGAGEMENT, "demo_available": demo_ok, "clips": [_out(c) for c in rows]}
+
+
+# --- citirea views-urilor: la cerere și singură, la 30 de secunde -----------------------------------------------
+
+DEMO_KINDS = ("organic", "bought")
+
+
+def _demo_video(c: dict, now: datetime) -> dict:
+    """Clipurile demo: „organic” crește natural spre 260k cu ~9% reacții; „bought” stă sub prag (16k), iar după
+    2 minute primește dintr-odată 185.000 de views fără reacții, ca la views-urile cumpărate."""
+    t = max(0.0, (now - datetime.fromisoformat(c["demo_started"])).total_seconds())
+    if c["demo"] == "organic":
+        views = real = int(260_000 * (1 - math.exp(-t / 240)))
+    else:
+        real = int(16_000 * (1 - math.exp(-t / 120)))
+        views = real + (185_000 if t >= 120 else 0)
+    return {"exists": True, "id": c["id"], "desc": c.get("caption") or "", "author": "wavez.demo", "views": views,
+            "likes": int(real * 0.072), "comments": int(real * 0.006), "shares": int(real * 0.009)}
+
+
+def _fetch(c: dict, now: datetime) -> dict | None:
+    return _demo_video(c, now) if c.get("demo") else tiktok_video(c["url"])
 
 
 def refresh(user: dict, clip_id: str, screenshot: str | None = None) -> dict:
-    """Views noi pentru același clip, citite de pe TikTok (nu din captură): dacă au crescut, se plătește diferența."""
-    c = docstore.get(CLIPS, clip_id)
-    if not c or c["user_id"] != user["id"]:
+    """Views noi pentru același clip, citite de pe TikTok (nu din captură): punctele noi intră în așteptare."""
+    c = _load(clip_id)
+    if not c or c["user_id"] != user["id"] or c.get("archived"):
         raise NotFound("Clipul nu există.")
     if c["status"] == "rejected":
         raise Forbidden("Clipul a fost refuzat, deci nu mai primește puncte.")
-    tt = tiktok_video(c["url"])
+    now = _now()
+    tt = _fetch(c, now)
     if tt is None:
         raise Invalid("TikTok nu răspunde acum, deci nu putem vedea views-urile. Încearcă mai târziu.")
     if not tt["exists"] or tt["id"] != clip_id:
         raise Invalid("Clipul nu mai e public pe TikTok.")
     with _lock:
-        c = docstore.get(CLIPS, clip_id) or c
-        c["views"] = max(c.get("views") or 0, tt["views"])  # doar în sus
-        c["views_checked_at"] = _iso(_now())
-        got = _pay(c)
+        c = _load(clip_id) or c
+        new = _apply(c, tt, now)
+        got = _earn(c, now)
+        _release(c, now)
         docstore.put(CLIPS, clip_id, c)
+    if new:
+        _alert(c, new)
     return _out(c) | {"points_awarded": got}
 
+
+def start_demo(user: dict, kind: str) -> dict:
+    """Un clip demo care crește singur (fără TikTok). Pornit din nou, îl înlocuiește pe cel vechi; punctele intrate
+    deja în sold rămân și se socotesc la plafonul pe săptămână."""
+    if kind not in DEMO_KINDS:
+        raise Invalid("Clipul demo poate fi „organic” sau „bought”.")
+    if not can_demo(user):
+        raise Forbidden("Clipurile demo merg doar cu conturile demo (@wavez.demo).")
+    now = _now()
+    cid = f"demo-{kind}-{user['id']}"
+    tag = tag_for(user["id"])
+    label = "crește natural" if kind == "organic" else "cu views cumpărate"
+    with _lock:
+        old = _load(cid)
+        if old:  # îl păstrăm arhivat, cu ce a intrat în sold, ca plafonul pe săptămână să-l vadă
+            old.update(archived=True, id=f"{cid}-{int(now.timestamp())}",
+                       tranches=[t for t in old.get("tranches", []) if t["released"]])
+            docstore.put(CLIPS, old["id"], old)
+            docstore.delete(CLIPS, cid)
+        c = {"id": cid, "user_id": user["id"], "first_name": user.get("first_name") or "Fan", "url": "",
+             "caption": f"Seara asta la NIBIRU (clip demo, {label}) {HASHTAG} {tag}", "status": "approved",
+             "ai_reason": "Clip demo: views-urile urmează o curbă scrisă de noi, fără TikTok.", "ai_confidence": None,
+             "verified": True, "author": "wavez.demo", "demo": kind, "demo_started": _iso(now), "views": 0,
+             "tranches": [], "created_at": _iso(now), "next_check_at": _iso(now)}
+        _apply(c, _demo_video(c, now), now)
+        docstore.put(CLIPS, cid, c)
+    return _out(c) | {"points_awarded": 0}
+
+
+def _poll_due(c: dict, now: datetime) -> bool:
+    if POLL_SECONDS <= 0 or c["status"] == "rejected" or c.get("archived"):
+        return False
+    if now - datetime.fromisoformat(c["created_at"]) > (timedelta(minutes=30) if c.get("demo") else ACTIVE_FOR):
+        return False
+    if c["status"] == "approved" and _released(c) + _pending(c) >= MAX_POINTS_PER_CLIP:
+        return False
+    return not c.get("next_check_at") or c["next_check_at"] <= _iso(now)
+
+
+def _interval(c: dict, now: datetime) -> timedelta:
+    """La 30 s în prima zi (și la clipurile demo), apoi la 10 minute: TikTok blochează citirile prea dese."""
+    young = c.get("demo") or now - datetime.fromisoformat(c["created_at"]) < timedelta(days=1)
+    return timedelta(seconds=max(1, POLL_SECONDS - 2)) if young else timedelta(minutes=10)
+
+
+def _tick_one(c: dict, now: datetime) -> None:
+    _migrate(c)
+    due = _poll_due(c, now)
+    has_release = c["status"] == "approved" and any(
+        not t["released"] and t["release_at"] <= _iso(now) for t in c.get("tranches", []))
+    if not due and not has_release:
+        return
+    tt = _fetch(c, now) if due else None  # rețeaua, în afara lacătului
+    new: list[str] = []
+    with _lock:
+        c = _load(c["id"])
+        if not c or c.get("archived") or c["status"] == "rejected":
+            return
+        if due:
+            if tt and tt.get("exists") and tt.get("id") == c["id"]:
+                c["fails"] = 0
+                c["next_check_at"] = _iso(now + _interval(c, now))
+                new = _apply(c, tt, now)
+                _earn(c, now)
+            else:  # TikTok nu răspunde (sau captcha): încercăm tot mai rar, până la 30 de minute
+                c["fails"] = c.get("fails", 0) + 1
+                c["next_check_at"] = _iso(now + timedelta(seconds=min(1800, max(30, POLL_SECONDS) * 2 ** min(c["fails"], 6))))
+        _release(c, now)
+        docstore.put(CLIPS, c["id"], c)
+    if new:
+        _alert(c, new)
+
+
+def tick(now: datetime | None = None) -> None:
+    """Un pas al citirii periodice: views noi pentru clipurile active și punctele care intră în sold."""
+    now = now or _now()
+    for c in docstore.find(CLIPS):
+        if c.get("archived") or c["status"] == "rejected":
+            continue
+        try:
+            _tick_one(c, now)
+        except Exception:  # noqa: BLE001 — un clip cu probleme nu oprește restul
+            log.exception("viral: citirea clipului %s a eșuat", c.get("id"))
+
+
+_thread: threading.Thread | None = None
+_stop = threading.Event()
+
+
+def start() -> None:
+    """Pornește citirea la POLL_SECONDS (o dată pe proces). VIRAL_POLL_SECONDS=0 o oprește."""
+    global _thread
+    if POLL_SECONDS <= 0 or (_thread and _thread.is_alive()):
+        return
+
+    def run() -> None:
+        while not _stop.wait(POLL_SECONDS):
+            try:
+                tick()
+            except Exception:  # noqa: BLE001
+                log.exception("viral: citirea periodică a eșuat")
+
+    _thread = threading.Thread(target=run, name="viral", daemon=True)
+    _thread.start()
+
+
+# --- organizatorul ----------------------------------------------------------------------------------------------
 
 def queue() -> dict:
     """Pentru organizator: clipurile de verificat și cât a costat programul."""
     from app.core.perks import POINTS_PER_LEU_OF_REWARD
 
-    rows = sorted(docstore.find(CLIPS), key=lambda c: c["created_at"], reverse=True)
+    rows = sorted((c for c in docstore.find(CLIPS) if not c.get("archived")), key=lambda c: c["created_at"], reverse=True)
+    for c in rows:
+        _migrate(c)
     approved = [c for c in rows if c["status"] == "approved"]
-    paid = sum(c.get("points_paid", 0) for c in rows)
+    paid = sum(_released(c) for c in rows)
 
     def view(c: dict) -> dict:
         return _out(c) | {"first_name": c["first_name"]}
@@ -373,25 +730,36 @@ def queue() -> dict:
         "review": [view(c) for c in rows if c["status"] == "review"],
         "recent": [view(c) for c in rows[:20]],
         "approved": len(approved), "rejected": sum(1 for c in rows if c["status"] == "rejected"),
+        "flagged": sum(1 for c in rows if any(f["open"] for f in c.get("flags", []))),
         "views": sum(c.get("views") or 0 for c in approved), "points_paid": paid,
+        "points_pending": sum(_pending(c) for c in rows if c["status"] != "rejected"),
         "cost_lei": round(paid / POINTS_PER_LEU_OF_REWARD, 2),
     }
 
 
 def decide(clip_id: str, approve: bool, views: int | None = None) -> dict:
-    """Organizatorul aprobă sau refuză un clip. La aprobare poate scrie views-urile, dacă AI-ul nu le-a citit."""
+    """Organizatorul aprobă sau refuză un clip. La aprobare poate scrie views-urile, dacă AI-ul nu le-a citit.
+    Aprobarea închide semnalele de views cumpărate; refuzul taie punctele în așteptare."""
+    now = _now()
     with _lock:
-        c = docstore.get(CLIPS, clip_id)
-        if not c:
+        c = _load(clip_id)
+        if not c or c.get("archived"):
             raise NotFound("Clipul nu există.")
         c["status"] = "approved" if approve else "rejected"
-        c["ai_reason"] = "Aprobat de organizator." if approve else "Refuzat de organizator: nu pare de la festival."
-        if approve and views is not None:
-            c["views"] = max(c.get("views") or 0, views)
-            c["views_checked_at"] = _iso(_now())
-        got = _pay(c)
+        flagged = any(f["open"] for f in c.get("flags", []))
+        c["ai_reason"] = ("Aprobat de organizator." if approve
+                          else "Refuzat de organizator: views-urile par cumpărate." if flagged
+                          else "Refuzat de organizator: nu pare de la festival.")
+        if approve:
+            if views is not None:
+                c["views"] = max(c.get("views") or 0, views)
+                c["views_checked_at"] = _iso(now)
+            for f in c.get("flags", []):
+                f["open"] = False
+            c["cleared_views"] = c.get("views") or 0
+        got = _earn(c, now)
+        _release(c, now)
         docstore.put(CLIPS, clip_id, c)
     if not approve:
-        notifications.notify(c["user_id"], "points", "Clipul tău nu a primit puncte",
-                             "Organizatorul a decis că nu e de la festival.", link="/clipuri-virale")
+        notifications.notify(c["user_id"], "points", "Clipul tău nu a primit puncte", c["ai_reason"], link="/clipuri-virale")
     return _out(c) | {"points_awarded": got, "first_name": c["first_name"]}

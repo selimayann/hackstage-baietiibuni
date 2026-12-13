@@ -7,6 +7,7 @@ import { getFeed, getTour } from '../../api/client'
 import type { EventSummary, Post, TourDate } from '../../api/types'
 import { loginLink, useLoad } from '../../components/community/useCommunity'
 import { eventDays, formatDate, formatRon, formatTime, toDayKey } from '../../components/discovery/format'
+import { eventArtistPhoto } from '../../components/discovery/eventPhotos'
 import PosterArt from '../../components/discovery/PosterArt'
 import { DemoNotice, ErrorView, Loading } from '../../components/discovery/StateViews'
 import { useEvents } from '../../components/discovery/useCatalog'
@@ -183,11 +184,15 @@ function TourRow({ t }: { t: TourDate }) {
 
 function CalendarRow({ event: e, day }: { event: EventSummary; day: string }) {
   const continues = toDayKey(new Date(e.starts_at)) !== day
+  // fotografia unui artist din line-up, dacă avem una liberă (creditul e pe pagina evenimentului); altfel posterul desenat
+  const real = e.poster_url ? undefined : eventArtistPhoto(e)
   return (
     <li className="group flex flex-col gap-4 rounded-[28px] bg-surface p-3 transition hover:border-line-strong hover:bg-surface sm:flex-row sm:items-center">
       <Link to={`/eveniment/${e.slug}`} className="flex min-w-0 flex-1 items-center gap-4">
         <span className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl">
-          {e.poster_url ? <img src={e.poster_url} alt="" className="h-full w-full object-cover" /> : <PosterArt seed={e.slug} className="h-full w-full" />}
+          {e.poster_url ? <img src={e.poster_url} alt="" className="h-full w-full object-cover" />
+            : real ? <img src={real.sm} alt="" loading="lazy" decoding="async" style={{ objectPosition: real.focus }} className="h-full w-full object-cover" />
+            : <PosterArt seed={e.slug} className="h-full w-full" />}
         </span>
         <span className="min-w-0">
           <span className="block text-xl font-black leading-tight tracking-tight group-hover:text-primary">{e.title}</span>
