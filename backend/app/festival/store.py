@@ -395,12 +395,15 @@ def list_zones(planet: str = PLANET) -> list[dict]:
     ]
 
 
-def zones_now() -> dict:
-    """Doar citirea senzorilor simulați, fără avertizări și oferte: zonele cu `density`, temperatura și minutul simulat."""
+def zones_past(minutes: int) -> list[dict]:
+    """Ce au citit senzorii simulați în ultimele minute, de la cel mai vechi la acum, fără avertizări și oferte:
+    zonele cu `density`, temperatura și minutul simulat."""
     with _lock:
-        t = _now()
-        zones = [{**z, "density": _people(z, t) / z["capacity"]} for z in _zones()]
-        return {"zones": zones, "temperature": _temperature(t), "minute": t}
+        now = _now()
+        return [
+            {"zones": [{**z, "density": _people(z, t) / z["capacity"]} for z in _zones()], "temperature": _temperature(t), "minute": t}
+            for t in (now - m for m in range(minutes, -1, -1))
+        ]
 
 
 # ---------------------------------------------------------------- autobuzul și cazarea

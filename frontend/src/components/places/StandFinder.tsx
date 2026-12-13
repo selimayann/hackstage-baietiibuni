@@ -1,11 +1,10 @@
 // Owner: Onete. „Cumpăr ceva”: alegi produsul și lângă ce ești, iar noi spunem unde ajungi și ești servit cel mai repede.
 import { X } from 'lucide-react'
 import type { Place } from '../../api/types'
-import { LEVELS } from '../festival/levels'
 import { Badge, Button, cn, Select } from '../ui'
 import CrowdNote from './CrowdNote'
 import type { Route } from './route'
-import { queueText, saves, type StandOption, type StandProduct } from './stands'
+import { busyAround, fasterText, QUEUE, queueText, saves, type StandOption, type StandProduct } from './stands'
 import { plural } from './utils'
 
 interface Props {
@@ -30,7 +29,6 @@ interface Props {
 
 export default function StandFinder({ products, product, places, from, fromMe, options, best, chosen, route, short, onShort, onProduct, onFrom, onPick, onClose }: Props) {
   const spots = places.map((p) => ({ value: p.slug, label: p.name })).sort((a, b) => a.label.localeCompare(b.label, 'ro'))
-  const won = saves(chosen, best)
   return (
     <section aria-labelledby="h-cumpar" className="mt-4 rounded-3xl bg-surface p-4 ring-1 ring-line ring-inset">
       <div className="flex items-center justify-between gap-3">
@@ -58,29 +56,28 @@ export default function StandFinder({ products, product, places, from, fromMe, o
         <div className="mt-4 grid items-start gap-x-6 gap-y-4 lg:grid-cols-[18rem_1fr_1fr]">
           <Select label="Lângă ce loc ești?" placeholder={fromMe ? `${fromMe} (ultimul tău loc)` : 'Alege un loc'} options={spots} value={from} onChange={(e) => onFrom(e.target.value)} />
           <div>
-            <div aria-live="polite">
-              {won > 0 ? (
-                <p>
-                  La <strong>{chosen.stand.name}</strong> e {LEVELS[chosen.stand.level].label.toLowerCase()} acum, {queueText(chosen.stand.wait_minutes)}. La <strong>{best.stand.name}</strong> termini cu {plural(won, 'minut', 'minute')} mai repede.
-                </p>
-              ) : (
-                <p>Îți recomandăm <strong>{chosen.stand.name}</strong>: {chosen.walk ? `${plural(chosen.walk, 'minut', 'minute')} pe jos și ` : ''}{queueText(chosen.stand.wait_minutes)}.</p>
-              )}
-            </div>
-            {won > 0 && <Button size="sm" className="mt-2" onClick={() => onPick(best.stand.slug)}>Du-mă la {best.stand.name}</Button>}
+            <p aria-live="polite">
+              {chosen === best ? 'Cel mai repede acum: ' : ''}<strong>{chosen.stand.name}</strong>, {chosen.walk ? `${plural(chosen.walk, 'minut', 'minute')} pe jos, ` : ''}{queueText(chosen.stand, true)}.
+            </p>
+            {busyAround(chosen.stand) && <p className="mt-1 text-sm text-muted">E lume în jur, dar puțini stau la coadă aici.</p>}
+            {chosen !== best && saves(chosen, best) > 0 && (
+              <p className="mt-1 text-sm text-muted">
+                Te grăbești? La <button type="button" className="link font-semibold" onClick={() => onPick(best.stand.slug)}>{best.stand.name}</button> termini {fasterText(chosen, best)}.
+              </p>
+            )}
             {chosen.walk === undefined && <p className="mt-1 text-sm text-muted">Deocamdată am comparat doar cozile. Spune-ne lângă ce ești, ca să punem la socoteală și drumul.</p>}
             {route && <CrowdNote trip={route} short={short} onShort={onShort} />}
-            <p className="mt-1 text-xs text-muted">Cozile sunt simulate, iar produsele sunt pentru demo.</p>
+            <p className="mt-1 text-xs text-muted">Contează doar drumul și coada, la fel pentru toate standurile. Comenzile și plățile sunt simulate, iar produsele sunt pentru demo.</p>
           </div>
           <ul aria-label={`Unde găsești: ${product.name}`} className="max-h-64 divide-y divide-line overflow-y-auto rounded-2xl ring-1 ring-line ring-inset">
             {options.map((o) => (
               <li key={o.stand.slug}>
                 <button type="button" aria-pressed={o === chosen} onClick={() => onPick(o.stand.slug)} className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-subtle focus-visible:-outline-offset-3 aria-pressed:bg-subtle">
                   <span>
-                    <span className="block font-medium">{o.stand.name}{o === best && <span className="text-sm font-semibold text-primary"> · recomandat</span>}</span>
-                    <span className="block text-sm text-muted">{o.walk === 0 ? 'ești aici · ' : o.walk !== undefined && `${o.walk} min pe jos · `}{queueText(o.stand.wait_minutes)}</span>
+                    <span className="block font-medium">{o.stand.name}{o === best && <span className="text-sm font-semibold text-primary"> · cel mai repede</span>}</span>
+                    <span className="block text-sm text-muted">{o.walk === 0 ? 'ești aici · ' : o.walk !== undefined && `${o.walk} min pe jos · `}{queueText(o.stand)}</span>
                   </span>
-                  <Badge tone={LEVELS[o.stand.level].tone} className="shrink-0">{LEVELS[o.stand.level].label}</Badge>
+                  <Badge tone={QUEUE[o.stand.level].tone} className="shrink-0">{QUEUE[o.stand.level].label}</Badge>
                 </button>
               </li>
             ))}

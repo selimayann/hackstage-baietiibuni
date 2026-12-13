@@ -8,7 +8,7 @@ import MapPin from './MapPin'
 import MapScroller from './MapScroller'
 import PlanImage from './PlanImage'
 import type { Route } from './route'
-import type { Stand } from './stands'
+import { QUEUE, queueShort, type Stand } from './stands'
 import RouteLine from './RouteLine'
 import { routeFocus, startsAbove } from './routeLabels'
 
@@ -83,7 +83,7 @@ export default function FestivalMap({ places, filtered = false, selectedSlug, on
           style={{ left: `${s.map_xy[0]}%`, top: `${s.map_xy[1]}%` }}
           className="map-label pointer-events-none absolute z-[4] flex -translate-x-1/2 translate-y-3 items-center gap-1 rounded-full px-1.5 text-[11px] leading-4 font-semibold whitespace-nowrap"
         >
-          <span className="size-2 rounded-full" style={{ background: LEVELS[s.level].color }} />{s.wait_minutes} min
+          <span className="size-2 rounded-full" style={{ background: QUEUE[s.level].color }} />{queueShort(s)}
         </span>
       ))}
 

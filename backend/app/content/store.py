@@ -30,13 +30,13 @@ def _load(name: str):
 
 
 def list_places(category: str | None = None) -> list[dict]:
-    """Locurile de pe hartă. Standurile au și `now`: coada de acum (`wait_minutes`, `level`), ca asistentul să știe
+    """Locurile de pe hartă. Standurile au și `now`: coada de acum, în cuvinte (`queue`) și ca nivel, ca asistentul să știe
     unde e liber. `GET /places` nu îl trimite, pentru că telefonul ține locurile minte; harta citește `GET /stands`."""
     from app.festival import stands  # importat aici: festivalul folosește la rândul lui locurile
 
     if category and category not in CATEGORIES:
         raise Invalid(f"Categoria nu există. Alege una dintre: {', '.join(CATEGORIES)}.")
-    now = {s["slug"]: {"wait_minutes": s["wait_minutes"], "level": s["level"], "simulated": True} for s in stands.list_stands()}
+    now = {s["slug"]: {"queue": stands.queue_ro(s), "level": s["level"], "simulated": True} for s in stands.list_stands()}
     return [p | ({"now": now[p["slug"]]} if p["slug"] in now else {}) for p in base_places() if not category or p["category"] == category]
 
 
@@ -52,6 +52,12 @@ def list_products() -> list[dict]:
 
 def stand_popularity(slug: str) -> float:
     return _load("products.json")["popular"].get(slug, 1.0)
+
+
+def stand_source(slug: str) -> str:
+    """De unde știm coada: `orders`, `payments` sau `none` (fără nicio sursă, ori standul a cerut să n-o arătăm)."""
+    queue = _load("products.json")["queue"]
+    return "none" if slug in queue["none"] or slug in queue["refused"] else "payments" if slug in queue["payments"] else "orders"
 
 
 @lru_cache

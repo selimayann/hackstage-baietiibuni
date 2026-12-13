@@ -141,8 +141,13 @@ class Stand(BaseModel):
     name: str
     map_xy: tuple[float, float]
     products: list[str]
-    wait_minutes: int
-    level: Literal["ok", "busy", "crowded"]
+    source: Literal["orders", "payments", "none"]  # de unde știm coada
+    level: Literal["ok", "busy", "crowded", "unknown"]
+    wait_minutes: int | None  # doar din comenzi; plățile nu spun minutele
+    pending: int | None  # comenzi în așteptare
+    growth: float  # cu câte minute crește coada pe minut
+    expected: int  # minutele cu care o comparăm cu celelalte, cu tot cu nesiguranța
+    area: Level  # cât de plin e în jur, indiferent de coadă
 
 
 class StandsNow(BaseModel):

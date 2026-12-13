@@ -1,7 +1,6 @@
-// Owner: Onete. Pe fișa unui stand: cât de aglomerat e acum și unde găsești același lucru mai repede.
-import { LEVELS } from '../festival/levels'
+// Owner: Onete. Pe fișa unui stand: cât e coada acum și, mai discret, unde găsești același lucru mai repede.
 import { Badge } from '../ui'
-import { queueText, saves, type StandOption, type StandProduct } from './stands'
+import { busyAround, fasterText, QUEUE, queueText, saves, type StandOption, type StandProduct } from './stands'
 
 interface Props {
   product: StandProduct
@@ -12,29 +11,27 @@ interface Props {
 }
 
 export default function StandNote({ product, chosen, options, onPick }: Props) {
-  const { level, wait_minutes } = chosen.stand
-  const better = level === 'ok' ? [] : options.filter((o) => saves(chosen, o)).slice(0, 2)
+  const { stand } = chosen
+  const faster = stand.level === 'ok' ? [] : options.filter((o) => saves(chosen, o)).slice(0, 2)
   return (
-    <div className="mt-3">
-      <p className="flex flex-wrap items-center gap-2 text-sm">
-        <Badge tone={LEVELS[level].tone}>{LEVELS[level].label}</Badge> {queueText(wait_minutes)} <span className="text-muted">(simulat)</span>
+    <div className="mt-3 text-sm">
+      <p className="flex flex-wrap items-center gap-2">
+        <Badge tone={QUEUE[stand.level].tone}>{QUEUE[stand.level].label}</Badge>
+        {stand.source !== 'none' && <span>{queueText(stand, true)} <span className="text-muted">(simulat)</span></span>}
       </p>
-      {better.length > 0 && (
-        <>
-          <p className="mt-2 text-sm font-semibold">{product.name}, mai repede:</p>
-          <ul className="mt-1 space-y-1">
-            {better.map((o) => (
-              <li key={o.stand.slug}>
-                <button type="button" onClick={() => onPick(o.stand.slug)} className="w-full rounded-xl px-3 py-2 text-left text-sm ring-1 ring-line-strong ring-inset hover:bg-subtle">
-                  <span className="font-semibold">{o.stand.name}</span>
-                  <span className="block text-muted">{o.walk} min pe jos, {queueText(o.stand.wait_minutes)}. Câștigi {saves(chosen, o)} min</span>
-                </button>
+      {busyAround(stand) && <p className="mt-1 text-muted">E lume în jur, dar puțini stau la coadă aici.</p>}
+      {faster.length > 0 && (
+        <div className="mt-2 text-muted">
+          <p>Te grăbești? {product.name} și la:</p>
+          <ul>
+            {faster.map((o) => (
+              <li key={o.stand.slug} className="py-0.5">
+                <button type="button" onClick={() => onPick(o.stand.slug)} className="link min-h-6 font-semibold">{o.stand.name}</button>, {o.walk} min pe jos, {fasterText(chosen, o)}
               </li>
             ))}
           </ul>
-        </>
+        </div>
       )}
-      {level !== 'ok' && better.length === 0 && <p className="mt-1 text-sm text-muted">Nu găsești mai repede în altă parte acum.</p>}
     </div>
   )
 }

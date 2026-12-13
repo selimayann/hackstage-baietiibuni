@@ -18,9 +18,15 @@
     {"slug": "bere", "name": "Bere", "aliases": ["beer", "bere la draft"], "adults_only": true, "cold": true, "stands": ["ursus-cooler", "ursus-sport-bar", "ursus-beer-station", "ursus-remix", "tuborg"]},
     {"slug": "cocktail", "name": "Cocktailuri", "aliases": ["cocktail", "cocktailuri"], "adults_only": true, "cold": true, "stands": ["nuba-2", "southside", "cocktail-bar-plus-kiss-fm"]}
   ],
+  "_comment_queue": "De unde știm coada. `payments`: standul are doar plăți cu brățara; `none`: nu are nicio sursă; `refused`: a cerut să nu-i arătăm coada. Restul au un sistem de comenzi.",
+  "queue": {
+    "payments": ["bulevard-doner", "texas-bbq", "vitium-burgers", "pizza-mafia", "tacobell", "cartofisserie-2", "japanos", "famous-waffles-2", "cannoleria", "bg-5", "pick-up-coffee", "tuborg", "ursus-remix", "bar-8", "bar-9", "vending-machines", "vending-machines-2"],
+    "none": ["seray-shaorma", "plescavita", "eat-here-donuts-2", "southside"],
+    "refused": ["domino-s"]
+  },
   "popular": {
     "shaormeria-baneasa": 1.4, "la-mici": 1.4, "kfc": 1.35, "burgr-factory": 1.25, "domino-s": 1.2, "kaf": 1.25, "taco-bell": 1.2,
     "bar-2": 1.15, "bar-6": 1.3, "5-to-go-2": 1.2, "american-ice-cream": 1.2, "ursus-cooler": 1.2,
-    "vending-machines": 0.5, "vending-machines-2": 0.5, "plescavita": 0.85, "seray-shaorma": 0.85, "bar-9": 0.8, "bar-5": 0.85
+    "vending-machines": 0.5, "vending-machines-2": 0.5, "plescavita": 0.85, "seray-shaorma": 0.85, "bar-9": 0.8, "bar-5": 0.85, "trenta-pizza": 0.6, "splendid-chicken": 0.7
   }
 }
