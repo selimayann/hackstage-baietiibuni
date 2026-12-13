@@ -288,7 +288,7 @@ if args.events:
     new_artists = sorted({a for e in events for a in e.get("artists", [])})
     products = [p for p in store.products.values() if p.get("event_slug") in {e["slug"] for e in events}
                 and not p.get("needs_selection")]
-    n_orders = max(50, len(fans) // 2) * len(events)
+    n_orders = max(50, len(fans) * 2 // 5) * len(events)
     t = step(f"{n_orders} comenzi la {', '.join(e['title'] for e in events)}")
     made, codes_by_user, refused = [], {}, 0
     for n in range(n_orders):
@@ -339,15 +339,15 @@ if args.events:
     t = step(f"urmăriri și voturi pentru {len(new_artists)} artiști noi")
     follows = votes = 0
     cities = [c["city"] for c in community.cities()]
-    for u in rnd.sample(fans, int(len(fans) * 0.65)):
+    for u in rnd.sample(fans, int(len(fans) * 0.4)):   # fiecare operație trece prin aplicație: pe Supabase ~2 s
         user = auth.get_user(u["id"])
-        for a in rnd.sample(new_artists, min(len(new_artists), rnd.randint(1, 5))):
+        for a in rnd.sample(new_artists, min(len(new_artists), rnd.randint(1, 3))):
             try:
                 community.follow(user, a, True)
                 follows += 1
             except Exception:
                 pass
-        if cities and rnd.random() < 0.45:
+        if cities and rnd.random() < 0.3:
             try:
                 community.vote(rnd.choice(new_artists), rnd.choice(cities), user)
                 votes += 1
