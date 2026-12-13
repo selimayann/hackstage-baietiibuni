@@ -355,14 +355,16 @@ def test_minorul_nu_poate_cumpara_alcool_iar_parintele_il_alimenteaza():
 def test_abonarea_da_acces_si_puncte_o_singura_data():
     c, u = account()
     tiers = TestClient(app).get(f"/api/artists/{ARTIST}/tiers").json()
-    assert len(tiers) >= 1 and tiers[0]["artist_slug"] == ARTIST and tiers[0]["perks"]
-    first, last = tiers[0]["id"], tiers[-1]["id"]
+    # abonarea e gratuită: un singur nivel, fără preț, cu toate beneficiile
+    assert len(tiers) == 1 and tiers[0]["artist_slug"] == ARTIST and tiers[0]["perks"]
+    assert tiers[0]["price_month"] == 0 and tiers[0]["name"] == subscriptions.FREE_NAME
+    first, last = tiers[0]["id"], "un-nivel-vechi"
     assert TestClient(app).get("/api/artists/nu-exista/tiers").status_code == 404
     assert TestClient(app).post(f"/api/artists/{ARTIST}/subscribe", json={"tier_id": first}).status_code == 401
-    assert c.post(f"/api/artists/{ARTIST}/subscribe", json={"tier_id": "aur"}).status_code == 404
+    assert c.post("/api/artists/nu-exista/subscribe").status_code == 404
     assert subscriptions.is_subscribed(u["id"], ARTIST) is False and subscriptions.is_subscribed(None, ARTIST) is False
 
-    sub = c.post(f"/api/artists/{ARTIST}/subscribe", json={"tier_id": first}).json()
+    sub = c.post(f"/api/artists/{ARTIST}/subscribe").json()  # fără nivel și fără plată
     assert sub["active"] is True and sub["tier_id"] == first
     assert subscriptions.is_subscribed(u["id"], ARTIST) and u["id"] in subscriptions.subscribers(ARTIST)
     assert c.get("/api/me/points").json()["balance"] == points.SUBSCRIPTION
@@ -370,7 +372,7 @@ def test_abonarea_da_acces_si_puncte_o_singura_data():
     c.delete(f"/api/artists/{ARTIST}/subscribe")
     assert not subscriptions.is_subscribed(u["id"], ARTIST) and u["id"] not in subscriptions.subscribers(ARTIST)
     c.post(f"/api/artists/{ARTIST}/subscribe", json={"tier_id": last})  # reabonarea nu mai dă puncte
-    assert c.get("/api/me/subscriptions").json()[0]["tier_id"] == last
+    assert c.get("/api/me/subscriptions").json()[0]["tier_id"] == first  # un nivel vechi, trimis de o aplicație deschisă dinainte, e tot abonarea gratuită
     assert c.get("/api/me/points").json()["balance"] == points.SUBSCRIPTION
 
 
@@ -525,7 +527,7 @@ def test_un_artist_fara_hub_nu_are_abonamente():
     c, _ = account()
     slug = next(s for s in store.artists if not TestClient(app).get(f"/api/artists/{s}/tiers").json())
     r = c.post(f"/api/artists/{slug}/subscribe", json={"tier_id": "orice"})
-    assert r.status_code == 404 and "nu are încă abonamente" in r.json()["detail"]
+    assert r.status_code == 404 and "nu are încă abonare" in r.json()["detail"]
 
 
 def test_mesajul_artistului_ajunge_la_abonati_ca_notificare(monkeypatch):

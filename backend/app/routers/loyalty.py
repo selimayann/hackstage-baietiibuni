@@ -68,8 +68,9 @@ def list_tiers(slug: str) -> list[dict]:
 
 
 @router.post("/artists/{slug}/subscribe")
-def subscribe(slug: str, body: SubscribeBody, user: dict = Depends(auth.require_user)) -> dict:
-    return subscriptions.subscribe(user, slug, body.tier_id)
+def subscribe(slug: str, body: SubscribeBody | None = None, user: dict = Depends(auth.require_user)) -> dict:
+    """Abonare gratuită: fără plată și fără nivel de ales."""
+    return subscriptions.subscribe(user, slug)
 
 
 @router.delete("/artists/{slug}/subscribe")

@@ -268,7 +268,13 @@ def _points_const(name: str, default: int) -> int:
 
 def tiers(artist_slug: str) -> list[dict]:
     """Nivelurile de abonament ale artistului (din community.json). Ayan le poate folosi la `/artists/{slug}/tiers`."""
-    return [{**t, "artist_slug": artist_slug} for t in _seed.get(artist_slug, {}).get("tiers", [])]
+    found = [{**t, "artist_slug": artist_slug} for t in _seed.get(artist_slug, {}).get("tiers", [])]
+    try:  # abonarea e gratuită, cu un singur nivel (Ayan, 13 dec): nivelurile cu preț din date se strâng într-unul
+        from app.core import subscriptions  # type: ignore[attr-defined]
+
+        return subscriptions.free(found, artist_slug)
+    except (ImportError, AttributeError):
+        return found
 
 
 def posts(artist_slug: str) -> list[dict]:

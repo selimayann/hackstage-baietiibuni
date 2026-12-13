@@ -607,7 +607,8 @@ class BandPayBody(BaseModel):
 
 
 class SubscribeBody(BaseModel):
-    tier_id: str = Field(min_length=1, max_length=40)
+    # abonarea e gratuită, cu un singur nivel: câmpul nu mai alege nimic, e primit doar pentru aplicațiile deschise dinainte
+    tier_id: str | None = Field(default=None, max_length=40)
 
 
 class ReferralBody(BaseModel):
