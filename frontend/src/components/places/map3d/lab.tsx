@@ -10,6 +10,9 @@ const page = window as unknown as { lab?: Root }
 page.lab ??= createRoot(document.getElementById('root')!)
 function Lab() {
   const [planet, setPlanet] = useState(() => new URLSearchParams(location.search).get('planeta') ?? 'valuri')
-  return <Explorer planet={planet} onPlanet={setPlanet} debug className="h-dvh" />
+  const [group, setGroup] = useState<string | null>(null)
+  const [crowd, setCrowd] = useState(false)
+  const [query, setQuery] = useState('')
+  return <Explorer planet={planet} onPlanet={setPlanet} group={group} onGroup={setGroup} crowd={crowd} onCrowd={setCrowd} query={query} onQuery={setQuery} debug className="h-dvh" />
 }
 page.lab.render(<StrictMode><Lab /></StrictMode>)

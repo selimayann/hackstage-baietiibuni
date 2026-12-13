@@ -509,7 +509,8 @@ export class FestivalScene {
     this.renderer.setSize(w, h)
     this.bloom.setSize(Math.round(w * this.ratio), Math.round(h * this.ratio))
     this.camera.aspect = w / h
-    this.camera.updateProjectionMatrix()
+    // cadrul e ridicat puțin: sus ar rămâne doar cer, iar jos stă fișa locului
+    this.camera.setViewOffset(w, h, 0, h * 0.09, w, h)
     this.scale.value = (h * this.ratio) / Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) / 2
   }
   /** Pe un dispozitiv slab scădem întâi rezoluția, apoi strălucirea, nu cadrele. Prima secundă nu se pune: atunci se pregătesc materialele. */
