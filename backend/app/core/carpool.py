@@ -978,7 +978,8 @@ def book(user: dict, ride_id: str, seats: int = 1) -> dict:
             "id": secrets.token_urlsafe(9), "ride_id": ride["id"], "driver_id": ride["driver_id"],
             "passenger_id": user["id"], "seats": seats, "total": total,
             "status": "confirmed" if ride["instant"] else "pending",
-            "pin": f"{secrets.randbelow(10000):04d}", "created_at": _iso(_now()), "rating": None,
+            # #311: codul de urcare are 6 cifre (codurile vechi, de 4, rămân bune)
+            "pin": f"{secrets.randbelow(1_000_000):06d}", "created_at": _iso(_now()), "rating": None,
         }
         docstore.put(BOOKINGS, b["id"], b)
     who = user["first_name"]
@@ -1065,23 +1066,57 @@ def cancel_ride(user: dict, ride_id: str) -> dict:
     return mine(user)
 
 
+BOARD_FAILS = "core.carpool.board_fails"
+MAX_BOARD_FAILS = 5  # #311: după atâtea coduri greșite pe o cursă, șoferul nu mai poate încerca
+
+
 def board(user: dict, ride_id: str, pin: str) -> dict:
-    """Șoferul introduce codul de urcare spus de pasager. Abia acum îi ajung banii."""
+    """Șoferul introduce codul de urcare spus de pasager. Abia acum îi ajung banii.
+
+    #311: codul nu se poate ghici încercând: după 5 coduri greșite pe cursă, urcarea cu cod se blochează, iar
+    pasagerii o confirmă ei din aplicație („Am urcat”, `passenger_board`)."""
     pin = re.sub(r"\D", "", str(pin or ""))
     with _lock:
         ride = _get_ride(ride_id)
         if ride["driver_id"] != user["id"]:
             raise NotFound("Cursa nu există.")
-        b = next((x for x in docstore.find(BOOKINGS, ride_id=ride["id"], status="confirmed") if x["pin"] == pin), None)
-        if not pin or not b:
-            raise Invalid("Codul nu e al niciunui pasager confirmat la cursa asta.")
+        fails = int((docstore.get(BOARD_FAILS, ride["id"]) or {}).get("count", 0))
+        if fails >= MAX_BOARD_FAILS:
+            raise Conflict("Prea multe coduri greșite la cursa asta. Pasagerii confirmă acum urcarea din aplicația lor.")
+        b = next((x for x in docstore.find(BOOKINGS, ride_id=ride["id"], status="confirmed")
+                  if pin and secrets.compare_digest(x["pin"], pin)), None)
+        if not b:
+            docstore.put(BOARD_FAILS, ride["id"], {"count": fails + 1, "at": _iso(_now())})
+            left = MAX_BOARD_FAILS - fails - 1
+            raise Invalid("Codul nu e al niciunui pasager confirmat la cursa asta."
+                          + (f" Mai poți încerca de {left} ori." if left else " Urcarea cu cod s-a blocat: pasagerii o confirmă din aplicație."))
         b["status"], b["boarded_at"] = "boarded", _iso(_now())
         docstore.put(BOOKINGS, b["id"], b)
-    wallet.credit(user["id"], b["total"], f"Cursa {_label(ride)}: {b['seats']} loc(uri)")
-    notifications.notify(b["passenger_id"], "system", "Drum bun",
-                         "Șoferul ți-a confirmat urcarea. La sosire, dă-i o notă: îi ajută pe ceilalți fani.",
-                         link=_link(ride))
+    _pay_driver(user["id"], ride, b)
     return mine(user)
+
+
+def passenger_board(user: dict, booking_id: str) -> dict:
+    """Pasagerul confirmă singur că a urcat („Am urcat”): banii ajung la șofer fără cod. Merge oricând, și după
+    ce urcarea cu cod s-a blocat (#311)."""
+    with _lock:
+        b = _get_booking(booking_id)
+        if b["passenger_id"] != user["id"]:
+            raise NotFound("Rezervarea nu există.")
+        if b["status"] != "confirmed":
+            raise Conflict("Urcarea se confirmă doar pentru o rezervare confirmată, încă neurcată.")
+        ride = _get_ride(b["ride_id"])
+        b["status"], b["boarded_at"], b["boarded_by"] = "boarded", _iso(_now()), "passenger"
+        docstore.put(BOOKINGS, b["id"], b)
+    _pay_driver(ride["driver_id"], ride, b)
+    return mine(user)
+
+
+def _pay_driver(driver_id: int, ride: dict, b: dict) -> None:
+    wallet.credit(driver_id, b["total"], f"Cursa {_label(ride)}: {b['seats']} loc(uri)")
+    notifications.notify(b["passenger_id"], "system", "Drum bun",
+                         "Urcarea e confirmată. La sosire, dă-i o notă șoferului: îi ajută pe ceilalți fani.",
+                         link=_link(ride))
 
 
 def rate(user: dict, booking_id: str, stars: int, comment: str | None = None) -> dict:

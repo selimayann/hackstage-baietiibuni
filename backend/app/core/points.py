@@ -20,7 +20,7 @@ import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from sqlalchemy import func, insert, select
+from sqlalchemy import func, insert, or_, select
 from sqlalchemy.exc import IntegrityError
 
 from app.core import db, docstore, notifications
@@ -62,7 +62,8 @@ def _totals(user_id: int, conn) -> tuple[int, int]:
     p = db.points_ledger
     bal = conn.execute(select(func.coalesce(func.sum(p.c.amount), 0)).where(p.c.user_id == user_id)).scalar() or 0
     life = conn.execute(select(func.coalesce(func.sum(p.c.amount), 0)).where(
-        p.c.user_id == user_id, p.c.amount > 0)).scalar() or 0
+        # punctele luate înapoi la un bilet rambursat (#219) scad și din total, nu doar din sold
+        p.c.user_id == user_id, or_(p.c.amount > 0, p.c.reason == "purchase"))).scalar() or 0
     return int(bal), int(life)
 
 
@@ -98,6 +99,18 @@ def award(user_id: int, reason: str, amount: int, description: str, once_key: st
         # aplicația nu mai arată numele nivelurilor (#201): anunțul spune pragul de puncte trecut
         notifications.notify(user_id, "points", f"Ai trecut de {dict(LEVELS)[after]} de puncte",
                              "Punctele tale deschid recompense noi.", link="/puncte")
+
+
+def take_back_order(user_id: int, number: str, kept: float) -> None:
+    """#219: la un bilet rambursat, comanda rămâne doar cu partea `kept` (0–1) din punctele primite pe ea.
+    Punctele deja cheltuite lasă soldul pe minus: altfel cumpărarea și rambursarea ar da puncte pe gratis."""
+    p = db.points_ledger
+    with store.engine.connect() as conn:
+        rows = conn.execute(select(p.c.amount).where(
+            p.c.user_id == user_id, p.c.reason == "purchase",
+            or_(p.c.description == f"Comanda {number}", p.c.description == f"Comanda {number}: bilet rambursat"))).scalars().all()
+    earned, now = sum(a for a in rows if a > 0), sum(rows)
+    award(user_id, "purchase", min(0, int(earned * kept + 1e-9) - now), f"Comanda {number}: bilet rambursat")
 
 
 def award_once_per_day(user_id: int, reason: str, amount: int, description: str) -> bool:

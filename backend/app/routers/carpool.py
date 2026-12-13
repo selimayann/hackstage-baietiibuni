@@ -168,6 +168,12 @@ def carpool_board(ride_id: str, body: BoardBody, user: dict = Depends(auth.requi
     return carpool.board(user, ride_id, body.pin)
 
 
+@router.post("/carpool/bookings/{booking_id}/board")
+def carpool_passenger_board(booking_id: str, user: dict = Depends(auth.require_user)):
+    """#311: pasagerul confirmă singur că a urcat; banii ajung la șofer."""
+    return carpool.passenger_board(user, booking_id)
+
+
 @router.post("/carpool/bookings/{booking_id}/decide")
 def carpool_decide(booking_id: str, body: DecideBody, user: dict = Depends(auth.require_user)):
     return carpool.decide(user, booking_id, body.accept)

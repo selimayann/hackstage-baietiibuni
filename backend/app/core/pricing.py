@@ -11,7 +11,10 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from app.core.errors import Invalid
 
-FEE_LABELS = {"issuing": "Comision emitere bilet", "booking": "Comision rezervare", "platform": "Comision platformă"}
+FEE_LABELS = {"issuing": "Comision emitere bilet", "booking": "Comision rezervare", "platform": "Comision platformă",
+              "insurance": "Asigurarea biletelor"}
+
+INSURANCE_PERCENT = 5  # #219: opțională, oprită din start; banii înapoi dacă nu mai poți veni
 
 COUPONS = {
     "VARA10": {"percent": 10, "label": "10% reducere de vară"},
@@ -112,6 +115,19 @@ def totals(lines: list[dict], coupon: str | None) -> dict:
     discount = coupon_discount(coupon, subtotal, sum(l["qty"] for l in lines))
     grand = r2(subtotal + sum(f["amount"] for f in fees) - discount)
     return {"subtotal_base": subtotal, "fees": fees, "discount": discount, "installment_fee": 0.0, "grand_total": grand}
+
+
+def insurance_amount(insurable: float, tot: dict) -> float:
+    """Asigurarea: un procent din cât se plătește pe biletele la evenimente (după reducere), rotunjit la leu."""
+    listed = tot["grand_total"] + tot["discount"]
+    if insurable <= 0 or listed <= 0:
+        return 0.0
+    return max(1.0, round_to(insurable * tot["grand_total"] / listed * INSURANCE_PERCENT / 100, 1))
+
+
+def with_insurance(tot: dict, amount: float) -> dict:
+    fee = {"type": "insurance", "label": FEE_LABELS["insurance"], "amount": amount}
+    return {**tot, "fees": [*tot["fees"], fee], "grand_total": r2(tot["grand_total"] + amount)}
 
 
 def installment_options(products: list[dict], tot: dict) -> list[dict]:

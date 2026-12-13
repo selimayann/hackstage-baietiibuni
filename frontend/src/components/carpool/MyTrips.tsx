@@ -3,8 +3,7 @@ import { ArrowRight, ExternalLink, Flag, ParkingSquare, Phone, Share2, Star } fr
 import { useState } from 'react'
 import {
   boardPassenger, cancelBooking, cancelRide, decideBooking, rateRide, reportRide,
-  type MyBooking, type MyCarpool, type MyRide, type RideKind,
-} from '../../api/carpool'
+  type MyBooking, type MyCarpool, type MyRide, type RideKind, confirmBoarded } from '../../api/carpool'
 import { Badge, Button, Card, cn, Dialog, EmptyState, Input } from '../ui'
 import { toast } from '../ui/Toast'
 import { DriverLine } from './RideCard'
@@ -97,6 +96,11 @@ function BookingCard({ b, onChange }: { b: MyBooking; onChange: (mine: MyCarpool
             <p className="text-sm text-muted">Codul tău de urcare</p>
             <p className="font-display text-4xl tracking-[0.2em] text-ink">{b.pin}</p>
             <p className="mt-1 text-sm text-muted">Spune-i-l șoferului abia când urci: atunci îi ajung banii.</p>
+            {/* #311: sau confirmi tu, fără cod (merge și dacă urcarea cu cod s-a blocat după prea multe greșeli) */}
+            <Button size="sm" variant="secondary" className="mt-3" loading={busy === 'urcat'}
+              onClick={() => void run('urcat', () => confirmBoarded(b.id), 'Urcarea e confirmată: banii au ajuns la șofer')}>
+              Am urcat în mașină
+            </Button>
           </div>
           <div className="space-y-2 rounded-2xl bg-subtle p-4 text-sm">
             {b.ride.plate && <p className="text-muted">Mașina: <strong className="text-ink">{b.ride.plate}</strong>. Verifică numărul înainte să urci.</p>}
@@ -183,9 +187,9 @@ function RideRow({ ride, onChange }: { ride: MyRide; onChange: (mine: MyCarpool)
       ) : open && <p className="text-sm text-muted">Încă nu a rezervat nimeni.</p>}
       {open && waiting && (
         <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); void run('board', () => boardPassenger(ride.id, pin), 'Pasager urcat: banii au intrat în portofel').then(() => setPin('')) }}>
-          <Input label="Codul de urcare al pasagerului" inputMode="numeric" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+          <Input label="Codul de urcare al pasagerului" inputMode="numeric" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
             hint="Ți-l spune când urcă. Atunci îți intră banii." className="max-w-40" />
-          <Button type="submit" size="sm" loading={busy === 'board'} disabled={pin.length !== 4}>Confirmă urcarea</Button>
+          <Button type="submit" size="sm" loading={busy === 'board'} disabled={pin.length !== 4 && pin.length !== 6}>Confirmă urcarea</Button>
         </form>
       )}
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}

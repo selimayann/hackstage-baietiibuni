@@ -157,7 +157,7 @@ def test_rezervare_cod_de_urcare_bani_la_sofer_si_nota():
     mine = fan.post(f"/api/carpool/rides/{rid}/book", json={"seats": 2})
     assert mine.status_code == 200, mine.text
     b = mine.json()["bookings"][0]
-    assert b["status"] == "confirmed" and b["total"] == 60 and len(b["pin"]) == 4 and b["ride"]["plate"] == "B123ABC"
+    assert b["status"] == "confirmed" and b["total"] == 60 and len(b["pin"]) == 6 and b["ride"]["plate"] == "B123ABC"
     assert balance(fan) == 440 and balance(driver) == 0                 # banii stau până la urcare
     assert fan.post(f"/api/carpool/rides/{rid}/book", json={"seats": 1}).status_code == 409    # are deja loc
     assert TestClient(app).get("/api/carpool/rides").json()[0]["seats_left"] == 1

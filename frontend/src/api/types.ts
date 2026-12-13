@@ -3,7 +3,7 @@
 
 export type ISODate = string
 
-export type FeeType = 'issuing' | 'booking' | 'platform'
+export type FeeType = 'issuing' | 'booking' | 'platform' | 'insurance'
 export interface Fee {
   type: FeeType
   label: string
@@ -122,6 +122,8 @@ export interface Cart {
   warnings: string[]
   /** gol dacă vreun produs din coș nu permite rate */
   installment_options: InstallmentOption[]
+  /** asigurarea biletelor la evenimente: opțională, oprită din start; `amount` = cât costă pentru coșul de acum */
+  insurance: { available: boolean; percent: number; amount: number; selected: boolean }
 }
 
 export interface Contact {
@@ -164,6 +166,12 @@ export interface Ticket {
   run_id?: string | null
   /** autobuze: locul numerotat. Cu `run_id` și fără `seat`, biletul e „în picioare”. */
   seat?: string | null
+  /** cumpărat cu asigurare */
+  insured?: boolean
+  /** banii se mai pot cere înapoi pe asigurare (doar pentru cumpărător) */
+  refundable?: boolean
+  /** categoria superioară la care poate trece biletul, cu diferența de plată; null dacă nu se poate */
+  upgrade?: { to_sku: string; to_name: string; price_diff: number } | null
 }
 
 export interface Order {
@@ -176,6 +184,7 @@ export interface Order {
   payment_method: PaymentMethod
   installments?: { count: number; schedule: { due_date: string; amount: number }[] }
   tickets: Ticket[]
+  insured?: boolean
   /** Tokenul comenzii. Îl ține minte clientul (src/api/client.ts); paginile nu au nevoie de el. */
   access_token?: string | null
 }
@@ -762,6 +771,31 @@ export interface SafetyAlert {
   predicted_for: ISODate
   created_at: ISODate
 }
+
+/** un produs căutat la standuri (GET /stands) */
+export interface StandProduct { slug: string; name: string; adults_only: boolean }
+
+/** Un stand și coada de acum (simulată). `slug` e și locul de pe hartă. */
+export interface Stand {
+  slug: string
+  name: string
+  map_xy: [number, number]
+  /** slug-urile produselor; primul e cel principal */
+  products: string[]
+  /** de unde știm coada; `none`: standul n-are cum s-o spună sau nu vrea s-o arate */
+  source: 'orders' | 'payments' | 'none'
+  level: 'ok' | 'busy' | 'crowded' | 'unknown'
+  /** doar din comenzi */
+  wait_minutes: number | null
+  pending: number | null
+  /** cu câte minute crește coada pe minut */
+  growth: number
+  /** minutele cu care o comparăm cu celelalte, cu tot cu nesiguranța */
+  expected: number
+  /** cât de plin e în jur, indiferent de coadă */
+  area: CrowdLevel
+}
+export interface StandsNow { products: StandProduct[]; stands: Stand[] }
 
 /** Datele sunt SIMULATE (nu avem senzori reali). */
 export interface LiveStatus {

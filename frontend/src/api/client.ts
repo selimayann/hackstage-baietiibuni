@@ -20,6 +20,7 @@ import type {
   GateEventKind,
   GateOverview,
   LiveStatus,
+  StandsNow,
   Lodging,
   ModerationResult,
   PointsSummary,
@@ -126,6 +127,9 @@ export const updateCartItem = (id: string, uid: string, qty: number) =>
 export const removeCartItem = (id: string, uid: string) => api<Cart>(`/cart/${id}/items/${uid}`, { method: 'DELETE' })
 export const applyCoupon = (id: string, code: string) => api<Cart>(`/cart/${id}/coupon`, post({ code }))
 export const removeCoupon = (id: string) => api<Cart>(`/cart/${id}/coupon`, { method: 'DELETE' })
+/** asigurarea biletelor din coș: linia apare în `totals.fees` */
+export const setCartInsurance = (id: string, selected: boolean) =>
+  api<Cart>(`/cart/${id}/insurance`, { method: 'PUT', body: JSON.stringify({ selected }) })
 export const extendHold = (id: string) => api<Cart>(`/cart/${id}/extend`, post())
 
 // Checkout mock și bilete (Ayan)
@@ -178,6 +182,12 @@ export const getOrder = (number: string, token?: string) =>
 export const getTicket = (code: string) => api<Ticket>(`/tickets/${code}`, withToken(readTokens().tickets[code.toUpperCase()]))
 export const personalizeTicket = (code: string, holder_name: string) =>
   api<Ticket>(`/tickets/${code}/personalize`, withToken(readTokens().tickets[code.toUpperCase()], post({ holder_name })))
+/** Trece biletul la categoria superioară (`Ticket.upgrade`); diferența e plătită simulat. */
+export const upgradeTicket = (code: string, to_sku: string) =>
+  api<Ticket>(`/tickets/${code}/upgrade`, withToken(readTokens().tickets[code.toUpperCase()], post({ to_sku })))
+/** Banii înapoi pe asigurare, în portofel; biletul se anulează. */
+export const refundTicket = (code: string) =>
+  api<Ticket>(`/tickets/${code}/refund`, withToken(readTokens().tickets[code.toUpperCase()], post()))
 /** Check-in online, făcut de cumpărător. */
 export const checkinTicket = (code: string) =>
   api<Ticket>(`/tickets/${code}/checkin`, withToken(readTokens().tickets[code.toUpperCase()], post()))
@@ -502,6 +512,8 @@ export const getTrips = (f: { date?: string; from?: string } = {}) => api<Transp
 export const getLodging = () => api<Lodging[]>('/lodging') // public
 /** harta live pentru vizitatori: aglomerație pe zone și avertizări */
 export const getLive = () => api<LiveStatus>('/live') // public
+/** ce se vinde la standuri și cât se stă la coadă acum (simulat) */
+export const getStands = () => api<StandsNow>('/stands') // public
 /** tabloul organizatorului, cu estimarea pe 30 de minute (rol `organizer`) */
 export const getOrganizerLive = () => api<LiveStatus>('/organizer/live')
 /** demo: pornește un scenariu simulat (rol `organizer`) */
