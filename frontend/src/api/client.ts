@@ -207,7 +207,8 @@ export const chat = (messages: ChatMessage[], cart_id?: string) =>
   api<ChatResponse>('/assistant/chat', post({ messages, cart_id }))
 
 /** Ce îi spune Helios fără să fie întrebat: concertul care începe în 45 de minute (null = nimic curând). */
-export const getHeliosNudge = () => api<{ show: HeliosShowNudge | null }>('/assistant/nudge')
+export const getHeliosNudge = () =>
+  api<{ show: HeliosShowNudge | null; bus?: { id: string; text: string; prompt: string; to: string; minutes: number } | null }>('/assistant/nudge')
 export interface HeliosShowNudge {
   id: string
   text: string

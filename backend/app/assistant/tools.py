@@ -16,7 +16,7 @@ import logging
 import os
 import re
 from dataclasses import dataclass, field
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable
 from zoneinfo import ZoneInfo
 
@@ -66,7 +66,8 @@ ROUTES: dict[str, tuple[str, str]] = {
     "reduceri": ("/reduceri", "reducerile primite"),
     "puncte": ("/puncte", "punctele și recompensele"),
     "comunitate": ("/comunitate", "artiștii urmăriți și postările lor"),
-    "transport": ("/transport", "autobuzul spre festival"),
+    "transport": ("/drum", "autobuzele spre festival și înapoi, cu rezervare și locul live (și carpooling)"),
+    "drum": ("/drum", "autobuzele spre festival și înapoi, cu rezervare și locul live (și carpooling)"),
     "cazare": ("/cazare", "cazările verificate"),
     "notificari": ("/notificari", "notificările"),
     "intrebari": ("/intrebari-frecvente", "întrebările frecvente"),
@@ -353,6 +354,57 @@ TOOLS: list[dict] = [
                 },
                 "limit": {"type": "integer", "minimum": 1, "maximum": 10, "description": "Câte momente din „next”. Implicit 5."},
             },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "bus_departures",
+        "description": (
+            "Autobuzele WAVEZ spre festival (direction=to) și înapoi după concert (direction=back), pe două linii prin "
+            "stațiuni: Nord (Mamaia, Constanța, Eforie Nord, Eforie Sud) și Sud (Vama Veche, 2 Mai, Mangalia, Saturn, "
+            "Venus, Neptun, Olimp). Întoarce plecările următoare din stația omului: ora la stație, ora de sosire, câte "
+            "autobuze (mai multe la orele aglomerate), scaunele rezervabile și locurile în picioare rămase, prețurile "
+            "(scaun rezervat = dublu, nerezervat = prețul stației, în picioare = jumătate, doar din stațiile la cel mult "
+            "30 de minute). Rezervarea se face până cu o oră înainte; nerezervatul merge pe orice cursă a zilei."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "stop": {"type": "string", "description": "stația, de exemplu „Eforie Sud” sau „mangalia”"},
+                "direction": {"type": "string", "enum": ["to", "back"]},
+                "day": {"type": "string", "description": "AAAA-LL-ZZ; lipsă = azi"},
+                "after": {"type": "string", "description": "HH:MM: doar plecările de la ora asta încolo (de exemplu 17:00 sau 23:30)"},
+            },
+            "required": ["stop", "direction"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "my_bus",
+        "description": (
+            "Biletele de autobuz ale omului logat: cursa, stația, locul, și când ajunge autobuzul în stația lui (după "
+            "GPS-ul șoferului sau după orar), plus unde e acum autobuzul. Pentru „unde e autobuzul meu?”."
+        ),
+        "input_schema": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
+    {
+        "name": "book_bus",
+        "description": (
+            "Pregătește rezervarea unui loc de autobuz: pune un buton care deschide rezervarea completată (cursa, "
+            "stația, felul locului); omul alege locul pe schemă și plătește el. Folosește run_id din bus_departures. "
+            "kind: reserved (scaun numerotat), free (nerezervat, fără run_id, cu day), standing (în picioare)."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "stop": {"type": "string"},
+                "direction": {"type": "string", "enum": ["to", "back"]},
+                "kind": {"type": "string", "enum": ["reserved", "free", "standing"]},
+                "run_id": {"type": "string"},
+                "day": {"type": "string"},
+                "label": {"type": "string", "description": "textul butonului, de exemplu „Rezervă: 17:50 din Eforie Sud”"},
+            },
+            "required": ["stop", "direction", "kind", "label"],
             "additionalProperties": False,
         },
     },
@@ -827,3 +879,90 @@ def next_show(user_id: int | None = None) -> dict | None:
         "starts_in": minutes,
         "walk_minutes": walk,
     }
+
+
+# ------------------------------------------------------------ autobuzele (Robert, /drum)
+
+
+def _bus_stop(name: str) -> tuple[str, dict]:
+    """Stația după nume sau slug, fără diacritice și majuscule. Întoarce (linia, stația)."""
+    import unicodedata
+
+    from app.buses import schedule as bus_sc
+
+    def plain(x: str) -> str:
+        return "".join(c for c in unicodedata.normalize("NFD", x.lower()) if unicodedata.category(c) != "Mn").replace("-", " ")
+
+    want = plain(name or "")
+    for ln in bus_sc.data()["lines"]:
+        for st in ln["stops"]:
+            if plain(st["slug"]) == want or plain(st["name"]).startswith(want) or want.startswith(plain(st["name"]).split(",")[0]):
+                return ln["slug"], st
+    stops = ", ".join(st["name"] for ln in bus_sc.data()["lines"] for st in ln["stops"])
+    raise ToolError(f"Nu am stația „{name}”. Stațiile sunt: {stops}.")
+
+
+def _bus_departures(ctx: ToolContext, stop: str, direction: str, day: str | None = None, after: str | None = None):
+    from app.buses import bookings as bus_bk, schedule as bus_sc
+
+    line, st = _bus_stop(stop)
+    now = bus_sc.now()
+    d = date.fromisoformat(day) if day else (now - timedelta(hours=6)).date()
+    out = []
+    for rid in bus_sc.runs_for(line, direction, d):
+        r = bus_bk.run(rid)
+        at = bus_sc.stop_time(r, st["slug"])
+        if at < now or (after and at.strftime("%H:%M") < after and not (direction == "back" and at.hour < 6)):
+            continue
+        left = bus_bk.seats_left(r)
+        out.append({"run_id": rid, "at": at.isoformat(timespec="minutes"), "arrives_at": r["arrives_at"],
+                    "buses": r["buses"], "reserved_left": left["reserved"],
+                    "standing_left": left["standing"] if bus_sc.standing_allowed(line, st["slug"]) else 0,
+                    "bookable": (at - now).total_seconds() >= bus_sc.data()["reserve_until_minutes"] * 60})
+        if len(out) >= 10:
+            break
+    return {"line": line, "stop": st["name"], "stop_slug": st["slug"], "direction": direction, "day": d.isoformat(),
+            "minutes_to_festival": st["minutes"], "prices_lei": {k: bus_sc.price(line, st["slug"], k) for k in bus_sc.KINDS},
+            "standing_allowed": bus_sc.standing_allowed(line, st["slug"]),
+            "free_tickets_left": bus_bk.free_left(line, direction, d), "departures": out}
+
+
+def _my_bus(ctx: ToolContext):
+    from app.buses import bookings as bus_bk, live as bus_live
+
+    user = _current_user(ctx)
+    items = []
+    on_road = {b["run_id"]: b for b in bus_live.buses() if b["bus"] == 1}
+    for b in bus_bk.mine(user["id"]):
+        item = {k: b[k] for k in ("line_name", "direction", "service_date", "stop_name", "at", "kind", "bus", "seat", "price", "status")}
+        if b["run_id"] and b["status"] == "paid":
+            item["eta"] = bus_live.eta(b["run_id"], b["stop"])
+            bus = on_road.get(b["run_id"])
+            if bus:
+                item["bus_now"] = {"next_stop": bus["next_stop_name"], "at": bus["next_at"], "gps": bus["live"]}
+        items.append(item)
+    ctx.add_action({"type": "navigate", "path": "/drum?tab=autobuze", "label": "Biletele mele de autobuz"})
+    return {"bookings": items} if items else {"bookings": [], "note": "Omul nu are bilete de autobuz."}
+
+
+def _book_bus(ctx: ToolContext, stop: str, direction: str, kind: str, label: str, run_id: str | None = None,
+              day: str | None = None):
+    from urllib.parse import urlencode
+
+    from app.buses import bookings as bus_bk
+
+    line, st = _bus_stop(stop)
+    if kind != "free":
+        r = bus_bk.run(run_id or "")
+        if not r or r["line"] != line or r["direction"] != direction:
+            raise ToolError("run_id lipsește sau nu e o cursă a stației: ia-l din bus_departures.")
+    q = {"tab": "autobuze", "linie": line, "statie": st["slug"], "sens": direction, "fel": kind}
+    if run_id and kind != "free":
+        q["cursa"] = run_id
+    if day:
+        q["zi"] = day
+    ctx.add_action({"type": "navigate", "path": f"/drum?{urlencode(q)}", "label": label})
+    return PROPOSED
+
+
+_HANDLERS.update({"bus_departures": _bus_departures, "my_bus": _my_bus, "book_bus": _book_bus})

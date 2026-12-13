@@ -1,0 +1,152 @@
+// Owner: Robert. Autobuzele spre NIBIRU: tipurile și cererile către /api/bus și /api/me/bus.
+// Stau aici până le mută Ayan în src/api/client.ts și types.ts (#276). Autentificarea merge prin cookie,
+// ca în restul aplicației; erorile vin ca ApiError, cu mesajul pentru om.
+import { ApiError } from '../../api/client'
+
+export type BusKind = 'reserved' | 'free' | 'standing'
+export type BusDirection = 'to' | 'back'
+
+export interface BusStop {
+  slug: string
+  name: string
+  lat: number
+  lng: number
+  /** minutele până la festival */
+  minutes: number
+  price: number
+  prices: Record<BusKind, number>
+  /** se poate merge în picioare din stația asta (cel mult 30 de minute) */
+  standing: boolean
+}
+export interface BusLine {
+  slug: string
+  name: string
+  color: string
+  stops: BusStop[]
+}
+export interface BusLines {
+  festival: { slug: string; name: string; lat: number; lng: number }
+  bus: { seats: number; reserved_seats: number; standing: number; standing_max_minutes: number }
+  reserve_until_minutes: number
+  cancel_free_minutes: number
+  lines: BusLine[]
+}
+export interface Departure {
+  id: string
+  /** ora la stația omului */
+  at: string
+  departs_at: string
+  arrives_at: string
+  buses: number
+  planned_buses: number
+  reserved_left: number
+  standing_left: number
+  bookable: boolean
+}
+export interface Departures {
+  line: string
+  stop: string
+  direction: BusDirection
+  day: string
+  prices: Record<BusKind, number>
+  standing_ok: boolean
+  free_left: number
+  departures: Departure[]
+}
+export interface RunStop {
+  slug: string
+  name: string
+  lat: number
+  lng: number
+  at: string
+}
+export interface BusRun {
+  id: string
+  line: string
+  line_name: string
+  color: string
+  direction: BusDirection
+  service_date: string
+  departs_at: string
+  arrives_at: string
+  buses: number
+  planned_buses: number
+  stops: RunStop[]
+  reserved?: number
+  standing?: number
+  /** [autobuz, loc] ocupate */
+  taken?: [number, number][]
+}
+export interface LiveBus {
+  run_id: string
+  line: string
+  color: string
+  direction: BusDirection
+  bus: number
+  lat: number
+  lng: number
+  heading: number | null
+  /** true = GPS-ul șoferului; false = după orar */
+  live: boolean
+  seen_at: string | null
+  next_stop: string
+  next_stop_name: string
+  next_at: string
+}
+export interface BusBooking {
+  code: string
+  line: string
+  line_name: string
+  direction: BusDirection
+  service_date: string
+  run_id: string | null
+  stop: string
+  stop_name: string
+  /** ora la stație; null la biletul nerezervat */
+  at: string | null
+  departs_at?: string | null
+  kind: BusKind
+  bus: number | null
+  seat: number | null
+  price: number
+  status: 'paid' | 'used' | 'cancelled'
+  used_at: string | null
+  /** ce scanează șoferul */
+  qr: string
+  eta?: { at: string; minutes: number; live: boolean } | null
+}
+export interface ScanResult {
+  ok: boolean
+  reason: string
+  booking?: BusBooking
+}
+
+async function req<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`/api${path}`, { ...init, headers: { 'Content-Type': 'application/json' } })
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}))
+    throw new ApiError(res.status, body.detail ?? 'Ceva n-a mers. Încearcă din nou.')
+  }
+  return res.json() as Promise<T>
+}
+const post = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) })
+
+export const getBusLines = () => req<BusLines>('/bus/lines')
+export const getDepartures = (line: string, stop: string, direction: BusDirection, day: string) =>
+  req<Departures>(`/bus/departures?line=${line}&stop=${stop}&direction=${direction}&day=${day}`)
+export const getRun = (id: string) => req<BusRun>(`/bus/runs/${encodeURIComponent(id)}`)
+export const getLiveBuses = () => req<{ at: string; buses: LiveBus[] }>('/bus/live')
+export const bookBus = (b: { line: string; direction: BusDirection; stop: string; kind: BusKind; run_id?: string; day?: string; bus?: number; seat?: number }) =>
+  req<BusBooking>('/bus/book', post(b))
+export const getMyBus = () => req<BusBooking[]>('/me/bus')
+export const cancelBus = (code: string) => req<BusBooking>(`/me/bus/${code}`, { method: 'DELETE' })
+
+// modul șofer
+export const getDriver = () => req<{ run: BusRun | null; passengers: BusBooking[] }>('/bus/driver')
+export const driverStart = (run_id: string) => req<BusRun>('/bus/driver/start', post({ run_id }))
+export const driverPosition = (p: { lat: number; lng: number; heading?: number | null; speed?: number | null }) => req('/bus/driver/position', post(p))
+export const driverFinish = () => req('/bus/driver/finish', post({}))
+export const driverScan = (token: string) => req<ScanResult>('/bus/driver/scan', post({ token }))
+
+export const KIND_LABEL: Record<BusKind, string> = { reserved: 'Scaun rezervat', free: 'Scaun nerezervat', standing: 'În picioare' }
+export const hhmm = (iso: string) => iso.slice(11, 16)
