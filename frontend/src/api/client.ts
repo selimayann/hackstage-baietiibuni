@@ -221,12 +221,14 @@ export interface HeliosShowNudge {
 }
 
 /** Vocea naturală a lui Helios (pe server): adresa de unde vine MP3-ul; `url: null` = citește browserul. */
-export const prepareVoice = (text: string, voice: 'm' | 'f', lang: string) =>
+export const prepareVoice = (text: string, voice: 'm' | 'f' | 'c', lang: string) =>
   api<{ url: string | null }>('/assistant/tts', post({ text: text.slice(0, 1500), voice, lang }))
 
 /** Unde e omul în aplicație, trimis lui Helios (pagina deschisă). */
 export interface ChatContext {
   path?: string
+  /** omul a întrebat cu vocea: Helios răspunde scurt, cum se vorbește, pentru că răspunsul se aude */
+  voice?: boolean
 }
 
 /**
