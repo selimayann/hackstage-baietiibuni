@@ -38,6 +38,8 @@ const WalletPage = lazy(() => import('./pages/wallet/WalletPage'))
 const Presale = lazy(() => import('./pages/wallet/Presale'))
 const Resale = lazy(() => import('./pages/wallet/Resale'))
 const Transport = lazy(() => import('./pages/festival/Transport'))
+// Drum: autobuzele live (Robert) și carpooling (Ayan), în tab-uri
+const Drum = lazy(() => import('./pages/drum/Drum'))
 const Organizer = lazy(() => import('./pages/festival/Organizer'))
 const Studio = lazy(() => import('./pages/studio/Studio'))
 const Gate = lazy(() => import('./pages/gate/Gate'))
@@ -48,7 +50,10 @@ const Friends = lazy(() => import('./pages/friends/Friends'))
 const Helios = lazy(() => import('./pages/assistant/Helios'))
 const Discounts = lazy(() => import('./pages/wallet/Discounts'))
 const OrganizerDiscounts = lazy(() => import('./pages/wallet/OrganizerDiscounts'))
+const ViralClips = lazy(() => import('./pages/general/ViralClips'))
 const Privacy = lazy(() => import('./pages/general/Privacy'))
+const ClipStudio = lazy(() => import('./pages/clipstudio/ClipStudio'))
+const MerchStudio = lazy(() => import('./pages/merch/MerchStudio'))
 
 const About = lazy(() => import('./pages/general/About'))
 const NotFound = lazy(() => import('./pages/general/NotFound'))
@@ -93,6 +98,7 @@ export default function App() {
             <Route path="presale" element={page(<Presale />)} />
             <Route path="revanzare" element={page(<Resale />)} />
             <Route path="transport" element={page(<Transport />)} />
+            <Route path="drum" element={page(<Drum />)} />
             <Route path="organizator" element={page(<Organizer />)} />
             <Route path="studio" element={page(<Studio />)} />
             <Route path="poarta" element={page(<Gate />)} />
@@ -106,7 +112,11 @@ export default function App() {
             <Route path="planeta/:slug" element={<Navigate to={{ pathname: '/', hash: '#galaxie' }} replace />} />
             <Route path="reduceri" element={page(<Discounts />)} />
             <Route path="organizator/reduceri" element={page(<OrganizerDiscounts />)} />
+            <Route path="organizator/clipuri" element={page(<ViralClips />)} />
+            <Route path="clipuri-virale" element={page(<ViralClips />)} />
             <Route path="confidentialitate" element={page(<Privacy />)} />
+            <Route path="studio-clip" element={page(<ClipStudio />)} />
+            <Route path="merch" element={page(<MerchStudio />)} />
 
             <Route path="despre" element={page(<About />)} />
             <Route path="*" element={page(<NotFound />)} />

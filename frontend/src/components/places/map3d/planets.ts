@@ -1,6 +1,9 @@
 // Owner: Onete. Ce are fiecare planetă pe harta 3D: culorile luminilor, cerul și ce plutește în aer. Locurile și terenul sunt în folderul ei.
-import type { PlaceCategory, Planet, PlanetLook } from '../../../api/types'
+import type { PlaceCategory, Planet, PlanetLook, Zone } from '../../../api/types'
+import { worldOf } from '../plan'
 import type { ModelName } from './models'
+import { nibiruSpots } from './nibiru/places'
+import { loadSite, type FestivalSite } from './sites'
 
 export type TreeKind = 'round' | 'palm' | 'pine' | 'snowPine' | 'bare'
 /** Un loc de pe harta 3D. `x`, `y` sunt în pixeli din desen. */
@@ -60,4 +63,20 @@ export const THEMES: Record<string, PlanetTheme> = {
   venus: { accent: '#ffc76b', accent2: '#ff7ab0', roof: '#b8683a', night: ['#0e0a20', '#4c2c4e'], day: ['#63b3ee', '#f2f8ea'], particles: { color: '#ffe2a0', count: 160, fall: -0.5 }, globe: { name: 'VENUS', color: '#f0c36b', look: 'swirl' } },
   // Oradea, iunie
   uranus: { accent: '#5eead4', accent2: '#8b7bff', roof: '#b4532a', night: ['#040e1c', '#16465a'], day: ['#6cc0ee', '#eef8ec'], particles: { color: '#a8fff0', count: 130, fall: -0.6 }, globe: { name: 'URANUS', color: '#5eead4', look: 'ice' } },
+}
+
+/** Cum se numesc locurile astea în components/livemap/zones.ts. */
+const LIVE_NAMES: Record<string, string> = { 'scena-dunelor': 'nibiru-arena', 'scena-plajei': 'central-stage', 'camping-pescarusul': 'camping' }
+const sites = new Map<string, FestivalSite | null>()
+/** Locurile pentru harta cu oameni (/familie, /prieteni): pe NIBIRU toate, în orașe pinii sunt zonele din GET /zones, cu slug-ul lor.
+ * Orașul se încarcă la prima cerere: până atunci pagina arată mesajul din `Suspense`. */
+export function spotsFor(planet: string, zones: Zone[], planets: Planet[]): Spot3D[] {
+  if (planet === 'valuri') return nibiruSpots(planets).map((s) => ({ ...s, slug: LIVE_NAMES[s.slug] ?? s.slug }))
+  if (!THEMES[planet]) return []
+  if (!sites.has(planet)) throw loadSite(planet).then((s) => sites.set(planet, s ?? null), () => sites.set(planet, null))
+  const pins = zones.filter((z) => z.planet === planet).map((z): Spot3D => {
+    const [x, y] = worldOf([z.x * 10, z.y * 6.4])
+    return { slug: z.slug, name: z.name, category: /poarta|intrarea/.test(z.slug) ? 'intrari' : /scena/.test(z.slug) ? 'evenimente' : 'activitati', x: x / 0.24 + 500, y: y / 0.24 + 320, model: 'marker', major: true, high: 9 }
+  })
+  return [...pins, ...(sites.get(planet)?.spots() ?? []).map((s) => ({ ...s, major: false }))]
 }

@@ -1,10 +1,12 @@
-// Owner: Petru. Task: docs/team/petru.md
-// Bula de chat montată în Layout, pe toate paginile.
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+// Owner: Petru. Task: docs/team/petru.md (preluat de Robert, apoi de Denis, 13 dec: aspectul și „fără semnal”)
+// Bula de chat montată în Layout, pe toate paginile. Pe telefon e o foaie aproape cât ecranul, pe calculator un panou
+// lat în dreapta. Când se deschide, Helios propune singur: ce e important acum (aglomerație, concertul care începe),
+// întrebări potrivite paginii și ce știe și fără semnal. După fiecare răspuns propune următorii pași.
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { ArrowRight, ArrowUp, Check, Loader2, MapPin, Mic, Percent, RotateCcw, ShoppingCart, Ticket, UserRound, X } from 'lucide-react'
-import { ApiError, chat } from '../../api/client'
-import type { AssistantAction, ChatMessage, User } from '../../api/types'
+import { ArrowRight, ArrowUp, Check, Loader2, MapPin, Mic, Percent, RotateCcw, ShoppingCart, Sparkles, Ticket, UserRound, WifiOff, X } from 'lucide-react'
+import { ApiError, chatStream, getHeliosNudge, getLive, type HeliosShowNudge } from '../../api/client'
+import type { AssistantAction, ChatMessage, LiveStatus, User } from '../../api/types'
 import { useAuth } from '../../state/AuthContext'
 import { useCart } from '../../state/CartContext'
 import { BRAND } from '../../brand'
@@ -12,6 +14,13 @@ import RichText from './RichText'
 import { ASSISTANT_NAME, actionTarget, type ZirkaAction } from './zirka'
 import { useZirkaVoice } from './useZirkaVoice'
 import ZirkaOrb, { type ZirkaOrbState } from './ZirkaOrb'
+import { isOffline, nextPrompts, offlineAnswer, warmOffline } from './offline'
+import { FollowUps, OfflineTiles } from './Suggestions'
+import { usePressToTalk } from './pressToTalk'
+import { spokenStream } from './spokenStream'
+import VoicePicker from './VoicePicker'
+import EventActionCard from './EventActionCard'
+import { crowdNudge, pageNudge, showNudge, type Nudge } from './proactive'
 
 const SPEECH_LANG: Record<string, string> = { ro: 'ro-RO', en: 'en-US', de: 'de-DE', fr: 'fr-FR', it: 'it-IT', es: 'es-ES', hu: 'hu-HU' }
 
@@ -34,7 +43,7 @@ function suggestionsFor(pathname: string, user: User | null): string[] {
   const s: string[] = []
   const page = pathname.split('/')[1] ?? ''
   if (page === 'eveniment' || page === 'artist') s.push('Ce bilete mai sunt și cât costă cu tot cu comisioane?', 'Cum ajung acolo cu autobuzul?')
-  else if (page === 'harta' || page === 'locatie') s.push('Unde e cel mai apropiat punct medical?', 'Unde găsesc apă gratuită?')
+  else if (page === 'harta' || page === 'locatie') s.push('Unde e cel mai apropiat punct medical?', 'Unde găsesc apă?')
   else if (page === 'prieteni' || page === 'familie') s.push('Unde e Andrei?', 'Unde ne întâlnim dacă ne pierdem?')
   else if (page === 'cos' || page === 'checkout') s.push('Îmi dai o reducere? Te rog frumos!', 'Ce bilet mi se potrivește mai bine?')
   else if (page === 'portofel' || page === 'puncte') s.push('Ce pot lua cu punctele mele?', 'Du-mă la portofel')
@@ -65,6 +74,9 @@ export default function AssistantWidget() {
   const [turns, setTurns] = useState<Turn[]>(() => loadHistory(user?.id))
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
+  // streaming: ce caută Helios acum („Caut pe hartă”) și textul care vine, cât timp răspunde
+  const [liveStatus, setLiveStatus] = useState<string | null>(null)
+  const [liveText, setLiveText] = useState('')
   const [disabledReason, setDisabledReason] = useState<string | null>(null)
   const [done, setDone] = useState<Record<string, 'loading' | 'ok' | string>>({})
   // răspunsul nou apare treptat, ca scris (sare peste animație cu „mișcare redusă” sau la un clic pe el)
@@ -76,6 +88,29 @@ export default function AssistantWidget() {
   const listRef = useRef<HTMLDivElement>(null)
   const bubbleRef = useRef<HTMLButtonElement>(null)
 
+  // fără semnal: Helios spune ce poate face și răspunde din ce a salvat pe telefon
+  const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine)
+  useEffect(() => {
+    const on = () => setOnline(true)
+    const off = () => setOnline(false)
+    window.addEventListener('online', on)
+    window.addEventListener('offline', off)
+    return () => {
+      window.removeEventListener('online', on)
+      window.removeEventListener('offline', off)
+    }
+  }, [])
+
+  // câmpul de scris crește cu textul, rând cu rând, până la ~8 rânduri (pe telefon cel mult o treime din ecran)
+  useLayoutEffect(() => {
+    const el = inputRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    const max = Math.min(220, Math.round(window.innerHeight * 0.34))
+    el.style.height = `${Math.min(el.scrollHeight, max)}px`
+    el.style.overflowY = el.scrollHeight > max ? 'auto' : 'hidden'
+  }, [input, open])
+
   useEffect(() => {
     if (!reveal) return
     const len = turns[reveal.idx]?.content.length ?? 0
@@ -84,7 +119,6 @@ export default function AssistantWidget() {
       return
     }
     const id = window.setTimeout(() => setReveal({ idx: reveal.idx, n: reveal.n + Math.max(3, Math.ceil(len / 120)) }), 16)
-    listRef.current?.scrollTo({ top: listRef.current.scrollHeight })
     return () => window.clearTimeout(id)
   }, [reveal, turns])
 
@@ -102,13 +136,113 @@ export default function AssistantWidget() {
     sessionStorage.setItem(storageKey(user?.id), JSON.stringify(turns.filter((t) => !t.error)))
   }, [turns, user?.id])
 
+  // Chatul rămâne lipit de ultimul mesaj: textul, butoanele și cartelele (care apar după text, iar pozele lor
+  // se încarcă și mai târziu). Se dezlipește DOAR când omul derulează el în sus (rotiță, deget, tastatură),
+  // nu la derulările noastre; se lipește la loc când trimite un mesaj sau coboară singur până jos.
+  const pinned = useRef(true)
+  const turnsRef = useRef(turns)
+  turnsRef.current = turns
   useEffect(() => {
-    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' })
-  }, [turns, busy, open])
+    const list = listRef.current
+    if (!open || !list) return
+    const toBottom = () => {
+      if (pinned.current) list.scrollTop = list.scrollHeight
+    }
+    const stick = () => {
+      toBottom()
+      requestAnimationFrame(toBottom) // după ce s-a așezat pagina
+    }
+    const userScrolled = () =>
+      requestAnimationFrame(() => {
+        pinned.current = list.scrollHeight - list.scrollTop - list.clientHeight < 60
+      })
+    const mo = new MutationObserver(stick)
+    mo.observe(list, { childList: true, subtree: true, characterData: true, attributes: true })
+    const ro = new ResizeObserver(stick)
+    ro.observe(list)
+    for (const el of Array.from(list.children)) ro.observe(el)
+    const watchNew = new MutationObserver(() => Array.from(list.children).forEach((el) => ro.observe(el)))
+    watchNew.observe(list, { childList: true })
+    list.addEventListener('wheel', userScrolled, { passive: true })
+    list.addEventListener('touchmove', userScrolled, { passive: true })
+    list.addEventListener('keyup', userScrolled)
+    list.addEventListener('load', stick, true) // pozele cartelelor (load nu urcă, deci pe captură)
+    pinned.current = turnsRef.current.length > 1 // doar salutul: omul vede propunerile de sus, nu sare la capăt
+    stick()
+    return () => {
+      mo.disconnect()
+      ro.disconnect()
+      watchNew.disconnect()
+      list.removeEventListener('wheel', userScrolled)
+      list.removeEventListener('touchmove', userScrolled)
+      list.removeEventListener('keyup', userScrolled)
+      list.removeEventListener('load', stick, true)
+    }
+  }, [open])
 
   useEffect(() => {
     if (open) inputRef.current?.focus()
   }, [open])
+
+  // Helios vorbește primul: o avertizare din /live sau o întrebare potrivită paginii, lângă bulă
+  const [live, setLive] = useState<LiveStatus | null>(null)
+  const [show, setShow] = useState<HeliosShowNudge | null>(null)
+  const [bus, setBus] = useState<Nudge | null>(null)
+  const [seenNudges, setSeenNudges] = useState<string[]>(() => JSON.parse(sessionStorage.getItem('helios-vazute') ?? '[]') as string[])
+  useEffect(() => {
+    if (open) return
+    let alive = true
+    const load = () => {
+      getLive().then((l) => alive && setLive(l)).catch(() => {})
+      getHeliosNudge()
+        .then((n) => {
+          if (!alive) return
+          setShow(n.show)
+          setBus(n.bus ? { ...n.bus, urgent: true } : null) // autobuzul tău vine: pe primul loc
+        })
+        .catch(() => {})
+    }
+    load()
+    const t = window.setInterval(load, 30000)
+    return () => {
+      alive = false
+      window.clearInterval(t)
+    }
+  }, [open])
+  // întâi autobuzul tău, apoi siguranța (aglomerația), apoi concertul care începe, apoi întrebarea paginii
+  const nudge = [bus, crowdNudge(live), showNudge(show)].find((n) => n && !seenNudges.includes(n.id)) ?? pageNudge(pathname)
+  // pe telefon, oferta lui Helios apare lângă bulă la fiecare pagină nouă și se retrage singură după 9 secunde.
+  // Nu și pe Acasă: acolo ar sta peste butonul „Bilete” din primul ecran, iar pagina are deja plăcuța „Helios”.
+  const [hintFresh, setHintFresh] = useState(pathname !== '/')
+  useEffect(() => {
+    setHintFresh(pathname !== '/')
+    const t = window.setTimeout(() => setHintFresh(false), 9000)
+    return () => window.clearTimeout(t)
+  }, [pathname])
+  const takeNudge = () => {
+    if (!nudge) return setOpen(true)
+    const seen = [...seenNudges, nudge.id]
+    setSeenNudges(seen)
+    sessionStorage.setItem('helios-vazute', JSON.stringify(seen))
+    setOpen(true)
+    void sendRef.current(nudge.prompt)
+  }
+
+  // Alt+H (Helios) deschide și închide chatul de oriunde; „/” și Ctrl+K sunt ale căutării
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey || e.code !== 'KeyH') return
+      e.preventDefault()
+      setOpen((o) => !o)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  // cât e semnal, Helios își salvează pe telefon ce-i trebuie ca să răspundă și fără rețea
+  useEffect(() => {
+    if (open && navigator.onLine) void warmOffline(!!user)
+  }, [open, user])
 
   // Alte pagini (de ex. Acasă) deschid asistentul cu un mesaj pregătit:
   // window.dispatchEvent(new CustomEvent('assistant:open', { detail: { prompt } }))
@@ -116,6 +250,15 @@ export default function AssistantWidget() {
   const voice = useZirkaVoice({
     lang: SPEECH_LANG[user?.language ?? 'ro'] ?? 'ro-RO',
     onFinal: (text) => void sendRef.current(text, true),
+  })
+  // bula din colț: atingere scurtă = deschide; ținut apăsat = ascultă, la ridicare trimite și răspunde cu vocea
+  const press = usePressToTalk({
+    onTap: () => setOpen(true),
+    onHold: () => void voice.listen(),
+    onRelease: () => {
+      voice.release()
+      setOpen(true)
+    },
   })
   useEffect(() => {
     const onOpen = (e: Event) => {
@@ -149,6 +292,7 @@ export default function AssistantWidget() {
       return
     }
     const next: Turn[] = [...turns.filter((t) => !t.error), { role: 'user', content }]
+    pinned.current = true // a întrebat ceva: îi arătăm răspunsul, oricât ar fi urcat înainte
     setTurns(next)
     setInput('')
     setBusy(true)
@@ -156,14 +300,35 @@ export default function AssistantWidget() {
       // ultimele mesaje, începând cu unul de la om (salutul și răspunsurile foarte lungi nu blochează conversația)
       let recent = next.slice(-MAX_TURNS)
       while (recent.length > 1 && recent[0].role !== 'user') recent = recent.slice(1)
-      const res = await chat(
+      let shownLive = false
+      const talk = spoken ? spokenStream(voice) : null // întrebat cu vocea: citește răspunsul cât vine
+      const res = !navigator.onLine
+        ? await offlineAnswer(content) // știm deja că nu e rețea: răspunde pe loc, fără să aștepte serverul
+        : await chatStream(
         recent.map(({ role, content }) => ({ role, content: content.slice(0, MAX_CHARS) })),
-        cart?.id,
-      )
+        {
+          cart_id: cart?.id,
+          context: { path: pathname }, // Helios știe pe ce pagină ești („biletul ăsta”)
+          onStatus: (st) => {
+            setLiveStatus(st)
+            talk?.onStatus()
+          },
+          onText: (t) => {
+            shownLive = shownLive || t.length > 0
+            setLiveText(t)
+            talk?.onText(t)
+          },
+        },
+      ).catch(async (e) => {
+        if (!isOffline(e)) throw e
+        setOnline(false)
+        return offlineAnswer(content) // fără semnal: răspunde din ce a salvat pe telefon
+      })
       if (res.cart) replaceCart(res.cart)
       setTurns([...next, { role: 'assistant', content: res.reply, actions: res.actions }])
-      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) setReveal({ idx: next.length, n: 0 })
-      if (spoken) voice.speak(res.reply) // întrebat cu vocea: răspunde cu vocea
+      // textul curs deja pe ecran nu se mai scrie încă o dată
+      if (!shownLive && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) setReveal({ idx: next.length, n: 0 })
+      talk?.finish(res.reply) // întrebat cu vocea: răspunde cu vocea (restul, dacă a început deja)
     } catch (e) {
       const msg =
         e instanceof ApiError && e.status === 422
@@ -175,6 +340,8 @@ export default function AssistantWidget() {
       setTurns([...next, { role: 'assistant', content: msg, error: true }])
     } finally {
       setBusy(false)
+      setLiveStatus(null)
+      setLiveText('')
       inputRef.current?.focus()
     }
   }
@@ -239,20 +406,40 @@ export default function AssistantWidget() {
       <div
         className={`${formPage ? 'max-lg:hidden ' : ''}fixed right-4 bottom-[calc(var(--bottom-nav-h,0px)+1rem)] z-50 flex items-center gap-2`}
       >
-        <span
-          aria-hidden
-          className="zirka-hint pointer-events-none hidden rounded-full rounded-br-md bg-ink px-3.5 py-2 font-display text-sm font-bold tracking-tight text-canvas shadow-lg sm:block"
-        >
-          Întreabă-mă ceva
-        </span>
+        {voice.listening ? (
+          <span aria-hidden className="zirka-hint pointer-events-none rounded-full rounded-br-md bg-ink px-3.5 py-2 font-display text-sm font-bold tracking-tight text-canvas shadow-lg">
+            Te ascult…
+          </span>
+        ) : nudge ? (
+          // Helios se oferă: apăsat, deschide chatul și trimite întrebarea potrivită
+          <button
+            key={nudge.id}
+            type="button"
+            onClick={takeNudge}
+            className={`zirka-hint max-w-[16rem] rounded-[18px] rounded-br-md px-3.5 py-2 text-left text-sm font-semibold leading-snug shadow-lg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none ${
+              nudge.urgent ? 'bg-warning text-canvas' : `bg-ink text-canvas ${hintFresh ? '' : 'max-sm:hidden'}`
+            }`}
+          >
+            {nudge.text}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className={`zirka-hint rounded-full rounded-br-md bg-ink px-3.5 py-2 font-display text-sm font-bold tracking-tight text-canvas shadow-lg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none ${hintFresh ? '' : 'max-sm:hidden'}`}
+          >
+            {online ? 'Întreabă-mă ceva' : 'Fără semnal? Te ajut eu'}
+          </button>
+        )}
         <button
           ref={bubbleRef}
           type="button"
-          onClick={() => setOpen(true)}
-          aria-label={`Deschide-l pe ${ASSISTANT_NAME}, asistentul ${BRAND.name}`}
+          {...press}
+          aria-label={`Deschide-l pe ${ASSISTANT_NAME}, asistentul ${BRAND.name}. Ține apăsat ca să vorbești.`}
+          title="Apasă ca să scrii (Alt+H), ține apăsat ca să vorbești"
           className="zirka-launcher relative grid size-16 place-items-center rounded-full bg-canvas shadow-[0_10px_30px_-6px_rgba(255,179,71,0.5)] focus-visible:ring-4 focus-visible:ring-focus focus-visible:outline-none"
         >
-          <ZirkaOrb state={voice.state === 'speaking' ? 'speaking' : 'idle'} level={voice.level} size={60} />
+          <ZirkaOrb state={voice.state === 'speaking' ? 'speaking' : voice.state === 'listening' ? 'listening' : 'idle'} level={voice.level} size={60} />
         </button>
       </div>
     )
@@ -263,13 +450,13 @@ export default function AssistantWidget() {
   return (
     <>
       {/* pe telefon panoul e o foaie de jos, cu fundal întunecat în spate */}
-      <div aria-hidden data-closing={closing} onClick={close} className="zirka-backdrop fixed inset-0 z-50 bg-black/60 sm:hidden" />
+      <div aria-hidden data-closing={closing} onClick={close} className="zirka-backdrop fixed inset-0 z-50 bg-black/60 sm:hidden lg:block lg:bg-black/35" />
       <section
         role="dialog"
         aria-label={`${ASSISTANT_NAME}, asistentul ${BRAND.name}`}
         data-closing={closing}
         onKeyDown={(e) => e.key === 'Escape' && close()}
-        className="zirka-panel fixed inset-x-0 bottom-0 z-50 flex h-[88dvh] flex-col overflow-hidden rounded-t-[28px] bg-surface text-ink shadow-[0_-20px_60px_-20px_rgba(0,0,0,0.8)] sm:inset-x-auto sm:right-4 sm:bottom-[calc(var(--bottom-nav-h,0px)+1rem)] sm:h-[min(680px,calc(100dvh-var(--bottom-nav-h,0px)-2rem))] sm:w-[420px] sm:rounded-[28px] sm:shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9),0_0_0_1px_rgba(255,255,255,0.05)]"
+        className="zirka-panel fixed inset-x-0 bottom-0 z-50 flex h-[94dvh] flex-col overflow-hidden rounded-t-[28px] bg-surface text-ink shadow-[0_-20px_60px_-20px_rgba(0,0,0,0.8)] sm:inset-x-auto sm:right-4 sm:bottom-[calc(var(--bottom-nav-h,0px)+1rem)] sm:h-[min(760px,calc(100dvh-var(--bottom-nav-h,0px)-2rem))] sm:w-[480px] lg:top-4 lg:bottom-4 lg:h-auto lg:w-[min(780px,calc(100vw-2rem))] xl:w-[min(860px,48vw)] sm:rounded-[28px] sm:shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9),0_0_0_1px_rgba(255,255,255,0.05)]"
       >
         <div className="mx-auto mt-2 h-1.5 w-10 shrink-0 rounded-full bg-line-strong sm:hidden" aria-hidden />
         <header className="flex shrink-0 items-center justify-between gap-2 px-4 pt-3 pb-3 sm:pt-4">
@@ -282,11 +469,12 @@ export default function AssistantWidget() {
                   className={`size-1.5 rounded-full ${orbState === 'idle' ? 'bg-primary' : orbState === 'thinking' ? 'bg-pop-pink' : 'bg-wave'}`}
                   aria-hidden
                 />
-                {STATUS[orbState]}
+                {orbState === 'idle' && !online ? 'Fără semnal' : STATUS[orbState]}
               </p>
             </div>
           </div>
           <div className="flex items-center gap-1">
+            {voice.canSpeak && <VoicePicker onSample={voice.speak} />}
             {!onlyGreeting && (
               <button
                 type="button"
@@ -310,14 +498,47 @@ export default function AssistantWidget() {
         </header>
 
         <div ref={listRef} className="flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 pt-2 pb-4" aria-live="polite" aria-busy={busy}>
-          {onlyGreeting && (
-            <div className="zirka-msg flex flex-col items-center px-2 pt-4 pb-2 text-center">
-              <ZirkaOrb state={orbState} level={voice.level} size={104} />
-              <p className="mt-4 font-display text-3xl leading-none font-bold tracking-tight">
-                Salut, sunt <span className="text-wave">{ASSISTANT_NAME}</span>
+          {!online && (
+            <div className="zirka-msg flex items-start gap-3 rounded-[20px] bg-warning-soft px-4 py-3 text-[15px] text-ink" role="status">
+              <WifiOff className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
+              <p>
+                <strong>Fără semnal.</strong> Îți răspund din ce am salvat pe telefon: urgențe, apă, toalete, prieteni, program, bilete și
+                autobuze.
               </p>
-              <p className="mt-3 max-w-[32ch] text-sm leading-relaxed text-muted">{turns[0].content}</p>
             </div>
+          )}
+
+          {onlyGreeting && (
+            <div className="zirka-msg flex items-center gap-4 px-1 pt-2 lg:gap-6 lg:pt-6">
+              <span className="shrink-0">
+                <ZirkaOrb state={orbState} level={voice.level} size={76} />
+              </span>
+              <div className="min-w-0">
+                <p className="font-display text-[28px] leading-none font-bold tracking-tight lg:text-[44px]">
+                  {user?.first_name ? `Salut, ${user.first_name}!` : 'Salut!'} Sunt <span className="text-wave">{ASSISTANT_NAME}</span>
+                </p>
+                <p className="mt-2 max-w-[52ch] text-[15px] leading-relaxed text-muted lg:text-base">
+                  Îți fac un plan cu buget, îți găsesc prietenii, te duc unde ai nevoie în aplicație și te ajut și fără semnal.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {onlyGreeting && !busy && nudge && (
+            <button
+              type="button"
+              onClick={takeNudge}
+              className={`zirka-msg zirka-chip flex w-full items-center gap-3 rounded-[22px] px-4 py-3.5 text-left focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none ${
+                nudge.urgent ? 'bg-warning text-canvas' : 'bg-wave/15 text-ink hover:bg-wave/25'
+              }`}
+            >
+              <Sparkles className="size-5 shrink-0" aria-hidden />
+              <span className="min-w-0 flex-1">
+                <span className={`block text-xs font-bold ${nudge.urgent ? 'text-canvas/80' : 'text-wave'}`}>{nudge.urgent ? 'Important acum' : 'Pentru tine acum'}</span>
+                <span className="block text-[15px] font-semibold leading-snug">{nudge.text}</span>
+              </span>
+              <ArrowRight className="size-5 shrink-0" aria-hidden />
+            </button>
           )}
 
           {!onlyGreeting &&
@@ -328,15 +549,15 @@ export default function AssistantWidget() {
                     <MiniOrb error={t.error} />
                   </span>
                 )}
-                <div className={`min-w-0 space-y-2 ${t.role === 'user' ? 'max-w-[82%]' : 'max-w-[86%]'}`}>
+                <div className={`min-w-0 space-y-2 ${t.role === 'user' ? 'max-w-[82%] lg:max-w-[70%]' : 'max-w-[88%] lg:max-w-[80%]'}`}>
                   {t.role === 'assistant' && <span className="sr-only">{ASSISTANT_NAME}:</span>}
                   <div
                     className={
                       t.role === 'user'
-                        ? 'rounded-[22px] rounded-br-md bg-primary px-4 py-2.5 text-[15px] font-medium whitespace-pre-wrap text-on-primary'
+                        ? 'rounded-[22px] rounded-br-md bg-primary px-4 py-2.5 text-base font-medium whitespace-pre-wrap text-on-primary'
                         : t.error
                           ? 'rounded-[22px] rounded-tl-md bg-warning-soft px-4 py-2.5 text-sm text-warning'
-                          : 'rounded-[22px] rounded-tl-md bg-subtle px-4 py-3 text-[15px] text-ink'
+                          : 'rounded-[22px] rounded-tl-md bg-subtle px-4 py-3 text-base leading-relaxed text-ink'
                     }
                   >
                     {t.role === 'assistant' && !t.error ? (
@@ -368,7 +589,15 @@ export default function AssistantWidget() {
               </div>
             ))}
 
-          {busy && (
+          {busy && liveText && (
+            <div className="zirka-msg flex items-start gap-2">
+              <MiniOrb />
+              <div className="max-w-[85%] rounded-[22px] rounded-tl-md bg-subtle px-4 py-3 text-[15px] text-ink">
+                <RichText text={liveText} />
+              </div>
+            </div>
+          )}
+          {busy && !liveText && (
             <div className="zirka-msg flex items-center gap-2" role="status">
               <MiniOrb />
               <span className="flex items-center gap-2.5 rounded-[22px] rounded-tl-md bg-subtle px-4 py-3">
@@ -377,28 +606,40 @@ export default function AssistantWidget() {
                   <span className="bg-pop-pink" />
                   <span className="bg-primary" />
                 </span>
-                <span className="text-sm text-muted">{ASSISTANT_NAME} se gândește</span>
+                <span className="text-sm text-muted">{liveStatus ? `${liveStatus}…` : `${ASSISTANT_NAME} se gândește`}</span>
               </span>
             </div>
           )}
 
           {onlyGreeting && !busy && !disabledReason && (
-            <div className="pt-2">
-              <p className="mb-2.5 px-1 text-center text-xs font-semibold text-faint">Începe cu una de-aici</p>
-              <div className="flex flex-wrap justify-center gap-2">
-                {suggestionsFor(pathname, user).map((s, i) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => void send(s)}
-                    className="zirka-chip flex items-center gap-2 rounded-full bg-subtle py-2 pr-4 pl-2.5 text-left text-sm text-ink hover:bg-line-strong/60 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
-                  >
-                    <span className={`size-2.5 shrink-0 rounded-full ${CHIP_DOTS[i % CHIP_DOTS.length]}`} aria-hidden />
-                    {s}
-                  </button>
-                ))}
-              </div>
+            <div className={`flex flex-col gap-6 pt-1 ${online ? '' : 'flex-col-reverse'}`}>
+              <section aria-label="Te pot ajuta cu">
+                <h3 className="mb-2.5 px-1 text-sm font-bold text-muted">Te pot ajuta cu</h3>
+                <div className="grid gap-2 lg:grid-cols-2">
+                  {suggestionsFor(pathname, user).map((s, i) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => void send(s)}
+                      className="zirka-chip flex min-h-12 items-center gap-3 rounded-[18px] bg-subtle px-3.5 py-2.5 text-left text-[15px] text-ink hover:bg-line-strong/60 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+                    >
+                      <span className={`size-2.5 shrink-0 rounded-full ${CHIP_DOTS[i % CHIP_DOTS.length]}`} aria-hidden />
+                      <span className="min-w-0 flex-1">{s}</span>
+                      <ArrowRight className="size-4 shrink-0 text-faint" aria-hidden />
+                    </button>
+                  ))}
+                </div>
+              </section>
+              <OfflineTiles onPick={(p) => void send(p)} />
             </div>
+          )}
+
+          {!onlyGreeting && !busy && !disabledReason && turns[turns.length - 1]?.role === 'assistant' && reveal === null && (
+            <FollowUps
+              className="pl-9"
+              items={nextPrompts(turns.filter((t) => t.role === 'user').map((t) => t.content), suggestionsFor(pathname, user), online)}
+              onPick={(p) => void send(p)}
+            />
           )}
         </div>
 
@@ -420,8 +661,8 @@ export default function AssistantWidget() {
                 maxLength={4000}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={onKeyDown}
-                placeholder={voice.state === 'listening' ? voice.transcript || 'Te ascult…' : 'Scrie sau vorbește…'}
-                className="max-h-32 min-h-11 flex-1 resize-none bg-transparent px-3 py-2.5 text-[15px] text-ink placeholder:text-faint focus:outline-none"
+                placeholder={voice.state === 'listening' ? voice.transcript || 'Te ascult…' : online ? `Întreabă-l pe ${ASSISTANT_NAME} orice…` : 'Întreabă-mă, merge și offline'}
+                className="min-h-11 flex-1 resize-none overflow-hidden bg-transparent px-3 py-2.5 text-base leading-6 text-ink placeholder:text-faint focus:outline-none"
               />
               {voice.canListen && (
                 <button
@@ -551,6 +792,7 @@ function ActionList({
         const Icon = ICONS[a.type] ?? ArrowRight
         const verb = VERBS[a.type] ?? 'Deschide'
         const failed = state && state !== 'ok' && state !== 'loading'
+        if (a.type === 'open_event') return <EventActionCard key={i} slug={a.slug} label={a.label} onOpen={() => onRun(turnIdx, i, a)} />
         return (
           <div key={i}>
             <button

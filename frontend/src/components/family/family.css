@@ -1,0 +1,100 @@
+/* Zona părinților (/familie). Owner: Denis; refăcută de Ayan pe 12 dec, cu harta 3D a lui Onete. */
+
+/* harta: ramă luminoasă, care se face roșie când copilul cere ajutor */
+.fam-map {
+  border-radius: 28px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--color-line-strong), 0 30px 80px -30px rgb(90 216 242 / 0.35);
+  transition: box-shadow 400ms;
+}
+.fam-map[data-alert='true'] {
+  box-shadow: 0 0 0 2px #ff4d5e, 0 30px 90px -20px rgb(255 77 94 / 0.6);
+}
+
+/* sticlă peste hartă */
+.fam-glass {
+  background: rgb(7 8 10 / 0.78);
+  backdrop-filter: blur(14px);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+
+/* cererea de ajutor */
+.fam-sos {
+  position: relative;
+  isolation: isolate;
+  border-radius: 28px;
+  background: linear-gradient(120deg, #3a0d16, #5c0f1d 55%, #3a0d16);
+  box-shadow: inset 0 0 0 1px rgb(255 77 94 / 0.55);
+  animation: fam-sos-glow 1.6s ease-in-out infinite;
+}
+@keyframes fam-sos-glow {
+  0%, 100% { box-shadow: inset 0 0 0 1px rgb(255 77 94 / 0.55), 0 0 0 0 rgb(255 77 94 / 0.45); }
+  50% { box-shadow: inset 0 0 0 1px rgb(255 77 94 / 0.9), 0 0 0 14px rgb(255 77 94 / 0); }
+}
+.fam-sos__dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  flex: none;
+  border-radius: 999px;
+  background: #ff4d5e;
+  color: #07080a;
+}
+.fam-sos__dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  border: 2px solid #ff4d5e;
+  animation: fam-ping 1.2s ease-out infinite;
+}
+@keyframes fam-ping {
+  from { transform: scale(1); opacity: 0.9; }
+  to { transform: scale(2.1); opacity: 0; }
+}
+
+/* butonul de ajutor al copilului */
+.fam-help {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 9.5rem;
+  height: 9.5rem;
+  border-radius: 999px;
+  background: radial-gradient(circle at 30% 25%, #ff8a96, #ff4d5e 55%, #c81e36);
+  color: #fff;
+  box-shadow: 0 0 0 10px rgb(255 77 94 / 0.14), 0 0 0 22px rgb(255 77 94 / 0.07), 0 24px 50px -12px rgb(255 77 94 / 0.7);
+  transition: transform 160ms;
+}
+.fam-help:hover { transform: scale(1.03); }
+.fam-help:active { transform: scale(0.95); }
+
+/* inelul cu banii de azi */
+.fam-ring { transform: rotate(-90deg); }
+.fam-ring circle { fill: none; stroke-width: 9; stroke-linecap: round; }
+.fam-ring__track { stroke: var(--color-line-strong); }
+.fam-ring__value { stroke: var(--color-primary); transition: stroke-dashoffset 700ms cubic-bezier(0.2, 0.8, 0.2, 1), stroke 300ms; }
+.fam-ring__value[data-full='true'] { stroke: var(--color-danger); }
+
+/* ziua copilului: firul din stânga */
+.fam-day li { position: relative; }
+.fam-day li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 2.5rem;
+  bottom: -0.75rem;
+  left: 1.2rem;
+  width: 2px;
+  background: var(--color-line-strong);
+}
+.fam-day li[data-new='true'] { animation: fam-in 500ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes fam-in {
+  from { opacity: 0; transform: translateY(-8px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fam-sos, .fam-sos__dot::after, .fam-day li[data-new='true'] { animation: none; }
+  .fam-help { transition: none; }
+}

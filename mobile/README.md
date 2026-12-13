@@ -21,6 +21,7 @@ Pagina vede `window.WavezNative` (tipul `NativeBridge` din `frontend/src/api/loc
 | `listen(lang)` | Ascultă o propoziție. Rezultatul vine ca eveniment `wavez:speech`, cu `{text, final, error}`. |
 | `stopListening()` | Oprește ascultarea. |
 | `speak(text, lang)` | Rostește textul. La final vine evenimentul `wavez:spoken`. |
+| `speakAs(text, lang, gender)` | Ca `speak`, cu vocea aleasă de om în aplicație: `m` (masculină) sau `f` (feminină), ritm 0,95. Dacă telefonul n-are vocea de genul cerut, aceeași voce cu tonul schimbat. |
 | `stopSpeaking()` | Oprește rostirea. |
 | `info()` | JSON cu `{version, ble, speech, beacon}`. |
 

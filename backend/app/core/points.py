@@ -6,7 +6,8 @@ Pentru celelalte module:
     points.award(user_id, "vote", points.VOTE, "Ai votat pentru Cluj")
 
 Cum se câștigă: intrare la festival, prieten adus, clip aprobat, abonare, vot „Vreau concert aici”, comandă plătită,
-plată la un stand (core/perks.py: 1 punct la 10 lei, ×1,5 în zonele libere; 3000 de lei ≈ 50 de lei în recompense). Recompensele cu `vendor` sunt vouchere care se aplică singure la stand.
+design de merch cumpărat de altcineva, plată la un stand (core/perks.py: 1 punct la 10 lei, ×1,5 în zonele libere;
+3000 de lei ≈ 50 de lei în recompense). Recompensele cu `vendor` sunt vouchere care se aplică singure la stand.
 Nivelul ține de punctele strânse în total (`lifetime`), nu de sold: nu cobori când iei o recompensă.
 """
 from __future__ import annotations
@@ -26,7 +27,7 @@ from app.core import db, docstore, notifications
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
 from app.core.store import store
 
-REASONS = ("attendance", "referral", "clip", "purchase", "subscription", "vote", "reward", "follow", "comment")
+REASONS = ("attendance", "referral", "clip", "purchase", "subscription", "vote", "reward", "follow", "comment", "merch")
 _ALIASES = {"demand_vote": "vote", "city_vote": "vote", "order": "purchase"}  # nume folosite de celelalte module
 ATTENDANCE = 100
 REFERRAL = 150
@@ -202,15 +203,50 @@ def rewards(user: dict | None = None) -> list[dict]:
     for r in _REWARDS:
         left = _stock_left(r)
         out.append({
-            "id": r["id"], "title": r["title"], "description": r["description"], "cost": r["cost"], "kind": r["kind"],
+            "id": r["id"], "title": r["title"], "description": _describe(r), "cost": r["cost"], "kind": r["kind"],
             "artist_slug": r.get("artist_slug"), "stock_left": left, "subscribers_only": bool(r.get("subscribers_only")),
-            "available": bool(user) and bal >= r["cost"] and left != 0 and _eligible(r, user),
+            # merch cu preț în lei: se poate lua oricând, cu puncte cât ai și restul din portofel
+            "available": bool(user) and left != 0 and _eligible(r, user) and (bool(r.get("price_lei")) or bal >= r["cost"]),
             "vendor": r.get("vendor"),
+            **_split_info(r),
         })
     return out
 
 
-def redeem(user: dict, reward_id: str) -> dict:
+# Merch cu preț în lei: puncte plus bani din portofel. Punctele acoperă cel mult marja (prețul minus costul nostru),
+# deci banii acoperă mereu costul și festivalul nu iese în pierdere. 6 puncte = 1 leu, ca la vouchere (core/perks.py).
+def _per_leu() -> int:
+    from app.core.perks import POINTS_PER_LEU_OF_REWARD
+
+    return POINTS_PER_LEU_OF_REWARD
+
+
+def _split_info(r: dict) -> dict:
+    if not r.get("price_lei"):
+        return {"price_lei": None, "max_points": None, "min_cash_lei": None}
+    max_points = int((r["price_lei"] - r["cost_lei"]) * _per_leu())
+    return {"price_lei": r["price_lei"], "max_points": max_points, "min_cash_lei": float(r["cost_lei"])}
+
+
+def _describe(r: dict) -> str:
+    """La merch-ul cu preț în lei, descrierea spune și cum se plătește (pagina arată doar `cost`, adică maximul de puncte)."""
+    if not r.get("price_lei"):
+        return r["description"]
+    pts = f"{int(_split_info(r)['max_points']):,}".replace(",", ".")
+    return (f"{r['description']} {r['price_lei']:g} lei la stand: dai până la {pts} de puncte "
+            f"și restul din portofel, cel puțin {r['cost_lei']:g} lei.")
+
+
+def split(reward: dict, have: int, wanted: int | None) -> tuple[int, float]:
+    """(puncte folosite, lei de plătit). Implicit cât mai multe puncte; niciodată peste marjă sau peste sold."""
+    info = _split_info(reward)
+    pts = info["max_points"] if wanted is None else max(0, int(wanted))
+    pts = min(pts, info["max_points"], max(0, have))
+    pts -= pts % _per_leu()  # puncte întregi de lei, ca restul să fie o sumă rotundă
+    return pts, round(reward["price_lei"] - pts / _per_leu(), 2)
+
+
+def redeem(user: dict, reward_id: str, use_points: int | None = None) -> dict:
     reward = next((r for r in _REWARDS if r["id"] == reward_id), None)
     if not reward:
         raise NotFound("Recompensa nu există.")
@@ -220,9 +256,16 @@ def redeem(user: dict, reward_id: str) -> dict:
         if _stock_left(reward) == 0:
             raise Conflict("Recompensa s-a epuizat.")
         have = balance(user["id"])
-        if have < reward["cost"]:
+        paid_points, paid_lei = reward["cost"], 0.0
+        if reward.get("price_lei"):  # puncte plus bani din portofel
+            from app.core import wallet
+
+            paid_points, paid_lei = split(reward, have, use_points)
+            wallet.charge(user["id"], paid_lei, f"{reward['title']} (restul, lângă {paid_points} puncte)", "Standul de merch")
+        elif have < reward["cost"]:
             raise Conflict(f"Îți mai trebuie {reward['cost'] - have} puncte pentru recompensa asta.")
-        award(user["id"], "reward", -reward["cost"], f"Recompensă: {reward['title']}")
+        if paid_points:
+            award(user["id"], "reward", -paid_points, f"Recompensă: {reward['title']}")
         if reward.get("stock") is not None:
             taken = docstore.get("core.reward_stock", reward["id"]) or {"taken": 0}
             docstore.put("core.reward_stock", reward["id"], {"taken": int(taken["taken"]) + 1})
@@ -235,5 +278,6 @@ def redeem(user: dict, reward_id: str) -> dict:
                              f"până pe {v['expires_at'][:10]}.", link="/puncte")
     else:
         notifications.notify(user["id"], "points", f"Recompensa ta: {reward['title']}",
-                             "Arată notificarea la Standul de merch ca să o ridici.", link="/puncte")
-    return summary(user["id"])
+                             ("Arată notificarea la Standul de merch ca să o ridici."
+                              + (f" Ai plătit {paid_points} puncte și {paid_lei:g} lei." if paid_lei else "")), link="/puncte")
+    return summary(user["id"]) | {"paid": {"points": paid_points, "lei": paid_lei}}

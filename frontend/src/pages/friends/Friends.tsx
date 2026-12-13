@@ -1,15 +1,18 @@
 // Owner: Robert. Task: docs/team/robert.md, „WAVEZ 2” (1, 2). /prieteni: găsește-ți oamenii pe harta-radar.
 // Date: serverul de locație al lui Ayan (getMyLocation, getPeopleOffline, getGroups, …) și zonele planetei alese
 // (getZones, Onete). GPS-ul și rezerva fără semnal le face startLocationSharing() din src/api/location.ts.
-import { Copy, Lock, LogIn, LogOut, MapPin, Navigation, Plus, Share2, Star, WifiOff } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { Bluetooth, Copy, Footprints, Lock, LogIn, LogOut, MapPin, Navigation, Plus, Share2, Star, WifiOff, X } from 'lucide-react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   ApiError, clearMeetingPoint, createGroup, getGroups, getMyLocation, getZones, joinGroup, leaveGroup, sendLocation, setMeetingPoint,
 } from '../../api/client'
-import { getPeopleOffline, startLocationSharing, stopLocationSharing, type LocationProblem } from '../../api/location'
+import { getPeopleOffline, onNearby, startLocationSharing, stopLocationSharing, type LocationProblem, type Nearby } from '../../api/location'
 import type { FriendGroup, LocationStatus, Person, Zone } from '../../api/types'
 import RadarMap, { type RadarDot } from '../../components/hud/RadarMap'
+import BluetoothNearby from './BluetoothNearby'
+import type { LivePerson } from '../../components/livemap/LiveMap3D'
+import { PLANETS_3D, zoneLabel } from '../../components/livemap/zones'
 import '../../components/hud/hud.css'
 import '../../components/community/community.css'
 import { PersonAvatar } from '../../components/community/Avatar'
@@ -18,6 +21,10 @@ import { SOURCE_LABEL, chosenPlanet, readMeetings, rememberMeetingPoint, seenAgo
 import { toast } from '../../components/ui/Toast'
 import { useAuth } from '../../state/AuthContext'
 import '../../components/discovery/type.css'
+
+// Harta 3D a lui Onete, cu oamenii pe ea (Ayan, 12 dec). Radarul rămâne rezerva: fără WebGL sau pe o planetă fără hartă 3D.
+const LiveMap3D = lazy(() => import('../../components/livemap/LiveMap3D'))
+const NEAR_LABEL: Record<Nearby['distance'], string> = { 'very-close': 'chiar lângă tine', close: 'aproape de tine', around: 'prin zonă' }
 
 const zonesKey = (planet: string) => `wavez-zone-${planet}` // ultimele zone, ca radarul să se vadă și fără semnal
 
@@ -64,7 +71,15 @@ export default function Friends() {
   const [problem, setProblem] = useState<LocationProblem | null>(null)
   const [now, setNow] = useState(() => Date.now())
   const watch = useRef<(() => void) | null>(null)
-  const focusId = params.get('om')
+  const [picked, setPicked] = useState<string | null>(null)
+  const focusId = picked ?? params.get('om')
+  // harta 3D: drumul până la un om sau la punctul de întâlnire, și minutele lui
+  const [routeTo, setRouteTo] = useState<string | null>(null)
+  const [minutes, setMinutes] = useState<number | null>(null)
+  const [no3d, setNo3d] = useState(false)
+  // doar în aplicația de Android: oamenii mei auziți acum prin Bluetooth, și fără internet
+  const [near, setNear] = useState<Nearby[]>([])
+  useEffect(() => onNearby((friends) => setNear(friends)), [])
 
   const keepGroups = useCallback((g: FriendGroup[]) => {
     setGroups(g)
@@ -153,6 +168,31 @@ export default function Friends() {
   ]
 
   const pick = (slug: string) => setSelected((s) => (s === slug ? null : slug))
+
+  const use3d = !no3d && PLANETS_3D.includes(planet)
+  const myZone = status?.place?.zone && zoneSlugs.has(status.place.zone) ? status.place.zone : null
+  const place3d = (slug: string | null | undefined) => zoneLabel(planet, slug, zoneName(slug))
+  const nearBy = (id: number) => near.find((n) => n.person?.user_id === id)
+  const onMap: LivePerson[] = [
+    ...(myZone ? [{ id: 'me', name: 'Tu', kind: 'me' as const, zone: myZone, live: status!.place!.live }] : []),
+    ...people.flatMap((p): LivePerson[] => {
+      const heard = nearBy(p.user_id)
+      const known = p.place?.zone && zoneSlugs.has(p.place.zone) ? p.place.zone : null
+      const fresh = online && !stale && !!p.place?.live
+      // auzit acum prin Bluetooth, dar fără un loc proaspăt de la server: e lângă mine, deci îl desenăm în zona mea
+      const zone = heard && !fresh && myZone ? myZone : known
+      if (!zone) return []
+      return [{ id: String(p.user_id), name: p.first_name, kind: p.relation, zone, live: fresh || !!heard, note: heard ? `${NEAR_LABEL[heard.distance]} · Bluetooth` : fresh ? undefined : seenAgo(p.place?.seen_at, now).replace('văzut ', '') }]
+    }),
+    ...(meeting?.zone && zoneSlugs.has(meeting.zone) ? [{ id: 'meet', name: 'Ne vedem aici', kind: 'meet' as const, zone: meeting.zone }] : []),
+  ]
+  const routeTarget = routeTo ? onMap.find((x) => x.id === routeTo) : undefined
+  const showRoute = (id: string) => {
+    setSelected(null)
+    setPicked(id === 'meet' ? null : id)
+    setRouteTo(id)
+    document.getElementById('harta-prieteni')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }
   const imHere = async () => {
     if (!selected) return
     try {
@@ -216,27 +256,52 @@ export default function Friends() {
           </div>
         )}
 
+        {/* doar în aplicația de Android: prietenii auziți direct prin Bluetooth, și fără internet */}
+        <BluetoothNearby />
+
         <AddFriends groups={groups} active={group} onActive={setActiveId} onGroups={keepGroups}
           startOpen={params.get('adauga') === '1'} prefill={params.get('cod') ?? ''} />
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="flex flex-col items-center rounded-[28px] bg-surface p-4 sm:p-6">
-            {zones.length ? (
+          <div id="harta-prieteni" className="flex scroll-mt-24 flex-col items-center rounded-[28px] bg-surface p-4 sm:p-6">
+            {use3d && (zones.length > 0 || planet === 'valuri') ? (
+              <div className="relative h-[60dvh] min-h-[26rem] w-full overflow-hidden rounded-[22px] bg-canvas ring-1 ring-line-strong ring-inset">
+                <Suspense fallback={<p className="grid size-full place-items-center text-muted">Se pregătește harta…</p>}>
+                  <LiveMap3D
+                    planet={planet} zones={zones} people={onMap} focus={routeTarget && routeTo !== 'meet' ? routeTo : focusId}
+                    onFocus={(id) => { if (id !== 'me' && id !== 'meet') setPicked(id) }}
+                    zone={routeTo === 'meet' ? meeting?.zone ?? null : routeTo ? null : selected}
+                    onZone={(z) => { setRouteTo(null); setSelected(z) }}
+                    routeFrom={routeTarget ? myZone : null} onMinutes={setMinutes} onBroken={() => setNo3d(true)} className="absolute inset-0 size-full"
+                  />
+                </Suspense>
+                {routeTarget && (
+                  <p className="absolute bottom-3 left-3 flex max-w-[calc(100%-5rem)] items-center gap-3 rounded-3xl bg-canvas/85 py-2 pr-2 pl-4 ring-1 ring-white/20 backdrop-blur ring-inset">
+                    <Footprints aria-hidden="true" className="size-5 shrink-0 text-primary" />
+                    <span className="min-w-0">
+                      <span className="block text-lg leading-tight font-bold">{!myZone ? 'Alege întâi unde ești' : minutes ? `${minutes} min pe jos` : 'Sunteți în același loc'}</span>
+                      <span className="block truncate text-xs text-muted">{routeTo === 'meet' ? 'până la punctul de întâlnire' : `până la ${routeTarget.name}`}, {place3d(routeTarget.zone)}</span>
+                    </span>
+                    <button type="button" aria-label="Ascunde drumul" onClick={() => setRouteTo(null)} className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-white/10"><X size={16} aria-hidden="true" /></button>
+                  </p>
+                )}
+              </div>
+            ) : zones.length ? (
               <RadarMap zones={zones} dots={dots} meetingZone={meeting?.zone ?? null} selected={selected} focus={focusId} onSelect={pick} />
             ) : (
               <p className="py-20 text-muted">{online ? 'Se încarcă harta…' : 'Harta apare după prima conectare.'}</p>
             )}
             <div className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1.5 text-[13px] text-muted">
               <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-pop-cyan" aria-hidden="true" /> tu</span>
-              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-pop-lime" aria-hidden="true" /> prieteni</span>
-              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-pop-pink" aria-hidden="true" /> familie</span>
+              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-[#b79bff]" aria-hidden="true" /> prieteni</span>
+              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-primary" aria-hidden="true" /> familie</span>
               <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full border-2 border-dashed border-muted" aria-hidden="true" /> ultimul loc</span>
               <span className="flex items-center gap-1.5"><Star size={13} className="fill-pop-sun text-pop-sun" aria-hidden="true" /> întâlnire</span>
             </div>
             {selected && (
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                 <button type="button" onClick={imHere} className="flex min-h-11 items-center gap-2 rounded-full bg-pop-cyan px-5 text-sm font-semibold text-canvas transition-transform active:scale-95">
-                  <MapPin size={16} aria-hidden="true" /> Sunt aici: {zoneName(selected)}
+                  <MapPin size={16} aria-hidden="true" /> Sunt aici: {use3d ? place3d(selected) : zoneName(selected)}
                 </button>
                 {group && (
                   <button type="button" onClick={meetHere} className="flex min-h-11 items-center gap-2 rounded-full bg-pop-sun px-5 text-sm font-semibold text-canvas transition-transform active:scale-95">
@@ -248,13 +313,17 @@ export default function Friends() {
           </div>
 
           <aside className="space-y-4">
-            <ShareToggle status={status} zoneName={zoneName}
+            <ShareToggle status={status} zoneName={use3d ? place3d : zoneName}
               onStart={startWatch}
               onStop={async () => { watch.current?.(); watch.current = null; setStatus(await stopLocationSharing()) }} />
-            <GroupPanel groups={groups} active={group} onActive={setActiveId} meetingZone={meeting ? (meeting.zone_name ?? zoneName(meeting.zone)) : null} meetingNote={meeting?.note}
-              meetingRoute={meeting?.zone && routeZones.has(meeting.zone) ? routeTo(meeting.zone) : null}
+            <GroupPanel groups={groups} active={group} onActive={setActiveId} meetingZone={meeting ? (use3d ? place3d(meeting.zone) : (meeting.zone_name ?? zoneName(meeting.zone))) : null} meetingNote={meeting?.note}
+              meetingRoute={meeting?.zone && routeZones.has(meeting.zone) ? routeLink(meeting.zone) : null}
+              onMeetingRoute={use3d && meeting?.zone && zoneSlugs.has(meeting.zone) ? () => showRoute('meet') : undefined}
               onGroups={keepGroups} />
-            <PeopleList people={people} stale={stale || !online} focus={focusId} now={now} canRoute={(z) => routeZones.has(z)} />
+            <NearbyList near={near} />
+            <PeopleList people={people} stale={stale || !online} focus={focusId} now={now} canRoute={(z) => routeZones.has(z)}
+              placeName={use3d ? (pl) => place3d(pl.zone) : undefined}
+              onRoute={use3d ? (p) => showRoute(String(p.user_id)) : undefined} onMap={(p) => onMap.some((x) => x.id === String(p.user_id))} />
           </aside>
         </div>
         <p className="mt-6 flex items-start gap-2 text-[13px] text-faint">
@@ -288,7 +357,7 @@ function ShareToggle({ status, zoneName, onStart, onStop }: { status: LocationSt
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0">
           <p className="font-display text-lg font-bold tracking-tight">Locația mea</p>
-          <p className={`mt-0.5 text-sm ${on ? 'text-wave' : 'text-muted'}`}>{on ? (place?.zone ? `Ești la ${place.zone_name ?? zoneName(place.zone)}` : 'Pornită · alege zona pe hartă') : 'Oprită · nimeni nu te vede'}</p>
+          <p className={`mt-0.5 text-sm ${on ? 'text-wave' : 'text-muted'}`}>{on ? (place?.zone ? `Ești la ${zoneName(place.zone)}` : 'Pornită · alege zona pe hartă') : 'Oprită · nimeni nu te vede'}</p>
         </div>
         <button type="button" role="switch" aria-checked={on} onClick={toggle} disabled={busy} aria-label="Împarte locația mea"
           className={`relative h-8 w-14 shrink-0 rounded-full transition-colors disabled:opacity-60 ${on ? 'bg-pop-cyan' : 'bg-line-strong'}`}>
@@ -415,7 +484,29 @@ function AddFriends({ groups, active, onActive, onGroups, startOpen, prefill }: 
   )
 }
 
-function GroupPanel({ groups, active, onActive, meetingZone, meetingNote, meetingRoute, onGroups }: {
+/** Doar în aplicația de Android: oamenii mei auziți acum direct prin Bluetooth. Merge și când niciun telefon nu are internet. */
+function NearbyList({ near }: { near: Nearby[] }) {
+  if (near.length === 0) return null
+  return (
+    <div className="rounded-[28px] bg-surface p-5 ring-1 ring-pop-cyan/50 ring-inset">
+      <p className="flex items-center gap-2 font-display text-lg font-bold tracking-tight"><Bluetooth size={18} className="text-pop-cyan" aria-hidden="true" /> Aproape de tine</p>
+      <p className="mt-0.5 text-[13px] text-faint">Auziți direct prin Bluetooth, fără internet.</p>
+      <ul className="mt-3 space-y-2">
+        {near.map((n) => (
+          <li key={n.code} className="flex items-center gap-3">
+            <PersonAvatar name={n.person!.first_name} seed={String(n.person!.user_id)} className="size-10 text-base" />
+            <span className="font-semibold">{n.person!.first_name}</span>
+            <span className="ml-auto text-sm text-wave">{NEAR_LABEL[n.distance]}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function GroupPanel({ groups, active, onActive, meetingZone, meetingNote, meetingRoute, onMeetingRoute, onGroups }: {
+  /** drumul până la punctul de întâlnire, desenat pe harta 3D din pagină */
+  onMeetingRoute?: () => void
   groups: FriendGroup[]
   /** drumul pe /harta până la punctul de întâlnire (doar pe VALURI, unde harta are zonele) */
   meetingRoute: string | null
@@ -449,7 +540,11 @@ function GroupPanel({ groups, active, onActive, meetingZone, meetingNote, meetin
         <Star size={16} className="mt-0.5 shrink-0 fill-pop-sun text-pop-sun" aria-hidden="true" />
         {meetingZone ? <span>Ne întâlnim la <strong>{meetingZone}</strong>{meetingNote ? `, ${meetingNote}` : ''}</span> : <span className="text-muted">Alege o zonă pe hartă ca punct de întâlnire.</span>}
       </p>
-      {meetingRoute && (
+      {onMeetingRoute ? (
+        <button type="button" onClick={onMeetingRoute} className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-pop-sun px-4 text-sm font-semibold text-on-primary transition-transform active:scale-[0.97]">
+          <Navigation size={15} aria-hidden="true" /> Du-mă la punctul de întâlnire
+        </button>
+      ) : meetingRoute && (
         <Link to={meetingRoute} className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-pop-sun px-4 text-sm font-semibold text-on-primary transition-transform active:scale-[0.97]">
           <Navigation size={15} aria-hidden="true" /> Du-mă la punctul de întâlnire
         </Link>
@@ -467,9 +562,16 @@ function GroupPanel({ groups, active, onActive, meetingZone, meetingNote, meetin
   )
 }
 
-const routeTo = (zone: string) => `/harta?spre=${encodeURIComponent(zone)}`
+const routeLink = (zone: string) => `/harta?spre=${encodeURIComponent(zone)}`
 
-function PeopleList({ people, stale, focus, now, canRoute }: { people: Person[]; stale: boolean; focus: string | null; now: number; canRoute: (zone: string) => boolean }) {
+function PeopleList({ people, stale, focus, now, canRoute, placeName, onRoute, onMap }: {
+  people: Person[]; stale: boolean; focus: string | null; now: number; canRoute: (zone: string) => boolean
+  /** numele locului, cum scrie pe harta 3D */
+  placeName?: (place: NonNullable<Person['place']>) => string
+  /** drumul până la om, desenat pe harta 3D din pagină; fără el, linkul spre /harta */
+  onRoute?: (p: Person) => void
+  onMap?: (p: Person) => boolean
+}) {
   if (people.length === 0)
     return (
       <div className="rounded-[28px] bg-surface p-5">
@@ -491,19 +593,23 @@ function PeopleList({ people, stale, focus, now, canRoute }: { people: Person[];
             <li key={p.user_id} className={`flex items-center gap-3 rounded-[18px] p-2 ${focus === String(p.user_id) ? 'bg-pop-sun/10 ring-1 ring-pop-sun' : ''}`}>
               <span className="relative">
                 <PersonAvatar name={p.first_name} seed={String(p.user_id)} className="size-11 text-base" />
-                <span className={`absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full border-[3px] border-surface ${live(p) ? (p.relation === 'family' ? 'bg-pop-pink' : 'bg-pop-lime') : 'bg-line-strong'}`} aria-hidden="true" />
+                <span className={`absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full border-[3px] border-surface ${live(p) ? (p.relation === 'family' ? 'bg-primary' : 'bg-[#b79bff]') : 'bg-line-strong'}`} aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-2 font-semibold">
                   {p.first_name}
-                  {p.relation === 'family' && <span className="rounded-full bg-pop-pink/15 px-2 py-0.5 text-[11px] font-semibold text-pop-pink">{p.family_role === 'child' ? 'copil' : 'familie'}</span>}
+                  {p.relation === 'family' && <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-semibold text-primary">{p.family_role === 'child' ? 'copil' : 'familie'}</span>}
                   {live(p) && <span className="text-[11px] font-semibold text-wave">live</span>}
                 </span>
                 <span className="block truncate text-[13px] text-faint">
-                  {pl ? <>{pl.zone_name ?? 'în afara zonelor'} · {seenAgo(pl.seen_at, now)} · {SOURCE_LABEL[pl.source]}{label ? ` · ${label}` : ''}</> : p.sharing ? 'Loc necunoscut' : 'Nu își împarte locația'}
+                  {pl ? <>{pl.zone ? (placeName?.(pl) ?? pl.zone_name) : 'în afara zonelor'} · {seenAgo(pl.seen_at, now)} · {SOURCE_LABEL[pl.source]}{label ? ` · ${label}` : ''}</> : p.sharing ? 'Loc necunoscut' : 'Nu își împarte locația'}
                 </span>
-                {pl?.zone && canRoute(pl.zone) && (
-                  <Link to={routeTo(pl.zone)} className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-[#67e8f9] hover:underline">
+                {onRoute && onMap?.(p) ? (
+                  <button type="button" onClick={() => onRoute(p)} className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-[#67e8f9] hover:underline">
+                    <Navigation size={14} aria-hidden="true" /> Du-mă la {p.first_name}
+                  </button>
+                ) : pl?.zone && canRoute(pl.zone) && (
+                  <Link to={routeLink(pl.zone)} className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-[#67e8f9] hover:underline">
                     <Navigation size={14} aria-hidden="true" /> Du-mă la {p.first_name}
                   </Link>
                 )}

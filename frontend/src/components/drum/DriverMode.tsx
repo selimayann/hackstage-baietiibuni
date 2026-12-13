@@ -1,0 +1,186 @@
+// Owner: Robert. Modul șofer: alege cursa de azi, o pornește, iar telefonul trimite GPS-ul la 5 secunde (ecranul
+// rămâne aprins cât merge cursa) și scanează QR-urile la urcare (camera, cu BarcodeDetector, sau codul scris).
+// Rolul `driver` vine de la Ayan (#276); până atunci îl poate folosi organizatorul.
+import { Camera, CameraOff, CheckCircle2, MapPinned, ScanLine, XCircle } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { ApiError } from '../../api/client'
+import { Button, Input, Select } from '../ui'
+import {
+  driverFinish, driverPosition, driverScan, driverStart, getDepartures, getDriver, hhmm,
+  type BusBooking, type BusLines, type BusRun, type Departure, type ScanResult,
+} from './busApi'
+import { serviceDay } from './day'
+
+type Detector = { detect: (src: CanvasImageSource) => Promise<{ rawValue: string }[]> }
+const detectorCtor = () =>
+  (window as unknown as { BarcodeDetector?: new (o: { formats: string[] }) => Detector }).BarcodeDetector ?? null
+const SEND_EVERY_MS = 5000
+
+export default function DriverMode({ lines }: { lines: BusLines }) {
+  const [run, setRun] = useState<BusRun | null>(null)
+  const [passengers, setPassengers] = useState<BusBooking[]>([])
+  const [line, setLine] = useState(lines.lines[0].slug)
+  const [direction, setDirection] = useState<'to' | 'back'>('to')
+  const [deps, setDeps] = useState<Departure[]>([])
+  const [gps, setGps] = useState<string | null>(null)
+  const [result, setResult] = useState<ScanResult | null>(null)
+  const [code, setCode] = useState('')
+  const [camera, setCamera] = useState(false)
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const lastSent = useRef(0)
+
+  const refresh = useCallback(() => getDriver().then((d) => { setRun(d.run); setPassengers(d.passengers) }).catch(() => {}), [])
+  useEffect(() => {
+    void refresh()
+  }, [refresh])
+
+  // plecările de azi ale liniei, din prima stație (spre festival) sau din festival (înapoi)
+  useEffect(() => {
+    if (run) return
+    const ln = lines.lines.find((l) => l.slug === line)!
+    const stop = direction === 'to' ? ln.stops[0].slug : ln.stops[ln.stops.length - 1].slug
+    getDepartures(line, stop, direction, serviceDay()).then((d) => setDeps(d.departures)).catch(() => setDeps([]))
+  }, [line, direction, run, lines])
+
+  // GPS-ul, cât merge cursa; ecranul rămâne aprins (altfel browserul oprește locația)
+  useEffect(() => {
+    if (!run || !navigator.geolocation) return
+    let lock: { release: () => Promise<void> } | null = null
+    const wl = (navigator as unknown as { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } }).wakeLock
+    wl?.request('screen').then((l) => (lock = l)).catch(() => {})
+    const id = navigator.geolocation.watchPosition(
+      (p) => {
+        const now = Date.now()
+        if (now - lastSent.current < SEND_EVERY_MS) return
+        lastSent.current = now
+        driverPosition({ lat: p.coords.latitude, lng: p.coords.longitude, heading: p.coords.heading, speed: p.coords.speed })
+          .then(() => setGps(`Locația trimisă la ${new Date().toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`))
+          .catch((e) => setGps(e instanceof ApiError ? e.message : 'Locația nu s-a trimis. Reîncerc.'))
+      },
+      () => setGps('Telefonul nu dă locația: dă-i voie din bara browserului.'),
+      { enableHighAccuracy: true, maximumAge: 4000 },
+    )
+    return () => {
+      navigator.geolocation.clearWatch(id)
+      void lock?.release().catch(() => {})
+    }
+  }, [run])
+
+  const scan = useCallback(
+    async (token: string) => {
+      if (!token.trim()) return
+      try {
+        const r = await driverScan(token.trim())
+        setResult(r)
+        navigator.vibrate?.(r.ok ? 60 : [80, 60, 80])
+        void refresh()
+      } catch (e) {
+        setResult({ ok: false, reason: e instanceof ApiError ? e.message : 'Serverul nu răspunde.' })
+      }
+    },
+    [refresh],
+  )
+
+  // camera: citește QR-ul de câteva ori pe secundă; după un cod, pauză cât stă rezultatul pe ecran
+  useEffect(() => {
+    const Ctor = detectorCtor()
+    if (!camera || !Ctor) return
+    let stream: MediaStream | null = null
+    let stop = false
+    let pause = 0
+    const detector = new Ctor({ formats: ['qr_code'] })
+    void navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(async (s) => {
+      stream = s
+      if (videoRef.current) {
+        videoRef.current.srcObject = s
+        await videoRef.current.play().catch(() => {})
+      }
+      const loop = async () => {
+        if (stop) return
+        if (Date.now() > pause && videoRef.current?.readyState === 4) {
+          const found = await detector.detect(videoRef.current).catch(() => [])
+          if (found[0]?.rawValue) {
+            pause = Date.now() + 2500
+            void scan(found[0].rawValue)
+          }
+        }
+        window.setTimeout(loop, 250)
+      }
+      void loop()
+    }).catch(() => setCamera(false))
+    return () => {
+      stop = true
+      stream?.getTracks().forEach((t) => t.stop())
+    }
+  }, [camera, scan])
+
+  if (!run)
+    return (
+      <section aria-labelledby="sofer" className="flex flex-col gap-3 rounded-2xl border border-dashed border-line-strong p-4">
+        <h2 id="sofer" className="font-display text-2xl text-ink">Modul șofer</h2>
+        <p className="text-sm text-muted">Alege cursa pe care o faci acum. Pornită, telefonul își trimite locația și scanezi biletele la urcare.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Select label="Linia" value={line} onChange={(e) => setLine(e.target.value)} options={lines.lines.map((l) => ({ value: l.slug, label: l.name }))} />
+          <Select label="Sensul" value={direction} onChange={(e) => setDirection(e.target.value as 'to' | 'back')}
+            options={[{ value: 'to', label: 'Spre festival' }, { value: 'back', label: 'Înapoi de la festival' }]} />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {deps.slice(0, 12).map((d) => (
+            <Button key={d.id} size="sm" variant="secondary" onClick={() => driverStart(d.id).then(refresh)}>
+              Pornesc cursa de la {hhmm(d.departs_at)}
+            </Button>
+          ))}
+          {!deps.length && <p className="text-sm text-faint">Nu mai sunt plecări azi pe linia asta.</p>}
+        </div>
+      </section>
+    )
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    void scan(code)
+    setCode('')
+  }
+  const canCamera = detectorCtor() !== null && !!navigator.mediaDevices?.getUserMedia
+
+  return (
+    <section aria-labelledby="sofer" className="flex flex-col gap-4 rounded-2xl border border-primary/40 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="sofer" className="font-display text-2xl text-ink">
+          {run.line_name}, {hhmm(run.departs_at)} · {run.direction === 'to' ? 'spre festival' : 'înapoi'}
+        </h2>
+        <Button size="sm" variant="danger" onClick={() => driverFinish().then(() => { setCamera(false); setResult(null); void refresh() })}>Am ajuns</Button>
+      </div>
+      <p className="flex items-center gap-2 text-sm text-muted"><MapPinned className="size-4" aria-hidden="true" />{gps ?? 'Aștept locația telefonului…'}</p>
+
+      {result && (
+        <div role="status" className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-lg font-semibold ${result.ok ? 'bg-success/15 text-success' : 'bg-danger-soft text-danger'}`}>
+          {result.ok ? <CheckCircle2 className="size-7 shrink-0" aria-hidden="true" /> : <XCircle className="size-7 shrink-0" aria-hidden="true" />}
+          {result.reason}
+        </div>
+      )}
+      {camera && <video ref={videoRef} muted playsInline className="aspect-video w-full rounded-2xl bg-black object-cover" />}
+      <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
+        <div className="min-w-0 flex-1"><Input label="Codul din QR" value={code} onChange={(e) => setCode(e.target.value)} placeholder="WZB.…" /></div>
+        <Button type="submit" icon={<ScanLine className="size-4" aria-hidden="true" />}>Verifică</Button>
+        {canCamera && (
+          <Button type="button" variant="secondary" onClick={() => setCamera((c) => !c)}
+            icon={camera ? <CameraOff className="size-4" aria-hidden="true" /> : <Camera className="size-4" aria-hidden="true" />}>
+            {camera ? 'Oprește camera' : 'Scanează cu camera'}
+          </Button>
+        )}
+      </form>
+
+      <div>
+        <h3 className="mb-2 font-semibold text-ink">Pasageri cu loc pe cursa asta ({passengers.length})</h3>
+        <ul className="grid gap-1 text-sm">
+          {passengers.map((p) => (
+            <li key={p.code} className="flex justify-between rounded-xl bg-surface px-3 py-2">
+              <span>{p.seat ? `Autobuzul ${p.bus}, locul ${p.seat}` : 'În picioare'} · {p.stop_name}{p.at ? `, ${hhmm(p.at)}` : ''}</span>
+              <span className={p.status === 'used' ? 'text-success' : 'text-faint'}>{p.status === 'used' ? 'urcat' : 'așteaptă'}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}

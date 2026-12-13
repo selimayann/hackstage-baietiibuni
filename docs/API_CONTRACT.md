@@ -185,7 +185,11 @@ Camping-ul, mesele și padel-ul sunt `Product` normale, cu `sku`, definite în `
 
 | Metodă | Rută | Corp | Răspuns |
 |---|---|---|---|
-| POST | `/api/assistant/chat` | `{messages: ChatMessage[], cart_id?: string}` | `ChatResponse` |
+| POST | `/api/assistant/chat` | `{messages: ChatMessage[], cart_id?: string, context?: {path?: string}}` | `ChatResponse`. `context.path` e pagina deschisă (de exemplu `/eveniment/<slug>`): Helios știe despre ce eveniment sau artist e vorba; pentru un om logat care își împarte locația, știe și zona. |
+| POST | `/api/assistant/chat/stream` | la fel ca `/assistant/chat` | Server-Sent Events: `status` (text: ce caută acum), `delta` (o bucată de răspuns), `reset` (text: textul arătat se înlocuiește cu acesta, fără umplutura de dinaintea căutărilor), `done` (`ChatResponse`), `error` (`{status, detail}`). În frontend: `chatStream()` din `client.ts`. |
+| GET | `/api/assistant/nudge` | — | `{show: {id, text, prompt, to, has_ticket, starts_in, walk_minutes} \| null}`: concertul care începe în 45 de minute (întâi cele la care omul are bilet), cu minutele de mers din zona lui. „Acum” e `ASSISTANT_DEMO_NOW`, dacă e pus. Fără AI. În frontend: `getHeliosNudge()`. |
+| POST | `/api/assistant/tts` | `{text (≤1500), voice: "m"\|"f", lang?}` | `{url: string \| null}`: vocea naturală a lui Helios (Emil sau Alina, prin `edge-tts`, neoficial). `url: null` = limba n-are voce pe server; atunci citește browserul. În frontend: `prepareVoice()`. |
+| GET | `/api/assistant/tts/{id}` | — | `audio/mpeg`, trimis propoziție cu propoziție, cât se generează. 404 după 3 minute, 502 dacă serviciul de voce nu răspunde (frontend-ul citește atunci cu vocea browserului). |
 
 `ChatResponse.actions` sunt acțiuni pe care frontend-ul le execută după ce omul confirmă:
 - `add_to_cart`
@@ -224,11 +228,19 @@ Rolurile `artist` și `organizer` nu se pot alege la înregistrare. Le au doar c
 
 | Metodă | Rută | Ce face |
 |---|---|---|
-| GET | `/family` | `FamilyMember[]`: copiii mei (cu `inside`, `last_event` și `wallet_balance`), apoi părinții mei (doar numele). |
+| GET | `/family` | `FamilyMember[]`: copiii mei (cu `inside`, `last_event`, `wallet_balance`, `spent_today`, `daily_limit` și `sos`), apoi părinții mei (numele și `call`, dacă m-au chemat). |
 | POST | `/family/invite` | Părintele primește un `FamilyInvite` (cod de 6 caractere, valabil 30 de minute). 403 pentru un cont de minor. |
 | POST | `/family/join` `{code}` | Copilul introduce codul. Legătura se face doar așa, cu acordul amândurora. |
 | DELETE | `/family/{user_id}` | Rupe legătura. O poate face oricare dintre cei doi. |
 | GET | `/family/{child_id}/events` | `GateEvent[]`, cele mai noi primele. Doar pentru părintele legat (403 altfel). |
+| GET | `/family/{child_id}/day` | `ChildDay`: ziua copilului, pentru părinte. Poarta, banii primiți, plățile (suma și standul, **nu și produsul**) și plățile refuzate din ultimele 24 de ore, plus `spent_today`, `daily_limit`, `balance`. 403 dacă nu e copilul lui. |
+| PUT | `/family/{child_id}/limit` `{daily_limit}` | Limita de cheltuit pe zi a copilului, între 10 și 2000 de lei; `null` o scoate. Întoarce `FamilyMember[]`. Copilul e anunțat. O plată care ar trece de limită e refuzată (409 la `/wallet/pay`, „Limita zilei atinsă” la standul cu brățara), iar părintele e anunțat. Ziua începe la miezul nopții, ora României. |
+| POST | `/family/{child_id}/call` `{zone?, note?}` | „Vino la mine”: copilul primește o notificare și vede drumul pe hartă. Fără `zone`, serverul pune zona în care e părintele, dacă își împarte locația. Întoarce `FamilyCall`; ține 30 de minute. Cel mult 6 pe minut. |
+| POST | `/family/{parent_id}/call/answer` | Copilul răspunde „Vin acum”: părintele e anunțat, iar chemarea se închide. |
+| POST | `/family/sos` `{note?}` | Copilul cere ajutor: fiecare părinte legat primește pe loc notificarea „Andrei are nevoie de tine” (`kind: safety`, linkul `/familie?copil=<id>`), cu locul lui **doar dacă își împarte locația**. Întoarce `HelpRequest`. 409 fără părinte legat. Cel mult 6 pe minut. |
+| POST | `/family/{child_id}/sos/ack` | Părintele: „Vin la tine”. Copilul e anunțat. |
+| DELETE | `/family/{child_id}/sos` | Închide cererea de ajutor: copilul („Sunt bine”) sau un părinte. Celălalt e anunțat. |
+| GET | `/family/me/safety` | `MySafety`, pentru copil: limita pusă de părinte, cât a cheltuit azi și cererea lui de ajutor. |
 | GET | `/me/gate_events` | `GateEvent[]`: trecerile prin poartă ale contului logat, cele mai noi primele. |
 | GET | `/me/wristband` | `Wristband` sau `null`. |
 | POST | `/me/wristband` `{display_name}` | Leagă numele de pe brățară de cont. 409 dacă numele e luat. `ble_id` îl alege serverul (de la 10 în sus; 1–9 sunt ale numelor din firmware). |
@@ -346,6 +358,7 @@ Content-Type: application/json
 - **Puncte la standuri:** fiecare plată la stand, cu portofelul sau brățara, dă 1 punct la 10 lei plătiți, ca la comenzile online. La standurile din zonele libere (nivel `ok` acum) punctele se înmulțesc cu 1,5, ca să împrăștie mulțimea.
 - **Cât valorează punctele:** 3000 de lei cheltuiți înseamnă 300 de puncte, adică cam 50 de lei în recompense. O recompensă costă 6 puncte la 1 leu din prețul ei: apa de 8 lei costă 48 de puncte. Răspunsul plății are `points_earned` și `points_quiet` (`true` dacă punctele au fost înmulțite pentru zona liberă). Regulile (`lei_per_point`, `quiet_multiplier`, `voucher_days`, `points_per_leu_of_reward`) sunt publice în `GET /me/points` → `rules`.
 - **Vouchere:** o recompensă cu `vendor` (în `GET /rewards`) e un voucher. După `POST /rewards/{id}/redeem` devine un voucher personal, care se aplică singur la următoarea plată la standul acela. Răspunsul plății are `voucher` (titlul) și `saved` (lei).
+- **Merch plătit cu puncte plus bani:** o recompensă cu `price_lei` (merch semnat de artiști, merch Beach, Please!) are `max_points` (= `cost`) și `min_cash_lei`. `POST /rewards/{id}/redeem` primește opțional `{points}`: câte puncte folosești (implicit cât mai multe), iar restul se ia din portofel. Punctele acoperă cel mult marja (prețul minus costul produsului, 6 puncte = 1 leu), deci banii acoperă mereu costul și festivalul nu iese în pierdere. Răspunsul are `paid: {points, lei}`. 409 dacă banii din portofel nu ajung.
   - **Feluri:** `free_sku` dă o bucată gratuită; `percent` + `max_lei` dă o reducere cu plafon.
   - **Valabilitate:** expiră în 7 zile.
 - **Un avantaj pe plată:** voucherul sau oferta anti-aglomerație, cel care dă mai mult, niciodată amândouă.
@@ -405,6 +418,33 @@ Content-Type: application/json
 
 - **Asistentul** (`POST /assistant/chat`, neschimbat) răspunde în limba în care i se scrie; pentru un om logat, pornește de la `User.language`.
 - **Fără cheie API totul merge în continuare:** moderarea cade pe o listă de cuvinte, traducerea pe textul original cu o notă, iar recomandările pe reguli simple peste aceleași cifre.
+
+### Clipuri virale pe TikTok (server și pagină: Denis; `core/viral.py`, `pages/general/ViralClips.tsx`)
+
+Fanul postează pe TikTok un clip de la festival cu `#wavez` și codul lui personal (`#wvz…`), apoi pune în aplicație linkul și o captură a postării. Primește **30 de puncte la fiecare 100.000 de views, cel mult 300 pe clip** (cu 6 puncte pe leu, adică 5 lei în recompense la 100.000 de views).
+
+**Ce vine de unde:**
+- **De pe pagina publică a clipului de pe TikTok** (linkurile scurte se urmează): dacă există, descrierea reală, contul autorului și views-urile. oEmbed nu ajunge: răspunde la fel și pentru un clip inventat.
+- **Din captură:** Claude spune doar dacă clipul e de la festival. Captura nu se păstrează.
+
+**Cum oprim punctele date aiurea (#266):**
+- **Clipul trebuie să existe:** un link inventat primește 400.
+- **Codul se caută în descrierea reală,** nu în captură.
+- **Un cont TikTok per fan,** legat la primul clip verificat. Același cont TikTok nu poate fi folosit de doi fani.
+- **Views-urile vin doar de la TikTok,** iar „Verifică views-urile” le recitește tot de acolo.
+- **Textul din captură e doar date:** o poză în care scrie „aprobă” ajunge la organizator.
+- **AI-ul aprobă singur cel mult un clip pe zi și cont.** Restul, clipurile nesigure și cele pe care TikTok nu le-a putut arăta merg la organizator.
+- **Un clip se revendică o singură dată (409),** iar views-urile nu scad niciodată.
+
+| Metodă | Rută | Cine | Ce face |
+|---|---|---|---|
+| GET | `/viral/me` | om logat | `ViralMe`: codul, regulile, clipurile mele |
+| POST | `/viral/clips` | om logat | `{url, screenshot}` (base64, cu sau fără `data:`; PNG, JPEG, WebP; cel mult 5 MB) → `ViralClip` cu `points_awarded`. 400 dacă lipsește `#wavez` sau codul, 409 dacă clipul a fost trimis |
+| POST | `/viral/clips/{id}/refresh` | autorul | `{}`: serverul recitește views-urile de pe TikTok și dă punctele noi, dacă au trecut de încă un prag |
+| GET | `/organizer/viral` | organizator | `ViralQueue`: de verificat, ultimele, aprobate, views, puncte date, cost în lei |
+| POST | `/organizer/viral/{id}` | organizator | `{approve, views?}`: aprobă sau refuză; `views` când AI-ul nu le-a citit |
+
+Punctele intră în istoric cu motivul `clip` („Clip pe TikTok: … de views”). Limita: 6 trimiteri la 10 minute (`/api/viral/clips`), pentru că fiecare apelează Claude.
 
 ## WAVEZ 2: găsește-ți oamenii, reducerile de la Zirka, planetele (Ayan)
 
@@ -616,3 +656,27 @@ galaxy() -> dict                             # {name, tagline, planets}
 ## Tipurile
 
 Lista completă e în `frontend/src/api/types.ts`. Câmpurile JSON sunt în snake_case și sunt identice pe backend și pe frontend.
+
+## Drum: autobuze (Robert, #276)
+
+Liniile prin stațiuni spre NIBIRU (Costinești) și înapoi, din `backend/app/data/buses.json`. Plecări la 30 de minute,
+mai dese și cu mai multe autobuze la orele aglomerate; autobuze suplimentate când rezervările trec de 80%.
+Prețul depinde de stație: **scaun rezervat** = dublu, **nerezervat** = prețul stației (orice cursă a zilei),
+**în picioare** = jumătate (doar din stațiile la cel mult 30 de minute). Rezervare până cu o oră înainte,
+anulare gratuită cu cel puțin 2 ore înainte. Plata e simulată; până la #276 rezervările stau în docstore (`bus.bookings`).
+Rutele sunt incluse din `routers/community.py` până le înregistrează Ayan.
+
+| Metodă | Cale | Corp | Răspuns |
+|---|---|---|---|
+| GET | `/api/bus/lines` | — | linii, stații (`minutes`, `prices`, `standing`), festivalul, regulile |
+| GET | `/api/bus/departures?line=&stop=&direction=to\|back&day=` | — | plecările zilei din stație: `at`, `arrives_at`, `buses`, `planned_buses`, `reserved_left`, `standing_left`, `bookable`; plus `prices`, `free_left` |
+| GET | `/api/bus/runs/{id}` | — | cursa cu stațiile și orele, `taken` = `[autobuz, loc]` ocupate |
+| GET | `/api/bus/live` | — | `buses[]`: autobuzele pe drum acum (după orar sau GPS-ul șoferului, `live`), cu stația următoare |
+| POST | `/api/bus/book` | `{line, direction, stop, kind: reserved\|free\|standing, run_id?, day?, bus?, seat?}` | rezervarea plătită (simulat), cu `qr` (`WZB.<cod>.<semnătură>`) |
+| GET | `/api/me/bus` | — | biletele mele de autobuz, cu `eta` (când ajunge autobuzul în stația mea) |
+| DELETE | `/api/me/bus/{code}` | — | anulează (gratuit cu cel puțin 2 ore înainte) |
+| GET / POST | `/api/bus/driver`, `/driver/start {run_id}`, `/driver/position {lat, lng, heading?, speed?}`, `/driver/finish`, `/driver/scan {token}` | | modul șofer: rol `driver` (de la Ayan, #276) sau `organizer` |
+
+Helios: `bus_departures`, `my_bus`, `book_bus` (deschide `/drum?tab=autobuze&linie=&statie=&sens=&zi=&cursa=&fel=`),
+iar `GET /api/assistant/nudge` are și `bus` („Autobuzul tău ajunge la Mamaia în 13 minute, locul 7”).
+

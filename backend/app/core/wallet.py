@@ -28,6 +28,10 @@ _BY_SKU = {m["sku"]: m for m in _MENU}
 _lock = threading.Lock()  # un singur proces de backend: plata verifică soldul și scade sub același lacăt
 
 
+class LimitReached(Conflict):
+    """Plata ar depăși limita de cheltuit pe zi pusă de părinte."""
+
+
 def _lei(amount: float) -> str:
     return f"{amount:.2f}".rstrip("0").rstrip(".").replace(".", ",") + " lei"
 
@@ -95,12 +99,13 @@ def pay(user: dict, sku: str, qty: int = 1, vendor: str | None = None) -> dict:
         raise NotFound("Produsul nu există în meniu.")
     if not 1 <= qty <= 10:
         raise Invalid("Poți cumpăra între 1 și 10 bucăți o dată.")
-    if item["adults_only"] and user["is_minor"]:
-        raise Forbidden("Produsul e doar pentru adulți, iar contul tău e de minor.")
-    from app.core import crowdflow, perks
+    from app.core import crowdflow, family, perks
 
     stand = vendor or item["vendor"]
     full = round(item["price"] * qty, 2)
+    if item["adults_only"] and user["is_minor"]:   # părintele află, oriunde ar fi încercat copilul să plătească
+        family.payment_refused(user, "adult", item["name"], full, vendor)
+        raise Forbidden("Produsul e doar pentru adulți, iar contul tău e de minor.")
     where = stand if stand in crowdflow.ZONE_OF_STAND else item["vendor"]   # numele de pe cititor sau vendorul produsului
     # Un singur avantaj pe plată, cel mai bun pentru om: oferta anti-aglomerație (#210) sau voucherul din puncte
     offer_total, offer = crowdflow.apply_at_stand(user["id"], where, full)
@@ -110,12 +115,7 @@ def pay(user: dict, sku: str, qty: int = 1, vendor: str | None = None) -> dict:
     else:
         total, voucher = offer_total, None
         note = f" (−{offer['percent']}%, ofertă anti-aglomerație)" if offer else ""
-    what = f"{qty} × {item['name']}{note}"
-    with _lock, store.engine.begin() as conn:
-        have = balance(user["id"], conn)
-        if have < total:
-            raise Conflict(f"Nu ai destui bani în portofel. Îți mai trebuie {_lei(total - have)}.")
-        _add(conn, user["id"], "purchase", -total, what, stand)
+    charge_user(user, total, f"{qty} × {item['name']}{note}", stand, what=item["name"])
     if offer:
         crowdflow.record_sale(offer, where, total)
     if voucher:
@@ -124,6 +124,35 @@ def pay(user: dict, sku: str, qty: int = 1, vendor: str | None = None) -> dict:
     return {**wallet(user), "discount_percent": offer["percent"] if offer else 0, "charged": total,
             "voucher": voucher["title"] if voucher else None, "saved": round(full - total, 2), "points_earned": earned,
             "points_quiet": quiet}
+
+
+def charge_user(user: dict, total: float, description: str, vendor: str | None = None, what: str | None = None) -> None:
+    """Scade `total` din portofel (plată SIMULATĂ), cu aceleași reguli ca la standuri: soldul trebuie să ajungă,
+    iar la un copil legat se ține limita de cheltuit pe zi pusă de părinte. Folosit și de merch. (`charge`, mai jos, e varianta simplă după id, fără limita părintelui.)
+    O sumă de 0 (voucher care acoperă tot) nu scrie nimic în istoric."""
+    from app.core import family
+
+    total = round(float(total), 2)
+    if total < 0:
+        raise Invalid("Suma de plată nu poate fi negativă.")
+    if total == 0:
+        return
+    limit = family.daily_limit(user["id"])   # pusă de părinte; fără ea, None
+    over: float | None = None
+    with _lock, store.engine.begin() as conn:
+        have = balance(user["id"], conn)
+        if have < total:
+            raise Conflict(f"Nu ai destui bani în portofel. Îți mai trebuie {_lei(total - have)}.")
+        if limit is not None:
+            spent = family.spent_today(user["id"], conn)
+            if spent + total > limit:
+                over = max(0.0, limit - spent)
+        if over is None:
+            _add(conn, user["id"], "purchase", -total, description, vendor)
+    if over is not None:
+        family.payment_refused(user, "limit", what or description, total, vendor)
+        left = f"Azi mai poți cheltui {_lei(over)}." if over > 0 else "Azi nu mai poți cheltui."
+        raise LimitReached(f"Ai atins limita de {_lei(limit)} pe zi pusă de părinte. {left}")
 
 
 def _band_owner(rfid_uid: str | None, fan_name: str | None) -> dict | None:
@@ -163,14 +192,10 @@ def band_pay(sku: str, qty: int = 1, rfid_uid: str | None = None, fan_name: str 
 
     try:
         result = pay(user, sku, qty, vendor=stand)
-    except Forbidden:   # produs doar pentru adulți, brățară de minor: părintele află
-        from app.core import family
-
-        where = f" la {stand}" if stand else ""
-        notifications.notify_many(
-            family.parents_of(user["id"]), "family", f"{name} a încercat să cumpere {item['name']}",
-            f"Plata a fost refuzată{where}: produsul e doar pentru adulți.", link="/familie")
+    except Forbidden:   # produs doar pentru adulți, brățară de minor: părintele a aflat din `pay`
         return refused("Doar 18+")
+    except LimitReached:
+        return refused("Limita zilei atinsă")
     except Conflict:
         return refused("Sold insuficient")
     except (NotFound, Invalid) as exc:
@@ -194,6 +219,19 @@ def refund(user: dict) -> dict:
         notifications.notify(user["id"], "wallet", "Banii rămași s-au întors pe card",
                              f"{_lei(have)} (simulat).", link="/portofel")
     return wallet(user)
+
+
+def charge(user_id: int, amount: float, description: str, vendor: str | None = None) -> None:
+    """Pentru alte module din core: scade bani din portofel (de exemplu restul de plată la o recompensă pe puncte).
+    Ridică Conflict dacă soldul nu ajunge."""
+    amount = round(float(amount), 2)
+    if amount <= 0:
+        return
+    with _lock, store.engine.begin() as conn:
+        have = balance(user_id, conn)
+        if have < amount:
+            raise Conflict(f"Îți mai trebuie {_lei(amount - have)} în portofel.")
+        _add(conn, user_id, "purchase", -amount, description, vendor)
 
 
 def credit(user_id: int, amount: float, description: str) -> None:

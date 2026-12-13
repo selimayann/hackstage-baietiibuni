@@ -12,7 +12,9 @@ from fastapi.responses import StreamingResponse
 
 from app.core import auth, family, notifications
 from app.core.errors import NotFound, Unauthorized
-from app.core.models import GateEventBody, JoinFamilyBody, ReadNotificationsBody, WristbandBody
+from app.core.models import (
+    DailyLimitBody, FamilyCallBody, GateEventBody, JoinFamilyBody, ReadNotificationsBody, SosBody, WristbandBody,
+)
 
 router = APIRouter(tags=["family"])
 gate_router = APIRouter(tags=["gate"])
@@ -44,6 +46,52 @@ def remove_member(user_id: int, user: dict = Depends(auth.require_user)) -> list
 @router.get("/family/{child_id}/events")
 def child_events(child_id: int, user: dict = Depends(auth.require_user)) -> list[dict]:
     return family.child_events(user["id"], child_id)
+
+
+# --- limita zilei, ziua copilului, „vino la mine”, ajutor
+
+
+@router.get("/family/me/safety")
+def my_safety(user: dict = Depends(auth.require_user)) -> dict:
+    """Pentru copil: limita pusă de părinte, cât a cheltuit azi și cererea lui de ajutor."""
+    return family.my_safety(user)
+
+
+@router.post("/family/sos")
+def ask_for_help(body: SosBody | None = None, user: dict = Depends(auth.require_user)) -> dict:
+    return family.sos(user, body.note if body else None)
+
+
+@router.get("/family/{child_id}/day")
+def child_day(child_id: int, user: dict = Depends(auth.require_user)) -> dict:
+    return family.day(user["id"], child_id)
+
+
+@router.put("/family/{child_id}/limit")
+def set_daily_limit(child_id: int, body: DailyLimitBody, user: dict = Depends(auth.require_user)) -> list[dict]:
+    return family.set_limit(user, child_id, body.daily_limit)
+
+
+@router.post("/family/{child_id}/call")
+def call_child(child_id: int, body: FamilyCallBody | None = None, user: dict = Depends(auth.require_user)) -> dict:
+    return family.call(user, child_id, body.zone if body else None, body.note if body else None)
+
+
+@router.post("/family/{parent_id}/call/answer")
+def answer_call(parent_id: int, user: dict = Depends(auth.require_user)) -> dict:
+    family.call_answer(user, parent_id)
+    return {"ok": True}
+
+
+@router.post("/family/{child_id}/sos/ack")
+def acknowledge_help(child_id: int, user: dict = Depends(auth.require_user)) -> dict:
+    return family.sos_ack(user, child_id)
+
+
+@router.delete("/family/{child_id}/sos")
+def close_help(child_id: int, user: dict = Depends(auth.require_user)) -> dict:
+    family.sos_close(user, child_id)
+    return {"ok": True}
 
 
 # ------------------------------------------------ brățara

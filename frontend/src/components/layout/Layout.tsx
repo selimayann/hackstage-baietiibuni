@@ -8,7 +8,9 @@ import {
   AudioLines,
   BadgePercent,
   Bell,
+  Clapperboard,
   CalendarDays,
+  Bus,
   Map as MapIcon,
   Sparkles,
   Star,
@@ -58,6 +60,7 @@ const PUBLIC_NAV: NavItem[] = [
   { to: '/calendar', label: 'Calendar', icon: CalendarDays },
   { to: '/comunitate', label: 'Comunitate', icon: MessagesSquare },
   { to: '/harta', label: 'Hartă', icon: MapIcon },
+  { to: '/drum', label: 'Drum', icon: Bus },
 ]
 
 /** Pentru omul logat. */
@@ -73,6 +76,7 @@ const PERSONAL_NAV: NavItem[] = [
   TICKETS,
   WALLET,
   { to: '/puncte', label: 'Puncte', icon: Star },
+  { to: '/clipuri-virale', label: 'Clipuri virale', icon: Clapperboard },
   { to: '/reduceri', label: 'Reduceri', icon: BadgePercent },
   // Biletele înaintea boților și revânzarea la preț corect (issue #107: să se găsească din meniu).
   { to: '/presale', label: 'Presale', icon: Zap },
@@ -81,7 +85,11 @@ const PERSONAL_NAV: NavItem[] = [
 ]
 
 /** Organizatorul nu cumpără bilete și nu are portofel (#242): în locul funcțiilor de fan vede ce-i trebuie lui. */
-const ORGANIZER_NAV: NavItem[] = [{ to: '/organizator/reduceri', label: 'Reduceri pentru fani', icon: BadgePercent }, ZIRKA]
+const ORGANIZER_NAV: NavItem[] = [
+  { to: '/organizator/reduceri', label: 'Reduceri pentru fani', icon: BadgePercent },
+  { to: '/organizator/clipuri', label: 'Clipuri virale', icon: Clapperboard },
+  ZIRKA,
+]
 /** Artistul nu cumpără bilete și nu-și caută gașca prin festival (#254, #256): are Studio (din roleNav) și Helios. */
 const ARTIST_NAV: NavItem[] = [ZIRKA]
 const isFan = (user: User | null) => user?.role !== 'organizer' && user?.role !== 'artist'
@@ -103,6 +111,7 @@ const MENU_COLOR: Record<string, string> = {
   '/calendar': 'var(--color-pop-coral)',
   '/comunitate': 'var(--color-pop-coral)',
   '/harta': 'var(--color-pop-coral)',
+  '/drum': 'var(--color-pop-coral)',
   '/planete': 'var(--color-pop-coral)',
   '/biletele-mele': 'var(--color-pop-coral)',
   '/presale': 'var(--color-pop-coral)',
@@ -114,6 +123,8 @@ const MENU_COLOR: Record<string, string> = {
   '/familie': 'var(--color-pop-coral)',
   '/zirka': 'var(--color-pop-coral)',
   '/organizator/reduceri': 'var(--color-pop-coral)',
+  '/organizator/clipuri': 'var(--color-pop-coral)',
+  '/clipuri-virale': 'var(--color-pop-coral)',
 }
 
 const HINTS: Record<string, string> = {
@@ -121,6 +132,7 @@ const HINTS: Record<string, string> = {
   '/calendar': 'Seară de seară',
   '/comunitate': 'Postări de la artiști',
   '/harta': 'Scene, apă, toalete',
+  '/drum': 'Autobuz sau mașină',
   '/planete': 'Alte festivaluri',
   '/prieteni': 'Unde sunt ai tăi',
   '/zirka': 'Asistentul cu voce',
@@ -134,6 +146,8 @@ const HINTS: Record<string, string> = {
   '/studio': 'Fanii tăi',
   '/organizator': 'În timp real',
   '/organizator/reduceri': 'Oferte, mulțime și puncte',
+  '/organizator/clipuri': 'Clipurile de verificat',
+  '/clipuri-virale': 'Puncte din TikTok',
 }
 
 
@@ -588,7 +602,7 @@ function Shell() {
               title: 'La festival',
               links: [
                 ['/harta', 'Harta'],
-                ['/transport', 'Autobuz'],
+                ['/drum', 'Drum: autobuz și carpooling'],
                 ['/cazare', 'Cazare și camping'],
                 ['/intrebari-frecvente', 'Întrebări frecvente'],
               ],

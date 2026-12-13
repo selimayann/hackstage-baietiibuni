@@ -22,12 +22,12 @@ const LABELS: Record<SentKind, string> = {
 
 // Zonele din backend/app/data/zones.json (Onete). Placa pusă într-o zonă trimite id-ul ei.
 const ZONES = [
-  { id: 'scena-plajei', name: 'Scena Plajei' },
+  { id: 'scena-plajei', name: 'NIBIRU Central Stage' },
   { id: 'fata-scenei', name: 'Fața scenei' },
-  { id: 'faleza', name: 'Faleza Valurilor' },
-  { id: 'curtea-cu-nuci', name: 'Curtea cu Nuci' },
-  { id: 'camping', name: 'Camping Pescărușul' },
-  { id: 'intrarea-nord', name: 'Intrarea Nord' },
+  { id: 'faleza', name: 'Promenada NIBIRU' },
+  { id: 'curtea-cu-nuci', name: 'Berăria NIBIRU' },
+  { id: 'camping', name: 'Camping NIBIRU' },
+  { id: 'intrarea-nord', name: 'Poarta de acces 1' },
 ]
 
 // Punctul de zonă (WAVEZ 2): aceeași cerere ca ESP32 (hardware/README.md). Fallback local până apare în api/client.ts.

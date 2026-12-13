@@ -397,6 +397,23 @@ class JoinFamilyBody(BaseModel):
     code: str = Field(min_length=4, max_length=12)
 
 
+class DailyLimitBody(BaseModel):
+    """Limita de cheltuit pe zi a copilului. None o scoate."""
+
+    daily_limit: float | None = Field(default=None, ge=0, le=100000)
+
+
+class FamilyCallBody(BaseModel):
+    """„Vino la mine”: zona în care părintele își cheamă copilul. Fără ea, zona în care e părintele."""
+
+    zone: str | None = Field(default=None, max_length=60)
+    note: str | None = Field(default=None, max_length=120)
+
+
+class SosBody(BaseModel):
+    note: str | None = Field(default=None, max_length=120)
+
+
 class WristbandBody(BaseModel):
     display_name: str = Field(min_length=2, max_length=40)
     # cipul brățării, pentru plata la stand; lipsă = rămâne cum e, text gol = se șterge
@@ -429,6 +446,8 @@ class SightingsBody(BaseModel):
     lng: float | None = Field(default=None, ge=-180, le=180)
     accuracy: float | None = Field(default=None, ge=0, le=100000)
     zone: str | None = Field(default=None, max_length=60)
+    # cât de tare a fost auzit fiecare cod (dBm), în aceeași ordine ca `codes`; aplicațiile vechi nu îl trimit
+    rssi: list[int] | None = Field(default=None, max_length=30)
 
 
 class ZoneSightingBody(BaseModel):
@@ -641,3 +660,27 @@ class EventSeed(BaseModel):
     location_name: str
     artists: list[str]
     products: list[ProductSeed]
+
+
+class ViralClipBody(BaseModel):
+    """Linkul unui clip de pe TikTok și captura de ecran a postării, în base64 (core/viral.py)."""
+
+    url: str = Field(min_length=10, max_length=300)
+    screenshot: str = Field(min_length=100, max_length=7_000_000)
+
+
+class ViralRefreshBody(BaseModel):
+    """Views-urile le ia serverul de pe TikTok; captura nu mai e nevoie (rămâne opțională pentru clienții vechi)."""
+
+    screenshot: str | None = Field(default=None, max_length=7_000_000)
+
+
+class ViralDecisionBody(BaseModel):
+    approve: bool
+    views: int | None = Field(default=None, ge=0, le=10**11)
+
+
+class RedeemBody(BaseModel):
+    """Opțional, la merch-ul cu preț în lei: câte puncte să folosească (restul din portofel). Lipsă = cât mai multe."""
+
+    points: int | None = Field(default=None, ge=0, le=1_000_000)

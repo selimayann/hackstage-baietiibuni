@@ -10,8 +10,12 @@ import type {
   CityDemand,
   Clip,
   Comment,
+  ChildDay,
+  FamilyCall,
   FamilyInvite,
   FamilyMember,
+  HelpRequest,
+  MySafety,
   GateEvent,
   GateEventKind,
   GateOverview,
@@ -33,6 +37,9 @@ import type {
   CrowdOverview,
   Voucher,
   PointsEconomy,
+  ViralClip,
+  ViralMe,
+  ViralQueue,
   CrowdCampaign,
   CrowdCampaignInput,
   FriendGroup,
@@ -78,7 +85,7 @@ export class ApiError extends Error {
   }
 }
 
-async function api<T>(path: string, init?: RequestInit): Promise<T> {
+export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
     ...init,
     headers: { 'Content-Type': 'application/json', ...(init?.headers as Record<string, string> | undefined) },
@@ -199,6 +206,71 @@ export const getPadelSlots = (date: string) => api<BookableSlot[]>(`/padel/avail
 export const chat = (messages: ChatMessage[], cart_id?: string) =>
   api<ChatResponse>('/assistant/chat', post({ messages, cart_id }))
 
+/** Ce îi spune Helios fără să fie întrebat: concertul care începe în 45 de minute (null = nimic curând). */
+export const getHeliosNudge = () =>
+  api<{ show: HeliosShowNudge | null; bus?: { id: string; text: string; prompt: string; to: string; minutes: number } | null }>('/assistant/nudge')
+export interface HeliosShowNudge {
+  id: string
+  text: string
+  prompt: string
+  to: string
+  has_ticket: boolean
+  starts_in: number
+  walk_minutes: number | null
+}
+
+/** Vocea naturală a lui Helios (pe server): adresa de unde vine MP3-ul; `url: null` = citește browserul. */
+export const prepareVoice = (text: string, voice: 'm' | 'f', lang: string) =>
+  api<{ url: string | null }>('/assistant/tts', post({ text: text.slice(0, 1500), voice, lang }))
+
+/** Unde e omul în aplicație, trimis lui Helios (pagina deschisă). */
+export interface ChatContext {
+  path?: string
+}
+
+/**
+ * Helios cu streaming (POST /assistant/chat/stream, Server-Sent Events): `onStatus` spune ce caută acum,
+ * `onText` primește tot textul de până acum (după un „reset”, textul pe care îl trimite serverul). Întoarce ChatResponse la final.
+ * O eroare de la server vine ca ApiError, cu status și mesaj, la fel ca la `chat`; fără rețea, TypeError.
+ */
+export async function chatStream(
+  messages: ChatMessage[],
+  opts: { cart_id?: string; context?: ChatContext; onStatus?: (s: string) => void; onText?: (t: string) => void; signal?: AbortSignal } = {},
+): Promise<ChatResponse> {
+  const res = await fetch('/api/assistant/chat/stream', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+    body: JSON.stringify({ messages, cart_id: opts.cart_id, context: opts.context }),
+    signal: opts.signal,
+  })
+  if (!res.ok || !res.body) {
+    const body = await res.json().catch(() => ({}))
+    throw new ApiError(res.status, body.detail ?? 'Ceva n-a mers. Încearcă din nou.')
+  }
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buf = ''
+  let text = ''
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) break
+    buf += value
+    let cut: number
+    while ((cut = buf.indexOf('\n\n')) >= 0) {
+      const block = buf.slice(0, cut)
+      buf = buf.slice(cut + 2)
+      const kind = /^event: (.+)$/m.exec(block)?.[1]
+      const raw = /^data: (.*)$/m.exec(block)?.[1]
+      const data = raw ? JSON.parse(raw) : null
+      if (kind === 'status') opts.onStatus?.(data)
+      else if (kind === 'delta') opts.onText?.((text += data))
+      else if (kind === 'reset') opts.onText?.((text = data ?? ''))
+      else if (kind === 'error') throw new ApiError(data?.status ?? 502, data?.detail ?? 'Ceva n-a mers. Încearcă din nou.')
+      else if (kind === 'done') return data as ChatResponse
+    }
+  }
+  throw new ApiError(502, 'Răspunsul s-a întrerupt. Încearcă din nou.')
+}
+
 // Conturi (Ayan). Sesiunea e într-un cookie HttpOnly pus de backend; frontend-ul nu vede și nu ține niciun token.
 export const register = (body: RegisterRequest) => api<AuthResult>('/auth/register', post(body))
 export const verifyCode = (email: string, code: string) => api<AuthResult>('/auth/verify', post({ email, code }))
@@ -283,6 +355,24 @@ export const createFamilyInvite = () => api<FamilyInvite>('/family/invite', post
 export const joinFamily = (code: string) => api<FamilyMember[]>('/family/join', post({ code }))
 export const removeFamilyMember = (userId: number) => api<FamilyMember[]>(`/family/${userId}`, del())
 export const getChildGateEvents = (childId: number) => api<GateEvent[]>(`/family/${childId}/events`)
+/** Ziua copilului: poarta, banii și plățile refuzate din ultimele 24 de ore. */
+export const getChildDay = (childId: number) => api<ChildDay>(`/family/${childId}/day`)
+/** Limita de cheltuit pe zi a copilului; `null` o scoate. Întoarce familia. */
+export const setChildDailyLimit = (childId: number, dailyLimit: number | null) =>
+  api<FamilyMember[]>(`/family/${childId}/limit`, put({ daily_limit: dailyLimit }))
+/** „Vino la mine”: fără zonă, serverul pune zona în care e părintele (dacă își împarte locația). */
+export const callChild = (childId: number, zone?: string | null, note?: string) =>
+  api<FamilyCall>(`/family/${childId}/call`, post({ zone: zone ?? null, note: note ?? null }))
+/** Copilul răspunde „vin acum”. */
+export const answerFamilyCall = (parentId: number) => api<{ ok: true }>(`/family/${parentId}/call/answer`, post())
+/** Copilul cere ajutor: părinții primesc o alertă, cu locul lui dacă își împarte locația. */
+export const askForHelp = (note?: string) => api<HelpRequest>('/family/sos', post({ note: note ?? null }))
+/** Părintele: „vin la tine”. */
+export const acknowledgeHelp = (childId: number) => api<HelpRequest>(`/family/${childId}/sos/ack`, post())
+/** Închide cererea de ajutor (copilul: „sunt bine”, sau părintele). */
+export const closeHelp = (childId: number) => api<{ ok: true }>(`/family/${childId}/sos`, del())
+/** Pentru copil: limita pusă de părinte, cât a cheltuit azi, cererea de ajutor. */
+export const getMySafety = () => api<MySafety>('/family/me/safety')
 /** dă un bilet (de exemplu locul în autobuz) unui copil legat de contul tău; cu `null` îl iei înapoi */
 export const assignTicket = (code: string, userId: number | null) =>
   api<Ticket>(`/tickets/${code}/assign`, withToken(readTokens().tickets[code.toUpperCase()], post({ user_id: userId })))
@@ -338,11 +428,22 @@ export async function bandPay(
 // Puncte și recompense (Ayan)
 export const getPoints = () => api<PointsSummary>('/me/points')
 export const getRewards = () => api<Reward[]>('/rewards') // public; `available` ține cont de contul logat
-export const redeemReward = (id: string) => api<PointsSummary>(`/rewards/${id}/redeem`, post())
+/** La merch-ul cu `price_lei`: `points` = câte puncte folosești (implicit cât mai multe), restul se ia din portofel. */
+export const redeemReward = (id: string, points?: number) =>
+  api<PointsSummary & { paid?: { points: number; lei: number } }>(`/rewards/${id}/redeem`, post(points === undefined ? undefined : { points }))
 /** voucherele luate pe puncte; se aplică singure la plata la stand */
 export const getMyVouchers = () => api<Voucher[]>('/me/vouchers')
 /** organizator: cât costă programul de puncte */
 export const getPointsEconomy = () => api<PointsEconomy>('/organizer/points')
+
+// Clipuri virale pe TikTok: linkul + captura postării (base64, cu sau fără prefixul data:). Vezi core/viral.py.
+export const getMyViral = () => api<ViralMe>('/viral/me')
+export const submitViralClip = (url: string, screenshot: string) => api<ViralClip>('/viral/clips', post({ url, screenshot }))
+/** Views noi, citite de server de pe TikTok. */
+export const refreshViralClip = (id: string) => api<ViralClip>(`/viral/clips/${id}/refresh`, post({}))
+export const getViralQueue = () => api<ViralQueue>('/organizer/viral')
+export const decideViralClip = (id: string, approve: boolean, views?: number) =>
+  api<ViralClip>(`/organizer/viral/${id}`, post({ approve, views }))
 /** codul unui prieten: amândoi primiți puncte */
 export const claimReferral = (code: string) => api<PointsSummary>('/referral/claim', post({ code }))
 

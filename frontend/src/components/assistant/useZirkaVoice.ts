@@ -12,6 +12,7 @@
 //   voice.wake        „Hei, Helios”: ascultare continuă cât timp ecranul e deschis (startWake / stopWake)
 //   Forma cerută de ecranul /zirka (#136): listening, speaking, interim, level (0..1 cât vorbește), listen(): boolean
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { prepareVoice } from '../../api/client'
 import { nativeApp } from '../../api/location'
 
 export type ZirkaVoiceState = 'idle' | 'listening' | 'thinking' | 'speaking'
@@ -97,7 +98,9 @@ function nativeRecognitionCtor(): RecognitionCtor | null {
 function recognitionCtor(): RecognitionCtor | null {
   if (typeof window === 'undefined') return null
   const w = window as unknown as { SpeechRecognition?: RecognitionCtor; webkitSpeechRecognition?: RecognitionCtor }
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? nativeRecognitionCtor()
+  // În aplicația de Android puntea are prioritate: WebView-ul are `webkitSpeechRecognition`, dar nu merge
+  // (cade imediat cu „not-allowed” sau „network”), deci Helios nu auzea nimic în aplicație.
+  return nativeRecognitionCtor() ?? w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null
 }
 
 /** Bucăți de cel mult ~220 de caractere, tăiate la final de frază, ca rostirea să nu fie oprită la jumătate. */
@@ -122,8 +125,71 @@ export function speakable(text: string): string {
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     .replace(/https?:\/\/\S+/g, '')
     .replace(/\p{Extended_Pictographic}/gu, '')
+    .replace(/^\s*(?:[-•]|\d+[.)])\s+/gm, '') // liniuțele și numerele de listă nu se citesc
     .replace(/\s+\n/g, '\n')
     .trim()
+}
+
+/** Coada vocii de pe server: bucățile gata de pornit și textul care se adună pentru următoarea cerere. */
+interface VoiceQueue {
+  gen: number
+  clips: { audio: HTMLAudioElement; text: string }[]
+  buffer: string
+  flushTimer: number | null
+  loading: number
+  idle: boolean
+  flush: () => void
+}
+
+// ------------------------------------------------------------ vocea: masculină sau feminină (#206)
+
+export type HeliosVoice = 'm' | 'f'
+const VOICE_KEY = 'helios-voce'
+export const VOICE_EVENT = 'helios:voce'
+/** Vocea aleasă de om, ținută pe telefon. Helios e nume masculin, deci implicit vocea masculină. */
+export function heliosVoice(): HeliosVoice {
+  try {
+    return localStorage.getItem(VOICE_KEY) === 'f' ? 'f' : 'm'
+  } catch {
+    return 'm'
+  }
+}
+export function setHeliosVoice(v: HeliosVoice) {
+  try {
+    localStorage.setItem(VOICE_KEY, v)
+  } catch {
+    /* fără stocare: alegerea ține până la reîncărcare */
+  }
+  window.dispatchEvent(new CustomEvent(VOICE_EVENT, { detail: v }))
+}
+
+/** Vocea aleasă, urmărită: toate locurile cu Helios se schimbă odată. */
+export function useHeliosVoice(): HeliosVoice {
+  const [v, setV] = useState<HeliosVoice>(heliosVoice)
+  useEffect(() => {
+    const on = () => setV(heliosVoice())
+    window.addEventListener(VOICE_EVENT, on)
+    return () => window.removeEventListener(VOICE_EVENT, on)
+  }, [])
+  return v
+}
+
+// speechSynthesis nu spune genul vocii: îl ghicim după nume (Windows, Android, iOS, macOS, Chrome)
+const MALE = /\b(emil|andrei|stefan|ștefan|daniel|mihai|george|paul|david|mark|guy|ryan|thomas|jorge|diego|male|bărbat|man)\b|ro-ro-x-[a-z]*-?m/i
+const FEMALE = /\b(alina|ioana|carmen|sara|maria|elena|zira|aria|jenny|samantha|karen|female|femeie|woman|google)\b|ro-ro-x-[a-z]*-?f/i
+// vocile „Natural” / „Online” (Edge), „Neural”, „Enhanced” / „Premium” (Apple) sună mult mai bine
+const QUALITY = /natural|online|neural|enhanced|premium|wavenet/i
+
+/** Cea mai bună voce pentru limbă și gen. `exact` = a găsit chiar genul cerut (altfel schimbăm tonul). */
+export function pickVoice(list: SpeechSynthesisVoice[], lang: string, want: HeliosVoice): { voice?: SpeechSynthesisVoice; exact: boolean } {
+  const base = lang.slice(0, 2).toLowerCase()
+  const same = list.filter((v) => v.lang.toLowerCase().replace('_', '-') === lang.toLowerCase())
+  const pool = same.length ? same : list.filter((v) => v.lang.toLowerCase().startsWith(base))
+  if (!pool.length) return { exact: false }
+  const gender = want === 'm' ? MALE : FEMALE
+  const score = (v: SpeechSynthesisVoice) => (gender.test(v.name) ? 4 : 0) + (QUALITY.test(v.name) ? 2 : 0) + (v.localService ? 0 : 1)
+  const voice = [...pool].sort((a, b) => score(b) - score(a))[0]
+  return { voice, exact: gender.test(voice.name) }
 }
 
 const ERRORS: Record<string, string> = {
@@ -139,6 +205,7 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
   const canListen = Ctor !== null
   const bridge = nativeApp()
   const canSpeak = !!bridge || (typeof window !== 'undefined' && 'speechSynthesis' in window)
+  const canSpeakServer = typeof Audio !== 'undefined'
 
   const [state, setState] = useState<ZirkaVoiceState>('idle')
   const stateRef = useRef<ZirkaVoiceState>('idle')
@@ -176,10 +243,26 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
   const watchdog = useRef<number | null>(null)
   /** true cât timp vocea încă vorbea când a fost oprită: ascultarea pornește puțin mai târziu, ca să nu-și prindă coada */
   const wasSpeaking = () =>
-    !!bridge ? stateRef.current === 'speaking' : typeof window !== 'undefined' && 'speechSynthesis' in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending)
+    (!!audio.current && !audio.current.paused) ||
+    (bridge ? stateRef.current === 'speaking' : typeof window !== 'undefined' && 'speechSynthesis' in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending))
+
+  // vocea de pe server (Emil / Alina): MP3-ul care se aude acum și textul care așteaptă după el
+  const audio = useRef<HTMLAudioElement | null>(null)
+  const voiceQueue = useRef<VoiceQueue>({ gen: -1, clips: [], buffer: '', flushTimer: null, loading: 0, idle: false, flush: () => {} })
+  const serverVoice = useRef(true) // a căzut o dată: restul sesiunii citește browserul
 
   const cancelSpeech = useCallback(() => {
     speechGen.current++
+    if (audio.current) {
+      audio.current.onended = null
+      audio.current.onerror = null
+      audio.current.pause()
+      audio.current = null
+    }
+    const q = voiceQueue.current
+    if (q.flushTimer !== null) window.clearTimeout(q.flushTimer)
+    for (const c of q.clips) c.audio.src = ''
+    voiceQueue.current = { ...q, gen: -1, clips: [], buffer: '', flushTimer: null }
     if (levelTimer.current !== null) window.clearInterval(levelTimer.current)
     levelTimer.current = null
     if (watchdog.current !== null) window.clearInterval(watchdog.current)
@@ -296,6 +379,18 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
 
   const listen = useCallback((): boolean => start(false), [start])
 
+  /** „Ține apăsat ca să vorbești”: degetul s-a ridicat, deci întrebarea e gata. `stop()` (nu `abort()`) dă textul final. */
+  const release = useCallback(() => {
+    if (wakeRef.current) return
+    const r = rec.current
+    if (!r) return
+    try {
+      r.stop()
+    } catch {
+      /* recunoașterea se oprise deja */
+    }
+  }, [])
+
   const startWake = useCallback(() => {
     wakeRef.current = true
     setWake(true)
@@ -304,9 +399,32 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
 
   const setThinking = useCallback((on: boolean) => setState(on ? 'thinking' : 'idle'), [])
 
-  const speak = useCallback(
-    (text: string) => {
+  const speakLocal = useCallback(
+    (text: string, append = false) => {
       const clean = speakable(text)
+      // `append`: se adaugă la ce spune acum (răspunsul citit pe bucăți, cât vine), fără să-l oprească
+      if (append && stateRef.current === 'speaking' && !bridge && clean && utterances.current.length) {
+        const synth = window.speechSynthesis
+        const last = utterances.current[utterances.current.length - 1]
+        const finish = last.onend
+        last.onend = null
+        last.onerror = null
+        const parts = sentences(clean)
+        parts.forEach((part, k) => {
+          const u = new SpeechSynthesisUtterance(part)
+          u.lang = last.lang
+          if (last.voice) u.voice = last.voice
+          u.rate = last.rate
+          u.pitch = last.pitch
+          if (k === parts.length - 1) {
+            u.onend = finish
+            u.onerror = finish
+          }
+          utterances.current.push(u)
+          synth.speak(u)
+        })
+        return
+      }
       let gen = speechGen.current
       const done = () => {
         if (gen !== speechGen.current) return // rostire oprită între timp: starea e deja a altcuiva
@@ -346,21 +464,25 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
         }
         window.addEventListener('wavez:spoken', onSpoken)
         startLevel(true)
-        bridge.speak(clean, lang)
+        if (bridge.speakAs) bridge.speakAs(clean, lang, heliosVoice())
+        else bridge.speak(clean, lang) // aplicație instalată înainte de alegerea vocii
         return
       }
 
       const synth = window.speechSynthesis
-      const base = lang.slice(0, 2).toLowerCase()
       const list = voices.current.length ? voices.current : synth.getVoices()
-      const voice =
-        list.find((v) => v.lang.toLowerCase() === lang.toLowerCase()) ?? list.find((v) => v.lang.toLowerCase().startsWith(base))
+      const want = heliosVoice()
+      const { voice, exact } = pickVoice(list, lang, want)
+      // n-am găsit genul cerut: aceeași voce, cu tonul mai jos sau mai sus
+      const pitch = exact ? 1 : want === 'm' ? 0.8 : 1.15
       const parts = sentences(clean)
       utterances.current = []
       parts.forEach((part, k) => {
         const u = new SpeechSynthesisUtterance(part)
         u.lang = lang
         if (voice) u.voice = voice
+        u.rate = 0.95 // puțin mai rar: sună mai cald și se înțelege mai bine în zgomot
+        u.pitch = pitch
         u.onboundary = pulse
         if (k === 0) u.onstart = () => startLevel(false)
         if (k === parts.length - 1) {
@@ -378,6 +500,97 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
       }, 400)
     },
     [bridge, canSpeak, cancelSpeech, lang],
+  )
+
+  /**
+   * Helios vorbește cu vocea naturală de pe server (Emil sau Alina, după alegerea omului). MP3-ul vine cât se
+   * generează, deci începe după 1–2 secunde. `append` pune textul la coadă: ce vine în același moment pleacă
+   * într-o singură cerere, care începe să se genereze imediat, cât încă vorbește (fără pauză între bucăți).
+   * Dacă serverul nu dă voce, citește browserul, ca înainte.
+   */
+  const speakServer = useCallback(
+    (text: string, append = false) => {
+      const clean = speakable(text)
+      if (!serverVoice.current || !clean || !canSpeakServer) return speakLocal(text, append)
+      const q = voiceQueue.current
+      if (append && stateRef.current === 'speaking' && q.gen === speechGen.current) {
+        q.buffer = `${q.buffer} ${clean}`.trim()
+        if (q.flushTimer === null) q.flushTimer = window.setTimeout(q.flush, 60)
+        return
+      }
+      cancelSpeech()
+      const gen = speechGen.current
+      const next: VoiceQueue = { gen, clips: [], buffer: '', flushTimer: null, loading: 0, idle: false, flush: () => {} }
+      voiceQueue.current = next
+      setState('speaking')
+      if (levelTimer.current !== null) window.clearInterval(levelTimer.current)
+      let tick = 0
+      levelTimer.current = window.setInterval(() => {
+        tick++
+        const playing = audio.current && !audio.current.paused
+        setLevel((l) => (playing && tick % 3 === 0 ? 0.6 + Math.random() * 0.4 : Math.max(playing ? 0.2 : 0, l * 0.85)))
+      }, 80)
+      const alive = () => gen === speechGen.current
+      const finish = () => {
+        if (!alive()) return
+        speechGen.current++
+        audio.current = null
+        if (levelTimer.current !== null) window.clearInterval(levelTimer.current)
+        levelTimer.current = null
+        setLevel(0)
+        setState(wakeRef.current ? 'listening' : 'idle')
+      }
+      // n-a mers vocea de pe server: browserul citește ce n-a apucat să se audă
+      const fallback = (rest: string, broken: boolean) => {
+        if (!alive()) return
+        if (broken) serverVoice.current = false
+        const left = [rest, ...next.clips.map((c) => c.text), next.buffer].join(' ').trim()
+        next.clips = []
+        next.buffer = ''
+        audio.current = null
+        speakLocal(left)
+      }
+      const playNext = () => {
+        if (!alive()) return
+        const clip = next.clips.shift()
+        if (!clip) {
+          if (next.loading || next.buffer) next.idle = true // urmează o bucată: pornește singură când e gata
+          else finish()
+          return
+        }
+        next.idle = false
+        audio.current = clip.audio
+        clip.audio.onended = playNext
+        clip.audio.onerror = () => fallback(clip.text, true)
+        clip.audio.play().catch(() => fallback(clip.text, false)) // browserul n-a lăsat sunetul să pornească
+      }
+      // cere vocea pentru `t` și o pune la coadă; MP3-ul începe să se încarce imediat
+      const enqueue = async (t: string) => {
+        next.loading++
+        let url: string | null = null
+        try {
+          url = (await prepareVoice(t, heliosVoice(), lang.slice(0, 2))).url
+        } catch {
+          next.loading--
+          return fallback(t, true)
+        }
+        next.loading--
+        if (!alive()) return
+        if (!url) return fallback(t, false) // limba n-are voce pe server
+        const a = new Audio(url)
+        a.preload = 'auto'
+        next.clips.push({ audio: a, text: t })
+        if (!audio.current || next.idle) playNext()
+      }
+      next.flush = () => {
+        next.flushTimer = null
+        const t = next.buffer
+        next.buffer = ''
+        if (t && alive()) void enqueue(t)
+      }
+      void enqueue(clean)
+    },
+    [cancelSpeech, canSpeakServer, lang, speakLocal],
   )
 
   // ecranul se închide: nimic nu mai ascultă și nu mai vorbește
@@ -401,8 +614,9 @@ export function useZirkaVoice({ lang = 'ro-RO', onFinal }: { lang?: string; onFi
     canListen,
     canSpeak,
     listen,
+    release,
     stop,
-    speak,
+    speak: speakServer,
     setThinking,
     wake,
     startWake,

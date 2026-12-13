@@ -16,6 +16,8 @@ import math
 import os
 import re
 import secrets
+import threading
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -34,6 +36,11 @@ MAX_CODES = 30             # coduri auzite, trimise într-o singură cerere
 OWN_FIX_WINS_SECONDS = 60  # un loc proaspăt din GPS-ul omului bate ce a auzit alt telefon
 ENTRANCE_ZONE = "intrarea-nord"   # zona porții (montajul lui Petru)
 SOURCES = ("gps", "manual", "relay", "beacon", "gate")
+# Locul din mai mulți „martori”: fiecare telefon care aude un cod spune unde e el și cât de tare l-a auzit.
+HEARD_WINDOW_S = 60        # martorii mai vechi de atât nu mai contează
+RELAY_MIN_WRITE_S = 5      # cel mult o scriere la 5 secunde pentru același om (cât timp nu apar martori noi)
+TX_AT_1M = -59             # puterea semnalului la 1 metru, în dBm
+FALLOFF = 2.5              # cât de repede scade semnalul cu distanța (2 aer liber, 3 printre oameni)
 _ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 _ZONES_FILE = Path(__file__).resolve().parent.parent / "data" / "zones.json"
 _zones_cache: tuple[float, list[dict]] | None = None
@@ -183,6 +190,9 @@ def set_sharing(user: dict, on: bool) -> dict:
     with store.engine.begin() as conn:
         r = _row(conn, uid)
         was = bool(r and r["sharing"])
+        if r and was and on:
+            # deja pornită: pagina o „pornește” la fiecare deschidere, iar locul ales nu trebuie șters
+            return status(uid)
         blank = {"sharing": on, "lat": None, "lng": None, "accuracy": None, "zone": None, "source": None,
                  "label": None, "seen_at": None, "updated_at": _now()}
         if r:  # la oprire ștergem și ultimul loc
@@ -249,10 +259,57 @@ def set_place(user_id: int, zone_slug: str, label: str | None = None) -> bool:
                      label=label)
 
 
+# owner → {reporter → (când, lat, lng, accuracy, metri până la el)}; ținut în memorie, doar ultimul minut.
+# Un singur proces (cum rulează aplicația): cu mai multe, fiecare ar avea martorii lui, iar locul ar fi doar mai puțin precis.
+_heard: dict[int, dict[int, tuple[float, float, float, float, float]]] = {}
+_last_write: dict[int, tuple[float, int]] = {}
+_heard_lock = threading.Lock()
+
+
+def rssi_meters(rssi: float | None) -> float:
+    """Distanța aproximativă din puterea semnalului (modelul log-distanță). Fără putere: 10 m, raza obișnuită."""
+    if rssi is None:
+        return 10.0
+    return min(30.0, max(0.3, 10 ** ((TX_AT_1M - rssi) / (10 * FALLOFF))))
+
+
+def _fuse(owner: int, reporter: int, lat: float, lng: float, accuracy: float | None, dist: float,
+          now: float) -> tuple[float, float, float, int] | None:
+    """Adaugă martorul și întoarce (lat, lng, precizie, câți martori), sau None dacă scrierea poate aștepta.
+
+    Media locurilor martorilor, cu greutate 1/d²: cine e mai aproape (semnal mai tare, GPS mai bun) trage mai tare.
+    Cu mai mulți martori din direcții diferite, punctul ajunge între ei, adică lângă om."""
+    with _heard_lock:
+        seen = _heard.setdefault(owner, {})
+        seen[reporter] = (now, lat, lng, accuracy or 20.0, dist)
+        for k in [k for k, v in seen.items() if now - v[0] > HEARD_WINDOW_S]:
+            del seen[k]
+        n = len(seen)
+        last = _last_write.get(owner)
+        if last and now - last[0] < RELAY_MIN_WRITE_S and n <= last[1]:
+            return None
+        _last_write[owner] = (now, n)
+        if len(_heard) > 50000:  # nu crește la nesfârșit
+            for k in [k for k, v in _heard.items() if not v]:
+                _heard.pop(k, None)
+                _last_write.pop(k, None)
+        sw = sx = sy = se = 0.0
+        for _, la, ln, acc, d in seen.values():
+            spread = d + acc / 2 + 1
+            w = 1 / (spread * spread)
+            sw += w
+            sx += w * la
+            sy += w * ln
+            se += w * (d + acc)
+        return sx / sw, sy / sw, max(2.0, (se / sw) / math.sqrt(n)), n
+
+
 def sightings(reporter_id: int, codes: list[str], lat: float | None = None, lng: float | None = None,
-              accuracy: float | None = None, zone_slug: str | None = None) -> int:
+              accuracy: float | None = None, zone_slug: str | None = None, rssi: list[int] | None = None) -> int:
     """Un telefon cu internet a auzit prin Bluetooth codurile altor telefoane și le dă locul lui.
 
+    `rssi` (opțional, în aceeași ordine ca `codes`) e cât de tare a auzit fiecare cod. Dacă mai mulți martori cu GPS
+    aud același om, locul lui e media locurilor lor, după distanță (vezi `_fuse`).
     Nu spune niciodată al cui e un cod și nici dacă există. Întoarce doar câte locuri a actualizat (pentru teste)."""
     _check_point(lat, lng)
     _check_zone(zone_slug)
@@ -264,12 +321,23 @@ def sightings(reporter_id: int, codes: list[str], lat: float | None = None, lng:
                 return 0
             lat, lng = (mine["lat"], mine["lng"]) if mine["exact"] else (None, None)
             accuracy, zone_slug = mine["accuracy"], mine["zone"]
+        power = dict(zip(codes, rssi or []))
+        now = time.monotonic()
         for code in list(dict.fromkeys(codes))[:MAX_CODES]:
             owner = _owner_of(conn, code)
             if owner is None or owner == reporter_id:
                 continue
-            saved += _save(conn, owner, lat=lat, lng=lng, accuracy=accuracy, zone_slug=zone_slug,
-                           source="relay", label="văzut de un telefon din apropiere", own_fix_wins=True)
+            if lat is None:  # martorul știe doar zona: o dăm mai departe
+                saved += _save(conn, owner, lat=None, lng=None, accuracy=accuracy, zone_slug=zone_slug,
+                               source="relay", label="văzut de un telefon din apropiere", own_fix_wins=True)
+                continue
+            fused = _fuse(owner, reporter_id, lat, lng, accuracy, rssi_meters(power.get(code)), now)
+            if fused is None:
+                continue
+            flat, flng, facc, n = fused
+            label = "văzut de un telefon din apropiere" if n == 1 else f"văzut de {n} telefoane din apropiere"
+            saved += _save(conn, owner, lat=flat, lng=flng, accuracy=round(facc, 1), zone_slug=None,
+                           source="relay", label=label, own_fix_wins=True)
     return saved
 
 

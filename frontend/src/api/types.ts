@@ -360,6 +360,63 @@ export interface FamilyMember {
   last_event?: GateEvent | null
   /** doar la copii: soldul portofelului de festival (părintele vede soldul, nu și ce a cumpărat) */
   wallet_balance?: number
+  /** doar la copii: cât a plătit azi din portofel */
+  spent_today?: number
+  /** doar la copii: limita de cheltuit pe zi pusă de părinte; null = fără limită */
+  daily_limit?: number | null
+  /** doar la copii: cererea de ajutor deschisă, dacă există */
+  sos?: HelpRequest | null
+  /** doar la părinți (văzuți de copil): „vino la mine”, dacă părintele l-a chemat în ultimele 30 de minute */
+  call?: FamilyCall | null
+}
+
+/** Copilul a cerut ajutor. `zone` e locul lui din acel moment, doar dacă își împarte locația. */
+export interface HelpRequest {
+  child_id: number
+  at: ISODate
+  note: string | null
+  zone: string | null
+  zone_name: string | null
+  /** prenumele părintelui care a răspuns „vin la tine” */
+  ack_by: string | null
+}
+
+/** „Vino la mine”: părintele își cheamă copilul într-o zonă. */
+export interface FamilyCall {
+  parent_id: number
+  child_id: number
+  /** prenumele părintelui */
+  from: string
+  zone: string | null
+  zone_name: string | null
+  note: string | null
+  at: ISODate
+}
+
+/** Un rând din ziua copilului. La plăți se vede suma și standul, nu și produsul. */
+export interface DayEvent {
+  id: string
+  kind: 'gate_in' | 'gate_out' | 'topup' | 'purchase' | 'refund' | 'refused'
+  title: string
+  detail: string | null
+  /** pozitiv la alimentare, negativ la plată; null la poartă și la refuzuri */
+  amount: number | null
+  at: ISODate
+}
+
+/** Ziua copilului, pentru părinte: ultimele 24 de ore. */
+export interface ChildDay {
+  events: DayEvent[]
+  spent_today: number
+  daily_limit: number | null
+  balance: number
+}
+
+/** Ce vede copilul despre el. */
+export interface MySafety {
+  daily_limit: number | null
+  spent_today: number
+  sos: HelpRequest | null
 }
 
 export interface FamilyInvite {
@@ -459,6 +516,12 @@ export interface Reward {
   subscribers_only: boolean
   /** false dacă nu ai destule puncte, nu ești abonat sau s-a epuizat */
   available: boolean
+  /** merch plătit cu puncte plus bani: prețul la stand. null la vouchere și experiențe (doar puncte, `cost`) */
+  price_lei?: number | null
+  /** câte puncte poți folosi cel mult (= `cost`); restul se plătește din portofel */
+  max_points?: number | null
+  /** cât plătești cel puțin în bani: acoperă costul produsului, ca festivalul să nu iasă în pierdere */
+  min_cash_lei?: number | null
 }
 
 /** Voucher luat pe puncte. Se aplică singur la următoarea plată la `vendor`, până la `expires_at`. */
@@ -1043,4 +1106,49 @@ export interface DemoAccount {
 export interface DemoAccounts {
   enabled: boolean
   accounts: DemoAccount[]
+}
+
+/** Un clip de pe TikTok trimis pentru puncte (core/viral.py). Views-urile le citește Claude din captura postării. */
+export interface ViralClip {
+  id: string
+  url: string
+  caption: string | null
+  /** approved: dă puncte; review: decide organizatorul; rejected: nu e de la festival */
+  status: 'approved' | 'review' | 'rejected'
+  ai_reason: string | null
+  ai_confidence: number | null
+  views: number | null
+  points_paid: number
+  /** pragul de views de la care vin următoarele puncte; null când clipul a atins plafonul */
+  next_points_at: number | null
+  created_at: ISODate
+  views_checked_at: ISODate | null
+  /** true dacă serverul a găsit clipul pe TikTok (descrierea, contul și views-urile vin de acolo) */
+  verified?: boolean
+  /** contul TikTok al clipului, fără @ */
+  author?: string | null
+  /** doar la trimitere, recitire și decizie: punctele date acum */
+  points_awarded?: number
+  /** doar pentru organizator */
+  first_name?: string
+}
+
+export interface ViralMe {
+  /** codul personal, de scris în descriere lângă `hashtag` */
+  tag: string
+  hashtag: string
+  points_per_step: number
+  views_per_step: number
+  max_points_per_clip: number
+  clips: ViralClip[]
+}
+
+export interface ViralQueue {
+  review: ViralClip[]
+  recent: ViralClip[]
+  approved: number
+  rejected: number
+  views: number
+  points_paid: number
+  cost_lei: number
 }
