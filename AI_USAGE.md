@@ -108,6 +108,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-13 | `data/buses.json`, `components/drum/{BusMap,BookDialog}.tsx`, `pages/drum/Buses.tsx` | Autobuze: 20 de scaune rezervabile din 45, harta pătrată (pe PC în stânga, cu plecările în dreapta), autobuze mai mici, zoom cu ciupit pe touchpad și Ctrl + rotiță, reîncadrare la schimbarea mărimii, numărul de autobuze pe drum | da |
 | 2026-12-13 | `components/drum/{BusMap.tsx,drum.css}`, `pages/drum/Buses.tsx` | #285: autobuzele apropiate grupate într-un cerc cu numărul lor (se desface la zoom sau la apăsare), marcaje de 36–42 px, harta încadrată pe linia aleasă, eticheta pe mai multe rânduri, deschisă spre interiorul hărții | da |
 | 2026-12-13 | `pages/friends/Friends.tsx`, `pages/community/Feed.tsx`, `components/community/PostCard.tsx`, `pages/discovery/Home.tsx` | #289: la 360 px nu mai iese nimic din ecran pe /prieteni și /comunitate (grilele și câmpurile se pot micșora), numele artiștilor din postări și linkurile de pe Acasă au 44 px înălțime | da |
+| 2026-12-13 | `components/drum/DriverMode.tsx`, `components/account/BusSeatMap.tsx` | Modul șofer (#307): după scanare, schița autobuzului cu locul celui care a urcat; scanarea blocată cât GPS-ul arată că autobuzul merge (peste 10 km/h) | da |
 
 ## Alex
 
