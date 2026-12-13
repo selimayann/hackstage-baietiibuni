@@ -36,6 +36,7 @@ export default function PublishRide({ options, driver, kind, peaks, onPublished 
   const [instant, setInstant] = useState(true)
   const [pickup, setPickup] = useState('')
   const [notes, setNotes] = useState('')
+  const [prefs, setPrefs] = useState<string[]>(['fara_fumat'])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<Ride | null>(null)
@@ -62,7 +63,7 @@ export default function PublishRide({ options, driver, kind, peaks, onPublished 
       const ride = await publishRide({
         kind, direction, place, departs_at: new Date(when).toISOString(), seats,
         price: certified ? undefined : Number(price || spot?.carpool_suggested || 0), instant: certified ? true : instant,
-        pickup: pickup || undefined, notes: notes || undefined,
+        pickup: pickup || undefined, notes: notes || undefined, prefs: certified ? undefined : prefs,
       })
       setDone(ride)
       onPublished(ride)
@@ -121,6 +122,23 @@ export default function PublishRide({ options, driver, kind, peaks, onPublished 
         {!certified && (
           <Checkbox checked={instant} onChange={(e) => setInstant(e.target.checked)}
             label="Locul se rezervă pe loc" hint="Debifat: primești cererea și alegi tu pe cine iei." />
+        )}
+        {!certified && (
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-semibold text-ink">Cum e drumul cu tine</legend>
+            <div className="flex flex-wrap gap-2">
+              {options.prefs.map((p) => {
+                const on = prefs.includes(p.id)
+                return (
+                  <button key={p.id} type="button" role="checkbox" aria-checked={on}
+                    onClick={() => setPrefs(on ? prefs.filter((x) => x !== p.id) : [...prefs, p.id])}
+                    className={cn('min-h-10 rounded-full px-4 text-sm font-semibold transition', on ? 'bg-primary text-on-primary' : 'bg-subtle text-ink hover:bg-line-strong')}>
+                    {p.label}
+                  </button>
+                )
+              })}
+            </div>
+          </fieldset>
         )}
         {!certified && <p className="text-sm text-muted">La carpooling poți publica cel mult {options.rules.carpool_max_per_day} curse pe zi: e drumul tău, nu un serviciu de transport.</p>}
         {error && <p role="alert" className="rounded-2xl bg-danger-soft p-4 text-sm text-danger">{error}</p>}
