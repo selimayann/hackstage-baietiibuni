@@ -1,4 +1,6 @@
 // Owner: Denis. Tab-uri accesibile (WAI-ARIA): săgețile stânga/dreapta, Home și End mută focusul.
+// Lista se derulează pe orizontală când nu încap tab-urile, fără bară vizibilă (linia tab-ului activ iese 1 px în jos
+// și, fără overflow-y-hidden, browserul afișa o bară verticală în dreapta).
 import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { cn } from './cn'
 
@@ -36,7 +38,7 @@ export default function Tabs({ tabs, value, onChange, label, children, className
 
   return (
     <div className={className}>
-      <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className="flex gap-1 overflow-x-auto border-b border-line">
+      <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className="flex gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain border-b border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {tabs.map((t) => {
           const selected = t.id === value
           return (

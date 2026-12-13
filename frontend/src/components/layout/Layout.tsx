@@ -186,7 +186,8 @@ function CartLink() {
   )
 }
 
-const ROLE_LABEL: Record<User['role'], string> = { fan: 'Fan', artist: 'Artist', organizer: 'Organizator' }
+// #287: `driver` (șoferul de autobuz) e trecut aici înainte să intre în `User['role']`, ca build-ul să meargă și înainte, și după
+const ROLE_LABEL: Record<User['role'] | 'driver', string> = { fan: 'Fan', artist: 'Artist', organizer: 'Organizator', driver: 'Șofer' }
 
 /** Contul: fără cont e un link; cu cont, un meniu cu paginile personale. */
 function AccountMenu() {
