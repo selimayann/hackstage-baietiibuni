@@ -204,10 +204,11 @@ export default function AssistantWidget() {
   }, [open])
   // întâi siguranța (aglomerația), apoi concertul care începe, apoi întrebarea paginii
   const nudge = [crowdNudge(live), showNudge(show)].find((n) => n && !seenNudges.includes(n.id)) ?? pageNudge(pathname)
-  // pe telefon, oferta lui Helios apare lângă bulă la fiecare pagină nouă și se retrage singură după 9 secunde
-  const [hintFresh, setHintFresh] = useState(true)
+  // pe telefon, oferta lui Helios apare lângă bulă la fiecare pagină nouă și se retrage singură după 9 secunde.
+  // Nu și pe Acasă: acolo ar sta peste butonul „Bilete” din primul ecran, iar pagina are deja plăcuța „Helios”.
+  const [hintFresh, setHintFresh] = useState(pathname !== '/')
   useEffect(() => {
-    setHintFresh(true)
+    setHintFresh(pathname !== '/')
     const t = window.setTimeout(() => setHintFresh(false), 9000)
     return () => window.clearTimeout(t)
   }, [pathname])
