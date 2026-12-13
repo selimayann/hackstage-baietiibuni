@@ -323,7 +323,8 @@ function useCartToast() {
 function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <Link to="/" className="flex min-h-11 items-center gap-2 rounded-lg" aria-label={`${BRAND.name}, acasă`}>
-      <span aria-hidden="true" className={cn('font-display text-[22px] leading-none tracking-[-0.06em] lowercase', compact && 'max-[359px]:text-lg')}>
+      {/* „wavez” are doar litere mici: urcat 2 px, ca literele să stea pe aceeași axă cu ora și cu pastila planetei */}
+      <span aria-hidden="true" className={cn('-translate-y-[2px] font-display text-[22px] leading-none tracking-[-0.06em] lowercase', compact && 'max-[359px]:text-lg')}>
         wavez
       </span>
     </Link>
