@@ -34,7 +34,7 @@ def get_cart(cart_id: str, uid: int | None = Depends(owner)):
 @router.post("/cart/{cart_id}/items", response_model=Cart)
 def add_item(cart_id: str, body: AddItemBody, uid: int | None = Depends(owner)):
     # contul contează și la evenimentele în presale (app/core/presale.py)
-    return services.add_item(cart_id, body.sku, body.qty, body.selection, user_id=uid)
+    return services.add_item(cart_id, body.sku, body.qty, body.selection, user_id=uid, for_user_id=body.for_user_id)
 
 
 @router.patch("/cart/{cart_id}/items/{uid}", response_model=Cart)

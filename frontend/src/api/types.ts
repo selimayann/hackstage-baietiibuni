@@ -92,6 +92,10 @@ export interface CartItem {
   line_total: number
   event_slug?: string
   event_title?: string
+  /** WAVEZ: linia cumpărată de părinte pentru un copil legat; la plată, biletele ei trec la copil */
+  for_user_id?: number | null
+  /** prenumele copilului, ca să scrie „pentru Andrei” în coș */
+  for_name?: string | null
 }
 
 export interface CartTotals {
@@ -466,7 +470,7 @@ export interface Wallet {
   /** doar la răspunsul plății: voucherul folosit (titlul) și cât ai economisit */
   voucher?: string | null
   saved?: number
-  /** doar la răspunsul plății: punctele primite (1 la 10 lei, ×1,5 în zonele libere) */
+  /** doar la răspunsul plății: punctele primite (1 la 1 leu, ×1,5 în zonele libere) */
   points_earned?: number
   /** true dacă punctele au fost înmulțite (×quiet_multiplier) pentru că standul e într-o zonă liberă */
   points_quiet?: boolean
@@ -517,6 +521,9 @@ export interface PointsSummary {
   history: PointsEntry[]
   /** regulile publice ale punctelor (aceleași ca în PointsEconomy.rules) */
   rules?: { lei_per_point: number; quiet_multiplier: number; voucher_days: number; points_per_leu_of_reward: number }
+  /** de câte ori a intrat în festival (scanările „intrat” de la poartă) și în câte zile; punctele vin o dată pe zi */
+  gate_entries?: number
+  gate_days?: number
 }
 
 export interface Reward {
@@ -531,14 +538,10 @@ export interface Reward {
   artist_slug?: string | null
   stock_left?: number | null
   subscribers_only: boolean
-  /** false dacă nu ai destule puncte, nu ești abonat sau s-a epuizat */
+  /** false dacă nu ai destule puncte, nu ești abonat sau s-a epuizat. Recompensele se iau DOAR cu puncte (`cost`). */
   available: boolean
-  /** merch plătit cu puncte plus bani: prețul la stand. null la vouchere și experiențe (doar puncte, `cost`) */
-  price_lei?: number | null
-  /** câte puncte poți folosi cel mult (= `cost`); restul se plătește din portofel */
-  max_points?: number | null
-  /** cât plătești cel puțin în bani: acoperă costul produsului, ca festivalul să nu iasă în pierdere */
-  min_cash_lei?: number | null
+  /** ofertă de demo la standul unui brand de pe hartă (Taco Bell, KFC etc.); numele e doar text, fără logo */
+  partner?: boolean
 }
 
 /** Voucher luat pe puncte. Se aplică singur la următoarea plată la `vendor`, până la `expires_at`. */

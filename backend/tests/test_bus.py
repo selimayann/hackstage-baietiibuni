@@ -16,7 +16,7 @@ from app.main import app
 from tests.conftest import pay
 from tests.test_market import PLAIN_SKU, buy
 from tests.test_ticketkeys import live_qr, phone
-from tests.test_wavez import account, uid, with_role
+from tests.test_wavez import account, link, uid, with_role
 
 SKU, DAY = "test-bus-nord", "2027-07-10"
 PRODUCT = {
@@ -234,6 +234,71 @@ def test_biletul_fara_loc_urca_pe_orice_cursa_din_ziua_lui_iar_cel_activat_doar_
     with pytest.raises(Invalid, match="expirat"):
         bus.board(live_qr(key, second["code"], int(time.time()) - 120), run_id(), DAY)
     assert bus.board(live_qr(key, second["code"]), run_id(), DAY)["status"] == "checked_in"
+
+
+def test_parintele_rezerva_locul_copilului_iar_copilul_urca_cu_qr_ul_lui():
+    """Din pagina Familie: părintele pune în coș locul pentru copil (`for_user_id`), plătește (simulat), iar biletul
+    trece singur la copil. Copilul îl vede cu QR, îl activează pe telefonul lui și urcă; telefonul părintelui nu."""
+    ticketkeys._last_alert.clear()
+    parent, parent_user = account(first_name="Maria")
+    child, child_user = account(first_name="Andrei", birth_date="2011-08-20")
+    stranger, stranger_user = account()
+    link(parent, child)
+    run = run_id()
+
+    # doar pentru copiii legați de cont, și doar cu cont
+    cart = parent.post("/api/cart").json()["id"]
+    body = {"sku": SKU, "qty": 1, "selection": sel("seat", run, seat="9")}
+    assert parent.post(f"/api/cart/{cart}/items", json={**body, "for_user_id": stranger_user["id"]}).status_code == 403
+    guest = TestClient(app)
+    guest_cart = guest.post("/api/cart").json()["id"]
+    assert guest.post(f"/api/cart/{guest_cart}/items", json={**body, "for_user_id": child_user["id"]}).status_code == 403
+
+    r = parent.post(f"/api/cart/{cart}/items", json={**body, "for_user_id": child_user["id"]})
+    assert r.status_code == 200, r.text
+    line = r.json()["items"][0]
+    assert (line["for_user_id"], line["for_name"]) == (child_user["id"], "Andrei")
+    order = pay(parent, cart).json()
+    ticket = order["tickets"][0]
+    assert order["items"][0]["for_name"] == "Andrei"
+    assert ticket["assigned_to"] == child_user["id"] and ticket["holder_name"] == "Andrei Pop" and ticket["seat"] == "9"
+
+    # copilul îl vede cu QR (în „Primite de la familie” și la autobuzele lui) și e anunțat; cumpărător rămâne părintele
+    given = child.get("/api/me/tickets").json()
+    assert [(t["code"], t["can_manage"]) for t in given] == [(ticket["code"], False)]
+    assert given[0]["qr_payload"].startswith("VALURI1.") and given[0]["run_id"] == run
+    assert ticket["code"] in [t["code"] for t in bus.tickets_of(child_user["id"])]
+    assert any(n["link"] == f"/bilet/{ticket['code']}" for n in child.get("/api/me/notifications").json())
+    assert bus.ticket(ticket["code"])["owner_id"] == parent_user["id"]
+
+    # biletul dat copilului îl activează doar copilul: QR-ul de urcare e al lui
+    parent_key, parent_pub = phone()
+    assert parent.post(f"/api/tickets/{ticket['code']}/device-key", json={"public_key": parent_pub}).status_code == 403
+    assert stranger.post(f"/api/tickets/{ticket['code']}/device-key", json={"public_key": parent_pub}).status_code == 403
+    key, pub = phone()
+    assert child.post(f"/api/tickets/{ticket['code']}/device-key", json={"public_key": pub}).status_code == 200
+    with pytest.raises(Invalid, match="codul viu"):
+        bus.board(ticket["qr_payload"], run, DAY)                                  # QR-ul fix (o captură) nu mai urcă
+    with pytest.raises(Invalid, match="telefonul proprietarului"):
+        bus.board(live_qr(parent_key, ticket["code"]), run, DAY)                   # nici codul semnat de alt telefon
+    assert bus.board(live_qr(key, ticket["code"]), run, DAY)["status"] == "checked_in"
+
+
+def test_locul_pentru_copil_nu_se_plateste_daca_legatura_s_a_rupt():
+    parent, _ = account()
+    child, child_user = account(birth_date="2011-08-20")
+    link(parent, child)
+    cart = parent.post("/api/cart").json()["id"]
+    r = parent.post(f"/api/cart/{cart}/items", json={"sku": SKU, "qty": 1, "selection": sel("free"), "for_user_id": child_user["id"]})
+    assert r.status_code == 200, r.text
+    assert child.delete(f"/api/family/{parent.get('/api/auth/me').json()['user']['id']}").status_code == 200
+    before = len(store.orders)
+    r = pay(parent, cart)
+    assert r.status_code == 403 and "Familie" in r.json()["detail"]
+    assert len(store.orders) == before and parent.get(f"/api/cart/{cart}").json()["items"]   # nimic plătit
+    # fără copil, același loc se cumpără pentru tine: linia nouă nu se amestecă cu cea pentru copil
+    _, r = add(parent, sel("free"), cart=cart)
+    assert [it["for_user_id"] for it in r.json()["items"]] == [child_user["id"], None]
 
 
 def test_ultima_pozitie_a_fiecarei_curse():

@@ -30,7 +30,7 @@ export default function SubscribeDialog({ open, onClose, artistSlug, artistName,
     setMsg(null)
     try {
       await subscribe(artistSlug)
-      toast({ title: `Te-ai abonat la ${artistName}`, body: 'Postările în premieră sunt acum ale tale. +200 de puncte.', action: { to: '/puncte', label: 'Vezi punctele' }, tone: 'success' })
+      toast({ title: `Te-ai abonat la ${artistName}`, body: 'Postările în premieră sunt acum ale tale. +2 puncte.', action: { to: '/puncte', label: 'Vezi punctele' }, tone: 'success' })
       onDone()
       onClose()
     } catch (e) {

@@ -13,7 +13,8 @@ interface CartState {
   loading: boolean
   error: string | null
   itemCount: number
-  addItem: (sku: string, qty: number, selection?: Selection) => Promise<Cart>
+  /** `forUserId`: copilul legat de cont pentru care se cumpără (biletul trece la el la plată) */
+  addItem: (sku: string, qty: number, selection?: Selection, forUserId?: number) => Promise<Cart>
   updateItem: (uid: string, qty: number) => Promise<void>
   removeItem: (uid: string) => Promise<void>
   applyCoupon: (code: string) => Promise<void>
@@ -88,9 +89,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     loading,
     error,
     itemCount: cart?.items.reduce((n, i) => n + i.qty, 0) ?? 0,
-    addItem: async (sku, qty, selection) => {
+    addItem: async (sku, qty, selection, forUserId) => {
       const c = await ensureCart()
-      return run(() => apiClient.addCartItem(c.id, sku, qty, selection))
+      return run(() => apiClient.addCartItem(c.id, sku, qty, selection, forUserId))
     },
     updateItem: async (uid, qty) => {
       if (cart) await run(() => apiClient.updateCartItem(cart.id, uid, qty))

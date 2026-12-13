@@ -117,6 +117,9 @@ class CartItem(_Out):
     line_total: float
     event_slug: str | None = None
     event_title: str | None = None
+    # WAVEZ: linia cumpărată de părinte pentru un copil legat; la plată, biletele ei trec la copil
+    for_user_id: int | None = None
+    for_name: str | None = None
 
 
 class CartTotals(_Out):
@@ -651,6 +654,7 @@ class AddItemBody(BaseModel):
     sku: str
     qty: int = Field(ge=1, le=20)
     selection: dict[str, str] | None = None
+    for_user_id: int | None = None  # WAVEZ: pentru un copil legat de cont (de exemplu locul lui în autobuz)
 
 
 class UpdateQtyBody(BaseModel):

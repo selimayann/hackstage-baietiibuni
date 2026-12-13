@@ -55,6 +55,7 @@ function CartLine({ item }: { item: CartItem }) {
       <div className="min-w-0 flex-1">
         <p className="font-semibold text-ink">{item.name}</p>
         {sel && <p className="text-sm text-muted">{sel}</p>}
+        {item.for_name && <p className="text-sm font-semibold text-primary">Pentru {item.for_name}: după plată, biletul ajunge în contul lui</p>}
         <p className="mt-1 text-xs text-muted">
           {formatRon(item.unit_base)} + {formatRon(feesPerUnit)} comisioane = <span className="font-semibold text-ink">{formatRon(item.unit_base + feesPerUnit)}</span> / buc.
         </p>

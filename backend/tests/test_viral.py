@@ -121,7 +121,7 @@ def test_clipul_care_nu_e_de_la_festival_nu_ia_puncte_iar_cel_nesigur_merge_la_o
     later(clock, hours=73)
     viral.tick()
     assert points.balance(user["id"]) == before + 250
-    assert org.get("/api/organizer/viral").json()["cost_lei"] >= 40
+    assert org.get("/api/organizer/viral").json()["cost_lei"] >= 20  # 250 de puncte, la 12,5 puncte = 1 leu
 
 
 def test_fara_ai_clipul_asteapta_organizatorul_care_poate_scrie_views(offline):

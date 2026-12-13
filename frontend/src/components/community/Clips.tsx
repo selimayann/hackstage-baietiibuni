@@ -43,7 +43,7 @@ export default function Clips({ artistSlug, artistName, events }: { artistSlug: 
       setForm({ title: '', url: '', event_slug: '' })
       setOpen(false)
       setMsg({ ok: true, text: 'Clipul a fost aprobat și apare mai jos.' })
-      toast({ title: 'Clip aprobat', body: 'Primul clip aprobat din fiecare zi îți aduce +50 de puncte.', action: { to: '/puncte', label: 'Vezi punctele' }, tone: 'success' })
+      toast({ title: 'Clip aprobat', body: 'Primul clip aprobat din fiecare zi îți aduce +10 puncte.', action: { to: '/puncte', label: 'Vezi punctele' }, tone: 'success' })
     } catch (err) {
       setMsg({ ok: false, text: err instanceof Error ? err.message : 'Clipul n-a putut fi trimis.' })
     } finally {

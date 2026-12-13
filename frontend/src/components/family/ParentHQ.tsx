@@ -71,7 +71,9 @@ export default function ParentHQ({ list, people, onRemove, reload }: Props) {
   }, [child.user_id, dayReload])
 
   const [route, setRoute] = useState(false)
-  // minutele de mers țin de copilul pentru care s-au calculat: la alt copil, drumul se calculează din nou
+  // minutele de mers țin de copilul pentru care s-au calculat: la alt copil, drumul se calculează din nou.
+  // Harta le trimite după fiecare randare (onRoute e o funcție nouă de fiecare dată): aceleași minute nu schimbă
+  // starea, altfel pagina se randa la nesfârșit și ieșirea din /familie rămânea agățată
   const [walk, setWalk] = useState<{ id: number; minutes: number | null } | null>(null)
   const minutes = walk?.id === child.user_id ? walk.minutes : null
   const [no3d, setNo3d] = useState(false)
@@ -183,7 +185,7 @@ export default function ParentHQ({ list, people, onRemove, reload }: Props) {
             <Suspense fallback={<div className="grid size-full place-items-center"><PageSpinner label="Se pregătește harta…" /></div>}>
               <LiveMap3D
                 planet={NIBIRU} zones={zones.data ?? []} people={onMap} focus={place?.zone ? String(child.user_id) : null}
-                onFocus={(id) => id !== 'me' && pick(Number(id))} routeFrom={route && place?.zone ? startZone : null} onMinutes={(m) => setWalk({ id: child.user_id, minutes: m })}
+                onFocus={(id) => id !== 'me' && pick(Number(id))} routeFrom={route && place?.zone ? startZone : null} onMinutes={(m) => setWalk((w) => (w?.id === child.user_id && w.minutes === m ? w : { id: child.user_id, minutes: m }))}
                 onBroken={() => setNo3d(true)} className="absolute inset-0 size-full"
               />
             </Suspense>
@@ -216,24 +218,19 @@ export default function ParentHQ({ list, people, onRemove, reload }: Props) {
             )}
           </div>
 
-          {place?.zone && !no3d && (
+          {/* drumul până la copil (pornit din „Du-mă acolo” sau de cererea de ajutor) */}
+          {place?.zone && !no3d && route && (
             <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end gap-2 p-3 pr-16 [&>*]:pointer-events-auto">
-              {route ? (
-                <p className="fam-glass flex items-center gap-3 rounded-3xl py-2.5 pr-2 pl-4 text-white">
-                  <Footprints aria-hidden className="size-5 shrink-0 text-primary" />
-                  <span>
-                    <span className="block text-lg leading-tight font-bold">{minutes === null ? 'Calculez drumul…' : minutes === 0 ? 'Ești chiar lângă' : `${minutes} min pe jos`}</span>
-                    <span className="block text-xs text-white/75">până la {name}, {myZone ? `din locul tău (${zoneLabel(NIBIRU, myZone)})` : `de la ${zoneLabel(NIBIRU, GATE_ZONE)}`}</span>
-                  </span>
-                  <button type="button" aria-label="Ascunde drumul" onClick={() => setRoute(false)} className="grid size-11 place-items-center rounded-full hover:bg-white/10">
-                    <X aria-hidden className="size-4" />
-                  </button>
-                </p>
-              ) : (
-                <Button onClick={() => setRoute(true)} icon={<Navigation aria-hidden className="size-4" />}>
-                  Du-mă la {name}
-                </Button>
-              )}
+              <p className="fam-glass flex items-center gap-3 rounded-3xl py-2.5 pr-2 pl-4 text-white">
+                <Footprints aria-hidden className="size-5 shrink-0 text-primary" />
+                <span>
+                  <span className="block text-lg leading-tight font-bold">{minutes === null ? 'Calculez drumul…' : minutes === 0 ? 'Ești chiar lângă' : `${minutes} min pe jos`}</span>
+                  <span className="block text-xs text-white/75">până la {name}, {myZone ? `din locul tău (${zoneLabel(NIBIRU, myZone)})` : `de la ${zoneLabel(NIBIRU, GATE_ZONE)}`}</span>
+                </span>
+                <button type="button" aria-label="Ascunde drumul" onClick={() => setRoute(false)} className="grid size-11 place-items-center rounded-full hover:bg-white/10">
+                  <X aria-hidden className="size-4" />
+                </button>
+              </p>
             </div>
           )}
         </section>
@@ -333,7 +330,8 @@ export default function ParentHQ({ list, people, onRemove, reload }: Props) {
         <DayList key={child.user_id} events={dayData?.events} loading={day.loading} error={day.error} name={name} />
 
         <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-4">
-          <Button variant="secondary" size="sm" to="/transport" icon={<Bus aria-hidden className="size-4" />}>Rezervă autobuzul</Button>
+          {/* rezervarea din „Drum”, pentru copil: plătește părintele (simulat), biletul cu QR trece în contul copilului */}
+          <Button variant="secondary" size="sm" to={`/drum?tab=autobuze&pentru=${child.user_id}`} icon={<Bus aria-hidden className="size-4" />}>Rezervă autobuzul</Button>
           <Button variant="secondary" size="sm" onClick={() => setGiving((g) => g + 1)} icon={<Ticket aria-hidden className="size-4" />}>Dă un bilet</Button>
           <Button variant="ghost" size="sm" onClick={() => onRemove(child)} className="ml-auto text-muted">Rupe legătura</Button>
         </div>

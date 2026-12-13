@@ -260,7 +260,7 @@ function Demand({ hub, canVote, onChange }: { hub: ArtistHub; canVote: boolean; 
     try {
       onChange(await voteCity(hub.artist.slug, city))
       setMsg(`Mulțumim! Votul tău pentru ${city} a fost numărat.`)
-      toast({ title: `Ai votat pentru ${city}`, body: `${hub.artist.name} vede cererea în studio. +10 puncte.`, action: { to: '/puncte', label: 'Vezi punctele' }, tone: 'success' })
+      toast({ title: `Ai votat pentru ${city}`, body: `${hub.artist.name} vede cererea în studio. +5 puncte.`, action: { to: '/puncte', label: 'Vezi punctele' }, tone: 'success' })
     } catch (e) {
       setMsg(e instanceof Error ? e.message : 'Votul n-a mers.')
     } finally {
@@ -276,7 +276,7 @@ function Demand({ hub, canVote, onChange }: { hub: ArtistHub; canVote: boolean; 
       <h2 id="vreau" tabIndex={-1} className="scroll-mt-24 text-3xl font-black tracking-tight focus:outline-none">Vreau concert aici</h2>
       <p className="mb-4 mt-1 text-sm text-muted">
         {canVote
-          ? <>Votează orașul tău. {hub.artist.name} vede harta și știe unde e așteptat. <strong className="text-ink">+10 puncte</strong> pentru fiecare vot.</>
+          ? <>Votează orașul tău. {hub.artist.name} vede harta și știe unde e așteptat. <strong className="text-ink">+5 puncte</strong> pentru fiecare vot.</>
           : <>Unde îl așteaptă fanii pe {hub.artist.name}. Votează doar conturile de fan.</>}
       </p>
       {canVote && !user && (

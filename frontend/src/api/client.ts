@@ -123,8 +123,9 @@ export const search = (q: string) =>
 // Coș (Ayan)
 export const createCart = () => api<Cart>('/cart', post())
 export const getCart = (id: string) => api<Cart>(`/cart/${id}`)
-export const addCartItem = (id: string, sku: string, qty: number, selection?: Selection) =>
-  api<Cart>(`/cart/${id}/items`, post({ sku, qty, selection }))
+/** `forUserId`: copilul legat de cont pentru care e linia (403 altfel); la plată, biletele ei trec la el. */
+export const addCartItem = (id: string, sku: string, qty: number, selection?: Selection, forUserId?: number) =>
+  api<Cart>(`/cart/${id}/items`, post({ sku, qty, selection, for_user_id: forUserId }))
 export const updateCartItem = (id: string, uid: string, qty: number) =>
   api<Cart>(`/cart/${id}/items/${uid}`, { method: 'PATCH', body: JSON.stringify({ qty }) })
 export const removeCartItem = (id: string, uid: string) => api<Cart>(`/cart/${id}/items/${uid}`, { method: 'DELETE' })
@@ -448,9 +449,8 @@ export async function bandPay(
 // Puncte și recompense (Ayan)
 export const getPoints = () => api<PointsSummary>('/me/points')
 export const getRewards = () => api<Reward[]>('/rewards') // public; `available` ține cont de contul logat
-/** La merch-ul cu `price_lei`: `points` = câte puncte folosești (implicit cât mai multe), restul se ia din portofel. */
-export const redeemReward = (id: string, points?: number) =>
-  api<PointsSummary & { paid?: { points: number; lei: number } }>(`/rewards/${id}/redeem`, post(points === undefined ? undefined : { points }))
+/** Doar cu puncte: 409 dacă nu ajung. `paid.points` = câte s-au scăzut. */
+export const redeemReward = (id: string) => api<PointsSummary & { paid?: { points: number } }>(`/rewards/${id}/redeem`, post())
 /** voucherele luate pe puncte; se aplică singure la plata la stand */
 export const getMyVouchers = () => api<Voucher[]>('/me/vouchers')
 /** organizator: cât costă programul de puncte */
