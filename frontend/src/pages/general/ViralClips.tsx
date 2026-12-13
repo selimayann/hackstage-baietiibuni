@@ -89,7 +89,7 @@ function TikTokCard({ tiktok, onChanged }: { tiktok: ViralMe['tiktok']; onChange
       <Card>
         <h2 className="text-2xl text-ink">Contul de TikTok</h2>
         <p className="mt-2 text-sm text-muted">
-          Conectarea cu TikTok nu e pornită încă pe server. Până atunci, trimite clipul cu linkul, mai jos.
+          Conectarea cu TikTok nu e pornită încă pe server. Revino în curând.
         </p>
       </Card>
     )
@@ -196,13 +196,12 @@ function TikTokCard({ tiktok, onChanged }: { tiktok: ViralMe['tiktok']; onChange
   )
 }
 
-/** Rezerva: clipul trimis cu linkul, când nu a apărut singur. Cu contul conectat trece prin el (doar clipurile tale);
- *  fără TikTok pe server, fiecare clip îl confirmă un organizator. */
-function LinkForm({ connected, onSent }: { connected: boolean; onSent: () => void }) {
+/** Rezerva, doar cu contul conectat: clipul trimis cu linkul când nu a apărut singur. Trece tot prin contul tău. */
+function LinkForm({ onSent }: { onSent: () => void }) {
   const [url, setUrl] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [open, setOpen] = useState(!connected)
+  const [open, setOpen] = useState(false)
 
   const send = async () => {
     setBusy(true)
@@ -239,10 +238,8 @@ function LinkForm({ connected, onSent }: { connected: boolean; onSent: () => voi
         className="flex w-full items-center justify-between gap-3 text-left"
       >
         <span>
-          <span className="block text-xl text-ink">{connected ? 'Nu-ți vedem clipul?' : 'Trimite clipul cu linkul'}</span>
-          <span className="block text-sm text-muted">
-            {connected ? 'Lipește linkul și îl luăm direct din contul tău de TikTok.' : 'Un organizator confirmă că e clipul tău.'}
-          </span>
+          <span className="block text-xl text-ink">Nu-ți vedem clipul?</span>
+          <span className="block text-sm text-muted">Lipește linkul și îl luăm direct din contul tău de TikTok.</span>
         </span>
         <ChevronDown aria-hidden="true" className={`size-5 shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
@@ -384,7 +381,7 @@ function FanView() {
             text={d.hashtag}
             note={connected ? 'Clipurile cu #wavez din contul tău apar aici singure.' : 'Conectează-ți contul ca să le găsim singuri.'}
           />
-          {(connected || !d.tiktok.configured) && <LinkForm connected={connected} onSent={me.reload} />}
+          {connected && <LinkForm onSent={me.reload} />}
           {d.demo_available && <ViralDemoCard onStarted={me.reload} />}
         </div>
         <section aria-labelledby="clipurile-mele">
@@ -404,7 +401,7 @@ function FanView() {
               description={
                 connected
                   ? 'Postează pe TikTok un clip de la festival cu #wavez. Apare aici singur, în câteva minute.'
-                  : 'Conectează-ți contul de TikTok sau trimite un clip cu linkul.'
+                  : 'Conectează-ți contul de TikTok, iar clipurile tale cu #wavez apar aici singure.'
               }
             />
           )}
