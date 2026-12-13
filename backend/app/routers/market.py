@@ -66,6 +66,8 @@ class MerchAnalyzeBody(BaseModel):
     artist_slug: str | None = Field(None, max_length=60)
     # cadru dintr-un live video: doar cu artistul clar în cadru (nu lumini, ecrane sau public)
     live: bool = False
+    # cum arată artistul la concertul ăsta (haine, păr), ca AI-ul să nu aleagă alt om de pe scenă
+    look: str | None = Field(None, max_length=160)
 
 
 class MerchStylizeBody(BaseModel):
@@ -94,6 +96,26 @@ class MerchReviewBody(BaseModel):
     reason: str | None = Field(None, max_length=200)
 
 
+class MerchPricesBody(BaseModel):
+    tricou: float
+    hanorac: float
+
+
+class MerchStockItem(BaseModel):
+    product: str = Field(max_length=20)
+    color: str = Field(max_length=20)
+    size: str = Field(max_length=5)
+    qty: int
+
+
+class MerchStockBody(BaseModel):
+    items: list[MerchStockItem] = Field(max_length=200)
+
+
+class MerchRejectBody(BaseModel):
+    reason: str | None = Field(None, max_length=200)
+
+
 class MerchOrderBody(BaseModel):
     design_id: str = Field(max_length=40)
     product: str = Field(max_length=20)
@@ -109,7 +131,7 @@ def merch_options():
 
 @router.post("/merch/analyze")
 def merch_analyze(body: MerchAnalyzeBody, user: dict = Depends(auth.require_user)):
-    return merch.analyze(user, body.image, body.width, body.height, body.artist_slug, live=body.live)
+    return merch.analyze(user, body.image, body.width, body.height, body.artist_slug, live=body.live, look=body.look)
 
 
 @router.post("/merch/stylize")
@@ -167,3 +189,28 @@ def merch_order(body: MerchOrderBody, user: dict = Depends(auth.require_user)):
 @router.get("/me/merch/orders")
 def my_merch_orders(user: dict = Depends(auth.require_user)):
     return merch.my_orders(user)
+
+
+@router.get("/organizer/merch")
+def merch_organizer(user: dict = Depends(auth.require_user)):
+    return merch.organizer_overview(user)
+
+
+@router.put("/organizer/merch/prices/{artist_slug}")
+def merch_prices(artist_slug: str, body: MerchPricesBody, user: dict = Depends(auth.require_user)):
+    return merch.set_artist_prices(user, artist_slug, body.model_dump())
+
+
+@router.put("/organizer/merch/stock")
+def merch_stock(body: MerchStockBody, user: dict = Depends(auth.require_user)):
+    return merch.set_stock(user, [i.model_dump() for i in body.items])
+
+
+@router.post("/organizer/merch/designs/{design_id}/send")
+def merch_send(design_id: str, user: dict = Depends(auth.require_user)):
+    return merch.send_to_artist(user, design_id)
+
+
+@router.post("/organizer/merch/designs/{design_id}/reject")
+def merch_org_reject(design_id: str, body: MerchRejectBody, user: dict = Depends(auth.require_user)):
+    return merch.organizer_reject(user, design_id, body.reason)

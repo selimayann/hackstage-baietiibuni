@@ -1,0 +1,69 @@
+{
+  "title": "IAN — LIVE @ BEACH, PLEASE! FESTIVAL (FULL)",
+  "duration": 2670,
+  "comments": 252,
+  "look": "păr lung, închis la culoare, cămașă în carouri albastru cu verde peste un tricou negru",
+  "moments": [
+    {
+      "at": 233,
+      "from": 228.0,
+      "to": 252.87,
+      "file": 0,
+      "song": "Michael Jackson",
+      "comments": 3,
+      "likes": 100,
+      "score": 9.7,
+      "song_on_print": false
+    },
+    {
+      "at": 624,
+      "from": 613.07,
+      "to": 637.87,
+      "file": 25.016,
+      "song": "Milli",
+      "comments": 1,
+      "likes": 8,
+      "score": 4.2
+    },
+    {
+      "at": 1030,
+      "from": 1018.4,
+      "to": 1041.87,
+      "file": 49.965,
+      "song": "Waka waka",
+      "comments": 1,
+      "likes": 11,
+      "score": 4.6
+    },
+    {
+      "at": 1423,
+      "from": 1418.67,
+      "to": 1440.87,
+      "file": 73.581,
+      "song": "Skurcircuit",
+      "comments": 1,
+      "likes": 4,
+      "score": 3.3
+    },
+    {
+      "at": 1795,
+      "from": 1788.53,
+      "to": 1810.87,
+      "file": 95.93,
+      "song": "ADN",
+      "comments": 9,
+      "likes": 283,
+      "score": 17.1
+    },
+    {
+      "at": 2490,
+      "from": 2472.53,
+      "to": 2494.87,
+      "file": 118.413,
+      "song": "Lumea asta",
+      "comments": 3,
+      "likes": 187,
+      "score": 10.6
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 // Owner: Ayan (texte pentru merch-ul din live: Alex, #281). Galeria designurilor aprobate de artiști, fereastra de cumpărare și listele contului.
 import { Check, Package, Send, Shirt, Trash2, X } from 'lucide-react'
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   deleteMerchDesign, getMerchGallery, getMyMerchDesigns, getMyMerchOrders, getPendingMerch, orderMerch,
   publishMerchDesign, reviewMerchDesign,
@@ -10,38 +10,23 @@ import { Badge, Button, Card, Dialog, EmptyState, ErrorState, formatRON, Input, 
 import BuyPanel from './BuyPanel'
 import TeeThumb from './TeeThumb'
 
-// three.js (~620 kB) se încarcă abia când cineva deschide un model în 3D, nu odată cu galeria
-const Garment3D = lazy(() => import('./Garment3D'))
 
 const hexOf = (options: MerchOptions, id: string) => options.colors.find((c) => c.id === id)?.hex ?? '#141414'
 
 export const STATUS: Record<MerchStatus, { label: string; tone: BadgeTone }> = {
   private: { label: 'Doar al tău', tone: 'neutral' },
+  organizer: { label: 'La organizator', tone: 'accent' },
   pending: { label: 'Așteaptă artistul', tone: 'warning' },
   public: { label: 'În galerie', tone: 'success' },
   rejected: { label: 'Neaprobat', tone: 'danger' },
 }
 
-function useImage(url: string | null) {
-  const [img, setImg] = useState<HTMLImageElement | null>(null)
-  useEffect(() => {
-    setImg(null)
-    if (!url) return
-    const i = new Image()
-    i.onload = () => setImg(i)
-    i.src = url
-    return () => { i.onload = null }
-  }, [url])
-  return img
-}
-
-/** Fereastra unui design: tricoul în 3D și cumpărarea. */
+/** Fereastra unui design: haina pe poza de produs, ca în galerie, și cumpărarea. */
 export function DesignDialog({ design, options, onClose, onBought }: {
   design: MerchDesign | null; options: MerchOptions; onClose: () => void; onBought?: () => void
 }) {
   const [product, setProduct] = useState<MerchProduct>('tricou')
   const [color, setColor] = useState('negru')
-  const img = useImage(design?.image_url ?? null)
   useEffect(() => {
     if (design) { setProduct(design.product); setColor(design.color) }
   }, [design])
@@ -50,12 +35,10 @@ export function DesignDialog({ design, options, onClose, onBought }: {
     <Dialog open={!!design} onClose={onClose} size="lg" title={design.title}
       description={`${design.artist_name} · design de ${design.designer}${design.sales ? ` · ${design.sales} vândute` : ''}`}>
       <div className="grid gap-5 sm:grid-cols-2">
-        <Suspense fallback={<TeeThumb product={product} color={hexOf(options, color)} image={design.image_url} className="aspect-[4/5] w-full rounded-2xl bg-canvas p-6" label={design.title} />}>
-          <Garment3D product={product} color={hexOf(options, color)} art={img} className="aspect-[4/5] w-full rounded-2xl bg-canvas"
-            label={`${design.title}, pe ${product}`} />
-        </Suspense>
+        <TeeThumb product={product} color={hexOf(options, color)} image={design.image_url} className="aspect-[4/5] w-full rounded-2xl bg-canvas"
+          label={`${design.title}, pe ${product}`} />
         <BuyPanel options={options} product={product} color={color} onProduct={setProduct} onColor={setColor}
-          approved={design.status === 'public'}
+          approved={design.status === 'public'} prices={design.prices}
           onBuy={async (size, qty) => {
             const r = await orderMerch({ design_id: design.id, product, color, size, qty })
             onBought?.()
@@ -70,7 +53,7 @@ function DesignCard({ d, options, onOpen, children }: { d: MerchDesign; options:
   return (
     <Card as="li" padding="sm" interactive={!!onOpen} className="flex flex-col">
       <button type="button" onClick={onOpen} disabled={!onOpen} className="block overflow-hidden rounded-2xl bg-canvas text-left disabled:cursor-default"
-        aria-label={onOpen ? `Vezi ${d.title} în 3D` : undefined}>
+        aria-label={onOpen ? `Vezi ${d.title}` : undefined}>
         <TeeThumb product={d.product} color={hexOf(options, d.color)} image={d.image_url} className="aspect-[4/5] w-full" label={d.title} />
       </button>
       <div className="flex flex-1 flex-col gap-1 px-1.5 pt-3">
@@ -204,8 +187,14 @@ export function ArtistReview({ options }: { options: MerchOptions }) {
     <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       {items.map((d) => (
         <DesignCard key={d.id} d={d} options={options}>
+          <p className="mt-2 text-sm">
+            Tricou {formatRON(d.prices.tricou)} · hanorac {formatRON(d.prices.hanorac)}
+            <span className="block text-xs text-muted">
+              Primești {formatRON(d.prices.tricou * options.artist_share)} / {formatRON(d.prices.hanorac * options.artist_share)} pe bucată. Prețul îl pune organizatorul.
+            </span>
+          </p>
           <div className="mt-3 space-y-2">
-            <Input label="Notă, dacă îl arunci" hideLabel placeholder="De ce îl arunci (opțional)" maxLength={200}
+            <Input label="Notă, dacă îl arunci" hideLabel placeholder="De ce îl arunci, de exemplu prețul (opțional)" maxLength={200}
               value={reasons[d.id] ?? ''} onChange={(e) => setReasons((r) => ({ ...r, [d.id]: e.target.value }))} />
             <div className="flex gap-2">
               <Button size="sm" loading={busy === d.id} onClick={() => review(d.id, true)} icon={<Check className="size-4" aria-hidden />}>Păstrez la vânzare</Button>

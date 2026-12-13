@@ -6,6 +6,8 @@ import { makeRng } from '../clipstudio/rng'
 
 export const DESIGN_W = 900
 export const DESIGN_H = 1200
+/** Printul „Bootleg rap” se desenează de două ori mai mare (1800 x 2400), ca textul și fața să iasă clare la tipar. */
+const HD = 2
 
 export type Shape = 'arc' | 'circle' | 'fade' | 'square' | 'torn' | 'none'
 export type TextPos = 'top' | 'bottom' | 'arc'
@@ -53,7 +55,19 @@ export interface DesignSpec {
   font: FontId
   textColor: string
   subtitle: string
+  /** silueta artistului din decupaj (alfa), ca numele să stea în spatele lui; fără ea, numele stă deasupra capului */
+  cutout?: HTMLCanvasElement | null
+  /** 0..1 în decupaj: creștetul. Numele se așază după el, ca fața să nu fie acoperită */
+  headTop?: number
+  /** numele în spatele artistului (implicit când avem silueta); altfel jos, pe piept, în față */
+  titleBehind?: boolean
+  /** cum arată literele la „Bootleg rap”, după atmosfera momentului */
+  lettering?: Lettering
+  /** piesa care se cânta, scrisă mare sub artist */
+  song?: string | null
 }
+
+export type Lettering = 'ecran' | 'lumina' | 'fum'
 
 // ------------------------------------------------ culori
 
@@ -468,10 +482,9 @@ export async function loadDesignFonts() {
 
 // ------------------------------------------------ bootleg rap tee
 
-// Culorile fixe ale stilului: colajul albastru din spate și literele galben-roșu, ca pe tricourile rap din anii '90.
+// Colajul albastru din spate e fix; culoarea literelor vine din luminile scenei din cadru (`stageLight`).
 const BOOT_BG_DARK: RGB = [4, 8, 28]
 const BOOT_BG_LIGHT: RGB = [60, 135, 245]
-const BOOT_TEXT = ['#ffe45c', '#ff9a1f', '#e3161d']
 
 /** `src` redesenat într-un canvas w x h, cu luminanța pusă pe degradeul dark → light (fundalul albastru). */
 function blueGhost(src: CanvasImageSource, sx: number, sy: number, sw: number, sh: number, w: number, h: number, blur: number) {
@@ -508,10 +521,20 @@ function airbrush(spec: DesignSpec, w: number, h: number) {
   c.width = w
   c.height = h
   const ctx = c.getContext('2d', { willReadFrequently: true })!
-  ctx.filter = `blur(${0.8 + spec.intensity}px)`
+  ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(photo, crop.x * photo.width, crop.y * photo.height, crop.w * photo.width, crop.h * photo.height, 0, 0, w, h)
-  ctx.filter = 'none'
   const img = ctx.getImageData(0, 0, w, h)
+  // claritate (unsharp mask): scădem varianta încețoșată, la două mărimi: muchii fine și relieful feței
+  const soft = (px: number) => {
+    const b = document.createElement('canvas')
+    b.width = w
+    b.height = h
+    const bc = b.getContext('2d', { willReadFrequently: true })!
+    bc.filter = `blur(${px}px)`
+    bc.drawImage(c, 0, 0)
+    return bc.getImageData(0, 0, w, h).data
+  }
+  const fine = soft(w / 420), wide = soft(w / 45)
   const d = img.data
   const n = w * h
   // nivelurile întinse între percentila 2 și 98, ca la celelalte stiluri
@@ -520,7 +543,7 @@ function airbrush(spec: DesignSpec, w: number, h: number) {
   let acc = 0, lo = 0, hi = 255
   for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc > n * 0.02) { lo = v; break } }
   acc = 0
-  for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc > n * 0.02) { hi = v; break } }
+  for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc > n * 0.006) { hi = v; break } }
   const span = Math.max(24, hi - lo)
   const sat = 1.2 + spec.intensity * 0.4
   const k = 0.68 + spec.intensity * 0.12   // cât de mult din tonul cald
@@ -528,7 +551,11 @@ function airbrush(spec: DesignSpec, w: number, h: number) {
     let r = d[i * 4] / 255, g = d[i * 4 + 1] / 255, b = d[i * 4 + 2] / 255
     const l0 = 0.2126 * r + 0.7152 * g + 0.0722 * b
     // contrast în S: umbrele negre, luminile pline
-    const l = smooth(0, 1, clamp01((l0 * 255 - lo) / span))
+    const lum = (a: Uint8ClampedArray) => 0.2126 * a[i * 4] + 0.7152 * a[i * 4 + 1] + 0.0722 * a[i * 4 + 2]
+    const sharp = l0 * 255 + (l0 * 255 - lum(fine)) * 0.9 + (l0 * 255 - lum(wide)) * 0.35
+    const t = clamp01((sharp - lo) / span)
+    // pe jumătate curba în S, pe jumătate dreaptă, cu vârful coborât: pielea luminată își păstrează trăsăturile
+    const l = (smooth(0, 1, t) * 0.55 + t * 0.45) * 0.93
     // luminile de scenă verzi sau mov devin calde: luminanța pusă pe rampa aurie a airbrush-ului
     const warm = warmRamp(l)
     r += l - l0; g += l - l0; b += l - l0
@@ -544,10 +571,10 @@ function airbrush(spec: DesignSpec, w: number, h: number) {
   glow.width = w
   glow.height = h
   const g = glow.getContext('2d')!
-  g.filter = `blur(${6 + spec.intensity * 10}px) brightness(1.15)`
+  g.filter = `blur(${w / 45}px)`
   g.drawImage(c, 0, 0)
   ctx.globalCompositeOperation = 'screen'
-  ctx.globalAlpha = 0.35
+  ctx.globalAlpha = 0.16
   ctx.drawImage(glow, 0, 0)
   ctx.globalAlpha = 1
   ctx.globalCompositeOperation = 'source-over'
@@ -566,10 +593,10 @@ function bootlegArt(spec: DesignSpec, w: number, h: number): HTMLCanvasElement {
   const cw = w / k, ch = h / k
   const cx = Math.min(Math.max(0, (crop.x + crop.w / 2) * pw - cw / 2), pw - cw)
   const cy = Math.min(Math.max(0, (crop.y + crop.h / 2) * ph - ch / 2), ph - ch)
-  ctx.drawImage(blueGhost(photo, cx, cy, cw, ch, w, h, 5), 0, 0)
+  ctx.drawImage(blueGhost(photo, cx, cy, cw, ch, w, h, w / 115), 0, 0)
   // 2. două fantome ale artistului, mai mari, sus în stânga și în dreapta
   const gx = crop.x * pw, gy = crop.y * ph, gw = crop.w * pw, gh = crop.h * ph
-  const ghost = blueGhost(photo, gx, gy, gw, gh, Math.round(w * 0.62), Math.round(h * 0.62), 2)
+  const ghost = blueGhost(photo, gx, gy, gw, gh, Math.round(w * 0.62), Math.round(h * 0.62), w / 290)
   ctx.globalAlpha = 0.55
   ctx.drawImage(ghost, -w * 0.1, -h * 0.04)
   ctx.save()
@@ -606,110 +633,273 @@ function bootlegArt(spec: DesignSpec, w: number, h: number): HTMLCanvasElement {
   return c
 }
 
-/** Numele mare, ca pe tricourile rap: degrade galben-roșu, contur negru gros, margine albă și umbră. */
-function drawBootlegTitle(ctx: CanvasRenderingContext2D, spec: DesignSpec, text: string, cy: number) {
-  const size = fitSize(ctx, spec, text, DESIGN_W - 70, 210)
-  textStyle(ctx, spec, size)
-  ctx.save()
-  ctx.translate(DESIGN_W / 2, cy)
-  ctx.rotate(-0.06)
-  const half = size / 2
-  // umbra
-  ctx.fillStyle = 'rgba(0,0,0,0.6)'
-  ctx.fillText(text, size * 0.05, size * 0.07)
-  ctx.lineJoin = 'round'
-  ctx.strokeStyle = '#f5f1e6'
-  ctx.lineWidth = size * 0.2
-  ctx.strokeText(text, 0, 0)
-  ctx.strokeStyle = '#0a0a0a'
-  ctx.lineWidth = size * 0.12
-  ctx.strokeText(text, 0, 0)
-  const g = ctx.createLinearGradient(0, -half, 0, half)
-  g.addColorStop(0, BOOT_TEXT[0])
-  g.addColorStop(0.4, BOOT_TEXT[1])
-  g.addColorStop(0.78, BOOT_TEXT[2])
-  g.addColorStop(1, '#a50d14')
-  ctx.fillStyle = g
-  ctx.fillText(text, 0, 0)
-  // o lumină subțire pe partea de sus a literelor
-  ctx.save()
-  ctx.beginPath()
-  ctx.rect(-DESIGN_W, -half, DESIGN_W * 2, size * 0.22)
-  ctx.clip()
-  ctx.fillStyle = 'rgba(255,255,255,0.35)'
-  ctx.fillText(text, 0, 0)
-  ctx.restore()
-  ctx.restore()
+/** Culoarea luminilor din cadru: nuanța care domină în jurul artistului. Pe o scenă întunecată, un alb rece. */
+export function stageLight(spec: DesignSpec): RGB {
+  const c = document.createElement('canvas')
+  c.width = 64
+  c.height = 36
+  const ctx = c.getContext('2d', { willReadFrequently: true })!
+  ctx.drawImage(spec.photo, 0, 0, 64, 36)
+  const { data: d } = ctx.getImageData(0, 0, 64, 36)
+  const bins = Array.from({ length: 12 }, () => ({ w: 0, r: 0, g: 0, b: 0 }))
+  let total = 0
+  for (let i = 0; i < 64 * 36; i++) {
+    const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2]
+    const hi = Math.max(r, g, b), lo = Math.min(r, g, b), sat = hi - lo
+    if (sat < 24) continue
+    const hue = hi === r ? ((g - b) / sat + 6) % 6 : hi === g ? (b - r) / sat + 2 : (r - g) / sat + 4
+    const w = (sat / 255) ** 1.5
+    const bin = bins[Math.floor(hue * 2) % 12]
+    bin.w += w; bin.r += r * w; bin.g += g * w; bin.b += b * w
+    total += w
+  }
+  const top = bins.reduce((x, y) => (y.w > x.w ? y : x))
+  if (total < 12) return [214, 228, 255]
+  const col: RGB = [top.r / top.w, top.g / top.w, top.b / top.w]
+  // aceeași nuanță, aprinsă ca lumina, nu ca peretele pe care cade
+  const hi = Math.max(...col), lo = Math.min(...col)
+  return col.map((v) => 40 + ((v - lo) / Math.max(1, hi - lo)) * 215) as RGB
 }
 
-/** Eticheta noastră (nu cea „Parental Advisory”, care e marcă înregistrată). */
-function drawBootlegBadge(ctx: CanvasRenderingContext2D, x: number, y: number) {
-  const w = 170, h = 104
-  ctx.save()
-  ctx.fillStyle = '#0a0a0a'
-  ctx.fillRect(x, y, w, h)
-  ctx.strokeStyle = '#f5f1e6'
-  ctx.lineWidth = 5
-  ctx.strokeRect(x + 6, y + 6, w - 12, h - 12)
-  ctx.fillStyle = '#f5f1e6'
-  ctx.fillRect(x + 6, y + 36, w - 12, 32)
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.font = `400 26px ${FONTS.anton.css}`
-  ctx.fillText('WAVEZ', x + w / 2, y + 22)
-  ctx.fillStyle = '#0a0a0a'
-  ctx.font = `400 26px ${FONTS.anton.css}`
-  ctx.fillText('LIVE', x + w / 2, y + 53)
-  ctx.fillStyle = '#f5f1e6'
-  ctx.font = `700 17px ${FONTS.mono.css}`
-  ctx.fillText('CERTIFIED', x + w / 2, y + 84)
-  ctx.restore()
+const css = (c: RGB, a = 1) => `rgba(${c.map((v) => Math.round(v)).join(',')},${a})`
+const WHITE: RGB = [255, 255, 255]
+
+/** Numele, cât printul de lat, din lumina scenei. Pe canvas propriu, ca efectele să nu atingă poza. */
+function stageTitle(spec: DesignSpec, text: string, light: RGB, top: number, height: number): HTMLCanvasElement {
+  const c = document.createElement('canvas')
+  c.width = DESIGN_W * HD
+  c.height = DESIGN_H * HD
+  const ctx = c.getContext('2d')!
+  ctx.scale(HD, HD)
+  // literele, întinse pe lățime: numele scurte cresc, cele lungi se strâng
+  const letters = document.createElement('canvas')
+  letters.width = DESIGN_W * HD
+  letters.height = DESIGN_H * HD
+  const l = letters.getContext('2d')!
+  l.scale(HD, HD)
+  l.font = `400 400px ${FONTS.anton.css}`
+  const m = l.measureText(text)
+  const capH = m.actualBoundingBoxAscent, width = m.actualBoundingBoxLeft + m.actualBoundingBoxRight
+  let sy = height / capH
+  const sx = Math.min((DESIGN_W - 90) / width, sy * 1.45)
+  if (sx < sy * 0.8) sy = sx / 0.8      // nume lung: îl micșorăm, nu îl turtim
+  l.translate((DESIGN_W - width * sx) / 2 + m.actualBoundingBoxLeft * sx, top + capH * sy)
+  l.scale(sx, sy)
+  l.fillStyle = '#fff'
+  l.fillText(text, 0, 0)
+  l.setTransform(HD, 0, 0, HD, 0, 0)
+  const bottom = top + capH * sy
+  const look = spec.lettering ?? 'lumina'
+  const rng = makeRng(spec.seed + 7)
+
+  l.globalCompositeOperation = 'source-in'
+  const g = l.createLinearGradient(0, top, 0, bottom)
+  if (look === 'lumina') {
+    // arse de reflector: albe sus, în culoarea luminii jos
+    g.addColorStop(0, css(mix(light, WHITE, 0.92)))
+    g.addColorStop(0.45, css(mix(light, WHITE, 0.45)))
+    g.addColorStop(1, css(light))
+  } else if (look === 'ecran') {
+    g.addColorStop(0, css(mix(light, WHITE, 0.35)))
+    g.addColorStop(1, css(light))
+  } else {
+    g.addColorStop(0, css(mix(light, WHITE, 0.75), 0.95))
+    g.addColorStop(1, css(mix(light, WHITE, 0.3), 0.5))
+  }
+  l.fillStyle = g
+  l.fillRect(0, 0, DESIGN_W, DESIGN_H)
+
+  if (look === 'ecran') {
+    // punctele ecranului LED din spatele scenei
+    const P = 11
+    const dots = document.createElement('canvas')
+    dots.width = P * HD
+    dots.height = P * HD
+    const dc = dots.getContext('2d')!
+    dc.scale(HD, HD)
+    dc.beginPath()
+    dc.arc(P / 2, P / 2, P * 0.4, 0, Math.PI * 2)
+    dc.fill()
+    l.globalCompositeOperation = 'destination-in'
+    const led = l.createPattern(dots, 'repeat')!
+    led.setTransform(new DOMMatrix().scale(1 / HD))
+    l.fillStyle = led
+    l.fillRect(0, 0, DESIGN_W, DESIGN_H)
+    // câteva rânduri stinse, ca la un ecran filmat
+    l.globalCompositeOperation = 'destination-out'
+    for (let i = 0; i < 5; i++) {
+      l.globalAlpha = 0.35 + rng.next() * 0.4
+      l.fillRect(0, Math.floor((top + rng.next() * (bottom - top)) / P) * P, DESIGN_W, P)
+    }
+  } else if (look === 'fum') {
+    // literele se pierd în fum: pete moi care mușcă mai ales din partea de jos
+    l.globalCompositeOperation = 'destination-out'
+    for (let i = 0; i < 120; i++) {
+      const y = top + Math.sqrt(rng.next()) * (bottom - top) * 1.15, x = rng.next() * DESIGN_W, rad = 25 + rng.next() * 95
+      const a = (0.2 + rng.next() * 0.5) * smooth(top - 40, bottom, y)
+      const s = l.createRadialGradient(x, y, 0, x, y, rad)
+      s.addColorStop(0, `rgba(0,0,0,${a})`)
+      s.addColorStop(1, 'rgba(0,0,0,0)')
+      l.globalAlpha = 1
+      l.fillStyle = s
+      l.fillRect(x - rad, y - rad, rad * 2, rad * 2)
+    }
+  }
+
+  // aceeași textură de print ca la poză: puncte mici rămase fără cerneală
+  l.globalCompositeOperation = 'destination-out'
+  l.fillStyle = '#000'
+  for (let i = 0; i < 9000; i++) {
+    l.globalAlpha = rng.next() * 0.6
+    const r = 1 + rng.next() * 1.6
+    l.fillRect(rng.next() * DESIGN_W, top + rng.next() * (bottom - top), r, r)
+  }
+  l.globalAlpha = 1
+
+  // lumina care se varsă în jurul literelor
+  const halo = (blur: number, alpha: number) => {
+    ctx.save()
+    ctx.filter = `blur(${blur * HD}px)`
+    ctx.globalAlpha = alpha
+    ctx.drawImage(letters, 0, 0, DESIGN_W, DESIGN_H)
+    ctx.restore()
+  }
+  if (look === 'fum') { halo(38, 0.8); halo(12, 0.55); ctx.filter = `blur(${1.6 * HD}px)`; ctx.drawImage(letters, 0, 0, DESIGN_W, DESIGN_H); ctx.filter = 'none' }
+  else if (look === 'ecran') { halo(22, 0.5); ctx.drawImage(letters, 0, 0, DESIGN_W, DESIGN_H) }
+  else { halo(34, 0.75); halo(9, 0.6); ctx.drawImage(letters, 0, 0, DESIGN_W, DESIGN_H) }
+  return c
 }
+
+/** Portretul se lucrează la 1,5x: decupajul dintr-un cadru 1080p are cam atâția pixeli. */
+const ART = 1.5
 
 function renderBootleg(spec: DesignSpec, ctx: CanvasRenderingContext2D, text: string, sub: string) {
   const hasText = text.length > 0
-  const ay = 30
-  const ah = hasText ? 1000 : 1120
-  const aw = Math.min(840, Math.round(ah * 0.75))
+  const song = (spec.song ?? '').trim().toLocaleUpperCase('ro-RO')
+  // două așezări: numele sus, cu artistul peste el, sau (dacă mâna ori marginea cadrului strică asta) numele jos, pe piept
+  const behind = hasText && !!spec.cutout && !spec.ai && (spec.titleBehind ?? true)
+  const ay = behind ? 170 : 30
+  const ah = hasText ? 880 : 1120
+  const aw = Math.min(840, Math.round(ah * (hasText ? 0.82 : 0.75)))
   const ax = Math.round((DESIGN_W - aw) / 2)
+  const light = stageLight(spec)
   const layer = document.createElement('canvas')
-  layer.width = DESIGN_W
-  layer.height = DESIGN_H
+  layer.width = DESIGN_W * HD
+  layer.height = DESIGN_H * HD
   const lctx = layer.getContext('2d')!
+  lctx.scale(HD, HD)
+  lctx.imageSmoothingQuality = 'high'
+  // decupajul umple zona; capul și umerii rămân sus
+  const ph = aw / 0.75
+  // capul urcă sau coboară până acoperă cam a treia parte de jos a numelui, oriunde ar fi el în decupaj
+  const TITLE = { top: 36, height: 330 }
+  const py = behind && spec.headTop !== undefined
+    ? Math.max(ay + ah - ph, Math.min(ay + 40, TITLE.top + TITLE.height * 0.64 - spec.headTop * ph))
+    : ay
+  const art = (src: CanvasImageSource) => { lctx.save(); lctx.beginPath(); lctx.rect(ax, Math.min(ay, py), aw, ah + Math.max(0, ay - py)); lctx.clip(); lctx.drawImage(src, ax, py, aw, ph); lctx.restore() }
   if (spec.ai) {
     const k = Math.min(aw / spec.ai.width, ah / spec.ai.height)
     const w = spec.ai.width * k, h = spec.ai.height * k
     lctx.drawImage(spec.ai, ax + (aw - w) / 2, ay + (ah - h) / 2, w, h)
   } else {
-    lctx.imageSmoothingQuality = 'high'
-    lctx.drawImage(bootlegArt(spec, Math.round(aw * 0.8), Math.round(ah * 0.8)), ax, ay, aw, ah)
+    art(bootlegArt(spec, Math.round(aw * ART), Math.round(ph * ART)))
     // marginile se pierd în tricou, ca la un print airbrush
-    shapeMask(lctx, 'fade', ax, ay, aw, ah, spec.seed)
+    if (behind || !hasText) shapeMask(lctx, 'fade', ax, ay, aw, ah, spec.seed)
+    else {
+      // numele e jos, deci capul stă sus: topim doar marginile, nu și fața
+      lctx.globalCompositeOperation = 'destination-in'
+      for (const [g, size] of [[lctx.createLinearGradient(ax, 0, ax + aw, 0), aw], [lctx.createLinearGradient(0, ay, 0, ay + ah), ah]] as const) {
+        const edge = (size === aw ? 150 : 90) / size
+        g.addColorStop(0, 'rgba(0,0,0,0)')
+        g.addColorStop(edge, '#000')
+        g.addColorStop(1 - edge, '#000')
+        g.addColorStop(1, 'rgba(0,0,0,0)')
+        lctx.fillStyle = g
+        lctx.fillRect(0, 0, DESIGN_W, DESIGN_H)
+      }
+      lctx.globalCompositeOperation = 'source-over'
+    }
   }
-  ctx.drawImage(layer, 0, 0)
-  drawBootlegBadge(ctx, ax + aw - 200, ay + ah - 390)
-  if (hasText) drawBootlegTitle(ctx, spec, text, ay + ah - 110)
-  if (sub) {
+  ctx.drawImage(layer, 0, 0, DESIGN_W, DESIGN_H)
+  if (hasText) {
     ctx.save()
-    ctx.font = `700 46px ${FONTS.mono.css}`
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.letterSpacing = '10px'
-    ctx.lineWidth = 10
-    ctx.strokeStyle = '#0a0a0a'
-    ctx.strokeText(sub, DESIGN_W / 2, Math.min(DESIGN_H - 40, ay + ah + 40))
-    ctx.fillStyle = '#f5f1e6'
-    ctx.fillText(sub, DESIGN_W / 2, Math.min(DESIGN_H - 40, ay + ah + 40))
+    if (behind && spec.cutout) {
+      ctx.drawImage(stageTitle(spec, text, light, TITLE.top, TITLE.height), 0, 0, DESIGN_W, DESIGN_H)
+      // artistul încă o dată, decupat pe contur, peste nume
+      const front = airbrush(spec, Math.round(aw * ART), Math.round(ph * ART))
+      const f = front.getContext('2d')!
+      f.globalCompositeOperation = 'destination-in'
+      f.imageSmoothingQuality = 'high'
+      f.drawImage(spec.cutout, 0, 0, front.width, front.height)
+      lctx.clearRect(0, 0, DESIGN_W, DESIGN_H)
+      art(front)
+      // jos și pe margini se topește în poza de dedesubt
+      lctx.globalCompositeOperation = 'destination-in'
+      const v = lctx.createLinearGradient(0, ay, 0, ay + ah)
+      v.addColorStop(0, '#000')
+      v.addColorStop(0.5, '#000')
+      v.addColorStop(0.75, 'rgba(0,0,0,0)')
+      lctx.fillStyle = v
+      lctx.fillRect(0, 0, DESIGN_W, DESIGN_H)
+      const side = lctx.createLinearGradient(ax, 0, ax + aw, 0)
+      side.addColorStop(0, 'rgba(0,0,0,0)')
+      side.addColorStop(0.14, '#000')
+      side.addColorStop(0.86, '#000')
+      side.addColorStop(1, 'rgba(0,0,0,0)')
+      lctx.fillStyle = side
+      lctx.fillRect(0, 0, DESIGN_W, DESIGN_H)
+      // o umbră îngustă desprinde părul închis de litere
+      ctx.shadowColor = 'rgba(0,0,0,0.8)'
+      ctx.shadowBlur = 9 * HD
+      ctx.drawImage(layer, 0, 0, DESIGN_W, DESIGN_H)
+    } else {
+      // sub litere poza se stinge puțin, ca numele să se citească peste haine
+      ctx.globalCompositeOperation = 'destination-out'
+      const v = ctx.createLinearGradient(0, 640, 0, 960)
+      v.addColorStop(0, 'rgba(0,0,0,0)')
+      v.addColorStop(0.55, 'rgba(0,0,0,0.7)')
+      v.addColorStop(1, '#000')
+      ctx.fillStyle = v
+      ctx.fillRect(0, 640, DESIGN_W, DESIGN_H - 640)
+      ctx.globalCompositeOperation = 'source-over'
+      ctx.drawImage(stageTitle(spec, text, light, 712, 240), 0, 0, DESIGN_W, DESIGN_H)
+    }
     ctx.restore()
   }
+  ctx.save()
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  let y = hasText ? 1060 : ay + ah + 10
+  if (song && hasText) {
+    let size = 92
+    ctx.letterSpacing = '6px'
+    ctx.font = `400 ${size}px ${FONTS.anton.css}`
+    while (ctx.measureText(song).width > 760 && size > 40) { size -= 4; ctx.font = `400 ${size}px ${FONTS.anton.css}` }
+    ctx.shadowColor = css(light, 0.8)
+    ctx.shadowBlur = 26 * HD
+    ctx.fillStyle = css(mix(light, WHITE, 0.7))
+    ctx.fillText(song, DESIGN_W / 2, y)
+    y += size / 2 + 34
+  } else y += 40
+  if (sub) {
+    ctx.shadowBlur = 0
+    ctx.font = `700 ${song ? 26 : 40}px ${FONTS.mono.css}`
+    ctx.letterSpacing = song ? '7px' : '9px'
+    ctx.fillStyle = css(mix(light, WHITE, 0.45))
+    ctx.fillText(sub, DESIGN_W / 2, Math.min(DESIGN_H - 24, y))
+  }
+  ctx.restore()
 }
 
 // ------------------------------------------------ totul la un loc
 
 export function renderDesign(spec: DesignSpec, canvas: HTMLCanvasElement) {
-  canvas.width = DESIGN_W
-  canvas.height = DESIGN_H
+  const hd = spec.style === 'bootleg' ? HD : 1
+  canvas.width = DESIGN_W * hd
+  canvas.height = DESIGN_H * hd
   const ctx = canvas.getContext('2d')!
+  ctx.imageSmoothingQuality = 'high'
+  ctx.scale(hd, hd)
   ctx.clearRect(0, 0, DESIGN_W, DESIGN_H)
   const text = (FONTS[spec.font].upper ? spec.text.toLocaleUpperCase('ro-RO') : spec.text).trim()
   const sub = spec.subtitle.trim().toLocaleUpperCase('ro-RO')
@@ -784,8 +974,12 @@ export function renderDesign(spec: DesignSpec, canvas: HTMLCanvasElement) {
 
 /** Designul ca imagine de salvat: WebP dacă browserul știe, altfel PNG (amândouă păstrează transparența). */
 export function exportDesign(canvas: HTMLCanvasElement): string {
-  const webp = canvas.toDataURL('image/webp', 0.9)
-  if (webp.startsWith('data:image/webp') && webp.length < 1_150_000) return webp
+  // întâi scădem calitatea, nu mărimea: 1800 x 2400 la 0,75 arată mai bine decât 600 px fără pierderi
+  for (const q of [0.9, 0.82, 0.74, 0.64]) {
+    const webp = canvas.toDataURL('image/webp', q)
+    if (!webp.startsWith('data:image/webp')) break
+    if (webp.length < 1_150_000) return webp
+  }
   for (const w of [600, 480, 360]) {
     const small = document.createElement('canvas')
     small.width = w

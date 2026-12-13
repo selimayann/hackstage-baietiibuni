@@ -1,4 +1,4 @@
-// Owner: Ayan (pozele de produs: Alex). Miniatura produsului, pentru galerie: o singură scenă 3D pe pagină e destul.
+// Owner: Ayan (pozele de produs: Alex). Miniatura produsului, pentru galerie și pentru fereastra designului.
 // Pentru culorile din magazin folosim fotografii reale de mockup (./photos), cu printul pus pe piept.
 // Sursele (licența Pexels: gratuit, și comercial, fără atribuire obligatorie; le notăm oricum):
 // - tricoul: „A blank white shirt”, Mr. Mockup, https://www.pexels.com/photo/a-blank-white-shirt-12025472/
@@ -15,7 +15,7 @@ const COLOR_IDS: Record<string, string> = { '#141414': 'negru', '#f2efe8': 'alb'
 const PHOTOS = import.meta.glob('./photos/*.webp', { query: '?url', import: 'default', eager: true }) as Record<string, string>
 /** Unde cade printul în poză (fracții din lățime/înălțime), măsurat pe masca hainei din fiecare poză. */
 const PRINT_BOX: Record<MerchProduct, { left: number; top: number; width: number }> = {
-  tricou: { left: 0.31, top: 0.27, width: 0.38 },
+  tricou: { left: 0.31, top: 0.31, width: 0.38 },
   hanorac: { left: 0.29, top: 0.22, width: 0.40 },
 }
 
