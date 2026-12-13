@@ -80,6 +80,31 @@ def test_elevenlabs_speaks_when_there_is_a_key(monkeypatch):
     assert len(asked) == 1
 
 
+def test_elevenlabs_sdk_stream_is_read_on_a_thread(monkeypatch):
+    seen = []
+
+    def fake_chunks(text, vid, code):
+        seen.append((text, vid, code))
+        yield b"x"
+        yield b""
+        yield b"y"
+
+    monkeypatch.setattr(voice, "_eleven_chunks", fake_chunks)
+    assert _collect(voice._eleven("Bună seara.", "eleven:vocea:ro")) == [b"x", b"y"]
+    assert seen == [("Bună seara.", "vocea", "ro")]
+
+    def broken(text, vid, code):
+        raise RuntimeError("402 paid_plan_required")
+        yield b""
+
+    monkeypatch.setattr(voice, "_eleven_chunks", broken)
+    try:
+        _collect(voice._eleven("Bună seara.", "eleven:vocea:ro"))
+        assert False, "eroarea trebuia să ajungă la cel care așteaptă sunetul"
+    except RuntimeError as e:
+        assert "402" in str(e)
+
+
 def test_free_voice_takes_over_when_elevenlabs_fails(monkeypatch):
     monkeypatch.setattr(voice, "_eleven_down_until", 0.0)
     monkeypatch.setenv("ELEVENLABS_API_KEY", "cheie-de-test")

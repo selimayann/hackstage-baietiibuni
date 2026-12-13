@@ -13,8 +13,10 @@ Trei voci, alese de om (`voice` din cerere):
 Dacă vocea nouă nu răspunde la timp sau dispare din serviciu, aceeași frază se generează cu vocea clasică.
 
 Vocea cea mai omenească e ElevenLabs (aceeași familie de voci ca în filmul de prezentare): dacă există
-`ELEVENLABS_API_KEY`, `m` și `f` vorbesc cu ElevenLabs (modelul `ELEVENLABS_MODEL`, vocile `ELEVENLABS_VOICE_M`
-și `ELEVENLABS_VOICE_F`), tot răspunsul dintr-o singură cerere, cu intonația curgând de la un capăt la altul.
+`ELEVENLABS_API_KEY`, `m` și `f` vorbesc cu ElevenLabs prin SDK-ul lor (`elevenlabs`): modelul `ELEVENLABS_MODEL`
+(implicit `eleven_v4`, cel mai omenesc; `eleven_flash_v2_5` pornește mai repede, dar sună mai puțin bine), vocile
+`ELEVENLABS_VOICE_M` și `ELEVENLABS_VOICE_F` (implicit George și Sarah, voci „premade”, care merg pe orice plan).
+Tot răspunsul pleacă într-o singură cerere și vine în flux, cu intonația curgând de la un capăt la altul.
 Dacă ElevenLabs nu dă primul sunet în câteva secunde (cheie greșită, cotă terminată, voce inexistentă), aceeași frază
 se generează cu vocea gratuită de mai sus, iar ElevenLabs e lăsat în pace câteva minute. Fără cheie, totul merge
 doar cu `edge-tts`.
@@ -33,10 +35,10 @@ import os
 import sys
 import re
 import secrets
+import threading
 import time
 from collections import OrderedDict
 
-import aiohttp
 import edge_tts
 
 log = logging.getLogger(__name__)
@@ -78,13 +80,15 @@ READY_MAX = 90
 READY_MAX_CHARS = 120
 
 
-ELEVEN_URL = "https://api.elevenlabs.io/v1/text-to-speech/{voice}/stream"
-ELEVEN_MODEL = "eleven_v4_turbo"  # vorbește românește și pornește repede
-# vocile implicite (se schimbă din .env): id-uri de voci ElevenLabs
-ELEVEN_VOICES = {"m": "JBFqnCBsd6RMkjVDRZzb", "f": "Xb7hH8MSUJpSbSDYk0k2"}
-ELEVEN_FIRST_S = 5      # atât așteptăm primul sunet; apoi vorbește vocea gratuită
+ELEVEN_MODEL = "eleven_v4"  # cel mai omenesc; vine în flux prin HTTP (eleven_v4_turbo merge doar prin WebSocket)
+# vocile implicite (se schimbă din .env): voci „premade”, care merg prin API pe orice plan
+ELEVEN_VOICES = {"m": "JBFqnCBsd6RMkjVDRZzb", "f": "EXAVITQu4vr4xnSDxMaL"}  # George, Sarah
+ELEVEN_FIRST_S = 6      # atât așteptăm primul sunet; apoi vorbește vocea gratuită
 ELEVEN_REST_S = 300     # după o cădere, ElevenLabs nu mai e încercat atâta timp (fără întârziere la fiecare frază)
-ELEVEN_SETTINGS = {"stability": 0.5, "similarity_boost": 0.8, "style": 0, "use_speaker_boost": True, "speed": 1}
+# conversație: puțin mai expresiv decât implicit (eleven_v4 știe doar de stabilitate și asemănare)
+ELEVEN_STABILITY = 0.4
+ELEVEN_SIMILARITY = 0.75
+_eleven_sdk = None
 _eleven_down_until = 0.0
 
 
@@ -211,28 +215,59 @@ async def _synth(text: str, voice: str, fallback: str | None = None) -> bytes:
     return data
 
 
+def _eleven_client():
+    """Clientul ElevenLabs, făcut o singură dată. Cheia o ia singur din ELEVENLABS_API_KEY."""
+    global _eleven_sdk
+    if _eleven_sdk is None:
+        from elevenlabs import ElevenLabs
+
+        _eleven_sdk = ElevenLabs()
+    return _eleven_sdk
+
+
+def _eleven_chunks(text: str, vid: str, code: str):
+    """Fluxul de MP3 de la ElevenLabs (apel blocant, rulat pe un fir separat)."""
+    from elevenlabs import VoiceSettings
+
+    return _eleven_client().text_to_speech.stream(
+        text=text,
+        voice_id=vid,
+        model_id=os.environ.get("ELEVENLABS_MODEL", "").strip() or ELEVEN_MODEL,
+        language_code=code,
+        voice_settings=VoiceSettings(stability=ELEVEN_STABILITY, similarity_boost=ELEVEN_SIMILARITY),
+    )
+
+
 async def _eleven(text: str, voice: str):
-    """MP3-ul de la ElevenLabs, bucată cu bucată, cât se generează. `voice` e `eleven:<id>:<limbă>`."""
+    """MP3-ul de la ElevenLabs, bucată cu bucată, cât se generează. `voice` e `eleven:<id>:<limbă>`.
+    SDK-ul e sincron: un fir citește fluxul și pune bucățile într-o coadă, de unde le ia serverul."""
     _, vid, code = voice.split(":", 2)
-    body = {
-        "text": text,
-        "model_id": os.environ.get("ELEVENLABS_MODEL", "").strip() or ELEVEN_MODEL,
-        "language_code": code,
-        "voice_settings": ELEVEN_SETTINGS,
-    }
-    timeout = aiohttp.ClientTimeout(total=60, sock_connect=5, sock_read=10)
-    async with aiohttp.ClientSession(timeout=timeout) as s:
-        async with s.post(
-            ELEVEN_URL.format(voice=vid),
-            params={"output_format": "mp3_44100_64"},
-            headers={"xi-api-key": os.environ.get("ELEVENLABS_API_KEY", "").strip()},
-            json=body,
-        ) as r:
-            if r.status != 200:
-                raise RuntimeError(f"ElevenLabs {r.status}: {(await r.text())[:200]}")
-            async for chunk in r.content.iter_chunked(8192):
+    loop = asyncio.get_running_loop()
+    q: asyncio.Queue = asyncio.Queue()
+    stop = threading.Event()
+
+    def pump() -> None:
+        try:
+            for chunk in _eleven_chunks(text, vid, code):
+                if stop.is_set():
+                    return
                 if chunk:
-                    yield chunk
+                    loop.call_soon_threadsafe(q.put_nowait, chunk)
+            loop.call_soon_threadsafe(q.put_nowait, None)
+        except Exception as e:  # cheie, cotă, voce, rețea: ajunge la cel care așteaptă primul sunet
+            loop.call_soon_threadsafe(q.put_nowait, e)
+
+    threading.Thread(target=pump, name="helios-eleven", daemon=True).start()
+    try:
+        while True:
+            item = await q.get()
+            if item is None:
+                return
+            if isinstance(item, Exception):
+                raise item
+            yield item
+    finally:
+        stop.set()
 
 
 async def _stream_eleven(text: str, voice: str, fallback: str | None):
