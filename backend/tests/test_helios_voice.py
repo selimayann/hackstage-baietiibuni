@@ -44,24 +44,65 @@ def test_classic_voice_takes_over_when_the_natural_one_gives_nothing(monkeypatch
     assert asked == [voice.NATURAL[0], "ro-RO-EmilNeural"]
 
 
-def test_helios_male_voice_is_deeper_and_calmer(monkeypatch):
-    seen = []
+def _collect(gen):
+    async def run():
+        return [c async for c in gen]
 
-    class FakeTalk:
-        def __init__(self, text, name, rate, pitch):
-            seen.append((name, rate, pitch))
+    return asyncio.run(run())
 
-        async def stream(self):
-            yield {"type": "audio", "data": b"mp3"}
 
-    monkeypatch.setattr(voice.edge_tts, "Communicate", FakeTalk)
-    for kind in ("m", "f"):
-        asyncio.run(voice._generate("Bună seara.", voice.voice_for("ro", kind)[0]))
-    asyncio.run(voice._generate("Bună seara.", "ro-RO-EmilNeural"))
-    male, female, fallback = seen
-    assert male[0] == voice.NATURAL[0] and male[1].startswith("-") and male[2].startswith("-")  # mai rar, mai grav
-    assert female == (voice.NATURAL[1], voice.RATE, "+0Hz")  # vocea ei rămâne cum e
-    assert fallback[2].startswith("-")  # rezerva lui sună tot grav
+def test_elevenlabs_speaks_when_there_is_a_key(monkeypatch):
+    monkeypatch.setattr(voice, "_eleven_down_until", 0.0)
+    monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
+    assert voice.voice_for("ro", "m") == (voice.NATURAL[0], "ro-RO-EmilNeural")  # fără cheie: ca înainte
+
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "cheie-de-test")
+    monkeypatch.setenv("ELEVENLABS_VOICE_F", "vocea-ei")
+    assert voice.voice_for("ro", "m") == (f"eleven:{voice.ELEVEN_VOICES['m']}:ro", voice.NATURAL[0])
+    assert voice.voice_for("en", "f") == ("eleven:vocea-ei:en", voice.NATURAL[1])  # vocea aleasă în .env
+    assert voice.voice_for("ro", "c") == ("ro-RO-EmilNeural", None)  # „Clasic” rămâne vocea românească
+    assert voice.voice_for("de", "m") == ("de-DE-ConradNeural", None)
+
+    asked = []
+
+    async def fake(text, name):
+        asked.append((text, name))
+        yield b"a"
+        yield b"b"
+
+    monkeypatch.setattr(voice, "_eleven", fake)
+    monkeypatch.setattr(voice, "_ready", type(voice._ready)())
+    picked = voice.voice_for("ro", "m")
+    text = "Am verificat. Concertul începe la nouă."
+    assert _collect(voice.stream(text, *picked)) == [b"a", b"b"]
+    assert asked == [(text, picked[0])]  # tot răspunsul dintr-o singură cerere, nu pe bucăți
+    assert _collect(voice.stream(text, *picked)) == [b"ab"]  # fraza scurtă, a doua oară: din memorie
+    assert len(asked) == 1
+
+
+def test_free_voice_takes_over_when_elevenlabs_fails(monkeypatch):
+    monkeypatch.setattr(voice, "_eleven_down_until", 0.0)
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "cheie-de-test")
+    monkeypatch.setattr(voice, "_ready", type(voice._ready)())
+    monkeypatch.setattr(voice, "_upstream", None)
+    used = []
+
+    async def broken(text, name):
+        raise RuntimeError("ElevenLabs 401: cheie greșită")
+        yield b""
+
+    async def free(text, name):
+        used.append(name)
+        return b"mp3"
+
+    monkeypatch.setattr(voice, "_eleven", broken)
+    monkeypatch.setattr(voice, "_generate", free)
+    picked = voice.voice_for("ro", "m")
+    assert picked[0].startswith("eleven:")
+    assert _collect(voice.stream("O frază de probă.", *picked)) == [b"mp3"]  # omul aude tot, cu vocea gratuită
+    assert used == [voice.NATURAL[0]]
+    # după o cădere, ElevenLabs e lăsat în pace câteva minute: nicio frază nu mai așteaptă după el
+    assert voice.voice_for("ro", "m") == (voice.NATURAL[0], "ro-RO-EmilNeural")
 
 
 def test_tts_endpoint_accepts_the_three_voices(client):

@@ -18,7 +18,7 @@ import { isOffline, nextPrompts, offlineAnswer, warmOffline } from './offline'
 import { FollowUps, OfflineTiles } from './Suggestions'
 import { usePressToTalk } from './pressToTalk'
 import { useDockPosition } from './useDockPosition'
-import { audioContext, earcon } from './earcon'
+import { earcon } from './earcon'
 import { localCommand, wantsToGo } from './voiceCommands'
 import { spokenStream } from './spokenStream'
 import VoicePicker from './VoicePicker'
@@ -571,7 +571,6 @@ export default function AssistantWidget() {
     return (
       <div
         ref={dockRef}
-        onPointerDownCapture={() => audioContext()} // prima atingere pornește sunetul, ca vocea să aibă timbrul lui Helios
         data-side={dock.side}
         style={{ bottom: `min(calc(var(--bottom-nav-h, 0px) + 1rem + ${dock.lift}px), calc(100dvh - 9.5rem))` }}
         className={`helios-dock ${formPage ? 'max-lg:hidden ' : ''}fixed z-50 flex items-center gap-2 ${left ? 'left-4 flex-row-reverse' : 'right-4'}`}
@@ -649,7 +648,6 @@ export default function AssistantWidget() {
       <div aria-hidden data-closing={closing} onClick={() => performance.now() - openedAt.current > 400 && close()} className="zirka-backdrop fixed inset-0 z-50 bg-black/60 sm:hidden lg:block lg:bg-black/35" />
       <section
         role="dialog"
-        onPointerDownCapture={() => audioContext()} // prima atingere pornește sunetul, ca vocea să aibă timbrul lui Helios
         aria-label={`${ASSISTANT_NAME}, asistentul ${BRAND.name}`}
         data-closing={closing}
         onKeyDown={(e) => e.key === 'Escape' && close()}

@@ -4,18 +4,11 @@
 // Sunt generate în browser (Web Audio), fără fișiere. Dacă browserul nu lasă sunetul, nu se întâmplă nimic.
 let ctx: AudioContext | null = null
 
-/** Contextul audio comun (semnalele și stratul de sunet al vocii, heliosFx.ts). null dacă browserul n-are Web Audio. */
-export function audioContext(): AudioContext | null {
+function audioContext(): AudioContext | null {
   try {
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
     if (!Ctor) return null
-    if (!ctx) {
-      // pe iPhone, sunetul trecut prin Web Audio tace când telefonul e pe silențios; ca la un clip video, vocea
-      // lui Helios trebuie să se audă (Safari 16.4+; în rest nu există și nu contează)
-      const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession
-      if (session) session.type = 'playback'
-      ctx = new Ctor()
-    }
+    ctx ??= new Ctor()
     if (ctx.state === 'suspended') void ctx.resume()
     return ctx
   } catch {

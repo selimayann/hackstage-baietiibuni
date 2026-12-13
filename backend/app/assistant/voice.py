@@ -5,13 +5,19 @@ vocile neurale Microsoft prin `edge-tts`. `edge-tts` folosește serviciul de cit
 e neoficial și poate fi oprit oricând, de aceea frontend-ul cade singur pe vocea browserului dacă de aici nu vine sunet.
 
 Trei voci, alese de om (`voice` din cerere):
-- `m`: vocea lui Helios, în felul lui Jarvis: bărbătească, gravă, calmă. E vocea „multilingvă” William, care vorbește
-  și românește, cu tonul puțin coborât și ritmul puțin mai rar (`PROSODY`). Dintre vocile bărbătești care vorbesc
-  românește, are timbrul cel mai grav (~105 Hz după coborâre; Brian, cea de dinainte, ~133 Hz);
+- `m`: vocea „multilingvă” William, care vorbește și românește. Dintre vocile bărbătești gratuite care vorbesc
+  românește, are timbrul cel mai grav (~113 Hz; Brian, cea de dinainte, ~133 Hz). Nu e prelucrată: sună cum e;
 - `f`: vocea multilingvă Emma;
 - `c`: vocea românească de dinainte (Emil), pentru cine o preferă.
 `m` și `f` sunt implicite pentru română și engleză.
 Dacă vocea nouă nu răspunde la timp sau dispare din serviciu, aceeași frază se generează cu vocea clasică.
+
+Vocea cea mai omenească e ElevenLabs (aceeași familie de voci ca în filmul de prezentare): dacă există
+`ELEVENLABS_API_KEY`, `m` și `f` vorbesc cu ElevenLabs (modelul `ELEVENLABS_MODEL`, vocile `ELEVENLABS_VOICE_M`
+și `ELEVENLABS_VOICE_F`), tot răspunsul dintr-o singură cerere, cu intonația curgând de la un capăt la altul.
+Dacă ElevenLabs nu dă primul sunet în câteva secunde (cheie greșită, cotă terminată, voce inexistentă), aceeași frază
+se generează cu vocea gratuită de mai sus, iar ElevenLabs e lăsat în pace câteva minute. Fără cheie, totul merge
+doar cu `edge-tts`.
 
 Cum merge: POST /assistant/tts {text, voice, lang} → {url}; GET pe url trimite MP3-ul pe măsură ce e generat,
 ca browserul să înceapă să vorbească după prima secundă, nu după tot textul. Textul stă în memorie 3 minute.
@@ -22,13 +28,18 @@ Doar prima bucată e ținută scurtă, ca să se audă repede; restul rămân pr
 from __future__ import annotations
 
 import asyncio
+import logging
+import os
 import sys
 import re
 import secrets
 import time
 from collections import OrderedDict
 
+import aiohttp
 import edge_tts
+
+log = logging.getLogger(__name__)
 
 MAX_CHARS = 1500
 KEEP_SECONDS = 180
@@ -39,12 +50,8 @@ NATURAL = ("en-AU-WilliamMultilingualNeural", "en-US-EmmaMultilingualNeural")
 NATURAL_LANGS = {"ro", "en"}
 NATURAL_TIMEOUT_S = 6  # vocea nouă n-a dat nimic în atâta timp: fraza se generează cu vocea clasică
 
-# vocea → (ritm, ton): vocea bărbătească a lui Helios e puțin mai gravă și mai așezată decât e de la sine;
-# și vocea de rezervă (Emil), ca să nu se schimbe mult dacă intră ea. Mai jos de atât, tonul începe să sune prelucrat.
-PROSODY: dict[str, tuple[str, str]] = {
-    "en-AU-WilliamMultilingualNeural": ("-5%", "-6Hz"),
-    "ro-RO-EmilNeural": ("-4%", "-8Hz"),
-}
+# vocea → (ritm, ton), pentru o voce care trebuie potrivită. Gol: vocile sună cel mai omenește neprelucrate.
+PROSODY: dict[str, tuple[str, str]] = {}
 
 # limba → (vocea masculină, vocea feminină): vocile clasice, câte una pe limbă
 VOICES: dict[str, tuple[str, str]] = {
@@ -71,6 +78,26 @@ READY_MAX = 90
 READY_MAX_CHARS = 120
 
 
+ELEVEN_URL = "https://api.elevenlabs.io/v1/text-to-speech/{voice}/stream"
+ELEVEN_MODEL = "eleven_v4_turbo"  # vorbește românește și pornește repede
+# vocile implicite (se schimbă din .env): id-uri de voci ElevenLabs
+ELEVEN_VOICES = {"m": "JBFqnCBsd6RMkjVDRZzb", "f": "Xb7hH8MSUJpSbSDYk0k2"}
+ELEVEN_FIRST_S = 5      # atât așteptăm primul sunet; apoi vorbește vocea gratuită
+ELEVEN_REST_S = 300     # după o cădere, ElevenLabs nu mai e încercat atâta timp (fără întârziere la fiecare frază)
+ELEVEN_SETTINGS = {"stability": 0.5, "similarity_boost": 0.8, "style": 0, "use_speaker_boost": True, "speed": 1}
+_eleven_down_until = 0.0
+
+
+def eleven_voice(kind: str | None, code: str) -> str | None:
+    """`eleven:<id>:<limbă>` dacă vorbește ElevenLabs (există cheia și omul a ales `m` sau `f`), altfel None."""
+    if kind not in ("m", "f") or not os.environ.get("ELEVENLABS_API_KEY", "").strip():
+        return None
+    if time.monotonic() < _eleven_down_until:
+        return None
+    vid = os.environ.get(f"ELEVENLABS_VOICE_{kind.upper()}", "").strip() or ELEVEN_VOICES[kind]
+    return f"eleven:{vid}:{code}"
+
+
 def voice_for(lang: str | None, kind: str | None) -> tuple[str, str | None] | None:
     """(vocea, vocea de rezervă) pentru limbă și alegerea omului: `m`, `f` (naturale) sau `c` (clasică)."""
     code = (lang or "ro")[:2].lower()
@@ -80,7 +107,11 @@ def voice_for(lang: str | None, kind: str | None) -> tuple[str, str | None] | No
     classic = pair[1] if kind == "f" else pair[0]
     if kind == "c" or code not in NATURAL_LANGS:
         return classic, None
-    return (NATURAL[1] if kind == "f" else NATURAL[0]), classic
+    natural = NATURAL[1] if kind == "f" else NATURAL[0]
+    eleven = eleven_voice(kind, code)
+    if eleven:
+        return eleven, natural  # dacă ElevenLabs nu răspunde: vocea gratuită
+    return natural, classic
 
 
 def prepare(text: str, lang: str | None, kind: str | None) -> str | None:
@@ -180,9 +211,70 @@ async def _synth(text: str, voice: str, fallback: str | None = None) -> bytes:
     return data
 
 
+async def _eleven(text: str, voice: str):
+    """MP3-ul de la ElevenLabs, bucată cu bucată, cât se generează. `voice` e `eleven:<id>:<limbă>`."""
+    _, vid, code = voice.split(":", 2)
+    body = {
+        "text": text,
+        "model_id": os.environ.get("ELEVENLABS_MODEL", "").strip() or ELEVEN_MODEL,
+        "language_code": code,
+        "voice_settings": ELEVEN_SETTINGS,
+    }
+    timeout = aiohttp.ClientTimeout(total=60, sock_connect=5, sock_read=10)
+    async with aiohttp.ClientSession(timeout=timeout) as s:
+        async with s.post(
+            ELEVEN_URL.format(voice=vid),
+            params={"output_format": "mp3_44100_64"},
+            headers={"xi-api-key": os.environ.get("ELEVENLABS_API_KEY", "").strip()},
+            json=body,
+        ) as r:
+            if r.status != 200:
+                raise RuntimeError(f"ElevenLabs {r.status}: {(await r.text())[:200]}")
+            async for chunk in r.content.iter_chunked(8192):
+                if chunk:
+                    yield chunk
+
+
+async def _stream_eleven(text: str, voice: str, fallback: str | None):
+    global _eleven_down_until
+    cached = _ready.get((text, voice))
+    if cached is not None:  # „O clipă.”, „Am deschis harta.”: o dată generate, nu mai costă nimic
+        _ready.move_to_end((text, voice))
+        yield cached
+        return
+    chunks = _eleven(text, voice)
+    try:
+        first = await asyncio.wait_for(anext(chunks), ELEVEN_FIRST_S)
+    except Exception as e:  # cheie greșită, cotă terminată, voce inexistentă, rețea: vorbește vocea gratuită
+        log.warning("ElevenLabs n-a mers, vorbește vocea gratuită: %s", e)
+        _eleven_down_until = time.monotonic() + ELEVEN_REST_S
+        await chunks.aclose()
+        if fallback:
+            code = voice.rsplit(":", 1)[1]
+            classic = VOICES.get(code, VOICES["ro"])[1 if fallback == NATURAL[1] else 0]
+            async for c in stream(text, fallback, classic):
+                yield c
+        return
+    keep = len(text) <= READY_MAX_CHARS
+    got = [first]
+    yield first
+    async for c in chunks:
+        if keep:
+            got.append(c)
+        yield c
+    if keep:
+        _ready[(text, voice)] = b"".join(got)
+        while len(_ready) > READY_MAX:
+            _ready.popitem(last=False)
+
+
 async def stream(text: str, voice: str, fallback: str | None = None):
-    """MP3-ul, propoziție cu propoziție: toate se generează în paralel (câte 4), iar fiecare pleacă imediat ce e
+    """MP3-ul. Cu ElevenLabs: tot textul dintr-o cerere, în flux. Altfel, propoziție cu propoziție: toate se generează în paralel (câte 4), iar fiecare pleacă imediat ce e
     gata și îi vine rândul. Prima propoziție se aude după ~1,5 s, oricât de lung ar fi răspunsul."""
+    if voice.startswith("eleven:"):
+        async for c in _stream_eleven(text, voice, fallback):
+            yield c
+        return
     global _upstream
     if _upstream is None:  # creat în bucla serverului (pregătirea de la pornire rulează în altă buclă, fără el)
         _upstream = asyncio.Semaphore(UPSTREAM_MAX)
@@ -220,6 +312,8 @@ def _warm() -> None:
     async def run():
         for kind in ("m", "f", "c"):
             voice, fallback = voice_for("ro", kind)
+            if voice.startswith("eleven:"):
+                voice, fallback = fallback, None  # ElevenLabs costă caractere: se pregătește doar rezerva gratuită
             for text in WARM:
                 for part in _sentences(text):
                     try:

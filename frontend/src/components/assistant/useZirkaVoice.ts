@@ -15,7 +15,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { prepareVoice } from '../../api/client'
 import { nativeApp } from '../../api/location'
-import { heliosFx } from './heliosFx'
 
 export type ZirkaVoiceState = 'idle' | 'listening' | 'thinking' | 'speaking'
 
@@ -665,7 +664,6 @@ export function useZirkaVoice({
         if (!url) return fallback(t, false) // limba n-are voce pe server
         const a = new Audio(url)
         a.preload = 'auto'
-        heliosFx(a) // timbrul de asistent de bord
         next.clips.push({ audio: a, text: t })
         if (!audio.current || next.idle) playNext()
       }
