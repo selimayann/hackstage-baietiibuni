@@ -39,6 +39,7 @@ class RideBody(BaseModel):
     instant: bool = True
     pickup: str | None = Field(None, max_length=80)
     notes: str | None = Field(None, max_length=200)
+    prefs: list[str] = Field(default_factory=list, max_length=10)
 
 
 class BookBody(BaseModel):
@@ -104,8 +105,8 @@ def carpool_apply_certified(body: ProBody, user: dict = Depends(auth.require_use
 
 @router.get("/carpool/rides")
 def carpool_search(kind: str | None = None, direction: str | None = None, place: str | None = None,
-                   day: str | None = None, user: dict | None = Depends(auth.optional_user)):
-    return carpool.search(user, kind, direction, place, day)
+                   day: str | None = None, seats: int | None = None, user: dict | None = Depends(auth.optional_user)):
+    return carpool.search(user, kind, direction, place, day, seats)
 
 
 @router.post("/carpool/rides")
@@ -126,6 +127,12 @@ def carpool_book(ride_id: str, body: BookBody, user: dict = Depends(auth.require
 @router.post("/carpool/rides/{ride_id}/board")
 def carpool_board(ride_id: str, body: BoardBody, user: dict = Depends(auth.require_user)):
     return carpool.board(user, ride_id, body.pin)
+
+
+@router.post("/carpool/bookings/{booking_id}/board")
+def carpool_passenger_board(booking_id: str, user: dict = Depends(auth.require_user)):
+    """#311: pasagerul confirmă singur că a urcat; banii ajung la șofer."""
+    return carpool.passenger_board(user, booking_id)
 
 
 @router.post("/carpool/bookings/{booking_id}/decide")

@@ -9,7 +9,7 @@
 // - la login și logout, datele salvate ale contului se șterg (alt om poate folosi același telefon).
 //
 // Schimbă VERSION când schimbi regulile de aici: cache-urile vechi se șterg la activare.
-const VERSION = 'v1'
+const VERSION = 'v2'
 const SHELL = `wavez-shell-${VERSION}`
 const STATIC = `wavez-static-${VERSION}`
 const API = `wavez-api-${VERSION}`
@@ -52,6 +52,8 @@ self.addEventListener('fetch', (event) => {
   const req = event.request
   const url = new URL(req.url)
   if (url.origin !== self.location.origin) return
+  // Video și audio se cer pe bucăți (Range → 206), iar Cache API nu primește răspunsuri parțiale: direct la rețea.
+  if (req.headers.has('range')) return
 
   if (req.method !== 'GET') {
     // Contul se schimbă: nu lăsăm datele celui de dinainte în cache.
@@ -78,7 +80,7 @@ self.addEventListener('fetch', (event) => {
 async function page(req) {
   try {
     const res = await fetch(req)
-    if (res.ok) {
+    if (res.status === 200) {
       const copy = res.clone()
       caches.open(SHELL).then((c) => c.put('/', copy))
     }
@@ -92,7 +94,7 @@ async function page(req) {
 async function networkFirst(req, cacheName) {
   const cache = await caches.open(cacheName)
   const net = fetch(req).then((res) => {
-    if (res.ok) cache.put(req, res.clone())
+    if (res.status === 200) cache.put(req, res.clone()).catch(() => {})
     return res
   })
   try {
@@ -112,9 +114,10 @@ async function cacheFirst(req) {
   const hit = await caches.match(req)
   if (hit) return hit
   const res = await fetch(req)
-  if (res.ok) {
+  // doar răspunsurile întregi (200): un 206 ar arunca la put și ar strica și răspunsul trimis paginii
+  if (res.status === 200) {
     const cache = await caches.open(STATIC)
-    await cache.put(req, res.clone())
+    await cache.put(req, res.clone()).catch(() => {})
     trim(cache)
   }
   return res
@@ -125,7 +128,7 @@ async function staleWhileRevalidate(req) {
   const hit = await cache.match(req)
   const fresh = fetch(req)
     .then((res) => {
-      if (res.ok) cache.put(req, res.clone()).then(() => trim(cache))
+      if (res.status === 200) cache.put(req, res.clone()).then(() => trim(cache), () => {})
       return res
     })
     .catch(() => hit || Response.error())

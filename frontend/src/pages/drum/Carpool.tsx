@@ -3,5 +3,5 @@
 import RidesSection from '../../components/carpool/RidesSection'
 
 export default function Carpool() {
-  return <RidesSection kind="carpool" />
+  return <RidesSection />
 }

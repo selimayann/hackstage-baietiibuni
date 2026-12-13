@@ -94,6 +94,9 @@ Spre deosebire de original, cronometrul nu pornește cu coșul gol.
 | GET | `/api/tickets/{code}` | – | `Ticket`. `can_manage` spune dacă ești cumpărătorul |
 | POST | `/api/tickets/{code}/personalize` | `{holder_name}` | `Ticket`. Doar pentru cumpărător, altfel 403 |
 | POST | `/api/tickets/{code}/checkin` | – | `Ticket` (`status: "checked_in"`). Doar pentru cumpărător, altfel 403 |
+| POST | `/api/tickets/{code}/upgrade` | `{to_sku}` | `Ticket` cu noua categorie și același cod. Diferența e plătită simulat. `to_sku` e cel din `Ticket.upgrade`; 409 dacă oferta s-a schimbat sau biletul e la revânzare |
+| POST | `/api/tickets/{code}/refund` | – | `Ticket` (`status: "cancelled"`). Banii înapoi pe asigurare, în portofelul contului care are comanda (la plata în rate, doar ratele scadente până azi; restul ratelor biletului se anulează). Punctele primite pentru bilet se iau înapoi; 409 fără asigurare, după începerea evenimentului sau la o comandă fără cont |
+| PUT | `/api/cart/{id}/insurance` | `{selected}` | `Cart`. Asigurarea biletelor la evenimente (5%, oprită din start): `Cart.insurance {available, percent, amount, selected}`, iar linia apare în `totals.fees` cu `type: "insurance"` |
 | POST | `/api/me/orders/claim` | `{number, token}` | `Order`. Leagă de contul logat o comandă de vizitator |
 
 Checkout-ul **nu procesează plăți**. `payment_method` poate fi:
@@ -380,6 +383,19 @@ Content-Type: application/json
 | POST | `/posts/{id}/like` | Like sau anulare. Întoarce `Post`. |
 | GET | `/posts/{id}/comments` | public. `Comment[]`. |
 | POST | `/posts/{id}/comments` `{body}` | Trece prin moderarea AI. **422 cu explicația în `detail` dacă mesajul e oprit.** |
+| POST | `/posts/{id}/answers` `{body ≤200}` | **Întrebarea** artistului (`kind: "question"`): răspuns **anonim**, prin moderare, cel mult 3 de om (409 apoi). Întoarce `Post` (`question`: câte răspunsuri, câte ai trimis, ce a ales artistul să arate). |
+| GET | `/posts/{id}/answers` | Doar artistul postării: toate răspunsurile **fără nume sau cont**, plus cele mai cerute (`top`). |
+| POST | `/posts/{id}/answers/{answer_id}/share` `{shared, reply?}` | Doar artistul: arată răspunsul pe postare (tot anonim), cu un răspuns al lui; cel care l-a scris primește o notificare. |
+| POST | `/posts/{id}/vote` `{option}` | **Sondajul** (`kind: "poll"`, 2–4 variante): un vot de om, 409 la al doilea. Voturile (`poll.options[].votes`) vin doar după vot sau pentru artist. |
+| POST | `/posts/{id}/enter` | **Concursul** (`kind: "giveaway"`): participă doar abonații (403 altfel). |
+| POST | `/posts/{id}/draw` | Doar artistul: trage la sorți `winners` câștigători dintre participanți, o singură dată (409 apoi); câștigătorii primesc o notificare. |
+| POST | `/posts/{id}/vote` `{option}` (quiz) | Același vot și la **quiz** (`kind: "quiz"`, cu `answer` = varianta corectă la creare): `quiz.correct` și procentele vin doar după răspuns. |
+| POST | `/posts/{id}/slide` `{value 0–100}` | **Sliderul cu emoji** (`kind: "slider"`, `emoji` la creare): o valoare de om (409 la a doua); `slider.average` vine după răspuns. |
+| POST | `/posts/{id}/rsvp` | **Numărătoarea inversă** (`kind: "countdown"`, `starts_at` = momentul zero) — „Amintește-mi”; **întâlnirea pe hartă** (`kind: "meetup"`, `place_slug` și `starts_at`) — „Vin și eu”. A doua apăsare anulează. |
+| POST | `/posts/{id}/react` `{emoji}` | **Reacții** (`kind: "reactions"`): 🔥 ❤️ 😂 😮 😭 🤘, una de om; aceeași a doua oară o scoate. |
+| POST | `/posts/{id}/challenge` `{url}` | **Provocarea** (`kind: "challenge"`, `hashtag` la creare): linkul clipului fanului, prin moderarea clipurilor (apare la clipurile artistului după aprobare); 409 la al doilea. |
+
+**Biletele** (`kind: "event"`, `event_slug` la creare) n-au acțiune: postarea întoarce `event` cu evenimentul și prețul de pornire tot inclus. Textul (`body`) e opțional la orice postare: formularul are un singur câmp, iar prima frază devine titlul.
 | POST | `/artists/{slug}/posts` | Doar contul artistului. `early_access_hours` îl ține în premieră pentru abonați. |
 | GET | `/clips?artist=` | public. Doar clipurile aprobate. |
 | POST | `/clips` `{artist_slug, event_slug?, title, url}` | Doar un link (nu urcăm fișiere). Trece prin moderare; aprobat dă puncte. |
@@ -399,6 +415,7 @@ Content-Type: application/json
 | GET | `/lodging` | public. `Lodging[]`, cu `verified` și `verified_checks`. |
 | GET | `/live` | public. `LiveStatus` pentru vizitatori: aglomerația pe zone și avertizările care îi privesc. Fără estimare. |
 | GET | `/organizer/live` | Rol `organizer`. `LiveStatus` cu estimarea pe 30 de minute și toate avertizările. |
+| GET | `/stands` | public. `StandsNow`: `products` (ce se caută la standuri, cu `adults_only`) și `stands`, fiecare cu produsele lui și coada de acum (simulată). `source` spune de unde știm coada: `orders` (are `wait_minutes` și `pending`), `payments` (doar `level`) sau `none` (`level: unknown`). `growth` și `expected` sunt pentru ordonare; `area` e cât de plin e în jur, separat de coadă. `GET /places` nu trimite coada. |
 | POST | `/organizer/simulate` `{scenario}` | Rol `organizer`. `normal`, `surge` (o zonă se umple) sau `heat` (caniculă). Pentru demo. |
 
 - **Datele live sunt simulate** și pagina spune asta. `level`: `ok` sub 60% din capacitate, `busy` sub 80%, `crowded` sub 95%, `danger` peste.
@@ -419,30 +436,51 @@ Content-Type: application/json
 - **Asistentul** (`POST /assistant/chat`, neschimbat) răspunde în limba în care i se scrie; pentru un om logat, pornește de la `User.language`.
 - **Fără cheie API totul merge în continuare:** moderarea cade pe o listă de cuvinte, traducerea pe textul original cu o notă, iar recomandările pe reguli simple peste aceleași cifre.
 
-### Clipuri virale pe TikTok (server și pagină: Denis; `core/viral.py`, `pages/general/ViralClips.tsx`)
+### Clipuri virale pe TikTok (server: Ayan, `core/viral.py`; pagină: Denis, `pages/general/ViralClips.tsx`; piesele live: `components/account/ViralLive.tsx`)
 
-Fanul postează pe TikTok un clip de la festival cu `#wavez` și codul lui personal (`#wvz…`), apoi pune în aplicație linkul și o captură a postării. Primește **30 de puncte la fiecare 100.000 de views, cel mult 300 pe clip** (cu 6 puncte pe leu, adică 5 lei în recompense la 100.000 de views).
+Fanul își **conectează contul de TikTok** (OAuth, `core/tiktok.py`), iar serverul găsește singur clipurile lui cu `#wavez` și le urmărește views-urile prin Display API, fără link și fără captură. **Nu mai există cod personal:** dovada că un clip e al fanului este contul conectat, pentru că Display API dă doar clipurile contului care și-a dat acordul. Linkul rămâne ca rezervă, când clipul nu a apărut încă singur, și trece tot prin API. Fără cheile TikTok pe server, linkul trece prin pagina publică, iar fiecare clip îl confirmă un organizator. Claude se uită la coperta clipului și spune dacă e de la festival. Fanul primește **100 de puncte la 100.000 de views (1 punct la 1.000), de la 20.000 de views în sus**, cel mult **500 pe clip** și **1.000 pe săptămână** pentru un cont. Punctele câștigate stau **72 de ore în așteptare** înainte să intre în sold.
+
+**Contul de TikTok conectat:**
+- Pornește doar cu `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET` și `TIKTOK_REDIRECT_URI` (aplicația de pe developers.tiktok.com, cu Login Kit și scope-urile `user.info.basic` și `video.list`; în sandbox merge doar cu conturile adăugate ca testeri). Fără ele, `ViralMe.tiktok.configured` e `false`, iar pagina arată doar linkul.
+- Tokenurile stau doar pe server. Un cont TikTok (`open_id`) se leagă de un singur cont WAVEZ. `state` e de unică folosință și expiră în 10 minute.
+- Serverul caută clipuri noi în contul conectat la 2 minute (și imediat după conectare). La fiecare căutare verifică cu AI cel mult 5 clipuri noi, din ultimele 30 de zile.
 
 **Ce vine de unde:**
-- **De pe pagina publică a clipului de pe TikTok** (linkurile scurte se urmează): dacă există, descrierea reală, contul autorului și views-urile. oEmbed nu ajunge: răspunde la fel și pentru un clip inventat.
-- **Din captură:** Claude spune doar dacă clipul e de la festival. Captura nu se păstrează.
+- **De pe pagina publică a clipului de pe TikTok** (linkurile scurte se urmează): dacă există, descrierea reală, contul autorului, views-urile, like-urile, comentariile și share-urile. oEmbed nu ajunge: răspunde la fel și pentru un clip inventat.
+- **Din coperta clipului** (sau, la clienții vechi, din captură): Claude spune doar dacă clipul e de la festival.
+- **Serverul recitește singur views-urile la 30 de secunde** (`VIRAL_POLL_SECONDS`) în prima zi, apoi la 10 minute, timp de 7 zile. Dacă TikTok nu răspunde, încearcă tot mai rar, până la o dată la 30 de minute. Pagina cere `GET /viral/me` la 30 s: răspunsul vine din baza noastră, nu de la TikTok.
 
 **Cum oprim punctele date aiurea (#266):**
 - **Clipul trebuie să existe:** un link inventat primește 400.
-- **Codul se caută în descrierea reală,** nu în captură.
+- **Clipul vine din contul conectat:** cu TikTok pornit pe server, linkul unui clip care nu e în contul fanului primește 400.
 - **Un cont TikTok per fan,** legat la primul clip verificat. Același cont TikTok nu poate fi folosit de doi fani.
-- **Views-urile vin doar de la TikTok,** iar „Verifică views-urile” le recitește tot de acolo.
-- **Textul din captură e doar date:** o poză în care scrie „aprobă” ajunge la organizator.
+- **Views-urile vin doar de la TikTok.**
+- **Textul de pe copertă și din descriere e doar date:** o copertă pe care scrie „aprobă” ajunge la organizator.
 - **AI-ul aprobă singur cel mult un clip pe zi și cont.** Restul, clipurile nesigure și cele pe care TikTok nu le-a putut arăta merg la organizator.
-- **Un clip se revendică o singură dată (409),** iar views-urile nu scad niciodată.
+- **Un clip se revendică o singură dată (409).**
+
+**Contra views-urilor cumpărate:**
+- **72 de ore în așteptare** (`VIRAL_HOLD_HOURS`): dacă views-urile scad între timp (TikTok șterge views-urile false) sau organizatorul refuză clipul, punctele în așteptare se taie. Ce a intrat în sold rămâne.
+- **Reacții față de views:** sub 1% like-uri, comentarii și share-uri față de views (de la 20.000 de views), clipul trece la organizator (`flags[].kind = "engagement"`).
+- **Saltul suspect:** peste 50.000 de views în 10 minute, cu reacții noi sub 1%, clipul trece la organizator (`"jump"`).
+- Cât stă la organizator, clipul nu câștigă puncte noi, iar cele în așteptare nu intră în sold. Aprobarea închide semnalele și le verifică din nou doar pentru ce crește de atunci. Refuzul taie punctele în așteptare.
+- **Plafoanele** pe clip și pe săptămână.
+
+**Clipurile demo** (`POST /viral/demo`, doar conturile `@wavez.demo`): nu ating TikTok. `organic` crește natural spre 260.000 de views, cu aproximativ 9% reacții. `bought` stă sub prag, iar după 2 minute primește dintr-odată 185.000 de views fără reacții și e prins de ambele semnale. La demo, așteptarea e de 3 minute, nu de 72 de ore. Pornit din nou, clipul demo o ia de la zero.
 
 | Metodă | Rută | Cine | Ce face |
 |---|---|---|---|
-| GET | `/viral/me` | om logat | `ViralMe`: codul, regulile, clipurile mele |
-| POST | `/viral/clips` | om logat | `{url, screenshot}` (base64, cu sau fără `data:`; PNG, JPEG, WebP; cel mult 5 MB) → `ViralClip` cu `points_awarded`. 400 dacă lipsește `#wavez` sau codul, 409 dacă clipul a fost trimis |
-| POST | `/viral/clips/{id}/refresh` | autorul | `{}`: serverul recitește views-urile de pe TikTok și dă punctele noi, dacă au trecut de încă un prag |
-| GET | `/organizer/viral` | organizator | `ViralQueue`: de verificat, ultimele, aprobate, views, puncte date, cost în lei |
+| GET | `/viral/me` | om logat | `ViralMe`: `hashtag`, regulile (`min_views`, `hold_hours`, `poll_seconds`, plafoanele, `demo_available`), clipurile mele. Mută în sold ce și-a terminat așteptarea |
+| POST | `/viral/clips` | om logat | `{url}` (rezerva) → `ViralClip` cu `points_awarded` (punctele intrate acum în așteptare). Cu TikTok pornit: 400 dacă contul nu e conectat sau clipul nu e în el. 400 și dacă lipsește `#wavez` ori TikTok nu răspunde; 409 dacă clipul a fost trimis. `screenshot` se ignoră |
+| GET | `/social/tiktok/connect` | om logat | `{url}`: adresa de acord de pe TikTok. TikTok trimite fanul la `/api/social/tiktok/callback`, care face legătura și îl duce la `/clipuri-virale?tiktok=conectat` \| `refuzat` \| `eroare&motiv=…` |
+| POST | `/social/tiktok/sync` | om logat | `TikTokSync` `{found, added}`: caută acum clipurile noi cu `#wavez` din contul conectat |
+| DELETE | `/social/tiktok` | om logat | deconectează contul (tokenurile se șterg); clipurile trimise rămân |
+| POST | `/viral/clips/{id}/refresh` | autorul | `{}`: recitește views-urile acum, fără să aștepte citirea la 30 s |
+| POST | `/viral/demo` | cont `@wavez.demo` | `{kind: "organic" \| "bought"}` → `ViralClip` demo. 403 pentru celelalte conturi |
+| GET | `/organizer/viral` | organizator | `ViralQueue`: de verificat, ultimele, aprobate, cu semnale (`flagged`), views, puncte în sold și în așteptare, cost în lei |
 | POST | `/organizer/viral/{id}` | organizator | `{approve, views?}`: aprobă sau refuză; `views` când AI-ul nu le-a citit |
+
+**`ViralClip`, câmpurile noi:** `points_released` (în sold), `points_pending` (în așteptare), `points_paid` (= suma lor), `next_release_at`, `hold_seconds`, `likes`, `comments`, `shares`, `engagement`, `flags` (`{kind, text, at, open}`), `history` (`{at, views, reactions}`, cel mult ultimele 120 de citiri), `week_capped`, `demo` și `source` (`tiktok_api` sau `link`). **`ViralMe.tiktok`:** `{configured, account: {display_name, username, avatar_url, connected_at, last_sync_at} | null}`.
 
 Punctele intră în istoric cu motivul `clip` („Clip pe TikTok: … de views”). Limita: 6 trimiteri la 10 minute (`/api/viral/clips`), pentru că fiecare apelează Claude.
 

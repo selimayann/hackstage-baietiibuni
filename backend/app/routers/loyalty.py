@@ -3,13 +3,19 @@
 
 Plată SIMULATĂ la abonamente.
 """
+import logging
+from urllib.parse import quote
+
 from fastapi import APIRouter, Depends
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
-from app.core import auth, clip_reach, perks, points, subscriptions, viral
-from app.core.models import ReferralBody, SubscribeBody, RedeemBody, ViralClipBody, ViralDecisionBody, ViralRefreshBody
+from app.core import auth, clip_reach, perks, points, subscriptions, tiktok, viral
+from app.core.errors import CoreError
+from app.core.models import ReferralBody, SubscribeBody, RedeemBody, ViralClipBody, ViralDecisionBody, ViralDemoBody, ViralRefreshBody
 
 router = APIRouter(tags=["loyalty"])
+log = logging.getLogger(__name__)
 
 
 # ------------------------------------------------ puncte și recompense
@@ -104,20 +110,70 @@ def points_economy(user: dict = Depends(auth.require_role("organizer"))) -> dict
 
 @router.get("/viral/me")
 def my_viral(user: dict = Depends(auth.require_user)) -> dict:
-    """Codul personal, regulile și clipurile mele."""
-    return viral.mine(user["id"])
+    """Codul personal, regulile și clipurile mele (cu punctele în așteptare și curba views-urilor)."""
+    return viral.mine(user["id"], demo_ok=viral.can_demo(user))
 
 
 @router.post("/viral/clips")
 def submit_viral(body: ViralClipBody, user: dict = Depends(auth.require_user)) -> dict:
-    """Linkul clipului de pe TikTok și captura postării. Claude citește descrierea, codul și views-urile."""
+    """Linkul clipului de pe TikTok (captura e opțională). Descrierea și views-urile vin de pe TikTok, iar AI-ul se uită
+    la coperta clipului."""
     return viral.submit(user, body.url, body.screenshot)
 
 
 @router.post("/viral/clips/{clip_id}/refresh")
 def refresh_viral(clip_id: str, body: ViralRefreshBody, user: dict = Depends(auth.require_user)) -> dict:
-    """Captură nouă: dacă views-urile au trecut de încă un prag de 100.000, dă punctele noi."""
+    """Recitește views-urile de pe TikTok: punctele noi intră în așteptare (72 de ore)."""
     return viral.refresh(user, clip_id, body.screenshot)
+
+
+# ------------------------------------------------ contul de TikTok conectat (core/tiktok.py)
+
+
+@router.get("/social/tiktok/connect")
+def tiktok_connect(user: dict = Depends(auth.require_user)) -> dict:
+    """Adresa de pe TikTok unde fanul își dă acordul; pagina merge acolo (`window.location`)."""
+    return {"url": tiktok.authorize_url(user["id"])}
+
+
+@router.get("/social/tiktok/callback", include_in_schema=False)
+def tiktok_callback(code: str = "", state: str = "", error: str = "", error_description: str = "") -> RedirectResponse:
+    """Aici trimite TikTok fanul după acord (TIKTOK_REDIRECT_URI). Contul se află din `state`, nu din cookie."""
+    back = "/clipuri-virale?tiktok="
+    if error:
+        log.info("tiktok: acordul nu a fost dat: %s %s", error, error_description)
+        return RedirectResponse(back + "refuzat", status_code=302)
+    try:
+        user_id = tiktok.finish(code, state)
+    except CoreError as e:
+        return RedirectResponse(back + "eroare&motiv=" + quote(e.message[:200]), status_code=302)
+    except tiktok.TikTokError as e:
+        log.warning("tiktok: conectarea a eșuat: %s", e)
+        return RedirectResponse(back + "eroare", status_code=302)
+    try:  # prima căutare de clipuri, ca fanul să le vadă imediat
+        viral.sync_user(user_id, viral._first_name(user_id))
+    except Exception:  # noqa: BLE001 — se reia singură la citirea periodică
+        log.info("tiktok: prima căutare de clipuri a eșuat pentru %s", user_id)
+    return RedirectResponse(back + "conectat", status_code=302)
+
+
+@router.post("/social/tiktok/sync")
+def tiktok_sync(user: dict = Depends(auth.require_user)) -> dict:
+    """Caută acum clipurile noi cu #wavez din contul conectat (serverul o face oricum singur, la 2 minute)."""
+    return viral.sync_user(user["id"], user.get("first_name") or "Fan")
+
+
+@router.delete("/social/tiktok")
+def tiktok_disconnect(user: dict = Depends(auth.require_user)) -> dict:
+    """Deconectează contul: tokenurile se șterg. Clipurile deja trimise rămân și se citesc mai departe din pagina publică."""
+    tiktok.disconnect(user["id"])
+    return {"ok": True}
+
+
+@router.post("/viral/demo")
+def start_viral_demo(body: ViralDemoBody, user: dict = Depends(auth.require_user)) -> dict:
+    """Doar conturile @wavez.demo: un clip care crește singur, fără TikTok (`organic` sau `bought`)."""
+    return viral.start_demo(user, body.kind)
 
 
 @router.get("/organizer/viral")

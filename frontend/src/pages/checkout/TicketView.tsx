@@ -1,13 +1,13 @@
 // Owner: Alex. Task: docs/team/alex.md
 // Biletul ca în portofel: QR mare, personalizare, check-in online, partajare și „mod poartă” pentru scanare.
-import { CalendarPlus, Check, Info, Maximize2, Pencil, Share2, UserCheck, X } from 'lucide-react'
+import { ArrowUpCircle, CalendarPlus, Check, Info, Maximize2, Pencil, Share2, ShieldCheck, UserCheck, X } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { checkinTicket, getTicket, personalizeTicket } from '../../api/client'
+import { checkinTicket, getTicket, personalizeTicket, refundTicket, upgradeTicket } from '../../api/client'
 import type { Ticket } from '../../api/types'
 import StatusBadge from '../../components/checkout/StatusBadge'
-import { formatDateTime, formatValidOn, parseValidOn } from '../../components/checkout/format'
+import { formatDateTime, formatRon, formatValidOn, parseValidOn } from '../../components/checkout/format'
 import { Button, Card, Dialog, ErrorState, Input, PageSpinner } from '../../components/ui'
 import ResaleTicket from '../../components/wallet/ResaleTicket'
 import { BRAND } from '../../brand'
@@ -92,6 +92,8 @@ export default function TicketView() {
   const [name, setName] = useState('')
   const [nameError, setNameError] = useState<string | undefined>()
   const [confirmCheckin, setConfirmCheckin] = useState(false)
+  const [confirm, setConfirm] = useState<'upgrade' | 'refund' | null>(null)
+  const [done, setDone] = useState<string | null>(null)
   const [shared, setShared] = useState<string | null>(null)
   const [gate, setGate] = useState(false)
   const closeGate = useCallback(() => setGate(false), [])
@@ -148,6 +150,21 @@ export default function TicketView() {
     if (await run(() => checkinTicket(ticket.code))) setConfirmCheckin(false)
   }
 
+  const onUpgrade = async () => {
+    const offer = ticket.upgrade
+    if (offer && (await run(() => upgradeTicket(ticket.code, offer.to_sku)))) {
+      setConfirm(null)
+      setDone(`Gata, ai trecut la ${offer.to_name}. Codul biletului a rămas același.`)
+    }
+  }
+
+  const onRefund = async () => {
+    if (await run(() => refundTicket(ticket.code))) {
+      setConfirm(null)
+      setDone('Biletul e anulat, iar banii sunt în portofelul tău WAVEZ.')
+    }
+  }
+
   const onShare = async () => {
     const url = `${location.origin}/bilet/${ticket.code}`
     const title = `Bilet ${ticket.event_title ?? ticket.product_name}`
@@ -183,7 +200,14 @@ export default function TicketView() {
             </h1>
             {ticket.event_title && <p className="text-sm text-muted">{ticket.product_name}</p>}
           </div>
-          <StatusBadge status={ticket.status} />
+          <div className="flex shrink-0 flex-col items-end gap-1.5">
+            <StatusBadge status={ticket.status} />
+            {ticket.insured && (
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-success">
+                <ShieldCheck className="size-3.5" aria-hidden /> Asigurat
+              </span>
+            )}
+          </div>
         </header>
 
         {/* QR-ul rămâne negru pe alb, ca să se poată scana. */}
@@ -233,6 +257,17 @@ export default function TicketView() {
           </Card>
         )}
 
+        {ticket.upgrade && (
+          <Button variant="secondary" fullWidth onClick={() => { setActionError(null); setConfirm('upgrade') }} icon={<ArrowUpCircle className="size-4" aria-hidden />}>
+            Treci la {ticket.upgrade.to_name} · +{formatRon(ticket.upgrade.price_diff)}
+          </Button>
+        )}
+        {done && (
+          <p className="text-center text-sm font-medium text-success" role="status">
+            {done}
+          </p>
+        )}
+
         <div className="grid grid-cols-2 gap-3">
           <Button variant="secondary" size="sm" className="min-h-11" onClick={onShare} aria-label="Trimite biletul unui prieten" icon={<Share2 className="size-4" aria-hidden />}>
             Trimite
@@ -270,7 +305,13 @@ export default function TicketView() {
 
         {canManage && !used && <ResaleTicket ticket={ticket} />}
 
-        {actionError && !editing && !confirmCheckin && (
+        {ticket.refundable && (
+          <Button variant="ghost" fullWidth onClick={() => { setActionError(null); setConfirm('refund') }} icon={<ShieldCheck className="size-4" aria-hidden />}>
+            Nu mai pot veni, vreau banii înapoi
+          </Button>
+        )}
+
+        {actionError && !editing && !confirmCheckin && !confirm && (
           <p className="text-center text-sm font-medium text-danger" role="alert">
             {actionError}
           </p>
@@ -302,6 +343,34 @@ export default function TicketView() {
         <form id="holder-form" onSubmit={onPersonalize} noValidate>
           <Input label="Numele titularului" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" autoFocus error={nameError ?? (editing ? actionError ?? undefined : undefined)} />
         </form>
+      </Dialog>
+
+      <Dialog
+        open={confirm !== null}
+        onClose={() => setConfirm(null)}
+        title={confirm === 'refund' ? 'Anulezi biletul?' : `Treci la ${ticket.upgrade?.to_name ?? 'categoria superioară'}?`}
+        description={
+          confirm === 'refund'
+            ? 'Biletul nu mai poate fi folosit. Cât ai plătit pe el până acum, fără asigurare, intră în portofelul tău WAVEZ, iar ratele rămase pentru el se anulează. Punctele primite pentru bilet se iau înapoi.'
+            : `Plătești doar diferența, ${formatRon(ticket.upgrade?.price_diff ?? 0)} (plată simulată). Codul biletului rămâne același.`
+        }
+        size="sm"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirm(null)}>
+              Renunță
+            </Button>
+            <Button onClick={confirm === 'refund' ? onRefund : onUpgrade} loading={busy}>
+              {confirm === 'refund' ? 'Anulează și dă-mi banii' : 'Plătește diferența'}
+            </Button>
+          </>
+        }
+      >
+        {actionError && confirm && (
+          <p className="text-sm font-medium text-danger" role="alert">
+            {actionError}
+          </p>
+        )}
       </Dialog>
 
       <Dialog

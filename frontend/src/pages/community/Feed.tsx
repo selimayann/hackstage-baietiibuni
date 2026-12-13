@@ -7,12 +7,14 @@ import { Link } from 'react-router-dom'
 import { getFeed, getGroups } from '../../api/client'
 import type { FriendGroup, Post } from '../../api/types'
 import { ArtistAvatar, PersonAvatar } from '../../components/community/Avatar'
+import CityVoteCard from '../../components/community/CityVoteCard'
 import FriendsCard, { friendsOf } from '../../components/community/FriendsCard'
 import HubArtists, { ArtistStories } from '../../components/community/HubArtists'
 import { useHubs } from '../../components/community/hubs'
 import MySubscriptions from '../../components/community/MySubscriptions'
 import PhotoCredits from '../../components/community/PhotoCredit'
 import PostCard, { KIND_TONE } from '../../components/community/PostCard'
+import PostComposer from '../../components/community/PostComposer'
 import { POST_KIND, compact, loginLink, useLoad } from '../../components/community/useCommunity'
 import { ErrorView, Loading } from '../../components/discovery/StateViews'
 import { Button } from '../../components/ui'
@@ -96,6 +98,13 @@ export default function Feed() {
 
         <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
           <main className="min-w-0">
+            {/* contul de artist postează direct din Comunitate (text și widgeturi), pe hub-ul lui */}
+            {user?.role === 'artist' && user.artist_slug && !searching && (
+              <PostComposer artistSlug={user.artist_slug} artistName={hubs.data?.find((h) => h.artist.slug === user.artist_slug)?.artist.name} onPosted={(p) => {
+                feed.set((list) => [p, ...(list ?? [])])
+                hubs.set((l) => l.map((h) => (h.artist.slug === p.artist_slug ? { ...h, posts: [p, ...h.posts] } : h)))
+              }} />
+            )}
             {searching && (artistHits.length > 0 || friendHits.length > 0) && (
               <section aria-label="Oameni găsiți" className="mb-6 rounded-[28px] bg-surface p-2">
                 <ul>
@@ -168,10 +177,15 @@ export default function Feed() {
             </div>
           </main>
 
-          <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
-            <FriendsCard groups={groups} />
-            <HubArtists hubs={hubs} onChange={feed.reload} />
-            {hubs.data && <MySubscriptions hubs={hubs.data} onChanged={() => { hubs.reload(); feed.reload() }} />}
+          <aside className="space-y-4">
+            {/* „Vreau concert aici” pentru orice artist cu hub, fără să intri pe pagina lui (fanii și vizitatorii).
+                Pleacă odată cu pagina; restul coloanei rămâne lipit sus, ca înainte, și încape în ecran. */}
+            <CityVoteCard hubs={hubs} />
+            <div className="space-y-4 lg:sticky lg:top-24">
+              <FriendsCard groups={groups} />
+              <HubArtists hubs={hubs} onChange={feed.reload} />
+              {hubs.data && <MySubscriptions hubs={hubs.data} onChanged={() => { hubs.reload(); feed.reload() }} />}
+            </div>
           </aside>
         </div>
         {/* creditele fotografiilor de artist arătate pe pagină (avatare și postări): autor, licență, sursă */}

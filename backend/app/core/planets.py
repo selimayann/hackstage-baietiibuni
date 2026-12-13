@@ -277,4 +277,4 @@ def _tell_owner(p: dict, owner: dict, by: dict) -> None:
         return
     notifications.notify(owner["id"], "system", f"Ai primit planeta {p['name']}",
                          f"{by['first_name']} ți-a dat o planetă în galaxie. O poți schimba din editor.",
-                         link="/organizator/planete")
+                         link="/#galaxie")  # #323: editorul de planete nu are încă pagină

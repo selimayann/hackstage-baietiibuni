@@ -46,8 +46,10 @@ function Fit({ points, recenter }: { points: MapPoint[]; recenter: number }) {
   return null
 }
 
-export default function FriendsRealMap({ points, focus, onFocus, recenter, onRecenter }: {
+export default function FriendsRealMap({ points, sharing, focus, onFocus, recenter, onRecenter }: {
   points: MapPoint[]
+  /** îmi împart deja locația: pe harta goală nu mai cerem să o pornească */
+  sharing: boolean
   focus: string | null
   onFocus: (id: string) => void
   recenter: number
@@ -59,7 +61,7 @@ export default function FriendsRealMap({ points, focus, onFocus, recenter, onRec
       <MapContainer center={start} zoom={points.length ? 16 : 12} className="frm size-full" zoomControl={false} attributionControl>
         <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19}
           attribution='&copy; contribuitorii <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' />
-        {points.map((p) => p.accuracy && p.accuracy < 400 ? (
+        {points.map((p) => p.accuracy ? (
           <Circle key={`a-${p.id}`} center={[p.lat, p.lng]} radius={p.accuracy} pathOptions={{ color: COLORS[p.kind], weight: 1, opacity: 0.5, fillOpacity: 0.08 }} />
         ) : null)}
         {points.map((p) => (
@@ -78,7 +80,9 @@ export default function FriendsRealMap({ points, focus, onFocus, recenter, onRec
       </button>
       {points.length === 0 && (
         <p className="absolute inset-x-4 top-4 z-[500] rounded-2xl bg-canvas/90 px-4 py-3 text-sm text-muted ring-1 ring-white/15 ring-inset">
-          Încă nu e niciun loc pe hartă. Pornește „Împarte locația mea” și acceptă locația: apari aici, iar prietenii tăi la fel.
+          {sharing
+            ? 'Încă nu știm exact locul nimănui. Apare aici cine are GPS bun, de obicei pe telefon și afară.'
+            : 'Încă nu e niciun loc pe hartă. Pornește „Împarte locația mea” și acceptă locația: apari aici, iar prietenii tăi la fel.'}
         </p>
       )}
       <style>{`

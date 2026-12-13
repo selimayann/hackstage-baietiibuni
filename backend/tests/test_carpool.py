@@ -157,7 +157,7 @@ def test_rezervare_cod_de_urcare_bani_la_sofer_si_nota():
     mine = fan.post(f"/api/carpool/rides/{rid}/book", json={"seats": 2})
     assert mine.status_code == 200, mine.text
     b = mine.json()["bookings"][0]
-    assert b["status"] == "confirmed" and b["total"] == 60 and len(b["pin"]) == 4 and b["ride"]["plate"] == "B123ABC"
+    assert b["status"] == "confirmed" and b["total"] == 60 and len(b["pin"]) == 6 and b["ride"]["plate"] == "B123ABC"
     assert balance(fan) == 440 and balance(driver) == 0                 # banii stau până la urcare
     assert fan.post(f"/api/carpool/rides/{rid}/book", json={"seats": 1}).status_code == 409    # are deja loc
     assert TestClient(app).get("/api/carpool/rides").json()[0]["seats_left"] == 1
@@ -374,3 +374,17 @@ def test_locurile_care_pleaca_din_festival_pentru_autobuze():
     assert other.delete(f"/api/carpool/rides/{leaving['id']}").status_code in (403, 404)       # nu e cursa lui
     assert driver.delete(f"/api/carpool/rides/{leaving['id']}").status_code == 200
     assert carpool.seats_leaving(*window) == 4                # cursa anulată nu se mai numără
+
+
+def test_carpooling_ca_la_blablacar_pasageri_preferinte_si_sosirea():
+    ratelimit.reset()
+    driver, _ = account("Dan", "Ionescu")
+    verify(driver)
+    r = ride(driver, seats=2, prefs=["fara_fumat", "max2_spate", "inventat"]).json()
+    assert r["prefs"] == ["max2_spate", "fara_fumat"]                 # doar preferințele cunoscute, în ordinea lor
+    assert r["arrives_at"] > r["departs_at"]                         # ora de sosire, din distanță
+    assert ride(driver, place="constanta", seats=4, price=5).status_code == 200
+    q = TestClient(app).get("/api/carpool/rides?kind=carpool&seats=3").json()
+    assert [x["place"] for x in q] == ["constanta"]                  # doar cursele cu loc pentru 3
+    assert any(p["id"] == "animale" for p in TestClient(app).get("/api/carpool").json()["prefs"])
+

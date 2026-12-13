@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-FeeType = Literal["issuing", "booking", "platform"]
+FeeType = Literal["issuing", "booking", "platform", "insurance"]
 ProductKind = Literal["ticket", "pass", "camping", "table", "padel", "package", "transport"]
 NeedsSelection = Literal["day", "range", "slot", "bus"]
 
@@ -134,6 +134,19 @@ class InstallmentOption(_Out):
     per_installment: float
 
 
+class CartInsurance(_Out):
+    """#219: asigurarea biletelor la evenimente. `amount` = cât costă pentru coșul de acum."""
+
+    available: bool
+    percent: float
+    amount: float
+    selected: bool
+
+
+class InsuranceBody(BaseModel):
+    selected: bool
+
+
 class Cart(_Out):
     id: str
     items: list[CartItem]
@@ -143,6 +156,7 @@ class Cart(_Out):
     can_extend: bool
     warnings: list[str]
     installment_options: list[InstallmentOption] = []
+    insurance: CartInsurance
 
 
 _EMAIL = re.compile(r"^[^\s@]{1,64}@[^\s@]{1,190}\.[A-Za-z]{2,24}$")
@@ -193,6 +207,12 @@ class CheckoutRequest(BaseModel):
 TicketStatus = Literal["valid", "checked_in", "cancelled"]
 
 
+class TicketUpgrade(_Out):
+    to_sku: str
+    to_name: str
+    price_diff: float
+
+
 class Ticket(_Out):
     code: str
     sku: str
@@ -209,6 +229,9 @@ class Ticket(_Out):
     assigned_to: int | None = None  # WAVEZ: contul copilului căruia i l-a dat cumpărătorul
     run_id: str | None = None  # autobuze (#276): cursa pe care e valabil (lipsește la biletul fără loc rezervat)
     seat: str | None = None  # autobuze: locul numerotat
+    insured: bool = False  # #219: cumpărat cu asigurare
+    refundable: bool = False  # banii se mai pot cere înapoi pe asigurare
+    upgrade: TicketUpgrade | None = None  # categoria superioară la care poate trece, plătind diferența
     device_bound: bool = False  # activat pe un telefon: la poartă intră doar cu QR-ul viu, semnat de telefon
 
 
@@ -241,6 +264,7 @@ class Order(_Out):
     payment_method: PaymentMethod
     installments: OrderInstallments | None = None
     tickets: list[Ticket]
+    insured: bool = False
     access_token: str | None = None
 
 
@@ -637,6 +661,10 @@ class CouponBody(BaseModel):
     code: str = Field(min_length=1, max_length=40)
 
 
+class UpgradeBody(BaseModel):
+    to_sku: str = Field(max_length=60)
+
+
 class PersonalizeBody(BaseModel):
     holder_name: str = Field(min_length=2, max_length=80)
 
@@ -688,16 +716,22 @@ class EventSeed(BaseModel):
 
 
 class ViralClipBody(BaseModel):
-    """Linkul unui clip de pe TikTok și captura de ecran a postării, în base64 (core/viral.py)."""
+    """Linkul unui clip de pe TikTok (core/viral.py). Captura e opțională: fără ea, AI-ul se uită la coperta clipului."""
 
     url: str = Field(min_length=10, max_length=300)
-    screenshot: str = Field(min_length=100, max_length=7_000_000)
+    screenshot: str | None = Field(default=None, min_length=100, max_length=7_000_000)
 
 
 class ViralRefreshBody(BaseModel):
     """Views-urile le ia serverul de pe TikTok; captura nu mai e nevoie (rămâne opțională pentru clienții vechi)."""
 
     screenshot: str | None = Field(default=None, max_length=7_000_000)
+
+
+class ViralDemoBody(BaseModel):
+    """Clipul demo: `organic` crește natural, `bought` primește dintr-odată views fără reacții (core/viral.py)."""
+
+    kind: Literal["organic", "bought"]
 
 
 class ViralDecisionBody(BaseModel):

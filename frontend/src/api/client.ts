@@ -2,80 +2,84 @@
 // Toți ceilalți importă de aici, nu scriu fetch-uri proprii.
 import type {
   AppNotification,
-  BandPayResult,
   Artist,
+  ArtistAnswers,
   ArtistHub,
   AuthResult,
-  Broadcast,
-  CityDemand,
-  Clip,
-  Comment,
-  ChildDay,
-  FamilyCall,
-  FamilyInvite,
-  FamilyMember,
-  HelpRequest,
-  MySafety,
-  GateEvent,
-  GateEventKind,
-  GateOverview,
-  LiveStatus,
-  Lodging,
-  ModerationResult,
-  PointsSummary,
-  Post,
-  PostKind,
-  Presale,
-  ResaleListing,
-  Reward,
-  Role,
-  StudioInsight,
-  StudioOverview,
-  StudioSummary,
-  Discount,
-  DiscountGrant,
-  DiscountSettings,
-  CrowdOverview,
-  Voucher,
-  PointsEconomy,
-  ViralClip,
-  ViralMe,
-  ViralQueue,
-  CrowdCampaign,
-  CrowdCampaignInput,
-  FriendGroup,
-  Galaxy,
-  MyPlanet,
-  MyPlanets,
-  LocationStatus,
-  Person,
-  PlanetDetail,
-  PlanetInput,
-  Zone,
-  Subscription,
-  SubscriptionTier,
-  TourDate,
-  TransportTrip,
-  Wallet,
-  WalletMenuItem,
-  Wristband,
+  BandPayResult,
   BookableSlot,
+  Broadcast,
   CampingOption,
   Cart,
   ChatMessage,
   ChatResponse,
   CheckoutRequest,
+  ChildDay,
+  CityDemand,
+  Clip,
+  Comment,
+  CrowdCampaign,
+  CrowdCampaignInput,
+  CrowdOverview,
+  DemoAccounts,
+  Discount,
+  DiscountGrant,
+  DiscountSettings,
   EventDetail,
   EventSummary,
+  FamilyCall,
+  FamilyInvite,
+  FamilyMember,
   FaqItem,
+  FriendGroup,
+  Galaxy,
+  GateEvent,
+  GateEventKind,
+  GateOverview,
+  HelpRequest,
+  LiveStatus,
   Location,
+  LocationStatus,
+  Lodging,
+  ModerationResult,
+  MyPlanet,
+  MyPlanets,
+  MySafety,
   Order,
+  Person,
   Place,
   PlaceCategory,
+  PlanetDetail,
+  PlanetInput,
+  PointsEconomy,
+  PointsSummary,
+  Post,
+  PostKind,
+  Presale,
   RegisterRequest,
+  ResaleListing,
+  Reward,
+  Role,
   Selection,
+  StandsNow,
+  StudioInsight,
+  StudioOverview,
+  StudioSummary,
+  Subscription,
+  SubscriptionTier,
   Ticket,
-  User, DemoAccounts
+  TikTokSync,
+  TourDate,
+  TransportTrip,
+  User,
+  ViralClip,
+  ViralMe,
+  ViralQueue,
+  Voucher,
+  Wallet,
+  WalletMenuItem,
+  Wristband,
+  Zone,
 } from './types'
 
 export class ApiError extends Error {
@@ -126,6 +130,9 @@ export const updateCartItem = (id: string, uid: string, qty: number) =>
 export const removeCartItem = (id: string, uid: string) => api<Cart>(`/cart/${id}/items/${uid}`, { method: 'DELETE' })
 export const applyCoupon = (id: string, code: string) => api<Cart>(`/cart/${id}/coupon`, post({ code }))
 export const removeCoupon = (id: string) => api<Cart>(`/cart/${id}/coupon`, { method: 'DELETE' })
+/** asigurarea biletelor din coș: linia apare în `totals.fees` */
+export const setCartInsurance = (id: string, selected: boolean) =>
+  api<Cart>(`/cart/${id}/insurance`, { method: 'PUT', body: JSON.stringify({ selected }) })
 export const extendHold = (id: string) => api<Cart>(`/cart/${id}/extend`, post())
 
 // Checkout mock și bilete (Ayan)
@@ -178,6 +185,12 @@ export const getOrder = (number: string, token?: string) =>
 export const getTicket = (code: string) => api<Ticket>(`/tickets/${code}`, withToken(readTokens().tickets[code.toUpperCase()]))
 export const personalizeTicket = (code: string, holder_name: string) =>
   api<Ticket>(`/tickets/${code}/personalize`, withToken(readTokens().tickets[code.toUpperCase()], post({ holder_name })))
+/** Trece biletul la categoria superioară (`Ticket.upgrade`); diferența e plătită simulat. */
+export const upgradeTicket = (code: string, to_sku: string) =>
+  api<Ticket>(`/tickets/${code}/upgrade`, withToken(readTokens().tickets[code.toUpperCase()], post({ to_sku })))
+/** Banii înapoi pe asigurare, în portofel; biletul se anulează. */
+export const refundTicket = (code: string) =>
+  api<Ticket>(`/tickets/${code}/refund`, withToken(readTokens().tickets[code.toUpperCase()], post()))
 /** Check-in online, făcut de cumpărător. */
 export const checkinTicket = (code: string) =>
   api<Ticket>(`/tickets/${code}/checkin`, withToken(readTokens().tickets[code.toUpperCase()], post()))
@@ -443,11 +456,20 @@ export const getMyVouchers = () => api<Voucher[]>('/me/vouchers')
 /** organizator: cât costă programul de puncte */
 export const getPointsEconomy = () => api<PointsEconomy>('/organizer/points')
 
-// Clipuri virale pe TikTok: linkul + captura postării (base64, cu sau fără prefixul data:). Vezi core/viral.py.
+// Clipuri virale pe TikTok. Vezi core/viral.py și core/tiktok.py.
 export const getMyViral = () => api<ViralMe>('/viral/me')
-export const submitViralClip = (url: string, screenshot: string) => api<ViralClip>('/viral/clips', post({ url, screenshot }))
+/** Clipul trimis cu linkul. Captura e opțională (base64): fără ea, AI-ul se uită la coperta clipului. */
+export const submitViralClip = (url: string, screenshot?: string) => api<ViralClip>('/viral/clips', post({ url, screenshot }))
+/** Adresa de pe TikTok unde fanul își dă acordul: `window.location.assign(url)`. TikTok îl trimite înapoi la
+ *  /clipuri-virale?tiktok=conectat | refuzat | eroare(&motiv=…). */
+export const connectTikTok = () => api<{ url: string }>('/social/tiktok/connect')
+/** Caută acum clipurile noi cu #wavez din contul conectat (serverul o face oricum singur, la 2 minute). */
+export const syncTikTok = () => api<TikTokSync>('/social/tiktok/sync', post({}))
+export const disconnectTikTok = () => api<{ ok: boolean }>('/social/tiktok', del())
 /** Views noi, citite de server de pe TikTok. */
 export const refreshViralClip = (id: string) => api<ViralClip>(`/viral/clips/${id}/refresh`, post({}))
+/** Doar conturile @wavez.demo (`demo_available`): un clip care crește singur, fără TikTok. */
+export const startViralDemo = (kind: 'organic' | 'bought') => api<ViralClip>('/viral/demo', post({ kind }))
 export const getViralQueue = () => api<ViralQueue>('/organizer/viral')
 export const decideViralClip = (id: string, approve: boolean, views?: number) =>
   api<ViralClip>(`/organizer/viral/${id}`, post({ approve, views }))
@@ -485,8 +507,23 @@ export const getComments = (postId: string) => api<Comment[]>(`/posts/${postId}/
 /** 422 cu `detail` dacă moderarea AI oprește mesajul */
 export const addComment = (postId: string, body: string) => api<Comment>(`/posts/${postId}/comments`, post({ body }))
 /** doar contul artistului */
-export const createPost = (artistSlug: string, body: { kind: PostKind; title: string; body: string; media_url?: string; early_access_hours?: number; starts_at?: string }) =>
+export const createPost = (artistSlug: string, body: { kind: PostKind; title: string; body: string; media_url?: string; early_access_hours?: number; starts_at?: string; options?: string[]; winners?: number; answer?: number; emoji?: string; event_slug?: string; place_slug?: string; hashtag?: string }) =>
   api<Post>(`/artists/${artistSlug}/posts`, post(body))
+// Interacțiunile artist–fani: întrebarea anonimă, sondajul, concursul. Fiecare întoarce postarea actualizată.
+export const answerQuestion = (postId: string, body: string) => api<Post>(`/posts/${postId}/answers`, post({ body }))
+/** doar artistul: răspunsurile fără nume */
+export const getAnswers = (postId: string) => api<ArtistAnswers>(`/posts/${postId}/answers`)
+export const shareAnswer = (postId: string, answerId: string, body: { shared: boolean; reply?: string }) =>
+  api<ArtistAnswers>(`/posts/${postId}/answers/${answerId}/share`, post(body))
+export const votePoll = (postId: string, option: number) => api<Post>(`/posts/${postId}/vote`, post({ option }))
+export const enterGiveaway = (postId: string) => api<Post>(`/posts/${postId}/enter`, post())
+export const drawGiveaway = (postId: string) => api<Post>(`/posts/${postId}/draw`, post())
+/** quiz-ul folosește `votePoll` */
+export const slidePost = (postId: string, value: number) => api<Post>(`/posts/${postId}/slide`, post({ value }))
+/** „Amintește-mi” (numărătoare) și „Vin și eu” (întâlnire); a doua oară anulează */
+export const rsvpPost = (postId: string) => api<Post>(`/posts/${postId}/rsvp`, post())
+export const reactPost = (postId: string, emoji: string) => api<Post>(`/posts/${postId}/react`, post({ emoji }))
+export const enterChallenge = (postId: string, url: string) => api<Post>(`/posts/${postId}/challenge`, post({ url }))
 export const getClips = (artistSlug: string) => api<Clip[]>(`/clips${qs({ artist: artistSlug })}`) // public
 export const addClip = (body: { artist_slug: string; event_slug?: string; title: string; url: string }) => api<Clip>('/clips', post(body))
 /** calendarul unic: concertele de pe WAVEZ și cele din alte orașe */
@@ -500,6 +537,8 @@ export const getTrips = (f: { date?: string; from?: string } = {}) => api<Transp
 export const getLodging = () => api<Lodging[]>('/lodging') // public
 /** harta live pentru vizitatori: aglomerație pe zone și avertizări */
 export const getLive = () => api<LiveStatus>('/live') // public
+/** ce se vinde la standuri și cât se stă la coadă acum (simulat) */
+export const getStands = () => api<StandsNow>('/stands') // public
 /** tabloul organizatorului, cu estimarea pe 30 de minute (rol `organizer`) */
 export const getOrganizerLive = () => api<LiveStatus>('/organizer/live')
 /** demo: pornește un scenariu simulat (rol `organizer`) */

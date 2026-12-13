@@ -44,6 +44,16 @@ export const POST_KIND: Record<string, string> = {
   listening_party: 'Listening party',
   behind_scenes: 'Din culise',
   merch_drop: 'Merch limitat',
+  question: 'Întrebare',
+  poll: 'Sondaj',
+  giveaway: 'Concurs',
+  quiz: 'Quiz',
+  slider: 'Slider',
+  countdown: 'Numărătoare',
+  event: 'Bilete',
+  meetup: 'Întâlnire',
+  reactions: 'Reacții',
+  challenge: 'Provocare',
 }
 
 /** „în 5 h 20 min”, „în 2 zile”, „acum 3 ore”. */

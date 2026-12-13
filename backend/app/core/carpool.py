@@ -109,6 +109,17 @@ MIN_RATINGS, MIN_AVERAGE = 3, 3.0    # ca la BlaBlaCar: cu 3 note și media de c
 PARKING = [f"C{i}" for i in range(1, 13)]   # locurile rezervate din parcarea NIBIRU
 PARKING_WINDOW = timedelta(minutes=90)
 PEAK_NOTICE = timedelta(hours=2)
+AVG_KMH = 70                         # pentru ora de sosire afișată: aproximativ, pe șosea
+
+# Carpooling, ca la BlaBlaCar: preferințele șoferului, afișate pe cursă.
+PREFS = {
+    "max2_spate": "Cel mult 2 pe bancheta din spate",
+    "fara_fumat": "Fără fumat",
+    "animale": "Animalele sunt binevenite",
+    "bagaj_mare": "Loc pentru bagaj mare",
+    "muzica": "Muzică pe drum",
+    "liniste": "Drum liniștit, fără multă vorbă",
+}
 
 # Distanțele sunt aproximative, pe șosea, până la Costinești.
 PLACES: dict[str, dict] = {
@@ -612,7 +623,7 @@ def apply_certified(user: dict, files: dict, car_year: int, itp_on: str, demo_ca
     if ok:
         notifications.notify_role("organizer", "system", "Un șofer cere certificarea",
                                   f"{user['first_name']} {user['last_name']} are dosarul complet. Vezi-l față în față și certifică-l.",
-                                  link="/drum?tab=ridesharing&vezi=organizator")
+                                  link="/drum?tab=carpooling")
     return {"driver": _driver_out(doc, own=True), "reasons": [c["why"] for c in checks if not c["ok"]]}
 
 
@@ -711,7 +722,7 @@ def certify(organizer: dict, user_id: int, approve: bool, identity: bool = False
     if approve:
         notifications.notify(user_id, "system", "Ești șofer certificat NIBIRU",
                              "Poți publica curse cu tarif fix și ai loc rezervat în parcarea NIBIRU. Te anunțăm cu două "
-                             "ore înaintea vârfurilor.", link="/drum?tab=ridesharing&vezi=sofer")
+                             "ore înaintea vârfurilor.", link="/drum?tab=carpooling&vezi=sofer")
     else:
         notifications.notify(user_id, "system", "Certificarea NIBIRU a fost retrasă",
                              "Poți oferi în continuare curse de carpooling, cât timp verificarea e la zi.",
@@ -761,6 +772,7 @@ def options(user: dict | None) -> dict:
             "parking_spots": len(PARKING), "pro_min_age": PRO_MIN_AGE, "car_max_age_years": CAR_MAX_AGE_YEARS,
             "certified_car_max_seats": CERT_CAR_MAX_SEATS,
         },
+        "prefs": [{"id": k, "label": v} for k, v in PREFS.items()],
         "ai": ai_available(),
         "demo_cases": [{"id": k, "label": v} for k, v in DEMO_CASES.items()] if _demo() else [],
         "pro_demo_cases": [{"id": k, "label": v} for k, v in PRO_DEMO_CASES.items()] if _demo() else [],
@@ -846,6 +858,7 @@ def publish(user: dict, body: dict) -> dict:
         "place": body["place"], "km": place["km"], "departs_at": _iso(departs), "seats": seats, "price": price,
         "instant": instant, "pickup": " ".join(str(body.get("pickup") or "").split())[:80] or None,
         "notes": " ".join(str(body.get("notes") or "").split())[:200] or None,
+        "prefs": [] if kind == "certified" else [p for p in PREFS if p in (body.get("prefs") or [])],
         "status": "open", "spot": None, "created_at": _iso(now),
     }
     if kind == "certified":
@@ -870,7 +883,8 @@ def _ride_out(ride: dict, viewer: dict | None, drivers: dict[int, dict | None], 
         "place_name": place["name"], "km": ride["km"], "departs_at": ride["departs_at"], "seats": ride["seats"],
         "seats_left": max(0, ride["seats"] - taken), "price": ride["price"], "instant": ride["instant"],
         "pickup": ride.get("pickup"), "notes": ride.get("notes"), "status": ride["status"],
-        "spot": ride.get("spot"), "own": own,
+        "spot": ride.get("spot"), "own": own, "prefs": ride.get("prefs") or [],
+        "arrives_at": _iso(_when(ride["departs_at"]) + timedelta(minutes=5 * round(ride["km"] / AVG_KMH * 12))),
         "driver": _public_driver(ride["driver_id"], doc, stats.get(ride["driver_id"], _NO_STATS)),
         "hail_estimate": hail_estimate(ride["km"]),
         "group_max": float(round(GROUP_CAP * hail_estimate(ride["km"]))) if ride["kind"] == "certified" else None,
@@ -882,7 +896,8 @@ def _ride_out(ride: dict, viewer: dict | None, drivers: dict[int, dict | None], 
 
 
 def search(user: dict | None, kind: str | None = None, direction: str | None = None, place: str | None = None,
-           day: str | None = None) -> list[dict]:
+           day: str | None = None, seats: int | None = None) -> list[dict]:
+    """`seats`: doar cursele cu cel puțin atâtea locuri libere (câți pasageri sunteți, ca la BlaBlaCar)."""
     _announce_due()
     now = _now()
     wanted = _date(day) if day else None
@@ -897,7 +912,8 @@ def search(user: dict | None, kind: str | None = None, direction: str | None = N
     # un șofer a cărui verificare a expirat sau a fost retrasă nu mai apare în listă
     rides = [r for r in rides if _state(drivers.get(r["driver_id"]), stats.get(r["driver_id"])) == "verified"]
     rides.sort(key=lambda r: r["departs_at"])
-    return [_ride_out(r, user, drivers, stats, bookings) for r in rides]
+    out = [_ride_out(r, user, drivers, stats, bookings) for r in rides]
+    return [r for r in out if r["seats_left"] >= seats] if seats and seats > 1 else out
 
 
 def _get_ride(ride_id: str) -> dict:
@@ -915,7 +931,7 @@ def _get_booking(booking_id: str) -> dict:
 
 
 def _link(ride: dict) -> str:
-    return "/drum?tab=ridesharing&vezi=ale-mele" if ride["kind"] == "certified" else "/drum?tab=carpooling&vezi=ale-mele"
+    return "/drum?tab=carpooling&vezi=ale-mele"
 
 
 def _label(ride: dict) -> str:
@@ -953,7 +969,8 @@ def book(user: dict, ride_id: str, seats: int = 1) -> dict:
             "id": secrets.token_urlsafe(9), "ride_id": ride["id"], "driver_id": ride["driver_id"],
             "passenger_id": user["id"], "seats": seats, "total": total,
             "status": "confirmed" if ride["instant"] else "pending",
-            "pin": f"{secrets.randbelow(10000):04d}", "created_at": _iso(_now()), "rating": None,
+            # #311: codul de urcare are 6 cifre (codurile vechi, de 4, rămân bune)
+            "pin": f"{secrets.randbelow(1_000_000):06d}", "created_at": _iso(_now()), "rating": None,
         }
         docstore.put(BOOKINGS, b["id"], b)
     who = user["first_name"]
@@ -1040,23 +1057,57 @@ def cancel_ride(user: dict, ride_id: str) -> dict:
     return mine(user)
 
 
+BOARD_FAILS = "core.carpool.board_fails"
+MAX_BOARD_FAILS = 5  # #311: după atâtea coduri greșite pe o cursă, șoferul nu mai poate încerca
+
+
 def board(user: dict, ride_id: str, pin: str) -> dict:
-    """Șoferul introduce codul de urcare spus de pasager. Abia acum îi ajung banii."""
+    """Șoferul introduce codul de urcare spus de pasager. Abia acum îi ajung banii.
+
+    #311: codul nu se poate ghici încercând: după 5 coduri greșite pe cursă, urcarea cu cod se blochează, iar
+    pasagerii o confirmă ei din aplicație („Am urcat”, `passenger_board`)."""
     pin = re.sub(r"\D", "", str(pin or ""))
     with _lock:
         ride = _get_ride(ride_id)
         if ride["driver_id"] != user["id"]:
             raise NotFound("Cursa nu există.")
-        b = next((x for x in docstore.find(BOOKINGS, ride_id=ride["id"], status="confirmed") if x["pin"] == pin), None)
-        if not pin or not b:
-            raise Invalid("Codul nu e al niciunui pasager confirmat la cursa asta.")
+        fails = int((docstore.get(BOARD_FAILS, ride["id"]) or {}).get("count", 0))
+        if fails >= MAX_BOARD_FAILS:
+            raise Conflict("Prea multe coduri greșite la cursa asta. Pasagerii confirmă acum urcarea din aplicația lor.")
+        b = next((x for x in docstore.find(BOOKINGS, ride_id=ride["id"], status="confirmed")
+                  if pin and secrets.compare_digest(x["pin"], pin)), None)
+        if not b:
+            docstore.put(BOARD_FAILS, ride["id"], {"count": fails + 1, "at": _iso(_now())})
+            left = MAX_BOARD_FAILS - fails - 1
+            raise Invalid("Codul nu e al niciunui pasager confirmat la cursa asta."
+                          + (f" Mai poți încerca de {left} ori." if left else " Urcarea cu cod s-a blocat: pasagerii o confirmă din aplicație."))
         b["status"], b["boarded_at"] = "boarded", _iso(_now())
         docstore.put(BOOKINGS, b["id"], b)
-    wallet.credit(user["id"], b["total"], f"Cursa {_label(ride)}: {b['seats']} loc(uri)")
-    notifications.notify(b["passenger_id"], "system", "Drum bun",
-                         "Șoferul ți-a confirmat urcarea. La sosire, dă-i o notă: îi ajută pe ceilalți fani.",
-                         link=_link(ride))
+    _pay_driver(user["id"], ride, b)
     return mine(user)
+
+
+def passenger_board(user: dict, booking_id: str) -> dict:
+    """Pasagerul confirmă singur că a urcat („Am urcat”): banii ajung la șofer fără cod. Merge oricând, și după
+    ce urcarea cu cod s-a blocat (#311)."""
+    with _lock:
+        b = _get_booking(booking_id)
+        if b["passenger_id"] != user["id"]:
+            raise NotFound("Rezervarea nu există.")
+        if b["status"] != "confirmed":
+            raise Conflict("Urcarea se confirmă doar pentru o rezervare confirmată, încă neurcată.")
+        ride = _get_ride(b["ride_id"])
+        b["status"], b["boarded_at"], b["boarded_by"] = "boarded", _iso(_now()), "passenger"
+        docstore.put(BOOKINGS, b["id"], b)
+    _pay_driver(ride["driver_id"], ride, b)
+    return mine(user)
+
+
+def _pay_driver(driver_id: int, ride: dict, b: dict) -> None:
+    wallet.credit(driver_id, b["total"], f"Cursa {_label(ride)}: {b['seats']} loc(uri)")
+    notifications.notify(b["passenger_id"], "system", "Drum bun",
+                         "Urcarea e confirmată. La sosire, dă-i o notă șoferului: îi ajută pe ceilalți fani.",
+                         link=_link(ride))
 
 
 def rate(user: dict, booking_id: str, stars: int, comment: str | None = None) -> dict:
@@ -1080,7 +1131,7 @@ def rate(user: dict, booking_id: str, stars: int, comment: str | None = None) ->
     if s["ratings"] >= MIN_RATINGS and (s["rating"] or 5) <= MIN_AVERAGE:
         notifications.notify_role("organizer", "safety", "Un șofer a fost oprit de notele primite",
                                   f"Media a ajuns la {s['rating']} din {s['ratings']} note. Nu mai poate publica curse.",
-                                  link="/drum?tab=ridesharing&vezi=organizator")
+                                  link="/drum?tab=carpooling")
     return mine(user)
 
 
@@ -1097,7 +1148,7 @@ def report(user: dict, booking_id: str, reason: str) -> None:
         "by": user["id"], "by_driver": user["id"] == b["driver_id"], "reason": reason, "created_at": _iso(_now()),
     })
     notifications.notify_role("organizer", "safety", "Sesizare la o cursă cu mașina",
-                              f"{user['first_name']} a scris: {reason[:140]}", link="/drum?tab=ridesharing&vezi=organizator")
+                              f"{user['first_name']} a scris: {reason[:140]}", link="/drum?tab=carpooling")
 
 
 def _contact(user_id: int) -> dict:
@@ -1211,7 +1262,7 @@ def _announce_due(force: bool = False) -> int:
             title = f"Vârf de sosiri la {_hm(at)}"
             body = (f"Prognoză: multă lume vine la „{p['title']}” în jurul orei {_hm(at)}. Publică o cursă spre festival "
                     "din gară sau din stațiunile vecine.")
-        sent += notifications.notify_many(ids, "system", title, body, link="/drum?tab=ridesharing&vezi=sofer")
+        sent += notifications.notify_many(ids, "system", title, body, link="/drum?tab=carpooling&vezi=sofer")
         docstore.put(PEAKS, key, {**seen, **p, "announced_at": _iso(now), "drivers": len(ids)})
     return sent
 
@@ -1326,6 +1377,7 @@ def seed_demo(driver_ids: dict[str, int]) -> None:
                 "price": certified_price(km) if kind == "certified" else carpool_suggested(km), "instant": True,
                 "pickup": "Parcarea NIBIRU" if direction == "from" else None,
                 "notes": "Cursă de demo." if kind == "certified" else "Cursă de demo. Loc pentru un rucsac de fiecare.",
+                "prefs": [] if kind == "certified" else ["max2_spate", "fara_fumat", "muzica"],
                 "status": "open", "spot": None, "created_at": _iso(now),
             }
             if kind == "certified":

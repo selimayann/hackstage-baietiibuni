@@ -7,6 +7,7 @@ import {
   CalendarDays,
   HeartHandshake,
   Map as MapIcon,
+  Megaphone,
   Radar,
   Ticket,
   Wallet,
@@ -23,7 +24,8 @@ import { MAIN_PLANET } from '../../components/galaxy/favorites'
 import { useGalaxy } from '../../components/galaxy/useGalaxy'
 import EventCard from '../../components/discovery/EventCard'
 import { formatDate, formatRon, toDayKey } from '../../components/discovery/format'
-import { eventPhoto, photoFor } from '../../components/discovery/photos'
+import { eventImage } from '../../components/discovery/eventPhotos'
+import { photoFor } from '../../components/discovery/photos'
 import ZirkaOrb from '../../components/assistant/ZirkaOrb'
 import { DemoNotice, ErrorView, Loading } from '../../components/discovery/StateViews'
 import { useEvent, useEvents } from '../../components/discovery/useCatalog'
@@ -121,7 +123,7 @@ export default function Home() {
           <RoleBand />
         </div>
 
-        <News posts={posts} notes={notes} events={data ?? []} signedIn={!!user} />
+        <News posts={posts} notes={notes} events={data ?? []} signedIn={!!user} fan={!!user && (!user.role || user.role === 'fan')} />
 
         <DemoNotice show={demo} />
         {error && <ErrorView message={error} />}
@@ -269,7 +271,7 @@ function QuickTiles({ signedIn }: { signedIn: boolean }) {
 
 type Item = { id: string; tag: string; color: string; title: string; who: string; img: string; to: string; at: string }
 
-function News({ posts, notes, events, signedIn }: { posts: Post[] | null; notes: AppNotification[] | null; events: EventSummary[]; signedIn: boolean }) {
+function News({ posts, notes, events, signedIn, fan }: { posts: Post[] | null; notes: AppNotification[] | null; events: EventSummary[]; signedIn: boolean; fan: boolean }) {
   const items: Item[] = useMemo(() => {
     const out: Item[] = []
     for (const n of (notes ?? []).filter((n) => !n.read).slice(0, 3))
@@ -280,7 +282,7 @@ function News({ posts, notes, events, signedIn }: { posts: Post[] | null; notes:
     }
     if (out.length < 3)
       for (const e of events.filter((e) => e.is_featured).slice(0, 4 - out.length))
-        out.push({ id: `e${e.slug}`, tag: 'Anunțat', color: 'var(--color-pop-sun)', title: e.title, who: e.location_name, img: eventPhoto(e.slug, e.tags).sm, to: `/eveniment/${e.slug}`, at: '' })
+        out.push({ id: `e${e.slug}`, tag: 'Anunțat', color: 'var(--color-pop-sun)', title: e.title, who: e.location_name, img: eventImage(e).photo.sm, to: `/eveniment/${e.slug}`, at: '' })
     return out.slice(0, 8)
   }, [posts, notes, events])
 
@@ -314,6 +316,14 @@ function News({ posts, notes, events, signedIn }: { posts: Post[] | null; notes:
         <Link to="/autentificare" className="mt-3 flex items-center gap-3 rounded-[24px] bg-surface p-4 text-[15px] hover:bg-subtle">
           <Bell size={18} aria-hidden="true" className="text-primary" />
           Intră în cont și primești pe loc anunțurile artiștilor tăi.
+        </Link>
+      )}
+      {/* „Vreau concert aici”: votul fanului, fără să caute pagina fiecărui artist (cardul din Comunitate) */}
+      {fan && (
+        <Link to="/comunitate#vreau-concert" className="group mt-3 flex items-center gap-3 rounded-[24px] bg-surface p-4 text-[15px] hover:bg-subtle">
+          <Megaphone size={18} aria-hidden="true" className="shrink-0 text-primary" />
+          <span className="min-w-0 flex-1">Vrei concert în orașul tău? Votează și artistul vede unde e așteptat.</span>
+          <ArrowRight size={16} aria-hidden="true" className="shrink-0 transition-transform group-hover:translate-x-1" />
         </Link>
       )}
     </section>

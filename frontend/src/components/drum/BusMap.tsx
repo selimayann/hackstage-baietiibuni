@@ -194,7 +194,7 @@ export default function BusMap({ lines, line, stop, runId }: { lines: BusLines; 
     <style>{DARK_TILES}</style>
     {/* harta pe tot ecranul: butonul sus, în dreapta */}
     {/* mărimea stă pe container: MapContainer (react-leaflet) nu-și schimbă clasele după ce e creat */}
-    <div ref={fs.ref} className={fs.full ? FULL_CLASS : 'relative h-[70vh] min-h-[24rem] overflow-hidden rounded-3xl lg:h-[min(78vh,820px)]'}>
+    <div ref={fs.ref} className={fs.full ? FULL_CLASS : 'relative h-64 overflow-hidden rounded-3xl sm:h-80 lg:h-[30rem]'}>
     <MapContainer center={[fest.lat, fest.lng]} zoom={9} zoomSnap={0.25} scrollWheelZoom={false} touchZoom
       className="bus-map isolate size-full bg-surface">
       <PinchZoom />

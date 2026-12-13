@@ -1,7 +1,7 @@
 // Owner: Robert. Task: docs/team/robert.md, „WAVEZ” P1 (3, 6). Pagina artistului e hub-ul lui:
 // abonare gratuită (ține locul urmăririi), postări (cu lacăt pe cele în premieră), turneu, „Vreau concert aici” și evenimentele de pe WAVEZ.
-import { ArrowLeft, BellRing, Check, ExternalLink, MapPin, Plus, Sparkles, Ticket } from 'lucide-react'
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { ArrowLeft, BellRing, Check, ExternalLink, LogIn, MapPin, Plus, Sparkles, Ticket } from 'lucide-react'
+import { lazy, Suspense, useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { getArtistHub, getTour, voteCity } from '../../api/client'
 import type { ArtistHub, CityDemand, Post, TourDate } from '../../api/types'
@@ -58,6 +58,10 @@ export default function ArtistPage() {
   const hubless = !!h && h.tiers.length === 0 && h.posts.length === 0 && !isOwner
   // fotografia reală a artistului (Wikimedia Commons, cu credit sub nume), dacă există și catalogul nu are deja una
   const photo = artist.image_url ? undefined : artistPhoto(artist.slug, artist.name)
+  // coloana cu turneul și „Vreau concert aici” (pe telefon ajunge sub feed, deci o arătăm și din antet)
+  const showDemand = !!h && (h.posts.length > 0 || h.tour.some((t) => !t.event_slug) || h.demand.length > 0 || isOwner)
+  // votează fanii (și vizitatorii, trimiși la autentificare); artiștii și organizatorii doar văd cererea
+  const voter = !user?.role || user.role === 'fan'
 
   return (
     <div className="min-h-full bg-canvas text-ink">
@@ -98,16 +102,17 @@ export default function ArtistPage() {
                 <span className="rounded-full bg-primary/15 px-4 py-2 font-bold text-price">Hub-ul tău</span>
                 Fanii văd pagina asta. Cifrele despre ei sunt în <Link to="/studio" className="font-bold text-link underline">Studio</Link>.
               </p>
-            ) : <HubActions hub={h} onChange={hub.set} reload={hub.reload} />)}
+            ) : <HubActions hub={h} onChange={hub.set} reload={hub.reload}
+                extra={showDemand && voter ? <WantHere hub={h} /> : null} />)}
             {photo && <p className="mt-4 text-xs text-faint"><PhotoCredit photo={photo} changes /></p>}
           </div>
         </header>
 
-        {h && (h.posts.length > 0 || h.tour.some((t) => !t.event_slug) || h.demand.length > 0 || isOwner) && (
+        {h && showDemand && (
           <div className="mb-16 grid gap-10 lg:grid-cols-[1fr_360px]">
             <section aria-labelledby="postari" className="min-w-0">
               <h2 id="postari" className="mb-4 text-4xl font-black tracking-tight">De la {artist.name}</h2>
-              {isOwner && <PostComposer artistSlug={artist.slug} onPosted={(p) => hub.set((d) => ({ ...d, posts: [p, ...d.posts] }))} />}
+              {isOwner && <PostComposer artistSlug={artist.slug} artistName={artist.name} onPosted={(p) => hub.set((d) => ({ ...d, posts: [p, ...d.posts] }))} />}
               {h.posts.length === 0 ? (
                 <Empty title="Nicio postare încă." />
               ) : (
@@ -122,7 +127,7 @@ export default function ArtistPage() {
             </section>
             <aside className="min-w-0 space-y-10">
               <Tour hub={h} />
-              <Demand hub={h} onChange={(demand) => hub.set((d) => ({ ...d, demand }))} />
+              <Demand hub={h} canVote={voter} onChange={(demand) => hub.set((d) => ({ ...d, demand }))} />
             </aside>
           </div>
         )}
@@ -145,7 +150,7 @@ export default function ArtistPage() {
 }
 
 /** Abonează-te (gratuit): abonarea ține locul urmăririi. */
-function HubActions({ hub, reload }: { hub: ArtistHub; onChange: (fn: (d: ArtistHub) => ArtistHub) => void; reload: () => void }) {
+function HubActions({ hub, reload, extra }: { hub: ArtistHub; onChange: (fn: (d: ArtistHub) => ArtistHub) => void; reload: () => void; extra?: ReactNode }) {
   const { hash } = useLocation()
   // linkul #abonamente (de pe lacătul din feed) deschide direct alegerea abonamentului
   const [subOpen, setSubOpen] = useState(() => hash === '#abonamente' && hub.tiers.length > 0 && !hub.subscribed)
@@ -168,12 +173,33 @@ function HubActions({ hub, reload }: { hub: ArtistHub; onChange: (fn: (d: Artist
           <Sparkles size={18} aria-hidden="true" /> Abonează-te
         </button>
       )}
+      {extra}
       {hub.subscribed && <span className="flex items-center gap-1.5 text-sm text-muted"><BellRing size={15} aria-hidden="true" /> Îi vezi postările în <Link to="/comunitate" className="text-link underline">Comunitate</Link></span>}
       {hub.tiers.length > 0 && (
         <SubscribeDialog open={subOpen} onClose={() => setSubOpen(false)} artistSlug={slug} artistName={hub.artist.name} tiers={hub.tiers}
           onDone={() => { reload(); setParams({ abonat: '1' }, { replace: true }) }} />
       )}
     </div>
+  )
+}
+
+/** Din antet, la „Vreau concert aici” (pe telefon secțiunea e sub postări). Dacă ai votat deja, spune pentru ce oraș. */
+function WantHere({ hub }: { hub: ArtistHub }) {
+  const voted = hub.demand.filter((d) => d.voted)
+  const go = (e: MouseEvent<HTMLAnchorElement>) => {
+    const el = document.getElementById('vreau')
+    if (!el) return
+    e.preventDefault()
+    el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
+    el.focus({ preventScroll: true })
+    window.history.replaceState(window.history.state, '', '#vreau')
+  }
+  return (
+    <a href="#vreau" onClick={go}
+      className="flex items-center gap-2 rounded-full border border-line-strong px-5 py-3 font-bold transition-colors hover:border-primary hover:text-price">
+      {voted.length ? <Check size={18} aria-hidden="true" className="text-success" /> : <MapPin size={18} aria-hidden="true" />}
+      {voted.length ? `Ai cerut concert în ${voted[0].city}${voted.length > 1 ? ` și încă ${voted.length - 1}` : ''}` : 'Vreau concert în orașul meu'}
+    </a>
   )
 }
 
@@ -212,7 +238,7 @@ function Tour({ hub }: { hub: ArtistHub }) {
 }
 
 /** „Vreau concert aici”: harta orașelor și votul. */
-function Demand({ hub, onChange }: { hub: ArtistHub; onChange: (d: CityDemand[]) => void }) {
+function Demand({ hub, canVote, onChange }: { hub: ArtistHub; canVote: boolean; onChange: (d: CityDemand[]) => void }) {
   const { user } = useAuth()
   const nav = useNavigate()
   const [busy, setBusy] = useState<string | null>(null)
@@ -242,13 +268,22 @@ function Demand({ hub, onChange }: { hub: ArtistHub; onChange: (d: CityDemand[])
     }
   }
 
-  if (!hub.demand.length && !options.length) return null
+  if (!hub.demand.length && (!canVote || !options.length)) return null
   const list = showAll ? hub.demand : hub.demand.slice(0, 5)
   const max = Math.max(1, ...hub.demand.map((x) => x.votes))
   return (
     <section aria-labelledby="vreau">
-      <h2 id="vreau" className="scroll-mt-24 text-3xl font-black tracking-tight">Vreau concert aici</h2>
-      <p className="mb-4 mt-1 text-sm text-muted">Votează orașul tău. {hub.artist.name} vede harta și știe unde e așteptat.</p>
+      <h2 id="vreau" tabIndex={-1} className="scroll-mt-24 text-3xl font-black tracking-tight focus:outline-none">Vreau concert aici</h2>
+      <p className="mb-4 mt-1 text-sm text-muted">
+        {canVote
+          ? <>Votează orașul tău. {hub.artist.name} vede harta și știe unde e așteptat. <strong className="text-ink">+10 puncte</strong> pentru fiecare vot.</>
+          : <>Unde îl așteaptă fanii pe {hub.artist.name}. Votează doar conturile de fan.</>}
+      </p>
+      {canVote && !user && (
+        <Link to={loginLink()} className="mb-4 flex items-center gap-2 rounded-2xl bg-surface p-3 text-sm hover:bg-subtle">
+          <LogIn size={16} aria-hidden="true" className="shrink-0 text-primary" /> Intră în cont ca să votezi pentru orașul tău.
+        </Link>
+      )}
       <Suspense fallback={<PageSpinner label="Se încarcă harta…" />}>
         <DemandMap demand={hub.demand} tour={hub.tour.filter((t) => !t.event_slug)} />
       </Suspense>
@@ -265,7 +300,7 @@ function Demand({ hub, onChange }: { hub: ArtistHub; onChange: (d: CityDemand[])
                 <span className="block h-full rounded-full bg-primary" style={{ width: `${(100 * d.votes) / max}%` }} />
               </span>
             </span>
-            {d.voted ? (
+            {!canVote ? null : d.voted ? (
               <span className="flex w-24 shrink-0 items-center justify-center gap-1 text-xs font-bold text-success"><Check size={14} aria-hidden="true" /> Ai votat</span>
             ) : (
               <button type="button" onClick={() => vote(d.city)} disabled={busy !== null}
@@ -279,7 +314,7 @@ function Demand({ hub, onChange }: { hub: ArtistHub; onChange: (d: CityDemand[])
       {hub.demand.length > 5 && (
         <button type="button" onClick={() => setShowAll((s) => !s)} className="mt-2 text-sm text-link underline">{showAll ? 'Arată mai puține' : `Toate cele ${hub.demand.length} orașe`}</button>
       )}
-      {options.length > 0 && (
+      {canVote && options.length > 0 && (
         <div className="mt-4">
           <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} className="mb-2 flex items-center gap-1 text-sm font-bold text-link">
             <Plus size={14} aria-hidden="true" /> Orașul tău nu e aici?

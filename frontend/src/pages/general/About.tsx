@@ -6,12 +6,14 @@ import { Badge, Button, Card } from '../../components/ui'
 
 // Creditele fotografiilor vin direct din fișierul lui Robert (sursa unică): o poză nouă în CREDITS.md apare singură aici.
 // Licențele CC BY / CC BY-SA cer ca autorul să fie menționat acolo unde e folosită imaginea, deci și pe site, nu doar în repo.
+// Al doilea fișier ține fotografiile artiștilor din Comunitate; cele de pe cardurile de eveniment sunt în primul.
+import artistCreditsMd from '../../components/community/artists/CREDITS.md?raw'
 import creditsMd from '../../components/discovery/media/CREDITS.md?raw'
 
 const RECON_URL = 'https://github.com/selimayann/hackstage-baietiibuni/blob/main/docs/RECON.md'
 
 type Link = { text: string; href?: string }
-type PhotoCredit = { file: string; author: string; license: Link; source: Link }
+type PhotoCredit = { file: string; author: string; license: Link; source: Link; subject?: string }
 
 /** „[text](url)” → {text, href}; text simplu → {text}. */
 function mdLink(cell: string): Link {
@@ -19,22 +21,23 @@ function mdLink(cell: string): Link {
   return m ? { text: m[1], href: m[2] } : { text: cell }
 }
 
-/** Rândurile tabelului din CREDITS.md: | `fișier` | Autor | [Licență](url) | [Titlu](url) | */
+/** Rândurile tabelelor din CREDITS.md: | `fișier` | Autor | [Licență](url) | [Titlu](url) |, apoi, la fotografiile artiștilor, | cine e în fotografie | */
 function parseCredits(md: string): PhotoCredit[] {
   return md
     .split('\n')
     .filter((l) => /^\|\s*`/.test(l))
     .map((l) => l.split('|').slice(1, -1).map((c) => c.trim()))
     .filter((c) => c.length >= 4)
-    .map(([file, author, license, source]) => ({
+    .map(([file, author, license, source, subject]) => ({
       file: file.replace(/`/g, ''),
       author,
       license: mdLink(license),
       source: mdLink(source),
+      subject: subject || undefined,
     }))
 }
 
-const PHOTO_CREDITS = parseCredits(creditsMd)
+const PHOTO_CREDITS = [...parseCredits(creditsMd), ...parseCredits(artistCreditsMd)]
 
 const PRINCIPLES: { icon: ReactNode; title: string; text: string; criteria: string }[] = [
   {
@@ -169,8 +172,9 @@ export default function About() {
             Credite foto
           </h2>
           <p className="mt-3 max-w-3xl text-muted">
-            Fotografiile de atmosferă sunt de pe Wikimedia Commons, cu licențe libere. Le-am redimensionat și convertit; niciuna nu arată
-            artiști sau locații {BRAND.name}.
+            Fotografiile sunt de pe Wikimedia Commons, cu licențe libere. Le-am redimensionat, decupat și convertit. Cele de atmosferă nu
+            arată artiști sau locații {BRAND.name}. Cele cu artiști sunt fotografii de arhivă, de la alte concerte și evenimente, nu de la
+            cele din {BRAND.name}.
           </p>
           <ul className="mt-6 grid gap-3 text-sm sm:grid-cols-2">
             {PHOTO_CREDITS.map((c) => (
@@ -184,6 +188,7 @@ export default function About() {
                     c.source.text
                   )}
                 </p>
+                {c.subject && <p className="mt-1 text-muted">În fotografie: {c.subject}</p>}
                 <p className="mt-1 text-muted">
                   Autor: {c.author} · Licență:{' '}
                   {c.license.href ? (

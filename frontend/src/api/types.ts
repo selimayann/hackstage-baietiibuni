@@ -3,7 +3,7 @@
 
 export type ISODate = string
 
-export type FeeType = 'issuing' | 'booking' | 'platform'
+export type FeeType = 'issuing' | 'booking' | 'platform' | 'insurance'
 export interface Fee {
   type: FeeType
   label: string
@@ -122,6 +122,8 @@ export interface Cart {
   warnings: string[]
   /** gol dacă vreun produs din coș nu permite rate */
   installment_options: InstallmentOption[]
+  /** asigurarea biletelor la evenimente: opțională, oprită din start; `amount` = cât costă pentru coșul de acum */
+  insurance: { available: boolean; percent: number; amount: number; selected: boolean }
 }
 
 export interface Contact {
@@ -164,6 +166,12 @@ export interface Ticket {
   run_id?: string | null
   /** autobuze: locul numerotat. Cu `run_id` și fără `seat`, biletul e „în picioare”. */
   seat?: string | null
+  /** cumpărat cu asigurare */
+  insured?: boolean
+  /** banii se mai pot cere înapoi pe asigurare (doar pentru cumpărător) */
+  refundable?: boolean
+  /** categoria superioară la care poate trece biletul, cu diferența de plată; null dacă nu se poate */
+  upgrade?: { to_sku: string; to_name: string; price_diff: number } | null
 }
 
 export interface Order {
@@ -176,6 +184,7 @@ export interface Order {
   payment_method: PaymentMethod
   installments?: { count: number; schedule: { due_date: string; amount: number }[] }
   tickets: Ticket[]
+  insured?: boolean
   /** Tokenul comenzii. Îl ține minte clientul (src/api/client.ts); paginile nu au nevoie de el. */
   access_token?: string | null
 }
@@ -626,7 +635,8 @@ export interface ResaleListing {
 }
 
 // ---------- Comunitate (Robert)
-export type PostKind = 'news' | 'sneak_peek' | 'listening_party' | 'behind_scenes' | 'merch_drop'
+export type PostKind = 'news' | 'sneak_peek' | 'listening_party' | 'behind_scenes' | 'merch_drop' | 'question' | 'poll' | 'giveaway'
+  | 'quiz' | 'slider' | 'countdown' | 'event' | 'meetup' | 'reactions' | 'challenge'
 
 export interface Post {
   id: string
@@ -649,6 +659,41 @@ export interface Post {
   likes: number
   liked: boolean
   comments_count: number
+  /** întrebarea cu răspuns anonim (stil story): câte răspunsuri, câte ai trimis tu, ce a ales artistul să arate */
+  question?: {
+    answers: number
+    mine: number
+    max_mine: number
+    shared: { id: string; body: string; reply: string | null }[]
+    /** doar pentru artist: cele mai cerute răspunsuri; null pentru fani */
+    top: { text: string; count: number }[] | null
+  }
+  /** sondajul: voturile vin doar după ce ai votat (sau dacă ești artistul); altfel `null` */
+  poll?: { options: { text: string; votes: number | null }[]; total: number | null; my_vote: number | null }
+  /** concursul: participă doar abonații; `winners` după tragerea la sorți */
+  giveaway?: { entries: number; entered: boolean; can_enter: boolean; winners_count: number; winners: string[] | null; won: boolean }
+  /** quiz: varianta corectă și voturile vin doar după răspuns (sau pentru artist) */
+  quiz?: { options: string[]; my_answer: number | null; correct: number | null; votes: number[] | null; right_pct: number | null }
+  /** slider cu emoji (0–100): media vine după răspuns */
+  slider?: { emoji: string; my_value: number | null; average: number | null; votes: number }
+  /** numărătoare inversă: `mine` = „Amintește-mi” bifat */
+  countdown?: { at: ISODate; count: number; mine: boolean }
+  /** biletele: evenimentul de pe WAVEZ, cu prețul de pornire tot inclus */
+  event?: { slug: string; title: string; starts_at: ISODate; location_name: string; min_price: number; poster_url?: string | null } | null
+  /** întâlnire pe hartă: `mine` = „Vin și eu” bifat */
+  meetup?: { at: ISODate; count: number; mine: boolean; place: { slug: string; name: string } | null }
+  /** reacții rapide: o reacție de om */
+  reactions?: { counts: Record<string, number>; mine: string | null }
+  /** provocare: fanii trimit linkul clipului lor */
+  challenge?: { hashtag: string | null; entries: number; entered: boolean }
+}
+
+/** Răspunsurile la o întrebare, doar pentru artist: fără nume, cele mai cerute primele. */
+export interface ArtistAnswers {
+  post_id: string
+  total: number
+  top: { text: string; count: number }[]
+  answers: { id: string; body: string; created_at: ISODate; shared: boolean; reply?: string | null }[]
 }
 
 export interface Comment {
@@ -762,6 +807,31 @@ export interface SafetyAlert {
   predicted_for: ISODate
   created_at: ISODate
 }
+
+/** un produs căutat la standuri (GET /stands) */
+export interface StandProduct { slug: string; name: string; adults_only: boolean }
+
+/** Un stand și coada de acum (simulată). `slug` e și locul de pe hartă. */
+export interface Stand {
+  slug: string
+  name: string
+  map_xy: [number, number]
+  /** slug-urile produselor; primul e cel principal */
+  products: string[]
+  /** de unde știm coada; `none`: standul n-are cum s-o spună sau nu vrea s-o arate */
+  source: 'orders' | 'payments' | 'none'
+  level: 'ok' | 'busy' | 'crowded' | 'unknown'
+  /** doar din comenzi */
+  wait_minutes: number | null
+  pending: number | null
+  /** cu câte minute crește coada pe minut */
+  growth: number
+  /** minutele cu care o comparăm cu celelalte, cu tot cu nesiguranța */
+  expected: number
+  /** cât de plin e în jur, indiferent de coadă */
+  area: CrowdLevel
+}
+export interface StandsNow { products: StandProduct[]; stands: Stand[] }
 
 /** Datele sunt SIMULATE (nu avem senzori reali). */
 export interface LiveStatus {
@@ -1122,17 +1192,36 @@ export interface DemoAccounts {
 }
 
 /** Un clip de pe TikTok trimis pentru puncte (core/viral.py). Views-urile le citește Claude din captura postării. */
+export interface ViralClipFlag {
+  /** engagement: reacții puține față de views; jump: salt brusc de views fără reacții */
+  kind: 'engagement' | 'jump'
+  text: string
+  at: ISODate
+  /** false după ce organizatorul a aprobat clipul */
+  open: boolean
+}
+
 export interface ViralClip {
   id: string
+  /** gol la clipurile demo */
   url: string
   caption: string | null
-  /** approved: dă puncte; review: decide organizatorul; rejected: nu e de la festival */
+  /** approved: dă puncte; review: decide organizatorul (punctele în așteptare stau pe loc); rejected: fără puncte */
   status: 'approved' | 'review' | 'rejected'
   ai_reason: string | null
   ai_confidence: number | null
+  /** views-urile de acum, de pe TikTok (pot și scădea) */
   views: number | null
+  /** câștigate: în sold + în așteptare */
   points_paid: number
-  /** pragul de views de la care vin următoarele puncte; null când clipul a atins plafonul */
+  /** intrate deja în sold (nu se mai iau înapoi) */
+  points_released: number
+  /** în așteptare `hold_seconds` (72 de ore; 3 minute la clipurile demo); se taie dacă views-urile scad */
+  points_pending: number
+  /** când intră în sold următoarea tranșă în așteptare */
+  next_release_at: ISODate | null
+  hold_seconds: number
+  /** pragul de views de la care vine următorul punct (20.000 la început); null când clipul a atins plafonul */
   next_points_at: number | null
   created_at: ISODate
   views_checked_at: ISODate | null
@@ -1140,20 +1229,63 @@ export interface ViralClip {
   verified?: boolean
   /** contul TikTok al clipului, fără @ */
   author?: string | null
-  /** doar la trimitere, recitire și decizie: punctele date acum */
+  likes: number | null
+  comments: number | null
+  shares: number | null
+  /** (like-uri + comentarii + share-uri) / views; null dacă TikTok nu le-a dat */
+  engagement: number | null
+  /** semnalele de views cumpărate */
+  flags: ViralClipFlag[]
+  /** citirile serverului (la 30 s), cel mult ultimele 120: pentru curbă */
+  history: { at: ISODate; views: number; reactions: number }[]
+  /** plafonul pe săptămână al contului a oprit o parte din puncte */
+  week_capped: boolean
+  /** clipurile demo: views după o curbă scrisă de noi, fără TikTok */
+  demo: 'organic' | 'bought' | null
+  /** tiktok_api: găsit singur în contul conectat; link: trimis cu linkul */
+  source?: 'tiktok_api' | 'link' | null
+  /** doar la trimitere, recitire, pornirea demo-ului și decizie: punctele noi intrate în așteptare */
   points_awarded?: number
   /** doar pentru organizator */
   first_name?: string
 }
 
 export interface ViralMe {
-  /** codul personal, de scris în descriere lângă `hashtag` */
-  tag: string
   hashtag: string
+  /** 100 de puncte la 100.000 de views */
   points_per_step: number
   views_per_step: number
+  /** sub 20.000 de views, niciun punct */
+  min_views: number
   max_points_per_clip: number
+  max_points_per_week: number
+  /** cât stau punctele în așteptare (72) */
+  hold_hours: number
+  /** la câte secunde recitește serverul views-urile (30); 0 = doar la cerere */
+  poll_seconds: number
+  /** sub atât (0,01 = 1%) reacții față de views, clipul merge la organizator */
+  min_engagement: number
+  /** contul poate porni clipurile demo (conturile @wavez.demo) */
+  demo_available: boolean
+  /** configured: serverul are cheile aplicației TikTok (altfel nu arăta butonul); account: contul conectat */
+  tiktok: { configured: boolean; account: TikTokAccount | null }
   clips: ViralClip[]
+}
+
+export interface TikTokAccount {
+  display_name: string
+  /** doar cu scope-ul user.info.profile */
+  username: string | null
+  avatar_url: string | null
+  connected_at: ISODate
+  last_sync_at: ISODate | null
+}
+
+export interface TikTokSync {
+  /** câte clipuri cu #wavez are contul (din ultimele 30 de zile) */
+  found: number
+  /** clipurile noi, trimise acum */
+  added: ViralClip[]
 }
 
 export interface ViralQueue {
@@ -1161,7 +1293,12 @@ export interface ViralQueue {
   recent: ViralClip[]
   approved: number
   rejected: number
+  /** clipuri cu semnale de views cumpărate încă deschise */
+  flagged: number
   views: number
+  /** intrate în sold */
   points_paid: number
+  /** încă în așteptare */
+  points_pending: number
   cost_lei: number
 }

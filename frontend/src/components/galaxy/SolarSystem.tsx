@@ -2,7 +2,7 @@
 // energie, iar celelalte se rotesc în jurul ei, luminate dinspre ea; cele din față sunt mai mari. Apeși o planetă ca să-i vezi detaliile, o pui la favorite (apare în selectorul de sus)
 // sau te muți pe ea. Tragi cu degetul stânga-dreapta ca să rotești tot sistemul.
 // Pozițiile se calculează într-un singur requestAnimationFrame și se scriu direct în stil (fără re-randări).
-import { ArrowRight, CalendarDays, Check, Orbit, Plus, Star, Users } from 'lucide-react'
+import { ArrowRight, CalendarDays, Check, Orbit, Star, Users } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { getPlanet } from '../../api/client'
@@ -36,7 +36,7 @@ function place(planets: Planet[]): { slots: Slot[]; rings: number[] } {
   return { slots, rings }
 }
 
-export default function SolarSystem({ galaxyName, planets, current, favorites, onChoose, onToggleFavorite, canCreate = false }: {
+export default function SolarSystem({ galaxyName, planets, current, favorites, onChoose, onToggleFavorite }: {
   galaxyName: string | null
   planets: Planet[]
   current: string
@@ -150,11 +150,7 @@ export default function SolarSystem({ galaxyName, planets, current, favorites, o
             <h2 id="galaxie-titlu" className="mt-2 text-4xl font-black uppercase tracking-tighter sm:text-6xl">Galaxia {galaxyName ?? ''}</h2>
             <p className="mt-2 max-w-2xl text-white/70">Fiecare festival sau concert mare e o planetă. Apasă una ca să vezi ce e pe ea, pune-o la favorite sau mută-te acolo.</p>
           </div>
-          {canCreate && (
-            <Link to="/organizator/planete" className="flex items-center gap-2 rounded-full border border-white/35 px-5 py-3 font-bold uppercase tracking-wide hover:bg-white hover:text-[#04030d]">
-              <Plus size={18} aria-hidden="true" /> Fă-ți planeta
-            </Link>
-          )}
+          {/* #323: „Fă-ți planeta” revine când editorul de planete are pagină (/organizator/planete ducea la 404) */}
         </div>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_380px] lg:items-center">
