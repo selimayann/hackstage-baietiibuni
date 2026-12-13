@@ -424,7 +424,7 @@ def vote(artist_slug: str, city: str, user: dict) -> list[dict]:
     if _get("votes", key):
         raise Conflict(f"Ai votat deja pentru {c['city']}.")
     _put("votes", key, {"user_id": user["id"], "artist_slug": artist_slug, "city": c["city"]})
-    _award(user["id"], "demand_vote", 10, f"Vot „Vreau concert aici”: {core.artists[artist_slug]['name']}, {c['city']}")
+    _award(user["id"], "demand_vote", _points_const("VOTE", 5), f"Vot „Vreau concert aici”: {core.artists[artist_slug]['name']}, {c['city']}")
     return demand(artist_slug, user)
 
 

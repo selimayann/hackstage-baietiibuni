@@ -420,14 +420,14 @@ def test_recompensele_cer_puncte_si_abonament():
     assert len(guest) >= 3 and not any(r["available"] for r in guest)
     assert c.post("/api/rewards/reducere-10/redeem").status_code == 409  # nu are puncte
     assert c.post("/api/rewards/nu-exista/redeem").status_code == 404
-    points.award(u["id"], "clip", 1000, "Clipuri aprobate")
+    points.award(u["id"], "clip", 1400, "Clipuri aprobate")
     assert c.post("/api/rewards/vinil-semnat/redeem").status_code == 403  # doar pentru abonați
 
     mine = {r["id"]: r for r in c.get("/api/rewards").json()}
     assert mine["reducere-10"]["available"] and not mine["vinil-semnat"]["available"]
     left = mine["tricou-editie-limitata"]["stock_left"]
     s = c.post("/api/rewards/tricou-editie-limitata/redeem").json()
-    assert s["balance"] == 400 and s["lifetime"] == 1000 and s["level"] == "Maree"  # nivelul nu coboară
+    assert s["balance"] == 200 and s["lifetime"] == 1400 and s["level"] == "Maree"  # nivelul nu coboară
     assert {r["id"]: r for r in c.get("/api/rewards").json()}["tricou-editie-limitata"]["stock_left"] == left - 1
 
 

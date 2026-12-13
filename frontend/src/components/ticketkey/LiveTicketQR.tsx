@@ -8,6 +8,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { ShieldCheck, Smartphone } from 'lucide-react'
 import { bindDeviceKey } from '../../api/client'
 import type { Ticket } from '../../api/types'
+import { useAuth } from '../../state/AuthContext'
 import { Button } from '../ui'
 import { toast } from '../ui/Toast'
 import { createDeviceKey, deviceKeysSupported, hasDeviceKey, signLivePayload } from './deviceKey'
@@ -23,6 +24,7 @@ interface Props {
 }
 
 export default function LiveTicketQR({ ticket, onChange, fallback, size = 280 }: Props) {
+  const { user } = useAuth()
   const [local, setLocal] = useState<boolean | null>(null)
   const [payload, setPayload] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -84,7 +86,9 @@ export default function LiveTicketQR({ ticket, onChange, fallback, size = 280 }:
     )
   }
 
-  const canActivate = ticket.can_manage && ticket.status === 'valid' && deviceKeysSupported()
+  // biletul dat unui copil îl activează doar copilul, pe telefonul lui (serverul refuză cumpărătorul)
+  const holder = ticket.assigned_to != null ? ticket.assigned_to === user?.id : ticket.can_manage
+  const canActivate = holder && ticket.status === 'valid' && deviceKeysSupported()
   return (
     <div className="flex flex-col items-center gap-3">
       {!ticket.device_bound && fallback}

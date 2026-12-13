@@ -6,9 +6,11 @@ multe la standurile din zonele libere: fidelitatea ajută și la împrăștierea
 
 Cum cheltuiești: o recompensă cu `vendor` din rewards.json devine un voucher personal, care se aplică
 singur la următoarea plată la standul lui: un produs gratuit (`free_sku`) sau un procent cu plafon în lei.
+Recompensele se iau doar cu puncte, niciodată cu bani (points.redeem). `vendor` trebuie să fie exact numele
+standului din wallet_menu.json (la standurile cu nume de branduri, numele din places.json), altfel nu se aplică.
 
 Ca festivalul să nu piardă:
-- 3000 de lei cheltuiți aduc cam 50 de lei în recompense (~1,7%; POINTS_PER_LEU_OF_REWARD);
+- 3000 de lei cheltuiți (3000 de puncte) aduc cam 240 de lei în recompense (8%; POINTS_PER_LEU_OF_REWARD);
 - recompensele sunt pe produse cu adaos mare (apă, limonadă, cartofi, merch), niciodată pe alcool;
 - procentele au plafon în lei, iar voucherele expiră (VOUCHER_DAYS); cele neluate nu costă nimic;
 - un singur avantaj pe plată: oferta anti-aglomerație sau voucherul, cel care îți dă mai mult, nu amândouă;
@@ -26,11 +28,11 @@ from sqlalchemy import func, select
 from app.core import db, docstore
 from app.core.store import store
 
-STAND_LEI_PER_POINT = 10   # ca la comenzile online
+STAND_LEI_PER_POINT = 1    # 1 punct la 1 leu, ca la comenzile online
 QUIET_MULTIPLIER = 1.5     # la standurile din zonele libere
-# Cât valorează un punct când îl dai pe o recompensă: 3000 de lei cheltuiți (300 de puncte) aduc cam 50 de lei
-# în recompense, adică 6 puncte la 1 leu din prețul recompensei. Recompensele din rewards.json sunt puse după asta.
-POINTS_PER_LEU_OF_REWARD = 6
+# Cât valorează un punct când îl dai pe o recompensă: 12,5 puncte la 1 leu din prețul recompensei (cartofii de 16 lei
+# costă 200 de puncte), deci 3000 de lei cheltuiți aduc cam 240 de lei în recompense. rewards.json e pus după asta.
+POINTS_PER_LEU_OF_REWARD = 12.5
 VOUCHER_DAYS = 7
 COLLECTION = "core.vouchers"
 _ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
