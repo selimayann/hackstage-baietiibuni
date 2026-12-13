@@ -65,8 +65,8 @@ def run(run_id: str) -> dict | None:
     return sc.build_run(run_id, extra_buses(run_id))
 
 
-def _core_occupancy(r: dict) -> tuple[set[tuple[int, int]], int]:
-    """Locurile ocupate în nucleu (biletele cumpărate prin coș și cele ținute acum în coșuri), pe autobuze."""
+def _core_occupancy(r: dict, held: bool = True) -> tuple[set[tuple[int, int]], int]:
+    """Locurile ocupate în nucleu, pe autobuze: biletele plătite și (cu `held`) cele ținute acum în coșuri."""
     from app.buses.store import bus_run
     from app.core import bus as core_bus
 
@@ -74,19 +74,19 @@ def _core_occupancy(r: dict) -> tuple[set[tuple[int, int]], int]:
     standing = 0
     for k in range(1, r["buses"] + 1):
         occ = core_bus.occupancy(bus_run(r["id"], k))
-        seats |= {(k, int(s)) for s in [*occ["seats_taken"], *occ["seats_held"]] if str(s).isdigit()}
-        standing += occ["standing"] + occ["standing_held"]
+        seats |= {(k, int(s)) for s in [*occ["seats_taken"], *(occ["seats_held"] if held else [])] if str(s).isdigit()}
+        standing += occ["standing"] + (occ["standing_held"] if held else 0)
     return seats, standing
 
 
-def seats_left(r: dict) -> dict:
+def seats_left(r: dict, held: bool = True) -> dict:
     """Ce a mai rămas pe o cursă: scaune rezervate, locuri în picioare și scaunele rezervate ocupate.
     Numără și rezervările vechi (docstore), și biletele din coșul comun (nucleul lui Ayan)."""
     bus = sc.data()["bus"]
     taken = _active(run_id=r["id"])
     seats = {(b["bus"], b["seat"]) for b in taken if b["kind"] == "reserved"}
     standing = len([b for b in taken if b["kind"] == "standing"])
-    core_seats, core_standing = _core_occupancy(r)
+    core_seats, core_standing = _core_occupancy(r, held)
     seats |= core_seats
     standing += core_standing
     return {
@@ -123,7 +123,7 @@ def _maybe_supplement(r: dict) -> None:
     La întoarcerea din festival, locurile din mașinile care pleacă în același timp scad din cerere."""
     bus = sc.data()["bus"]
     cap = r["buses"] * (bus["reserved_seats"] + bus["standing"])
-    left = seats_left(r)
+    left = seats_left(r, held=False)  # doar locurile plătite: coșurile neplătite nu cer autobuze în plus
     taken = cap - left["reserved"] - left["standing"]
     if r["direction"] == "back":
         at = datetime.fromisoformat(r["departs_at"])

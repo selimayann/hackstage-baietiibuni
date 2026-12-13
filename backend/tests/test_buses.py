@@ -157,3 +157,22 @@ def test_rezervarea_prin_cos_se_inchide_cu_o_ora_inainte(at_noon):
     r = fan.post(f"/api/cart/{cart}/items", json={"sku": "bus-nord", "qty": 1, "selection": {
         "date": "2027-07-16", "time": "12:20", "run": soon, "stop": "eforie-sud", "kind": "standing"}})
     assert r.status_code == 409 and "o oră" in r.json()["detail"]
+
+
+def test_coșul_nu_vinde_locul_unei_rezervari_vechi_iar_cosurile_neplatite_nu_cer_autobuze(at_noon):
+    fan, _ = account()
+    rid = sc.run_id("nord", "to", at_noon.date(), 17 * 60)
+    old = fan.post("/api/bus/book", json={"line": "nord", "direction": "to", "stop": "eforie-nord", "kind": "reserved",
+                                          "run_id": rid, "bus": 1, "seat": 9})
+    assert old.status_code == 200
+    other, _ = account()
+    cart = other.post("/api/cart").json()["id"]
+    r = other.post(f"/api/cart/{cart}/items", json={"sku": "bus-nord", "qty": 1, "selection": {
+        "date": "2027-07-16", "time": "17:40", "run": rid, "stop": "eforie-nord", "kind": "seat", "seat": "9"}})
+    assert r.status_code == 409 and "Locul 9" in r.json()["detail"]
+    before = bookings.run(rid)["buses"]
+    for s in range(1, 20):   # aproape tot autobuzul ținut în coșuri, neplătit
+        c = other.post("/api/cart").json()["id"]
+        other.post(f"/api/cart/{c}/items", json={"sku": "bus-nord", "qty": 1, "selection": {
+            "date": "2027-07-16", "time": "17:40", "run": rid, "stop": "eforie-nord", "kind": "seat", "seat": str(s + 10)}})
+    assert bookings.run(rid)["buses"] == before

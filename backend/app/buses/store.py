@@ -83,6 +83,15 @@ def check_availability(sku: str, qty: int, selection: dict) -> None:
         raise Conflict("Locurile pe cursa asta se rezervă până cu o oră înainte de plecare. Ia un bilet nerezervat.")
     if kind == "standing" and not sc.standing_allowed(line, stop):
         raise Invalid("În picioare se merge doar din stațiile la cel mult 30 de minute de festival.")
+    # rezervările vechi (docstore) ocupă și ele locuri: nucleul nu le vede, deci le verificăm aici
+    legacy = [b for b in bookings._active(run_id=base)]
+    if kind == "seat":
+        seat = int(selection.get("seat") or 0)
+        if any(b["kind"] == "reserved" and (b.get("bus") or 1) == n and b.get("seat") == seat for b in legacy):
+            raise Conflict(f"Locul {seat} e deja luat pe cursa asta. Alege alt loc.")
+    if kind == "standing":
+        if bookings.seats_left(r)["standing"] < qty:
+            raise Conflict("Nu mai sunt locuri în picioare pe cursa asta.")
     bookings._maybe_supplement(r)  # cursa se umple: încă un autobuz, înainte să rămână lumea fără loc
 
 
