@@ -1,13 +1,26 @@
 """#210: o zonă se umple → oferta ajunge la cei din ea → reducerea se aplică singură la standul din zona liberă."""
 import pytest
+from sqlalchemy import delete, insert, select
 
-from app.core import crowdflow, discounts
+from app.core import crowdflow, db, discounts
+from app.core.store import store
 from tests.test_wavez import account, with_role
 
 
 @pytest.fixture(autouse=True)
 def fresh():
     crowdflow._last_sent.clear()
+    # Testele de aici numără oamenii dintr-o zonă, deci pornesc cu harta goală. Conturile de demo create de alte
+    # teste își împart locul și se mută la 10 minute prin zone: când unul nimerea în „fata-scenei”, oferta
+    # ajungea la 2 oameni în loc de 1 și testul pica doar în unele rulări. La sfârșit, locurile se pun la loc.
+    with store.engine.begin() as conn:
+        kept = [dict(r) for r in conn.execute(select(db.locations)).mappings()]
+        conn.execute(delete(db.locations))
+    yield
+    with store.engine.begin() as conn:
+        conn.execute(delete(db.locations))
+        if kept:
+            conn.execute(insert(db.locations), kept)
 
 
 def zone(slug, name, density, forecast, level="ok", flevel="ok"):
