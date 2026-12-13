@@ -11,6 +11,7 @@ import FriendsCard, { friendsOf } from '../../components/community/FriendsCard'
 import HubArtists, { ArtistStories } from '../../components/community/HubArtists'
 import { useHubs } from '../../components/community/hubs'
 import MySubscriptions from '../../components/community/MySubscriptions'
+import PhotoCredits from '../../components/community/PhotoCredit'
 import PostCard, { KIND_TONE } from '../../components/community/PostCard'
 import { POST_KIND, compact, loginLink, useLoad } from '../../components/community/useCommunity'
 import { ErrorView, Loading } from '../../components/discovery/StateViews'
@@ -173,6 +174,9 @@ export default function Feed() {
             {hubs.data && <MySubscriptions hubs={hubs.data} onChanged={() => { hubs.reload(); feed.reload() }} />}
           </aside>
         </div>
+        {/* creditele fotografiilor de artist arătate pe pagină (avatare și postări): autor, licență, sursă */}
+        <PhotoCredits className="mt-10"
+          artists={[...(hubs.data ?? []).map((h) => h.artist), ...source.map((p) => ({ slug: p.artist_slug, name: p.artist_name }))]} />
       </div>
     </div>
   )

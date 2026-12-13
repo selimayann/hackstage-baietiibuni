@@ -12,6 +12,8 @@ import ListeningRoom from './ListeningRoom'
 import { partyState, type PartyPost } from './partySynth'
 import { POST_KIND, compact, fromNow, loginLink } from './useCommunity'
 import { ArtistAvatar } from './Avatar'
+import { artistPhoto } from './artistPhotos'
+import { PhotoCredit } from './PhotoCredit'
 import './community.css'
 
 
@@ -53,6 +55,9 @@ export default function PostCard({ post, onChange, onSubscribe, showArtist = fal
 
   const premiere = post.early_access_until && new Date(post.early_access_until).getTime() > now
   const photo = post.kind === 'behind_scenes' || post.kind === 'news' || post.kind === 'merch_drop'
+  // Anunțul unui concert arată artistul, cu fotografia lui reală și creditul ei. Culisele și merch-ul rămân pe poza de
+  // atmosferă: o fotografie reală acolo ar trece drept imaginea din postare, iar postările sunt de exemplu.
+  const portrait = post.kind === 'news' ? artistPhoto(post.artist_slug, post.artist_name) : undefined
   const kind = (
     <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${KIND_TONE[post.kind] ?? 'bg-subtle text-ink'}`}>{POST_KIND[post.kind] ?? post.kind}</span>
   )
@@ -95,10 +100,16 @@ export default function PostCard({ post, onChange, onSubscribe, showArtist = fal
         <>
           {post.body && <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-ink/80">{post.body}</p>}
           {post.kind !== 'listening_party' && post.tracks?.[0] && <SnippetPlayer track={post.tracks[0]} />}
-          {photo && (
+          {photo && (portrait ? (
+            <figure className="mt-4">
+              <img src={portrait.src} alt={post.artist_name} loading="lazy" decoding="async" width={portrait.width} height={portrait.height}
+                className="aspect-[16/10] w-full rounded-[20px] object-cover" />
+              <figcaption className="mt-1.5 text-[12px] text-faint"><PhotoCredit photo={portrait} /></figcaption>
+            </figure>
+          ) : (
             <img src={photoFor(post.id).sm} alt="" loading="lazy" decoding="async" width={640} height={360}
               className="mt-4 aspect-[16/10] w-full rounded-[20px] object-cover" />
-          )}
+          ))}
         </>
       )}
 
