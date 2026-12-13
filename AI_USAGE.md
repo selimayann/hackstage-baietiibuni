@@ -138,6 +138,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-13 | `core/crowdflow.py`, `tests/test_crowdflow.py`, `tests/conftest.py` | #315: sugestia de ofertă din prognoză rămâne pe ecran cel puțin 3 minute și până când zona coboară sub 75%, cu aceeași zonă-țintă; testele rulează fără conturile demo | da |
 | 2026-12-13 | `api/types.ts`, `api/client.ts`, `components/places/stands.ts`, `docs/API_CONTRACT.md` | #283: ruta pentru cozile la standuri (GET /stands) e în contract, iar tipurile și funcția ei stau în src/api | da |
 | 2026-12-13 | `core/{services,pricing,models}.py`, `routers/{cart,tickets}.py`, `tests/test_insurance_upgrade.py`, `state/CartContext.tsx`, `api/{types,client}.ts`, `pages/checkout/{Checkout,TicketView}.tsx`, `docs/API_CONTRACT.md` | #219: asigurarea biletelor (5%, oprită din start) cu banii înapoi în portofel și „Treci la VIP” pe bilet, cu plata diferenței (simulată) | da |
+| 2026-12-13 | `frontend/src/pages/friends/{Friends,FriendsRealMap}.tsx`, `mapPoints.ts` (#339) | Un loc cu marja peste 100 m nu mai apare pe hartă: rămâne ultimul loc bun, cu ora lui; cine are doar zona apare sub hartă; când GPS-ul e slab, alegi zona direct din mesaj | da, în browser, cu doi oameni și GPS simulat |
 
 ## Alex
 
