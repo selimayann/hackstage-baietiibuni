@@ -62,6 +62,8 @@ STATUSES = ("private", "organizer", "pending", "public", "rejected")
 ARTIST_SHARE = 0.15          # partea artistului din prețul unui produs cu designul aprobat de el
 DESIGNER_POINTS = 40         # puncte pentru autor la fiecare produs vândut altcuiva
 MAX_DESIGNS_PER_DAY = 12
+# captura live (organizator sau artist) face câte un model pe moment, la fiecare concert din zi
+MAX_LIVE_DESIGNS_PER_DAY = 300
 MAX_QTY = 5
 STOCK_START = {"tricou": 40, "hanorac": 20}   # bucăți pe culoare și mărime, până pune organizatorul altceva
 LOW_STOCK = 5
@@ -469,8 +471,9 @@ def create(user: dict, body: dict) -> dict:
     with _lock:
         today = [d for d in docstore.find(DESIGNS, owner_id=user["id"])
                  if datetime.fromisoformat(d["created_at"]) > since]
-        if len(today) >= MAX_DESIGNS_PER_DAY:
-            raise TooManyRequests(f"Poți salva cel mult {MAX_DESIGNS_PER_DAY} designuri pe zi.")
+        limit = MAX_LIVE_DESIGNS_PER_DAY if user["role"] in ("organizer", "artist") else MAX_DESIGNS_PER_DAY
+        if len(today) >= limit:
+            raise TooManyRequests(f"Poți salva cel mult {limit} designuri pe zi.")
         now = _iso(_now())
         d = {
             "id": secrets.token_urlsafe(9), "owner_id": user["id"], "designer": _public_name(user["id"]),
