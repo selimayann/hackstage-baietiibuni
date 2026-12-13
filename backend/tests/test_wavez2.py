@@ -216,6 +216,42 @@ def test_mai_multi_martori_dau_un_loc_mai_precis(client):
     assert location.rssi_meters(-59) == 1.0 and location.rssi_meters(None) == 10.0
 
 
+def test_demo_locul_de_departe_ajunge_pe_harta_festivalului(client, monkeypatch):
+    monkeypatch.setenv("WAVEZ_DEMO_RELOCATE", "1")
+    monkeypatch.setattr(location, "_anchor", None)
+    a, ua = account()
+    b, ub = account()
+    group_of(a, b)
+    share(a)
+    share(b)
+    buc = {"lat": 44.4400, "lng": 26.0500}                                # București, departe de orice zonă
+    a.post("/api/me/location", json=buc)
+    b.post("/api/me/location", json={"lat": buc["lat"] + 0.00045, "lng": buc["lng"]})   # ~50 m spre nord
+    pa, pb = person(b, ua)["place"], person(a, ub)["place"]
+    assert pa["zone"] == location.RELOCATE_TARGET
+    assert 40 < location._meters(pa["lat"], pa["lng"], pb["lat"], pb["lng"]) < 60   # aceeași distanță între ei
+    monkeypatch.setenv("WAVEZ_DEMO_RELOCATE", "0")
+    monkeypatch.setattr(location, "_anchor", None)
+    assert location.relocate(buc["lat"], buc["lng"]) == (buc["lat"], buc["lng"])     # oprit: locul rămâne
+
+
+def test_demo_conturile_din_drum_au_zona_lor_si_il_aduc_pe_cel_auzit(client, monkeypatch):
+    monkeypatch.setenv("WAVEZ_DEMO_RELOCATE", "1")
+    lost, ul = account()
+    hearer, uh = account()
+    group_of(lost, hearer)
+    monkeypatch.setattr(location, "DEMO_ZONES", {uh["email"].lower(): "faleza"})
+    monkeypatch.setattr(location, "_demo_ids", {})
+    code = share(lost)["beacons"][0]
+    share(hearer)
+    buc = {"lat": 44.4400, "lng": 26.0500}
+    hearer.post("/api/me/location", json=buc)
+    assert person(lost, uh)["place"]["zone"] == "faleza"                # zona fixă a contului de demo
+    hearer.post("/api/location/sightings", json={"codes": [code], "rssi": [-60], **buc})
+    place = person(hearer, ul)["place"]
+    assert place["zone"] == "faleza" and place["source"] == "relay"     # cel auzit apare lângă cel care l-a auzit
+
+
 def test_codul_nu_merge_fara_acord_si_nici_pe_propriul_cont(client):
     a, ua = account()
     b, _ = account()
