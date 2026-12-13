@@ -16,7 +16,7 @@ import {
 } from '../../api/merch'
 import { useAuth } from '../../state/AuthContext'
 import { Badge, Button, Card, cn, Input, Select } from '../ui'
-import { autoCrop, cropToDataUrl, exportDesign, fitCrop, loadDesignFonts, PALETTES, renderDesign, type DesignSpec } from './design'
+import { autoCrop, cropToDataUrl, exportDesign, fitCrop, loadDesignFonts, PALETTES, renderDesign, STYLE_LABEL, type DesignSpec } from './design'
 import { demoMoments } from './moments'
 import TeeThumb from './TeeThumb'
 // Clipul oficial Beach, Please! (Ian x Azteca), servit de noi; sursa e în ./media/SURSA.md
@@ -185,6 +185,8 @@ export default function LiveCapture({ options, onSent }: { options: MerchOptions
   const [product, setProduct] = useState<MerchProduct>('tricou')
   const [color, setColor] = useState('negru')
   const [maxMoments, setMaxMoments] = useState(3)
+  // stilul ales de om; „ai” lasă alegerea la Claude
+  const [look, setLook] = useState<MerchStyle | 'ai'>('bootleg')
 
   const [running, setRunning] = useState(false)
   const [startError, setStartError] = useState<string | null>(null)
@@ -218,8 +220,8 @@ export default function LiveCapture({ options, onSent }: { options: MerchOptions
   useEffect(() => () => stop(), [])   // eslint-disable-line react-hooks/exhaustive-deps
 
   // config citit de procesare la momentul în care rulează, fără să repornim captura
-  const cfg = useRef({ artist, artistName, textMode, slogan, product, color, maxMoments })
-  useEffect(() => { cfg.current = { artist, artistName, textMode, slogan, product, color, maxMoments } }, [artist, artistName, textMode, slogan, product, color, maxMoments])
+  const cfg = useRef({ artist, artistName, textMode, slogan, product, color, maxMoments, look })
+  useEffect(() => { cfg.current = { artist, artistName, textMode, slogan, product, color, maxMoments, look } }, [artist, artistName, textMode, slogan, product, color, maxMoments, look])
 
   function stop() {
     runningRef.current = false
@@ -316,7 +318,7 @@ export default function LiveCapture({ options, onSent }: { options: MerchOptions
   }
 
   async function makeDesign(c: Candidate) {
-    const { artist: slug, artistName: name, textMode: mode, slogan: sl, product: prod, color: col } = cfg.current
+    const { artist: slug, artistName: name, textMode: mode, slogan: sl, product: prod, color: col, look: chosen } = cfg.current
     const at = hhmm(c.at)
     setWorking(`Claude se uită la cadrul de la ${at}…`)
     const small = document.createElement('canvas')
@@ -351,6 +353,7 @@ export default function LiveCapture({ options, onSent }: { options: MerchOptions
       say('Analiza AI nu a mers pe cadrul ăsta. Decupez automat.', 'warn')
     }
     crop ??= autoCrop(c.frame)
+    if (chosen !== 'ai') style = chosen
     kept.current.push(c.print)
     say(viaClaude ? `Moment prins la ${at}: ${subject ?? 'artistul pe scenă'} (nota ${Math.round(c.score * 100)}).` : `Moment prins la ${at} (nota ${Math.round(c.score * 100)}).`, 'ok')
 
@@ -368,8 +371,8 @@ export default function LiveCapture({ options, onSent }: { options: MerchOptions
     const text = (mode === 'nume' ? name : mode === 'slogan' ? sl.trim() : headline ?? name).slice(0, 24)
     const subtitle = mode === 'nume' ? `LIVE ${c.at.toLocaleDateString('ro-RO')}` : name
     const spec: DesignSpec = {
-      photo: c.frame, crop, style, palette, shape: ai ? 'none' : 'arc', intensity: 0.65, seed: count.current + 1, ai,
-      text, textPos: 'top', textFx: style === 'neon' || style === 'chrome' ? 'neon' : 'solid', font: 'anton',
+      photo: c.frame, crop, style, palette, shape: ai ? 'none' : style === 'bootleg' ? 'fade' : 'arc', intensity: 0.65, seed: count.current + 1, ai,
+      text, textPos: style === 'bootleg' ? 'bottom' : 'top', textFx: style === 'neon' || style === 'chrome' ? 'neon' : 'solid', font: 'anton',
       textColor: lightest(palette), subtitle,
     }
     const canvas = document.createElement('canvas')
@@ -525,6 +528,8 @@ export default function LiveCapture({ options, onSent }: { options: MerchOptions
             options={options.products.map((p) => ({ value: p.id, label: p.name }))} />
           <Select label="Culoarea" value={color} onChange={(e) => setColor(e.target.value)}
             options={options.colors.map((c) => ({ value: c.id, label: c.name }))} />
+          <Select label="Stilul printului" value={look} onChange={(e) => setLook(e.target.value as MerchStyle | 'ai')}
+            options={[{ value: 'ai', label: 'Ales de AI' }, ...options.styles.map((st) => ({ value: st, label: STYLE_LABEL[st] ?? st }))]} className="col-span-2" />
           <Select label="Câte momente" value={String(maxMoments)} onChange={(e) => setMaxMoments(Number(e.target.value))}
             options={[2, 3, 4, 6].map((n) => ({ value: String(n), label: `${n} momente` }))} className="col-span-2" />
         </fieldset>

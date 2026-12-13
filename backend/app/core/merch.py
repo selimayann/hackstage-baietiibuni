@@ -45,7 +45,7 @@ COLORS: dict[str, dict] = {
     "ocean": {"name": "Ocean", "hex": "#1f3a5a"},
 }
 SIZES = ("XS", "S", "M", "L", "XL", "XXL")
-STYLES = ("neon", "halftone", "duotone", "chrome", "grunge", "poster")
+STYLES = ("neon", "halftone", "duotone", "chrome", "grunge", "poster", "bootleg")
 STATUSES = ("private", "pending", "public", "rejected")
 
 ARTIST_SHARE = 0.15          # partea artistului din prețul unui produs cu designul aprobat de el
@@ -238,6 +238,9 @@ STYLE_PROMPTS = {
     "chrome": "liquid chrome and holographic highlights, Y2K rave flyer aesthetic",
     "grunge": "distressed grunge screen print, rough ink texture, vintage band tee",
     "poster": "flat vector illustration with posterized shapes, clean bold outlines",
+    "bootleg": ("1990s bootleg rap tee: airbrushed, realistic portrait with warm golden skin tones and a soft glow, "
+                "smoky blue collage behind with faded ghost copies of the performer, rich saturated vintage "
+                "screen print meant for a black cotton tee"),
 }
 MAX_STYLIZE_PER_DAY = 8
 STYLIZE_COLLECTION = "core.merch.stylize"

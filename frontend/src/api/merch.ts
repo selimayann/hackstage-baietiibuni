@@ -2,7 +2,7 @@
 // Plățile sunt SIMULATE, din portofelul de festival. Contract: backend/app/core/merch.py.
 import { api } from './client'
 
-export type MerchStyle = 'neon' | 'halftone' | 'duotone' | 'chrome' | 'grunge' | 'poster'
+export type MerchStyle = 'neon' | 'halftone' | 'duotone' | 'chrome' | 'grunge' | 'poster' | 'bootleg'
 export type MerchProduct = 'tricou' | 'hanorac'
 export type MerchStatus = 'private' | 'pending' | 'public' | 'rejected'
 
