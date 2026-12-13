@@ -123,6 +123,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-13 | `backend/app/buses/{bookings,live,routes}.py`, `tests/test_buses.py`, `components/drum/{BusMap,DriverMode,busApi,drum.css}`, `pages/drum/Buses.tsx` | Autobuze: cât e de plin fiecare autobuz (inel colorat pe hartă și eticheta cu scaune rezervate, în picioare și nerezervați urcați), aceeași ocupare în modul șofer, pasagerii din coș în lista șoferului, harta mare (pe PC pe toată lățimea, pe telefon mai înaltă) | da |
 | 2026-12-13 | `core/staff.py`, `core/bus.py`, `backend/app/buses/{store,bookings,routes}.py`, `tests/test_buses.py` | Autobuze, partea rămasă la nucleu: schița șoferului citește și biletele din coș (și nerezervații scanați pe cursa lui), iar regulile primesc coșul, deci limitele pe cont (6 pe plecare, 20 pe zi) se aplică și prin coș (#313) | da |
 | 2026-12-13 | `pages/assistant/Helios.tsx` | #322: pe /zirka, biletele și prietenii se salvează pentru offline doar pentru un cont logat (vizitatorul nu mai primește 401) | da |
+| 2026-12-13 | `components/drum/{fullscreen.tsx,BusMap.tsx}`, `components/places/{MapScroller,FestivalMap}.tsx`, `components/places/map3d/Explorer.tsx` | Hărțile pe tot ecranul: autobuzele, „Plan și rute” (toate planetele) și harta 3D, cu același buton; harta acoperă pagina (merge și pe iPhone) și, unde se poate, ecranul complet al browserului; planul se rotește orizontal pe Android, iar pe iPhone apare „Rotește telefonul” | da |
 
 ## Alex
 

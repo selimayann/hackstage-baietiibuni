@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react'
 import { cn } from '../ui'
 import './map.css'
+import { FULL_CLASS, FullscreenButton, RotateHint, useMapFullscreen } from '../drum/fullscreen'
 
 interface Props {
   label: string
@@ -15,6 +16,8 @@ interface Props {
   zoom?: number
   onZoom?: (zoom: number) => void
   children: ReactNode
+  /** butonul „pe tot ecranul” (Robert); `landscape`: planul e lat, pe telefon se rotește orizontal */
+  fullscreen?: { landscape?: boolean }
 }
 
 const ZOOMS = [1, 1.7, 2.8, 4.2]
@@ -23,7 +26,7 @@ const ZOOMS = [1, 1.7, 2.8, 4.2]
  * Cadrul hărților desenate. Pe telefon desenul e mai lat decât ecranul: marginile estompate și săgețile
  * arată că mai e hartă în stânga și în dreapta.
  */
-export default function MapScroller({ label, focus, minWidth, reveal, zoom = 1, onZoom, children }: Props) {
+export default function MapScroller({ label, focus, minWidth, reveal, zoom = 1, onZoom, children, fullscreen }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [more, setMore] = useState({ left: false, right: false })
 
@@ -84,13 +87,16 @@ export default function MapScroller({ label, focus, minWidth, reveal, zoom = 1, 
     box.current?.scrollBy({ left: direction * box.current.clientWidth * 0.7, behavior: smooth ? 'smooth' : 'auto' })
   }
 
+  // pe tot ecranul (Robert): harta acoperă pagina, cadrul ia toată înălțimea, iar la zoom 1 planul umple ecranul
+  const fs = useMapFullscreen<HTMLDivElement>({ landscape: fullscreen?.landscape })
+  const full = !!fullscreen && fs.full
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-line">
+    <div ref={fs.ref} className={cn('relative overflow-hidden', full ? cn(FULL_CLASS, 'flex flex-col') : 'rounded-3xl border border-line')}>
       <div
         ref={box}
         role="group"
         aria-label={label}
-        style={{ height }}
+        style={full ? undefined : { height }}
         onPointerDown={(e) => { if (e.pointerType === 'mouse' && e.button === 0 && box.current) drag.current = { x: e.clientX, y: e.clientY, left: box.current.scrollLeft, top: box.current.scrollTop, moved: false } }}
         onPointerMove={(e) => {
           const d = drag.current
@@ -101,18 +107,23 @@ export default function MapScroller({ label, focus, minWidth, reveal, zoom = 1, 
         }}
         onClickCapture={(e) => { if (drag.current?.moved) e.stopPropagation(); drag.current = null }}
         onDragStart={(e) => e.preventDefault()}
-        className={cn('scroll-mt-20 scroll-mb-20 overflow-auto select-none [scrollbar-width:none]', zoom > 1 && 'cursor-grab active:cursor-grabbing')}
+        className={cn('scroll-mt-20 scroll-mb-20 overflow-auto select-none [scrollbar-width:none]', full && 'min-h-0 flex-1', zoom > 1 && 'cursor-grab active:cursor-grabbing')}
       >
-        <div className={zoom === 1 ? minWidth : undefined} style={zoom > 1 ? { width: `max(${zoom * 100}%, ${zoom * 760}px)` } : undefined}>
+        <div className={zoom === 1 && !full ? minWidth : undefined}
+          style={zoom > 1 ? { width: `max(${zoom * 100}%, ${zoom * 760}px)` } : full ? { width: 'max(100%, calc(100dvh * 1.5625))' } : undefined}>
           <div className="relative isolate aspect-[1000/640] overflow-hidden">{children}</div>
         </div>
       </div>
       {more.left && <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-linear-to-r from-canvas to-transparent" />}
       {more.right && <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l from-canvas to-transparent" />}
-      {onZoom && (
+      {fullscreen && fs.rotate && <RotateHint />}
+      {(onZoom || fullscreen) && (
         <div className="absolute right-3 top-3 z-10 flex flex-col gap-2">
+          {fullscreen && <FullscreenButton full={full} onClick={fs.toggle} />}
+          {onZoom && <>
           <Arrow label="Apropie harta" disabled={zoom === ZOOMS[ZOOMS.length - 1]} onClick={() => step(1)}><Plus aria-hidden className="size-5" /></Arrow>
           <Arrow label="Depărtează harta" disabled={zoom === 1} onClick={() => step(-1)}><Minus aria-hidden className="size-5" /></Arrow>
+          </>}
         </div>
       )}
       {(more.left || more.right) && zoom === 1 && (
