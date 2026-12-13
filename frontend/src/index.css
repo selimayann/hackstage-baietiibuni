@@ -663,3 +663,12 @@ h3 {
 html[data-menu='open'] .helios-dock {
   display: none;
 }
+
+/* „Ține apăsat ca să vorbești” (bula lui Helios, butonul mare de pe /zirka): cât ține degetul, telefonul nu derulează,
+   nu selectează și nu deschide meniul de copiere; altfel o mișcare mică anula atingerea și tăia microfonul */
+[data-ptt] {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
