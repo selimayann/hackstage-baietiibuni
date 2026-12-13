@@ -242,7 +242,7 @@ export const MODEL_CREDITS: Partial<Record<MerchProduct, { title: string; author
 
 /** Cum stă fiecare model: rotația până când fața privește spre cameră și unde e pieptul (fracții din înălțime/lățime). */
 const MODEL_FIT: Record<MerchProduct, { rotY: number; chestY: number; printW: number }> = {
-  tricou: { rotY: 0, chestY: 0.57, printW: 0.4 },
+  tricou: { rotY: 0, chestY: 0.51, printW: 0.4 },
   hanorac: { rotY: 0, chestY: 0.6, printW: 0.36 },
 }
 
