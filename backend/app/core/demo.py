@@ -18,6 +18,9 @@ from app.core.store import store
 
 DOMAIN = "wavez.demo"
 DEMO_ARTIST = "luna-valcu"
+# Fiecare cont de artist și artistul lui. Contul lui Ian e o simulare pentru demo (nu e contul lui real): cu el
+# aprobăm merch-ul făcut din reluarea concertului IAN de la Beach, Please! („Captură live”).
+ARTIST_OF = {f"artist@{DOMAIN}": DEMO_ARTIST, f"ian@{DOMAIN}": "ian"}
 DEMO_TICKET = "LV0710-GA"   # bilet simplu, fără alegeri, la un concert care n-a avut loc încă
 DEMO_RESALE_PRICE = 45.0    # sub prețul plătit (59 lei + taxe)
 
@@ -29,6 +32,7 @@ ACCOUNTS = [
     (f"andrei@{DOMAIN}", "Andrei", "Ionescu", "fan", "2011-08-20", "ro", "RO", ("Andrei", 1, "A1B2C3D4")),
     (f"lena@{DOMAIN}", "Lena", "Fischer", "fan", "2001-01-27", "de", "DE", None),
     (f"artist@{DOMAIN}", "Luna", "Vâlcu", "artist", "1995-06-15", "ro", "RO", None),
+    (f"ian@{DOMAIN}", "Ian", "(demo)", "artist", "1995-01-01", "ro", "RO", None),
     (f"organizator@{DOMAIN}", "Radu", "Stan", "organizer", "1988-02-10", "ro", "RO", None),
     # drumul (#276): același cont e șoferul de autobuz (rolul `driver`, „Modul șofer” al lui Robert) și șoferul
     # NIBIRU Certified din carpooling (core/carpool.py); Dan e fanul care ia oameni în mașina lui
@@ -45,6 +49,7 @@ PROFILES = {
     f"andrei@{DOMAIN}": ("child", "Copil", "Andrei are sub 18 ani: cont protejat, fără alcool în portofel, legat de mama lui."),
     f"ioana@{DOMAIN}": ("adult", "Adult", "Ioana e fan: puncte, presale, gașca de prieteni pe hartă."),
     f"artist@{DOMAIN}": ("artist", "Artist", "Contul de artist al demo-ului: studioul, postările și abonații din pagina artistului."),
+    f"ian@{DOMAIN}": ("artist", "Artist: Ian (simulare)", "Simulăm contul lui Ian: aprobă merch-ul făcut de AI din concertul lui de la Beach, Please!."),
     f"organizator@{DOMAIN}": ("organizer", "Organizator (admin)", "Radu organizează: reducerile, poarta și editorul de planete."),
     f"sofer@{DOMAIN}": ("driver", "Șofer", "Mihai e șofer: conduce autobuzul festivalului și face curse NIBIRU Certified, cu tarif fix din parcare."),
 }
@@ -84,7 +89,7 @@ def seed() -> list[str]:
             fields = {
                 "first_name": first, "last_name": last, "role": role, "birth_date": born, "language": lang,
                 "country": country, "verified": True,
-                "artist_slug": DEMO_ARTIST if role == "artist" and DEMO_ARTIST in store.artists else None,
+                "artist_slug": ARTIST_OF.get(email) if role == "artist" and ARTIST_OF.get(email) in store.artists else None,
             }
             row = conn.execute(select(db.users).where(db.users.c.email == email)).mappings().first()
             if row:

@@ -442,7 +442,7 @@ def test_conturile_de_demo(monkeypatch):
     assert demo.seed() == []  # fără parolă nu se creează nimic
     monkeypatch.setenv("DEMO_PASSWORD", "parola-de-demo-1")
     emails = demo.seed()
-    assert len(emails) == 8 and demo.seed() == emails  # a doua rulare nu dublează nimic
+    assert len(emails) == 9 and demo.seed() == emails  # a doua rulare nu dublează nimic (al 9-lea: Ian, simulare pentru merch)
 
     def login(name):
         c = TestClient(app)
