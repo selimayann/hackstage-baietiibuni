@@ -1,0 +1,539 @@
+// Owner: Alex (#270, #281). „Captură live”: un AI urmărește live-ul unui concert și face singur merch din el.
+// 1. Sursa: tab-ul sau ecranul pe care rulează transmisiunea (NIBIRU, Beach, Please! sau orice concert live), un
+//    fișier video sau live-ul demo desenat de noi. Totul rulează în browser: serverul nu descarcă nicio transmisiune.
+// 2. La 2 secunde luăm un cadru și îl notăm local (lumină, culoare, contrast, cât de mult s-a schimbat scena).
+// 3. Cel mai bun cadru din fiecare fereastră pleacă la Claude (`/merch/analyze`): găsește artistul, decupajul,
+//    stilul și culorile, și sare cadrele nepotrivite.
+// 4. OpenAI (`/merch/stylize`, dacă e pornit) redesenează decupajul ca grafică de tricou; altfel, efectele din
+//    aplicație. Peste el punem numele artistului, sloganul scris de artist sau textul propus de AI.
+// 5. Modelul ajunge la artist (`pending`), care alege din contul lui ce păstrează la vânzare.
+import { Clapperboard, Film, MonitorPlay, Radio, Sparkles, Square, Wand2 } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ApiError } from '../../api/client'
+import {
+  analyzeMerchPhoto, createMerchDesign, stylizeMerch,
+  type CropBox, type MerchDesign, type MerchOptions, type MerchProduct, type MerchStyle,
+} from '../../api/merch'
+import { useAuth } from '../../state/AuthContext'
+import { Badge, Button, Card, cn, Input, Select } from '../ui'
+import { autoCrop, cropToDataUrl, exportDesign, fitCrop, loadDesignFonts, PALETTES, renderDesign, type DesignSpec } from './design'
+import { demoMoments } from './moments'
+import TeeThumb from './TeeThumb'
+
+type Source = 'demo' | 'ecran' | 'fisier'
+type TextMode = 'nume' | 'slogan' | 'ai'
+
+const SAMPLE_MS = 2000       // cât de des luăm un cadru
+const WINDOW_MS = 12000      // cât de des trimitem cel mai bun cadru la Claude (limita serverului: 6 pe minut)
+const WORK_MAX = 1600        // latura lungă a cadrului din care facem printul
+const ANALYZE_MAX = 1024     // latura lungă a copiei trimise la Claude
+const MIN_SCORE = 0.12       // sub atât, cadrul e prea întunecat sau prea șters (concertele sunt întunecate)
+const MIN_DIFF = 0.036       // cât de diferită trebuie să fie amprenta (8x5 culori) de un moment deja prins
+
+interface Candidate { frame: HTMLCanvasElement; print: Float32Array; score: number; at: Date }
+interface Made { id: string; title: string; image: string; ai: boolean; note: string }
+interface LogLine { id: number; at: string; text: string; tone: 'muted' | 'ok' | 'warn' }
+
+const hhmm = (d: Date) => d.toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+
+/** Cadrul curent al sursei, la cel mult `max` pixeli pe latura lungă. */
+function grab(video: HTMLVideoElement, max: number): HTMLCanvasElement | null {
+  const w = video.videoWidth, h = video.videoHeight
+  if (!w || !h) return null
+  const k = Math.min(1, max / Math.max(w, h))
+  const c = document.createElement('canvas')
+  c.width = Math.round(w * k)
+  c.height = Math.round(h * k)
+  const ctx = c.getContext('2d')!
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(video, 0, 0, c.width, c.height)
+  return c
+}
+
+/** Amprenta cadrului: 8x5 culori. Rezistă la mișcarea camerei, dar deosebește momentele (măsurat pe live-ul demo). */
+function fingerprint(frame: HTMLCanvasElement): Float32Array {
+  const c = document.createElement('canvas')
+  c.width = 8
+  c.height = 5
+  const ctx = c.getContext('2d', { willReadFrequently: true })!
+  ctx.drawImage(frame, 0, 0, 8, 5)
+  const { data } = ctx.getImageData(0, 0, 8, 5)
+  const out = new Float32Array(8 * 5 * 3)
+  for (let i = 0; i < 40; i++) for (let k = 0; k < 3; k++) out[i * 3 + k] = data[i * 4 + k] / 255
+  return out
+}
+
+/** Nota locală a cadrului (0..1) și o miniatură în tonuri de gri, ca să vedem cât s-a schimbat scena. */
+function scoreFrame(frame: HTMLCanvasElement, prev: Float32Array | null): { score: number; thumb: Float32Array } {
+  const W = 48, H = 27
+  const c = document.createElement('canvas')
+  c.width = W
+  c.height = H
+  const ctx = c.getContext('2d', { willReadFrequently: true })!
+  ctx.drawImage(frame, 0, 0, W, H)
+  const { data } = ctx.getImageData(0, 0, W, H)
+  const thumb = new Float32Array(W * H)
+  let sum = 0, sum2 = 0, sat = 0, hi = 0
+  for (let i = 0; i < W * H; i++) {
+    const r = data[i * 4] / 255, g = data[i * 4 + 1] / 255, b = data[i * 4 + 2] / 255
+    const l = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    thumb[i] = l
+    sum += l
+    sum2 += l * l
+    sat += Math.max(r, g, b) - Math.min(r, g, b)
+    if (l > 0.75) hi++
+  }
+  const n = W * H
+  const mean = sum / n
+  const contrast = Math.sqrt(Math.max(0, sum2 / n - mean * mean))
+  const color = sat / n
+  const lights = Math.min(1, (hi / n) * 8)
+  const change = prev ? diff(thumb, prev) : 0
+  // ecran negru sau alb complet: nu e un moment
+  if (mean < 0.06 || mean > 0.94) return { score: 0, thumb }
+  const k = (v: number) => Math.min(1, v)
+  const score = k(contrast * 3) * 0.4 + k(color * 3) * 0.3 + lights * 0.2 + k(change * 4) * 0.1
+  return { score, thumb }
+}
+
+function diff(a: Float32Array, b: Float32Array) {
+  let d = 0
+  for (let i = 0; i < a.length; i++) d += Math.abs(a[i] - b[i])
+  return d / a.length
+}
+
+/** Cea mai deschisă culoare din paletă, ca textul să se vadă pe tricoul închis. */
+function lightest(palette: string[]): string {
+  const lum = (hex: string) => {
+    const n = parseInt(hex.replace('#', '').padEnd(6, '0').slice(0, 6), 16)
+    return 0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)
+  }
+  const best = [...palette].sort((a, b) => lum(b) - lum(a))[0]
+  return best && lum(best) > 150 ? best : '#f3f1ea'
+}
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => resolve(img)
+    img.onerror = () => reject(new Error('Nu am putut citi imaginea.'))
+    img.src = src
+  })
+}
+
+/** Live-ul demo: cadrele desenate de noi (`moments.ts`), cu mișcare de cameră, lumini și pauze întunecate între piese. */
+async function demoStream(artist: { slug: string; name: string }): Promise<{ stream: MediaStream; stop: () => void }> {
+  const frames = await Promise.all(demoMoments(artist).map((m) => loadImage(m.image)))
+  const c = document.createElement('canvas')
+  c.width = 1280
+  c.height = 720
+  const ctx = c.getContext('2d')!
+  const SHOT = 7000, GAP = 1600
+  const t0 = performance.now()
+  let raf = 0
+  const draw = () => {
+    const t = performance.now() - t0
+    const k = Math.floor(t / (SHOT + GAP))
+    const local = t - k * (SHOT + GAP)
+    const img = frames[k % frames.length]
+    ctx.fillStyle = '#05040a'
+    ctx.fillRect(0, 0, c.width, c.height)
+    if (local < SHOT) {
+      const p = local / SHOT
+      const z = 1.05 + 0.12 * p
+      const w = c.width * z, h = c.height * z
+      ctx.globalAlpha = Math.min(1, local / 500, (SHOT - local) / 500)
+      ctx.drawImage(img, (c.width - w) / 2 - 30 * p, (c.height - h) / 2 - 12 * p, w, h)
+      // reflectoare care trec peste scenă
+      const sx = c.width * (0.5 + 0.4 * Math.sin(t / 900))
+      const g = ctx.createRadialGradient(sx, 0, 10, sx, 0, 520)
+      g.addColorStop(0, 'rgba(255,255,255,0.28)')
+      g.addColorStop(1, 'rgba(255,255,255,0)')
+      ctx.fillStyle = g
+      ctx.fillRect(0, 0, c.width, c.height)
+      ctx.globalAlpha = 1
+    }
+    ctx.fillStyle = 'rgba(0,0,0,0.55)'
+    ctx.fillRect(c.width - 214, 24, 190, 44)
+    ctx.fillStyle = '#ff3355'
+    ctx.beginPath()
+    ctx.arc(c.width - 190, 46, 8, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = '#fff'
+    ctx.font = '700 22px system-ui, sans-serif'
+    ctx.fillText('LIVE · DEMO', c.width - 174, 54)
+    raf = requestAnimationFrame(draw)
+  }
+  draw()
+  const stream = c.captureStream(15)
+  return { stream, stop: () => { cancelAnimationFrame(raf); stream.getTracks().forEach((t) => t.stop()) } }
+}
+
+export default function LiveCapture({ options, onSent }: { options: MerchOptions; onSent?: () => void }) {
+  const { user } = useAuth()
+  const isArtist = user?.role === 'artist'
+  const [artist, setArtist] = useState(isArtist ? user?.artist_slug ?? '' : '')
+  const [source, setSource] = useState<Source>('demo')
+  const [file, setFile] = useState<File | null>(null)
+  const [textMode, setTextMode] = useState<TextMode>('nume')
+  const [slogan, setSlogan] = useState('')
+  const [product, setProduct] = useState<MerchProduct>('tricou')
+  const [color, setColor] = useState('negru')
+  const [maxMoments, setMaxMoments] = useState(3)
+
+  const [running, setRunning] = useState(false)
+  const [startError, setStartError] = useState<string | null>(null)
+  const [seen, setSeen] = useState(0)
+  const [best, setBest] = useState<number | null>(null)
+  const [working, setWorking] = useState<string | null>(null)
+  const [made, setMade] = useState<Made[]>([])
+  const [log, setLog] = useState<LogLine[]>([])
+
+  const video = useRef<HTMLVideoElement>(null)
+  const stopSource = useRef<(() => void) | null>(null)
+  const timers = useRef<number[]>([])
+  const pool = useRef<Candidate[]>([])
+  const kept = useRef<Float32Array[]>([])
+  const prevThumb = useRef<Float32Array | null>(null)
+  const busy = useRef(false)
+  const count = useRef(0)
+  const logId = useRef(0)
+  const runningRef = useRef(false)
+
+  const artistObj = options.artists.find((a) => a.slug === artist)
+  const artistName = artistObj?.name ?? ''
+  const colorHex = options.colors.find((c) => c.id === color)?.hex ?? '#141414'
+  const textMissing = textMode === 'slogan' && !slogan.trim()
+  const missing = !artist ? 'Alege artistul de pe scenă.' : textMissing ? 'Scrie sloganul artistului.' : source === 'fisier' && !file ? 'Alege fișierul video.' : null
+
+  const say = (text: string, tone: LogLine['tone'] = 'muted') =>
+    setLog((l) => [{ id: ++logId.current, at: hhmm(new Date()), text, tone }, ...l].slice(0, 40))
+
+  useEffect(() => { void loadDesignFonts() }, [])
+  useEffect(() => () => stop(), [])   // eslint-disable-line react-hooks/exhaustive-deps
+
+  // config citit de procesare la momentul în care rulează, fără să repornim captura
+  const cfg = useRef({ artist, artistName, textMode, slogan, product, color, maxMoments })
+  useEffect(() => { cfg.current = { artist, artistName, textMode, slogan, product, color, maxMoments } }, [artist, artistName, textMode, slogan, product, color, maxMoments])
+
+  function stop() {
+    runningRef.current = false
+    timers.current.forEach((t) => clearInterval(t))
+    timers.current = []
+    stopSource.current?.()
+    stopSource.current = null
+    if (video.current) {
+      video.current.pause()
+      video.current.srcObject = null
+      video.current.removeAttribute('src')
+    }
+    setRunning(false)
+  }
+
+  async function start() {
+    if (missing || !artistObj) return
+    setStartError(null)
+    const v = video.current!
+    try {
+      if (source === 'demo') {
+        const d = await demoStream(artistObj)
+        v.srcObject = d.stream
+        stopSource.current = d.stop
+      } else if (source === 'ecran') {
+        if (!navigator.mediaDevices?.getDisplayMedia) throw new Error('Browserul tău nu poate captura ecranul. Încearcă Chrome sau Edge pe calculator.')
+        const s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 15 }, audio: false })
+        v.srcObject = s
+        s.getVideoTracks()[0]?.addEventListener('ended', () => { say('Partajarea ecranului s-a oprit.', 'warn'); stop() })
+        stopSource.current = () => s.getTracks().forEach((t) => t.stop())
+      } else if (file) {
+        const url = URL.createObjectURL(file)
+        v.src = url
+        v.loop = true
+        stopSource.current = () => URL.revokeObjectURL(url)
+      }
+      v.muted = true
+      await v.play()
+    } catch (e) {
+      stop()
+      const denied = e instanceof DOMException && e.name === 'NotAllowedError'
+      setStartError(denied ? 'Nu ai ales ce să partajezi. Apasă din nou și alege tab-ul cu live-ul.' : e instanceof Error ? e.message : 'Nu am putut porni sursa.')
+      return
+    }
+    pool.current = []
+    kept.current = []
+    prevThumb.current = null
+    count.current = 0
+    setSeen(0)
+    setBest(null)
+    setMade([])
+    runningRef.current = true
+    setRunning(true)
+    say(`Urmăresc live-ul cu ${artistObj.name}. Caut cel mult ${maxMoments} momente.`, 'ok')
+    timers.current.push(window.setInterval(sample, SAMPLE_MS), window.setInterval(() => void pick(), WINDOW_MS))
+  }
+
+  function sample() {
+    const v = video.current
+    if (!v || !runningRef.current) return
+    const frame = grab(v, WORK_MAX)
+    if (!frame) return
+    const { score, thumb } = scoreFrame(frame, prevThumb.current)
+    prevThumb.current = thumb
+    setSeen((n) => n + 1)
+    setBest((b) => Math.max(b ?? 0, score))
+    if (score < MIN_SCORE) return
+    const print = fingerprint(frame)
+    if (kept.current.some((k) => diff(k, print) < MIN_DIFF)) return
+    pool.current.push({ frame, print, score, at: new Date() })
+    pool.current.sort((a, b) => b.score - a.score)
+    pool.current.length = Math.min(pool.current.length, 4)
+  }
+
+  async function pick() {
+    if (busy.current || !runningRef.current) return
+    const c = pool.current.shift()
+    pool.current = []
+    if (!c) return
+    busy.current = true
+    try {
+      await makeDesign(c)
+    } finally {
+      busy.current = false
+      if (count.current >= cfg.current.maxMoments && runningRef.current) {
+        say(`Gata: am prins ${count.current} momente. Le găsește artistul la „Propuse de AI”.`, 'ok')
+        stop()
+      }
+    }
+  }
+
+  async function makeDesign(c: Candidate) {
+    const { artist: slug, artistName: name, textMode: mode, slogan: sl, product: prod, color: col } = cfg.current
+    const at = hhmm(c.at)
+    setWorking(`Claude se uită la cadrul de la ${at}…`)
+    const small = document.createElement('canvas')
+    const k = Math.min(1, ANALYZE_MAX / Math.max(c.frame.width, c.frame.height))
+    small.width = Math.round(c.frame.width * k)
+    small.height = Math.round(c.frame.height * k)
+    small.getContext('2d')!.drawImage(c.frame, 0, 0, small.width, small.height)
+
+    let crop: CropBox | null = null
+    // fără Claude, fiecare moment primește alt stil, ca modelele să nu semene între ele
+    const FALLBACK: MerchStyle[] = ['neon', 'duotone', 'halftone', 'poster', 'chrome', 'grunge']
+    let style: MerchStyle = FALLBACK[count.current % FALLBACK.length]
+    let palette = PALETTES[count.current % PALETTES.length]
+    let headline: string | null = null
+    let subject: string | null = null
+    let viaClaude = false
+    try {
+      const a = await analyzeMerchPhoto({ image: small.toDataURL('image/jpeg', 0.85), width: small.width, height: small.height, artist_slug: slug })
+      if (a.ai && !a.suitable) {
+        say(`Cadrul de la ${at} sărit: ${a.note ?? 'nu e potrivit pentru un print'}`, 'warn')
+        kept.current.push(c.print)   // nu-l mai propunem
+        return
+      }
+      viaClaude = a.ai
+      if (a.crop) crop = fitCrop(a.crop, c.frame.width, c.frame.height)
+      if (a.style) style = a.style
+      if (a.palette.length >= 2) palette = a.palette
+      headline = a.headline
+      subject = a.subject
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 429) { say('Prea multe cadre la Claude într-un minut. Aștept puțin.', 'warn'); return }
+      say('Analiza AI nu a mers pe cadrul ăsta. Decupez automat.', 'warn')
+    }
+    crop ??= autoCrop(c.frame)
+    kept.current.push(c.print)
+    say(viaClaude ? `Moment prins la ${at}: ${subject ?? 'artistul pe scenă'} (nota ${Math.round(c.score * 100)}).` : `Moment prins la ${at} (nota ${Math.round(c.score * 100)}).`, 'ok')
+
+    let ai: HTMLImageElement | null = null
+    if (options.stylize) {
+      setWorking('OpenAI redesenează decupajul ca grafică de tricou…')
+      try {
+        const r = await stylizeMerch({ image: cropToDataUrl(c.frame, crop), style, palette })
+        ai = await loadImage(r.image)
+      } catch (e) {
+        say(`${e instanceof Error ? e.message : 'Stilul AI nu a mers.'} Folosesc efectele din aplicație.`, 'warn')
+      }
+    }
+
+    const text = (mode === 'nume' ? name : mode === 'slogan' ? sl.trim() : headline ?? name).slice(0, 24)
+    const subtitle = mode === 'nume' ? `LIVE ${c.at.toLocaleDateString('ro-RO')}` : name
+    const spec: DesignSpec = {
+      photo: c.frame, crop, style, palette, shape: ai ? 'none' : 'arc', intensity: 0.65, seed: count.current + 1, ai,
+      text, textPos: 'top', textFx: style === 'neon' || style === 'chrome' ? 'neon' : 'solid', font: 'anton',
+      textColor: lightest(palette), subtitle,
+    }
+    const canvas = document.createElement('canvas')
+    renderDesign(spec, canvas)
+    setWorking('Trimit modelul la artist…')
+    try {
+      const title = `${name} · Live ${at}${subject ? `, ${subject}` : ''}`.slice(0, 48)
+      const d: MerchDesign = await createMerchDesign({
+        image: exportDesign(canvas), artist_slug: slug, title, text: text || undefined, style, product: prod, color: col, publish: true,
+      })
+      count.current += 1
+      setMade((m) => [...m, { id: d.id, title: d.title, image: d.image_url, ai: !!ai, note: subject ?? '' }])
+      say(`„${d.title}” a ajuns la ${name}, la „Propuse de AI”.`, 'ok')
+      onSent?.()
+    } catch (e) {
+      say(e instanceof Error ? e.message : 'Nu am putut salva modelul.', 'warn')
+    } finally {
+      setWorking(null)
+    }
+  }
+
+  const sources: [Source, string, typeof Radio][] = useMemo(() => [
+    ['demo', 'Live demo', Clapperboard],
+    ['ecran', 'Tab sau ecran cu live-ul', MonitorPlay],
+    ['fisier', 'Fișier video', Film],
+  ], [])
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:items-start">
+      <div className="space-y-6">
+        <Card padding="none" className="overflow-hidden">
+          <div className="relative aspect-video bg-black">
+            <video ref={video} playsInline muted className="size-full object-contain" aria-label="Live-ul urmărit de AI" />
+            {!running && (
+              <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-white/70">
+                <span><Radio className="mx-auto mb-2 size-8" aria-hidden />Pornește captura ca AI-ul să urmărească live-ul.</span>
+              </div>
+            )}
+            {running && (
+              <span className="absolute left-3 top-3 flex items-center gap-2 rounded-full bg-black/60 px-3 py-1 text-xs font-semibold text-white">
+                <span className="size-2 animate-pulse rounded-full bg-red-500" aria-hidden /> AI-ul urmărește
+              </span>
+            )}
+          </div>
+          <div className="grid grid-cols-3 divide-x divide-line border-t border-line text-center">
+            <div className="p-3"><p className="text-xl font-bold">{seen}</p><p className="text-xs text-muted">cadre văzute</p></div>
+            <div className="p-3"><p className="text-xl font-bold">{best === null ? '–' : Math.round(best * 100)}</p><p className="text-xs text-muted">cea mai bună notă</p></div>
+            <div className="p-3"><p className="text-xl font-bold">{made.length}/{maxMoments}</p><p className="text-xs text-muted">modele trimise</p></div>
+          </div>
+        </Card>
+
+        {working && (
+          <p role="status" className="flex items-center gap-2 rounded-2xl bg-subtle p-3 text-sm text-ink">
+            <Sparkles className="size-4 shrink-0 text-primary" aria-hidden /> {working}
+          </p>
+        )}
+
+        {made.length > 0 && (
+          <section aria-labelledby="modele-live">
+            <h2 id="modele-live" className="mb-3 text-2xl">Modelele făcute din live</h2>
+            <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+              {made.map((m) => (
+                <Card as="li" key={m.id} padding="sm">
+                  <div className="rounded-2xl bg-canvas p-3">
+                    <TeeThumb product={product} color={colorHex} image={m.image} className="mx-auto aspect-[29/34] w-full" label={m.title} />
+                  </div>
+                  <p className="mt-2 px-1 text-sm font-semibold leading-tight">{m.title}</p>
+                  <div className="mt-1 flex flex-wrap gap-1 px-1">
+                    <Badge tone="warning">La artist</Badge>
+                    {m.ai && <Badge tone="primary">OpenAI</Badge>}
+                  </div>
+                </Card>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {log.length > 0 && (
+          <Card padding="md" as="section" aria-label="Ce a făcut AI-ul">
+            <h2 className="mb-2 text-lg">Ce a făcut AI-ul</h2>
+            <ol className="max-h-64 space-y-1 overflow-y-auto text-sm" aria-live="polite">
+              {log.map((l) => (
+                <li key={l.id} className={cn(l.tone === 'ok' ? 'text-ink' : l.tone === 'warn' ? 'text-warning' : 'text-muted')}>
+                  <span className="mr-2 font-mono text-xs text-faint">{l.at}</span>{l.text}
+                </li>
+              ))}
+            </ol>
+          </Card>
+        )}
+      </div>
+
+      <Card padding="lg" className="space-y-5 lg:sticky lg:top-24">
+        <div>
+          <h2 className="text-2xl">Captură live</h2>
+          <p className="mt-1 text-sm text-muted">
+            AI-ul urmărește concertul, prinde momentele bune cu artistul, le decupează și le face modele de tricou.
+            {isArtist ? ' Tu alegi apoi ce păstrezi la vânzare.' : ' Artistul alege apoi ce păstrează la vânzare.'}
+          </p>
+        </div>
+
+        {isArtist ? (
+          <p className="text-sm"><span className="text-muted">Artistul:</span> <span className="font-semibold">{artistName || 'contul tău nu are un artist legat'}</span></p>
+        ) : (
+          <Select label="Artistul de pe scenă" value={artist} placeholder="Alege artistul" disabled={running}
+            onChange={(e) => setArtist(e.target.value)} options={options.artists.map((a) => ({ value: a.slug, label: a.name }))} />
+        )}
+
+        <fieldset disabled={running} className="space-y-2">
+          <legend className="mb-2 text-sm font-semibold text-muted">Sursa</legend>
+          {sources.map(([id, label, Icon]) => (
+            <label key={id} className={cn('flex cursor-pointer items-center gap-3 rounded-2xl p-3 ring-2 ring-inset', source === id ? 'bg-subtle ring-primary' : 'ring-line')}>
+              <input type="radio" name="sursa" value={id} checked={source === id} onChange={() => setSource(id)} className="sr-only" />
+              <Icon className="size-5 shrink-0 text-primary" aria-hidden />
+              <span className="text-sm font-semibold">{label}</span>
+            </label>
+          ))}
+          {source === 'ecran' && (
+            <p className="text-xs text-muted">Deschide live-ul (NIBIRU, Beach, Please!, YouTube Live) într-un tab, apoi alege tab-ul acela când browserul te întreabă ce partajezi.</p>
+          )}
+          {source === 'fisier' && (
+            <input type="file" accept="video/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              className="block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-subtle file:px-4 file:py-2 file:font-semibold" />
+          )}
+          {source === 'demo' && <p className="text-xs text-muted">Un concert desenat de echipa WAVEZ, ca să vezi captura fără transmisiune.</p>}
+        </fieldset>
+
+        <fieldset disabled={running} className="space-y-3">
+          <legend className="mb-2 text-sm font-semibold text-muted">Textul de pe tricou</legend>
+          <div role="radiogroup" aria-label="Textul de pe tricou" className="flex flex-wrap gap-1.5">
+            {([['nume', 'Numele artistului'], ['slogan', isArtist ? 'Sloganul meu' : 'Sloganul artistului'], ['ai', 'Propus de AI']] as [TextMode, string][]).map(([id, label]) => (
+              <button key={id} type="button" role="radio" aria-checked={textMode === id} onClick={() => setTextMode(id)}
+                className={cn('min-h-10 rounded-full px-4 text-sm font-semibold transition', textMode === id ? 'bg-ink text-canvas' : 'bg-subtle hover:bg-line-strong')}>
+                {label}
+              </button>
+            ))}
+          </div>
+          {textMode === 'slogan' && (
+            <Input label={isArtist ? 'Sloganul tău' : 'Sloganul, scris sau aprobat de artist'} value={slogan} maxLength={24}
+              onChange={(e) => setSlogan(e.target.value)} placeholder="de exemplu CÂNTĂM PÂNĂ DIMINEAȚA" />
+          )}
+          {textMode === 'ai' && <p className="text-xs text-muted">Claude propune 1-3 cuvinte despre moment, fără citate puse în gura artistului.</p>}
+        </fieldset>
+
+        <fieldset disabled={running} className="grid grid-cols-2 gap-3">
+          <Select label="Produsul" value={product} onChange={(e) => setProduct(e.target.value as MerchProduct)}
+            options={options.products.map((p) => ({ value: p.id, label: p.name }))} />
+          <Select label="Culoarea" value={color} onChange={(e) => setColor(e.target.value)}
+            options={options.colors.map((c) => ({ value: c.id, label: c.name }))} />
+          <Select label="Câte momente" value={String(maxMoments)} onChange={(e) => setMaxMoments(Number(e.target.value))}
+            options={[2, 3, 4, 6].map((n) => ({ value: String(n), label: `${n} momente` }))} className="col-span-2" />
+        </fieldset>
+
+        <p className="flex items-start gap-2 text-xs text-muted">
+          <Wand2 className="mt-0.5 size-4 shrink-0" aria-hidden />
+          {options.stylize ? 'Claude alege cadrele și decupajul, iar OpenAI le redesenează ca grafică de tricou.' : 'Claude alege cadrele și decupajul. Stilul OpenAI nu e pornit pe server, așa că folosim efectele din aplicație.'}
+        </p>
+
+        {running ? (
+          <Button variant="secondary" className="w-full" onClick={() => { say('Captura oprită.'); stop() }} icon={<Square className="size-4" aria-hidden />}>
+            Oprește captura
+          </Button>
+        ) : (
+          <Button className="w-full" onClick={() => void start()} disabled={!!missing} icon={<Radio className="size-4" aria-hidden />}>
+            Pornește captura
+          </Button>
+        )}
+        {missing && !running && <p className="text-sm text-muted">{missing}</p>}
+        {startError && <p role="alert" className="text-sm text-danger">{startError}</p>}
+        <p className="text-xs text-faint">
+          Transmisiunea rămâne în browserul tău: la server pleacă doar cadrele alese, pentru analiză, și modelele finale.
+          Folosește doar transmisiuni pe care festivalul are dreptul să le folosească.
+        </p>
+      </Card>
+    </div>
+  )
+}
