@@ -270,3 +270,11 @@ def test_plata_esuata_pune_hainele_inapoi_in_stoc():
     org.put("/api/organizer/merch/stock", json={"items": [{"product": "hanorac", "color": "ocean", "size": "XS", "qty": 2}]})
     assert buy(fan, d["id"], product="hanorac", color="ocean", size="XS").status_code == 409   # portofel gol
     assert TestClient(app).get("/api/merch").json()["stock"]["hanorac"]["ocean"]["XS"] == 2
+
+
+def test_verificarea_cadrelor_fara_ai_nu_marcheaza_nimic():
+    c, _ = account()
+    r = c.post("/api/merch/check-frames", json={"images": [IMAGE, IMAGE], "artist_slug": ARTIST})
+    assert r.status_code == 200 and r.json() == {"ai": False, "artist": [None, None]}
+    assert c.post("/api/merch/check-frames", json={"images": [IMAGE] * 9}).status_code == 422
+    assert TestClient(app).post("/api/merch/check-frames", json={"images": [IMAGE]}).status_code == 401

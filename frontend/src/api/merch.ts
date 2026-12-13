@@ -102,6 +102,9 @@ export const getMerchOptions = () => api<MerchOptions>('/merch') // public
 /** cere cont. Poza nu se păstrează. */
 export const analyzeMerchPhoto = (body: { image: string; width: number; height: number; artist_slug?: string; live?: boolean; look?: string }) =>
   api<MerchAnalysis>('/merch/analyze', post(body))
+/** Care cadre de rezervă din live îl arată clar pe artist. Un apel Claude pe moment; fără AI, `artist` e null. */
+export const checkMerchFrames = (body: { images: string[]; artist_slug?: string; look?: string }) =>
+  api<{ ai: boolean; artist: (boolean | null)[] }>('/merch/check-frames', post(body))
 /** cere cont și `MerchOptions.stylize`. Întoarce un PNG/WebP transparent (data URL), nepăstrat pe server. */
 export const stylizeMerch = (body: { image: string; style: MerchStyle; palette: string[] }) =>
   api<{ image: string; style: MerchStyle; left_today: number }>('/merch/stylize', post(body))

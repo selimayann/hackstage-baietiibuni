@@ -70,6 +70,14 @@ class MerchAnalyzeBody(BaseModel):
     look: str | None = Field(None, max_length=160)
 
 
+class MerchCheckBody(BaseModel):
+    """Cadrele de rezervă dintr-un moment din live, micșorate în browser. Nu se păstrează."""
+
+    images: list[str] = Field(min_length=1, max_length=8)
+    artist_slug: str | None = Field(None, max_length=60)
+    look: str | None = Field(None, max_length=160)
+
+
 class MerchStylizeBody(BaseModel):
     """Decupajul (nu toată poza), ca data URL, plus stilul și culorile alese."""
 
@@ -132,6 +140,11 @@ def merch_options():
 @router.post("/merch/analyze")
 def merch_analyze(body: MerchAnalyzeBody, user: dict = Depends(auth.require_user)):
     return merch.analyze(user, body.image, body.width, body.height, body.artist_slug, live=body.live, look=body.look)
+
+
+@router.post("/merch/check-frames")
+def merch_check_frames(body: MerchCheckBody, user: dict = Depends(auth.require_user)):
+    return merch.check_frames(user, body.images, body.artist_slug, body.look)
 
 
 @router.post("/merch/stylize")

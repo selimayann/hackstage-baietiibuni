@@ -52,6 +52,7 @@ RULES: list[tuple[str | re.Pattern, tuple[str, ...], int, int]] = [
     ("/api/checkout", ("POST",), 20, 60),
     # merch (Ayan): analiza pozei apelează Claude cu o imagine; designurile și comenzile scriu în baza de date
     ("/api/merch/analyze", ("POST",), 6, 60),
+    ("/api/merch/check-frames", ("POST",), 6, 60),   # un apel Claude cu până la 8 cadre, o dată pe moment
     ("/api/merch/stylize", ("POST",), 3, 60),   # OpenAI, cea mai scumpă cerere
     ("/api/merch/designs", ("POST", "DELETE"), 20, 60),
     ("/api/merch/orders", ("POST",), 15, 60),

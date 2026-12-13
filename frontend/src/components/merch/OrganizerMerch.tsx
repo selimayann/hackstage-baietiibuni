@@ -7,6 +7,7 @@ import {
   type MerchOptions, type MerchOrganizer, type MerchProduct,
 } from '../../api/merch'
 import { Button, Card, EmptyState, ErrorState, formatRON, Input, Select, Spinner, cn } from '../ui'
+import MerchPreview, { type PreviewItem } from './MerchPreview'
 import TeeThumb from './TeeThumb'
 
 const PRODUCTS: MerchProduct[] = ['tricou', 'hanorac']
@@ -32,6 +33,7 @@ function Queue({ data, options, reload }: { data: MerchOrganizer; options: Merch
   const [busy, setBusy] = useState<string | null>(null)
   const [reasons, setReasons] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
+  const [preview, setPreview] = useState<PreviewItem | null>(null)
   const hex = (id: string) => options.colors.find((c) => c.id === id)?.hex ?? '#141414'
   const priceOf = (slug: string) => data.prices.find((p) => p.artist_slug === slug)
 
@@ -57,7 +59,11 @@ function Queue({ data, options, reload }: { data: MerchOrganizer; options: Merch
             const p = priceOf(d.artist_slug)
             return (
               <Card as="li" key={d.id} padding="sm" className="flex flex-col">
-                <TeeThumb product={d.product} color={hex(d.color)} image={d.image_url} className="aspect-[4/5] w-full rounded-2xl bg-canvas" label={d.title} />
+                <button type="button" className="block w-full overflow-hidden rounded-2xl bg-canvas" aria-label={`Previzualizează ${d.title}`}
+                  onClick={() => setPreview({ title: d.title, image: d.image_url, product: d.product, color: d.color, subtitle: d.artist_name,
+                    prices: p ? { tricou: p.tricou, hanorac: p.hanorac } : d.prices })}>
+                  <TeeThumb product={d.product} color={hex(d.color)} image={d.image_url} className="aspect-[4/5] w-full" label={d.title} />
+                </button>
                 <div className="flex flex-1 flex-col gap-2 px-1.5 pt-3">
                   <p className="font-semibold leading-tight">{d.title}</p>
                   <p className="text-sm text-muted">
@@ -77,6 +83,7 @@ function Queue({ data, options, reload }: { data: MerchOrganizer; options: Merch
           })}
         </ul>
       )}
+      <MerchPreview item={preview} options={options} onClose={() => setPreview(null)} />
     </section>
   )
 }
