@@ -15,7 +15,7 @@ Dacă vocea nouă nu răspunde la timp sau dispare din serviciu, aceeași frază
 Vocea cea mai omenească e ElevenLabs (aceeași familie de voci ca în filmul de prezentare): dacă există
 `ELEVENLABS_API_KEY`, `m` și `f` vorbesc cu ElevenLabs prin SDK-ul lor (`elevenlabs`): modelul `ELEVENLABS_MODEL`
 (implicit `eleven_v4`, cel mai omenesc; `eleven_flash_v2_5` pornește mai repede, dar sună mai puțin bine), vocile
-`ELEVENLABS_VOICE_M` și `ELEVENLABS_VOICE_F` (implicit George și Sarah, voci „premade”, care merg pe orice plan).
+`ELEVENLABS_VOICE_M` și `ELEVENLABS_VOICE_F` (implicit Charlie și Laura, voci „premade” energice, care merg pe orice plan).
 Tot răspunsul pleacă într-o singură cerere și vine în flux, cu intonația curgând de la un capăt la altul.
 Dacă ElevenLabs nu dă primul sunet în câteva secunde (cheie greșită, cotă terminată, voce inexistentă), aceeași frază
 se generează cu vocea gratuită de mai sus, iar ElevenLabs e lăsat în pace câteva minute. Fără cheie, totul merge
@@ -82,13 +82,14 @@ READY_MAX_CHARS = 120
 
 ELEVEN_MODEL = "eleven_v4"  # cel mai omenesc; vine în flux prin HTTP (eleven_v4_turbo merge doar prin WebSocket)
 # vocile implicite (se schimbă din .env): voci „premade”, care merg prin API pe orice plan
-ELEVEN_VOICES = {"m": "JBFqnCBsd6RMkjVDRZzb", "f": "EXAVITQu4vr4xnSDxMaL"}  # George, Sarah
+# Charlie (tânăr, energic, de conversație) și Laura (entuziastă): voci de festival, alese de Ayan după mostre
+ELEVEN_VOICES = {"m": "IKne3meq5aSn9XLyUdCD", "f": "FGY2WhTYpPnrIDTdsKH5"}
 ELEVEN_FIRST_S = 4      # atât așteptăm primul sunet (de obicei vine sub o secundă); apoi vorbește vocea gratuită
 ELEVEN_REST_S = 300     # după un refuz (cheie, cotă, voce), ElevenLabs nu mai e încercat atâta timp
 ELEVEN_SLOW_REST_S = 30  # după o întârziere: doar o pauză scurtă, apoi se încearcă iar
 ELEVEN_PARALLEL = 2     # câte cereri deodată lasă planul; restul își așteaptă rândul, nu sunt refuzate
-# conversație: puțin mai expresiv decât implicit (eleven_v4 știe doar de stabilitate și asemănare)
-ELEVEN_STABILITY = 0.4
+# conversație cu energie: mai expresiv decât implicit (eleven_v4 știe doar de stabilitate și asemănare)
+ELEVEN_STABILITY = 0.35
 ELEVEN_SIMILARITY = 0.75
 _eleven_sdk = None
 # SDK-ul se încarcă greu (≈3 s pe un calculator bun, zeci de secunde pe un server mic): îl încarcă un fir la pornire,
