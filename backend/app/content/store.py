@@ -22,7 +22,7 @@ MAX_GUESTS = 12
 
 
 @lru_cache
-def _load(name: str) -> list[dict]:
+def _load(name: str):
     return json.loads((DATA_DIR / name).read_text(encoding="utf-8"))
 
 
@@ -30,9 +30,43 @@ def _load(name: str) -> list[dict]:
 
 
 def list_places(category: str | None = None) -> list[dict]:
+    """Locurile de pe hartă. Standurile au și `now`: coada de acum (`wait_minutes`, `level`), ca asistentul să știe
+    unde e liber. `GET /places` nu îl trimite, pentru că telefonul ține locurile minte; harta citește `GET /stands`."""
+    from app.festival import stands  # importat aici: festivalul folosește la rândul lui locurile
+
     if category and category not in CATEGORIES:
         raise Invalid(f"Categoria nu există. Alege una dintre: {', '.join(CATEGORIES)}.")
-    return [dict(p) for p in _load("places.json") if not category or p["category"] == category]
+    now = {s["slug"]: {"wait_minutes": s["wait_minutes"], "level": s["level"], "simulated": True} for s in stands.list_stands()}
+    return [p | ({"now": now[p["slug"]]} if p["slug"] in now else {}) for p in base_places() if not category or p["category"] == category]
+
+
+def base_places() -> list[dict]:
+    """Locurile din places.json, fără coada de acum. Simulatorul o folosește pe asta, altfel s-ar aștepta pe sine."""
+    return [_with_products(p) for p in _load("places.json")]
+
+
+def list_products() -> list[dict]:
+    """Ce se poate cumpăra la standuri: slug, name, aliases, stands, plus `adults_only` și `cold` unde e cazul."""
+    return _load("products.json")["products"]
+
+
+def stand_popularity(slug: str) -> float:
+    return _load("products.json")["popular"].get(slug, 1.0)
+
+
+@lru_cache
+def _sold_at() -> dict[str, list[str]]:
+    sold: dict[str, list[str]] = {}
+    for p in list_products():
+        for slug in p["stands"]:
+            sold.setdefault(slug, []).append(p["name"])
+    return sold
+
+
+def _with_products(place: dict) -> dict:
+    """Standurile fără descriere spun ce vând, ca să le găsească și căutarea („shaorma”), nu doar numele."""
+    sold = _sold_at().get(place["slug"])
+    return {**place, "description": f"{', '.join(sold)}."} if sold and not place.get("description") else dict(place)
 
 
 def list_locations() -> list[dict]:

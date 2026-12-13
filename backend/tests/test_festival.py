@@ -3,9 +3,11 @@ import math
 
 import pytest
 
+from app.content import store as content
 from app.core import db, discounts
+from app.core.errors import CoreError
 from app.core.store import store as core
-from app.festival import gates, store
+from app.festival import gates, stands, store
 from tests.test_wavez import with_role
 
 
@@ -268,3 +270,40 @@ def test_celelalte_planete_au_zonele_lor(client, planet):
 def test_fiecare_eveniment_are_pagina_locatiei(client):
     for slug in {e["location_slug"] for e in client.get("/api/events").json()}:
         assert client.get(f"/api/locations/{slug}").status_code == 200, slug
+
+
+def test_standurile_exista_pe_harta_si_au_coada(client, at):
+    data = client.get("/api/stands").json()
+    places = {p["slug"]: p for p in client.get("/api/places").json()}
+    assert {s["slug"] for s in data["stands"]} <= set(places)
+    assert set(content.list_products()[0]["stands"]) <= {s["slug"] for s in data["stands"]}
+    assert all("now" not in p for p in places.values())  # telefonul ține locurile minte, coada nu
+    assert places["shaormeria-baneasa"]["description"] == "Shaorma."
+    assert "now" in next(p for p in content.list_places("mancare") if p["slug"] == "shaormeria-baneasa")
+
+
+@pytest.mark.parametrize("text,slug", [
+    ("vreau o shaormă", "shaorma"), ("niște mici", "mici"), ("Apă plată", "apa"), ("ceva dulce", "dulciuri"), ("pneuri", None),
+])
+def test_produsul_din_ce_scrie_omul(text, slug):
+    assert (stands.find_product(text) or {}).get("slug") == slug
+
+
+def test_recomandarea_ocoleste_standul_aglomerat(at):
+    at(10)
+    before = stands.recommend("apa", near="fata-scenei")
+    store.simulate("surge")
+    at(45)
+    r = stands.recommend("apa", near="fata-scenei")
+    assert r["skip"]["slug"] == "bar-6" and r["skip"]["level"] == "crowded"  # barul de lângă scenă, plin acum
+    assert r["best"]["level"] == "ok" and r["best"]["total_minutes"] + stands.WORTH <= r["skip"]["total_minutes"]
+    assert before["skip"] is None or before["skip"]["wait_minutes"] < r["skip"]["wait_minutes"]
+
+
+def test_recomandarea_refuza_ce_nu_se_poate(at):
+    with pytest.raises(CoreError):
+        stands.recommend("bere", minor=True)
+    with pytest.raises(CoreError):
+        stands.recommend("pneuri")
+    with pytest.raises(CoreError):
+        stands.recommend("apa", near="nicaieri")

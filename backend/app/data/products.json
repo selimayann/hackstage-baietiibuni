@@ -1,0 +1,26 @@
+{
+  "_comment": "Owner: Onete. Ce se găsește la standurile de pe hartă (slug-uri din places.json) și cât de căutate sunt. Date de DEMO, nu meniurile reale.",
+  "products": [
+    {"slug": "apa", "name": "Apă", "aliases": ["apa plata", "apa minerala", "sticla de apa", "water"], "cold": true, "stands": ["bar-1", "bar-2", "bar-3", "bar-4", "bar-5", "bar-6", "bar-7", "bar-8", "bar-9", "vending-machines", "vending-machines-2"]},
+    {"slug": "racoritoare", "name": "Răcoritoare", "aliases": ["suc", "cola", "limonada", "ceva rece", "ceva de baut", "soft drink"], "cold": true, "stands": ["bar-1", "bar-2", "bar-3", "bar-4", "bar-5", "bar-6", "bar-7", "bar-8", "bar-9", "sprite", "vending-machines", "vending-machines-2"]},
+    {"slug": "shaorma", "name": "Shaorma", "aliases": ["saorma", "kebab", "doner", "shawarma"], "stands": ["shaormeria-baneasa", "bulevard-doner", "dabo", "seray-shaorma"]},
+    {"slug": "mici", "name": "Mici", "aliases": ["mic", "mititei", "gratar", "bbq"], "stands": ["la-mici", "porc", "plescavita", "meat-inc", "texas-bbq"]},
+    {"slug": "burger", "name": "Burger", "aliases": ["burgeri", "hamburger"], "stands": ["burgr-factory", "burgerini", "vitium-burgers"]},
+    {"slug": "pizza", "name": "Pizza", "aliases": ["felie de pizza"], "stands": ["pizza-vibe", "pizza-burger-mafia", "domino-s", "trenta-pizza", "pizza-mafia"]},
+    {"slug": "pui", "name": "Pui crocant", "aliases": ["pui", "crispy", "aripioare", "chicken"], "stands": ["kfc", "splendid-chicken"]},
+    {"slug": "tacos", "name": "Tacos", "aliases": ["taco", "burrito", "quesadilla"], "stands": ["taco-bell", "tacobell", "sombrero"]},
+    {"slug": "cartofi", "name": "Cartofi prăjiți", "aliases": ["cartofi", "french fries"], "stands": ["cartofisserie", "cartofisserie-2"]},
+    {"slug": "asiatic", "name": "Mâncare asiatică", "aliases": ["noodles", "taitei", "bao", "sushi", "asiatica"], "stands": ["treevi-bao-house", "sea-you-noodles", "japanos"]},
+    {"slug": "grecesc", "name": "Mâncare grecească", "aliases": ["gyros", "souvlaki", "greceasca"], "stands": ["nikos", "ikaria"]},
+    {"slug": "inghetata", "name": "Înghețată", "aliases": ["ice cream"], "cold": true, "stands": ["american-ice-cream", "american-ice-cream-2"]},
+    {"slug": "dulciuri", "name": "Vafe și gogoși", "aliases": ["vafe", "gogosi", "gogoasa", "donuts", "waffle", "desert", "ceva dulce", "dulce"], "stands": ["famous-waffles", "famous-waffles-2", "vafe-obraznice", "eat-here-donuts", "eat-here-donuts-2", "cannoleria"]},
+    {"slug": "cafea", "name": "Cafea", "aliases": ["espresso", "cappuccino", "latte", "coffee"], "stands": ["kaf", "book-zone-plus-cafenea", "bg-5", "tanz-coffee", "5-to-go", "5-to-go-2", "pick-up-coffee"]},
+    {"slug": "bere", "name": "Bere", "aliases": ["beer", "bere la draft"], "adults_only": true, "cold": true, "stands": ["ursus-cooler", "ursus-sport-bar", "ursus-beer-station", "ursus-remix", "tuborg"]},
+    {"slug": "cocktail", "name": "Cocktailuri", "aliases": ["cocktail", "cocktailuri"], "adults_only": true, "cold": true, "stands": ["nuba-2", "southside", "cocktail-bar-plus-kiss-fm"]}
+  ],
+  "popular": {
+    "shaormeria-baneasa": 1.4, "la-mici": 1.4, "kfc": 1.35, "burgr-factory": 1.25, "domino-s": 1.2, "kaf": 1.25, "taco-bell": 1.2,
+    "bar-2": 1.15, "bar-6": 1.3, "5-to-go-2": 1.2, "american-ice-cream": 1.2, "ursus-cooler": 1.2,
+    "vending-machines": 0.5, "vending-machines-2": 0.5, "plescavita": 0.85, "seray-shaorma": 0.85, "bar-9": 0.8, "bar-5": 0.85
+  }
+}

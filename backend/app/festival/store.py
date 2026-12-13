@@ -261,7 +261,7 @@ def _gate_name(doors: list[dict], slug: str) -> str:
 @lru_cache
 def _food_zones() -> frozenset[str]:
     """Zonele care au standuri de mâncare."""
-    food = content.list_places("mancare")
+    food = [p for p in content.base_places() if p["category"] == "mancare"]  # fără cozi: ele cer lacătul de aici
     return frozenset(z["slug"] for z in _zones() if any(_meters(p, z) <= z["radius_m"] for p in food))
 
 
@@ -393,6 +393,14 @@ def list_zones(planet: str = PLANET) -> list[dict]:
         | {"level": live.get(z["slug"]) or _level(z["usual"])}
         for z in _all_zones() if z["planet"] == planet
     ]
+
+
+def zones_now() -> dict:
+    """Doar citirea senzorilor simulați, fără avertizări și oferte: zonele cu `density`, temperatura și minutul simulat."""
+    with _lock:
+        t = _now()
+        zones = [{**z, "density": _people(z, t) / z["capacity"]} for z in _zones()]
+        return {"zones": zones, "temperature": _temperature(t), "minute": t}
 
 
 # ---------------------------------------------------------------- autobuzul și cazarea

@@ -1,7 +1,7 @@
 // Owner: Onete. Task: docs/team/onete.md
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Droplets, HeartPulse, Users } from 'lucide-react'
+import { Droplets, HeartPulse, ShoppingBasket, Users } from 'lucide-react'
 import { getLive, getMyLocation, getPlaces, getZones } from '../../api/client'
 import type { Place, PlaceCategory } from '../../api/types'
 import { CrowdLegend, CrowdZones } from '../../components/festival/CrowdInfo'
@@ -10,9 +10,13 @@ import { CATEGORIES, GROUPS } from '../../components/places/categories'
 import { levelsKey, withLive } from '../../components/places/crowdRoute'
 import { nearestRoute, routeBetween, type Spot } from '../../components/places/route'
 import RoutePanel from '../../components/places/RoutePanel'
+import StandFinder from '../../components/places/StandFinder'
+import StandNote from '../../components/places/StandNote'
+import { getStands, useStandOptions } from '../../components/places/stands'
 import { useLoad } from '../../components/places/useLoad'
 import { matches, plural } from '../../components/places/utils'
 import { Button, cn, ErrorState, Input, PageHeader, PageSpinner } from '../../components/ui'
+import { useAuth } from '../../state/AuthContext'
 
 const FestivalMap = lazy(() => import('../../components/places/FestivalMap'))
 const PlacesMap = lazy(() => import('../../components/places/PlacesMap'))
@@ -29,6 +33,9 @@ export default function MapPage() {
   const placeSlug = params.get('place') ?? params.get('loc') ?? undefined
   // /harta?spre=water&de=scena-plajei: ruta de la un loc până la cel mai apropiat punct de apă
   const fromSlug = params.get('de')
+  // /harta?produs=shaorma&de=scena-plajei: unde merită să cumperi acum; gol = încă alege produsul
+  const productSlug = params.get('produs')
+  const buying = productSlug !== null
   const [category, setCategory] = useState<PlaceCategory | null>(() => GOALS.find((g) => g === params.get('spre')) ?? null)
   const [groupId, setGroupId] = useState<string | null>(null)
   const [crowd, setCrowd] = useState(false)
@@ -36,7 +43,7 @@ export default function MapPage() {
   const [view, setView] = useState<'3d' | 'plan' | 'real'>('3d')
   const [no3d, setNo3d] = useState(false)
   // un link către un loc sau o rută (asistent, prieteni) se vede pe plan, lângă lista de locuri
-  if (view === '3d' && (placeSlug || fromSlug || params.get('spre'))) setView('plan')
+  if (view === '3d' && (placeSlug || fromSlug || buying || params.get('spre'))) setView('plan')
   const [short, setShort] = useState(false)
   const [query, setQuery] = useState('')
   const { data, error, loading, reload } = useLoad('places', () => getPlaces())
@@ -48,7 +55,7 @@ export default function MapPage() {
   // /harta?spre=scena-plajei: drumul până la zona unui prieten, din locul meu (dacă mi-l împart) sau dintr-unul ales
   const zoneSlug = goal ? null : params.get('spre')
   // ruta ocolește mulțimea, deci are nevoie de aglomerație și când cercurile nu se văd
-  const needsCrowd = crowd || !!fromSlug || !!zoneSlug
+  const needsCrowd = crowd || !!fromSlug || !!zoneSlug || !!productSlug || !!placeSlug
   const live = useLive(getLive, 5, needsCrowd)
   const areas = useLoad(needsCrowd ? 'zone-plan' : null, () => getZones())
   const key = levelsKey(live.data?.zones)
@@ -62,29 +69,48 @@ export default function MapPage() {
   const toZone = zoneTrip.data?.to
   const fromMe = !fromSlug && !!zoneTrip.data?.me
 
+  // Standurile: produsul cerut sau, pe fișa unui stand, ce vinde el. Fără loc de plecare, fișa socotește că ești chiar acolo
+  const { user } = useAuth()
+  const queues = useLive(getStands, 10, view !== '3d')
+  const stands = queues.data
+  const products = useMemo(() => stands?.products.filter((p) => !p.adults_only || !user?.is_minor) ?? [], [stands, user])
+  const opened = stands?.stands.find((s) => s.slug === placeSlug)
+  const product = products.find((p) => p.slug === (buying ? productSlug : opened?.products[0]))
+  const myZone = useLoad(buying && !fromSlug ? 'locul-meu' : null, () => getMyLocation().catch(() => null))
+  const start = useMemo((): Spot | undefined => {
+    const me = buying ? areas.data?.find((z) => z.slug === myZone.data?.place?.zone) : undefined
+    return places.find((p) => p.slug === (fromSlug ?? (buying ? null : placeSlug))) ?? (me && { slug: me.slug, name: me.name, map_xy: [me.x, me.y] })
+  }, [places, fromSlug, placeSlug, buying, areas.data, myZone.data])
+  const { options: offers, best } = useStandOptions(stands, product?.slug, start, routeZones)
+  const chosen = offers.find((o) => o.stand.slug === placeSlug) ?? (buying ? best : undefined)
+  const chosenSlug = chosen?.stand.slug
+
   const route = useMemo(() => {
     // la prim ajutor contează doar minutele
     const options = { zones: routeZones, mode: short ? 'short' as const : goal === 'medical' ? 'fast' as const : 'calm' as const }
     const from = places.find((p) => p.slug === fromSlug)
+    const stand = buying && places.find((p) => p.slug === chosenSlug)
+    if (buying) return start && stand ? routeBetween(start, stand, options) : undefined
     if (toZone) {
       const start = from ?? zoneTrip.data?.me
       return start && routeBetween(start, toZone, options)
     }
     return from && goal && from.category !== goal ? nearestRoute(from, places.filter((p) => p.category === goal), options) : undefined
-  }, [places, fromSlug, goal, toZone, zoneTrip.data, routeZones, short])
-  const selectedSlug = toZone ? undefined : (route?.to.slug ?? placeSlug)
+  }, [places, fromSlug, goal, toZone, zoneTrip.data, routeZones, short, buying, start, chosenSlug])
+  const selectedSlug = toZone ? undefined : buying ? chosenSlug : (route?.to.slug ?? placeSlug)
   const selected = places.find((p) => p.slug === selectedSlug)
   const list = useRef<HTMLUListElement>(null)
 
+  const sellers = buying && product ? offers.map((o) => o.stand.slug).sort().join() : ''
   const visible = useMemo(
     () =>
-      places.filter(
+      sellers ? places.filter((p) => sellers.split(',').includes(p.slug)) : places.filter(
         (p) =>
           p.slug === selectedSlug ||
           ((category ? p.category === category : !group || group.categories.includes(p.category)) &&
             matches(`${p.name} ${CATEGORIES[p.category].label} ${p.description ?? ''}`, query)),
       ),
-    [places, category, group, query, selectedSlug],
+    [places, category, group, query, selectedSlug, sellers],
   )
 
   // Cu aglomerația pornită, toți pinii ar acoperi zonele: rămân doar cei ceruți (categorie, căutare, loc ales).
@@ -98,12 +124,24 @@ export default function MapPage() {
     return { ...z, x, y, size, ...(place && { lat: place.lat, lng: place.lng }) }
   }) : undefined), [crowd, live.data, areas.data, places, avoided])
   const pins = useMemo(
-    () => (toZone ? NO_PLACES : crowd && !group && !query ? visible.filter((p) => p.slug === selectedSlug) : visible),
-    [toZone, crowd, group, query, visible, selectedSlug],
+    () => (toZone ? NO_PLACES : crowd && !group && !query && !sellers ? visible.filter((p) => p.slug === selectedSlug) : visible),
+    [toZone, crowd, group, query, sellers, visible, selectedSlug],
   )
 
   const broken3d = useCallback(() => { setNo3d(true); setView('plan') }, [])
-  const select = (slug: string | null) => setParams(slug ? { place: slug } : {}, { replace: true })
+  // Cât alegi dintre standuri, un loc apăsat rămâne în căutarea pornită
+  const select = (slug: string | null) =>
+    buying && slug && sellers.split(',').includes(slug) ? buy({ place: slug }) : setParams(slug ? { place: slug } : {}, { replace: true })
+
+  /** Căutarea unui produs: ce nu schimbi rămâne din adresă. */
+  const buy = (next: { produs?: string; de?: string; place?: string }) => {
+    setCategory(null)
+    setGroupId(null)
+    setQuery('')
+    setView('plan')
+    const all = { produs: productSlug ?? '', de: fromSlug ?? '', place: placeSlug ?? '', ...next }
+    setParams(Object.fromEntries(Object.entries(all).filter(([k, v]) => v || k === 'produs')), { replace: true })
+  }
 
   /** Ruta se vede doar pe harta festivalului: cea reală nu știe aleile noastre. */
   const routeFrom = (slug: string, to: string) => {
@@ -141,7 +179,8 @@ export default function MapPage() {
     <section className="mx-auto max-w-7xl p-4 sm:p-6">
       <PageHeader eyebrow="Festival" title="Harta stațiunii" description="Festivalul în 3D, plus apă, prim ajutor și drumul până la ele." />
 
-      <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
+      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+        <QuickButton active={buying} icon={ShoppingBasket} onClick={() => (buying ? select(null) : buy({ place: '', de: '' }))}>Cumpăr ceva</QuickButton>
         <QuickButton active={category === 'water' && view !== '3d'} icon={Droplets} onClick={() => show('water')}>Unde e apă</QuickButton>
         <QuickButton active={category === 'medical' && view !== '3d'} icon={HeartPulse} onClick={() => show('medical')}>Prim ajutor</QuickButton>
         <QuickButton active={crowd && view !== '3d'} icon={Users} onClick={() => { setCrowd(view === '3d' || !crowd); if (view === '3d') setView('plan') }}>Aglomerație</QuickButton>
@@ -161,6 +200,14 @@ export default function MapPage() {
       )}
 
       {view !== '3d' && <>
+      {buying && data && stands && (
+        <StandFinder
+          products={products} product={product} places={places} from={fromSlug ?? ''} fromMe={fromSlug ? undefined : start?.name}
+          options={offers} best={best} chosen={chosen} route={route} short={short} onShort={setShort}
+          onProduct={(slug) => buy({ produs: slug, place: '' })} onFrom={(slug) => buy({ de: slug, place: '' })} onPick={(slug) => buy({ place: slug })} onClose={() => select(null)}
+        />
+      )}
+      {buying && !stands && queues.error !== undefined && <ErrorState className="mt-4" error={queues.error} onRetry={queues.reload} />}
       {goal && data && <RoutePanel goal={goal} places={places} from={route?.from.slug ?? ''} route={route} short={short} onShort={setShort} onFrom={(slug) => routeFrom(slug, goal)} />}
       {toZone && data && (
         <RoutePanel goal={toZone} places={places} from={fromMe ? '' : (route?.from.slug ?? '')} fromMe={fromMe} route={route} short={short} onShort={setShort} onFrom={(slug) => routeFrom(slug, toZone.slug)} onClose={() => select(null)} />
@@ -228,12 +275,16 @@ export default function MapPage() {
                   <PlacesMap places={pins} selectedSlug={selectedSlug} onSelect={select} zones={zones} />
                 </div>
               ) : (
-                <FestivalMap places={pins} filtered={!!group || !!query || !!route} selectedSlug={selectedSlug} onSelect={select} zones={zones} route={route} />
+                <FestivalMap places={pins} filtered={!!group || !!query || !!route || !!sellers} queues={sellers ? offers.map((o) => o.stand) : undefined} selectedSlug={selectedSlug} onSelect={select} zones={zones} route={route} />
               )}
             </Suspense>
             {/* Pe ecran lat, lista ia înălțimea hărții și se derulează în ea */}
             <div className="flex min-h-0 flex-col gap-3 lg:h-0 lg:min-h-full">
-              {selected && !route && <SelectedPlace place={selected} onClose={() => select(null)} onRoute={(to) => routeFrom(selected.slug, to)} />}
+              {selected && !route && !buying && (
+                <SelectedPlace place={selected} onClose={() => select(null)} onRoute={(to) => routeFrom(selected.slug, to)}>
+                  {chosen && product && <StandNote product={product} chosen={chosen} options={offers} onPick={(slug) => buy({ produs: product.slug, de: selected.slug, place: slug })} />}
+                </SelectedPlace>
+              )}
               <ul ref={list} className="max-h-96 min-h-0 flex-1 overflow-y-auto [scrollbar-color:var(--color-line-strong)_transparent] rounded-3xl border border-line bg-surface lg:max-h-none">
                 {visible.map((p) => {
                   const { label, color, icon: Icon } = CATEGORIES[p.category]
@@ -310,12 +361,13 @@ function Filter(props: { active: boolean; onClick: () => void; children: React.R
   )
 }
 
-function SelectedPlace({ place, onClose, onRoute }: { place: Place; onClose: () => void; onRoute: (to: PlaceCategory) => void }) {
+function SelectedPlace({ place, onClose, onRoute, children }: { place: Place; onClose: () => void; onRoute: (to: PlaceCategory) => void; children?: React.ReactNode }) {
   return (
     <div className="rounded-3xl bg-surface p-5 ring-1 ring-line ring-inset">
       <h2 className="text-lg font-bold">{place.name}</h2>
       {place.description && <p className="mt-1">{place.description}</p>}
       {place.open_hours && <p className="mt-1 text-sm text-muted">Program: {place.open_hours}</p>}
+      {children}
       <p className="mt-4 text-sm font-semibold">Ești aici? Vezi drumul până la</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {place.category !== 'water' && <Button variant="secondary" size="sm" onClick={() => onRoute('water')}>Cea mai apropiată apă</Button>}

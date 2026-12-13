@@ -10,10 +10,14 @@ import { useLive } from '../../festival/useLive'
 import { CATEGORIES, GROUPS } from '../categories'
 import CrowdNote from '../CrowdNote'
 import { levelsKey, withLive, type Trip } from '../crowdRoute'
+import { onPlan } from '../plan'
+import type { Spot } from '../route'
+import StandNote from '../StandNote'
+import { getStands, useStandOptions } from '../stands'
 import { useLoad } from '../useLoad'
 import Map3D from './Map3D'
 import { hasLogo, logoStyle } from './nibiru/logos'
-import { LIVE_ZONE, NIBIRU_ZONES } from './nibiru/places'
+import { LIVE_ZONE, NIBIRU_ZONES, OX, OY } from './nibiru/places'
 import { spotsFor, THEMES } from './planets'
 
 interface Props {
@@ -58,6 +62,18 @@ export default function Explorer({ className, rounded, onBroken, debug = false }
   const categories = GROUPS.find((g) => g.id === group)?.categories
   const spot = spots.find((s) => s.slug === selected)
   const start = spots.find((s) => s.slug === from)
+  // fișa unui stand: coada de acum și unde găsești același lucru mai repede, pornind de aici dacă nu ai ales alt loc
+  const stands = useLive(getStands, 10, planet === 'valuri' && !!selected).data
+  const stand = planet === 'valuri' ? stands?.stands.find((s) => s.slug === selected) : undefined
+  const product = stands?.products.find((p) => p.slug === stand?.products[0])
+  const leaving = useMemo((): Spot | undefined => {
+    const s = spots.find((p) => p.slug === (from ?? selected))
+    if (!s || planet !== 'valuri') return undefined
+    const [x, y] = onPlan([s.x + OX, s.y + OY])
+    return { slug: s.slug, name: s.name, map_xy: [x / 10, y / 6.4] }
+  }, [spots, from, selected, planet])
+  const { options } = useStandOptions(stands, product?.slug, leaving, routeZones)
+  const chosen = options.find((o) => o.stand === stand)
   const [query, setQuery] = useState('')
   const plain = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
   const found = query.trim().length > 1 ? spots.filter((s) => plain(s.name).includes(plain(query.trim()))).slice(0, 6) : []
@@ -116,6 +132,7 @@ export default function Explorer({ className, rounded, onBroken, debug = false }
               {spot.program.map((p) => <li key={p.when} className="flex gap-2"><span className="w-24 shrink-0 text-muted">{p.when}</span><span className="font-semibold">{p.what}</span></li>)}
             </ul>
           )}
+          {product && chosen && <StandNote product={product} chosen={chosen} options={options} onPick={(slug) => { setFrom(from ?? spot.slug); setSelected(slug) }} />}
           {trip && <p className="mt-2 font-semibold text-primary">{trip.minutes} min pe jos din {start?.name}</p>}
           {trip && <CrowdNote trip={trip} short={short} onShort={setShort} />}
           {spot.planet && spot.planet.artists.length > 0 && <p className="mt-2 text-muted">Cu {spot.planet.artists.slice(0, 3).map((a) => a.name).join(', ')}</p>}

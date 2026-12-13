@@ -8,6 +8,7 @@ import MapPin from './MapPin'
 import MapScroller from './MapScroller'
 import PlanImage from './PlanImage'
 import type { Route } from './route'
+import type { Stand } from './stands'
 import RouteLine from './RouteLine'
 import { routeFocus, startsAbove } from './routeLabels'
 
@@ -28,10 +29,12 @@ interface Props {
   zones?: (CrowdZone & { x?: number; y?: number; size?: number })[]
   /** ruta până la un punct de apă, de prim ajutor sau până la zona unui prieten */
   route?: Route
+  /** standurile comparate acum: fiecare își arată coada pe hartă */
+  queues?: Stand[]
 }
 
 /** Pe telefon desenul e mai lat decât ecranul și se derulează, ca pinii să rămână ușor de atins. */
-export default function FestivalMap({ places, filtered = false, selectedSlug, onSelect, zones, route }: Props) {
+export default function FestivalMap({ places, filtered = false, selectedSlug, onSelect, zones, route, queues }: Props) {
   const [zoom, setZoom] = useState(1)
   const target = places.find((p) => p.slug === selectedSlug)
   const pins = places.filter((p) => filtered || zoom > 1 || p.slug === selectedSlug || OVERVIEW.includes(p.slug))
@@ -72,6 +75,17 @@ export default function FestivalMap({ places, filtered = false, selectedSlug, on
           </span>
         )
       })}
+
+      {queues?.map((s) => (
+        <span
+          key={s.slug}
+          aria-hidden
+          style={{ left: `${s.map_xy[0]}%`, top: `${s.map_xy[1]}%` }}
+          className="map-label pointer-events-none absolute z-[4] flex -translate-x-1/2 translate-y-3 items-center gap-1 rounded-full px-1.5 text-[11px] leading-4 font-semibold whitespace-nowrap"
+        >
+          <span className="size-2 rounded-full" style={{ background: LEVELS[s.level].color }} />{s.wait_minutes} min
+        </span>
+      ))}
 
       {pins.map((p) => {
         if (!p.map_xy) return null
