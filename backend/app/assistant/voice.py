@@ -5,9 +5,12 @@ vocile neurale Microsoft prin `edge-tts`. `edge-tts` folosește serviciul de cit
 e neoficial și poate fi oprit oricând, de aceea frontend-ul cade singur pe vocea browserului dacă de aici nu vine sunet.
 
 Trei voci, alese de om (`voice` din cerere):
-- `m` și `f`: vocile „multilingve” din generația nouă (Brian și Emma), care vorbesc și românește și sună a om care
-  vorbește, nu a text citit. Sunt implicite pentru română și engleză;
+- `m`: vocea lui Helios, în felul lui Jarvis: bărbătească, gravă, calmă. E vocea „multilingvă” William, care vorbește
+  și românește, cu tonul puțin coborât și ritmul puțin mai rar (`PROSODY`). Dintre vocile bărbătești care vorbesc
+  românește, are timbrul cel mai grav (~105 Hz după coborâre; Brian, cea de dinainte, ~133 Hz);
+- `f`: vocea multilingvă Emma;
 - `c`: vocea românească de dinainte (Emil), pentru cine o preferă.
+`m` și `f` sunt implicite pentru română și engleză.
 Dacă vocea nouă nu răspunde la timp sau dispare din serviciu, aceeași frază se generează cu vocea clasică.
 
 Cum merge: POST /assistant/tts {text, voice, lang} → {url}; GET pe url trimite MP3-ul pe măsură ce e generat,
@@ -32,9 +35,16 @@ KEEP_SECONDS = 180
 RATE = "+0%"  # ritmul firesc al vocii: încetinită, suna a text citit
 
 # vocile noi, multilingve (masculină, feminină), și limbile la care le folosim
-NATURAL = ("en-US-BrianMultilingualNeural", "en-US-EmmaMultilingualNeural")
+NATURAL = ("en-AU-WilliamMultilingualNeural", "en-US-EmmaMultilingualNeural")
 NATURAL_LANGS = {"ro", "en"}
 NATURAL_TIMEOUT_S = 6  # vocea nouă n-a dat nimic în atâta timp: fraza se generează cu vocea clasică
+
+# vocea → (ritm, ton): vocea bărbătească a lui Helios e puțin mai gravă și mai așezată decât e de la sine;
+# și vocea de rezervă (Emil), ca să nu se schimbe mult dacă intră ea. Mai jos de atât, tonul începe să sune prelucrat.
+PROSODY: dict[str, tuple[str, str]] = {
+    "en-AU-WilliamMultilingualNeural": ("-5%", "-6Hz"),
+    "ro-RO-EmilNeural": ("-4%", "-8Hz"),
+}
 
 # limba → (vocea masculină, vocea feminină): vocile clasice, câte una pe limbă
 VOICES: dict[str, tuple[str, str]] = {
@@ -142,7 +152,9 @@ def _sentences(text: str) -> list[str]:
 
 
 async def _generate(text: str, voice: str) -> bytes:
-    parts = [c["data"] async for c in edge_tts.Communicate(text, voice, rate=RATE).stream() if c["type"] == "audio" and c["data"]]
+    rate, pitch = PROSODY.get(voice, (RATE, "+0Hz"))
+    talk = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch)
+    parts = [c["data"] async for c in talk.stream() if c["type"] == "audio" and c["data"]]
     return b"".join(parts)
 
 

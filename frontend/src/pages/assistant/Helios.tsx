@@ -13,7 +13,7 @@ import { chatStream, getLive } from '../../api/client'
 import { isOffline, nextPrompts, offlineAnswer, warmOffline } from '../../components/assistant/offline'
 import { usePressToTalk } from '../../components/assistant/pressToTalk'
 import { spokenStream } from '../../components/assistant/spokenStream'
-import { earcon } from '../../components/assistant/earcon'
+import { audioContext, earcon } from '../../components/assistant/earcon'
 import { localCommand } from '../../components/assistant/voiceCommands'
 import VoicePicker from '../../components/assistant/VoicePicker'
 import type { AssistantAction, ChatMessage, LiveStatus } from '../../api/types'
@@ -198,7 +198,7 @@ export default function Helios() {
   const lvl = Math.min(1, Math.max(0, voice.level))
 
   return (
-    <div className="relative min-h-full overflow-hidden bg-canvas text-ink">
+    <div onPointerDownCapture={() => audioContext()} className="relative min-h-full overflow-hidden bg-canvas text-ink">
       {/* lumina de sub sferă: marea de noapte */}
       <div
         aria-hidden

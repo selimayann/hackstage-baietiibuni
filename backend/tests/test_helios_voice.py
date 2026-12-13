@@ -44,6 +44,26 @@ def test_classic_voice_takes_over_when_the_natural_one_gives_nothing(monkeypatch
     assert asked == [voice.NATURAL[0], "ro-RO-EmilNeural"]
 
 
+def test_helios_male_voice_is_deeper_and_calmer(monkeypatch):
+    seen = []
+
+    class FakeTalk:
+        def __init__(self, text, name, rate, pitch):
+            seen.append((name, rate, pitch))
+
+        async def stream(self):
+            yield {"type": "audio", "data": b"mp3"}
+
+    monkeypatch.setattr(voice.edge_tts, "Communicate", FakeTalk)
+    for kind in ("m", "f"):
+        asyncio.run(voice._generate("Bună seara.", voice.voice_for("ro", kind)[0]))
+    asyncio.run(voice._generate("Bună seara.", "ro-RO-EmilNeural"))
+    male, female, fallback = seen
+    assert male[0] == voice.NATURAL[0] and male[1].startswith("-") and male[2].startswith("-")  # mai rar, mai grav
+    assert female == (voice.NATURAL[1], voice.RATE, "+0Hz")  # vocea ei rămâne cum e
+    assert fallback[2].startswith("-")  # rezerva lui sună tot grav
+
+
 def test_tts_endpoint_accepts_the_three_voices(client):
     for kind in ("m", "f", "c"):
         r = client.post("/api/assistant/tts", json={"text": "O clipă.", "voice": kind, "lang": "ro"})

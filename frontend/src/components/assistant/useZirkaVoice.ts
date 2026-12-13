@@ -15,6 +15,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { prepareVoice } from '../../api/client'
 import { nativeApp } from '../../api/location'
+import { heliosFx } from './heliosFx'
 
 export type ZirkaVoiceState = 'idle' | 'listening' | 'thinking' | 'speaking'
 
@@ -267,7 +268,9 @@ export function useZirkaVoice({
   // vocea de pe server (Emil / Alina): MP3-ul care se aude acum și textul care așteaptă după el
   const audio = useRef<HTMLAudioElement | null>(null)
   const voiceQueue = useRef<VoiceQueue>({ gen: -1, clips: [], buffer: '', flushTimer: null, loading: 0, idle: false, flush: () => {} })
-  const serverVoice = useRef(true) // a căzut o dată: restul sesiunii citește browserul
+  // a căzut vocea de pe server: un minut citește browserul, apoi se încearcă iar (o sughițare a rețelei
+  // nu mai lasă vocea robotică a telefonului pentru tot restul sesiunii)
+  const serverDownUntil = useRef(0)
 
   const cancelSpeech = useCallback(() => {
     speechGen.current++
@@ -594,7 +597,7 @@ export function useZirkaVoice({
   const speakServer = useCallback(
     (text: string, append = false) => {
       const clean = speakable(text)
-      if (!serverVoice.current || !clean || !canSpeakServer) return speakLocal(text, append)
+      if (Date.now() < serverDownUntil.current || !clean || !canSpeakServer) return speakLocal(text, append)
       const q = voiceQueue.current
       if (append && stateRef.current === 'speaking' && q.gen === speechGen.current) {
         q.buffer = `${q.buffer} ${clean}`.trim()
@@ -626,7 +629,7 @@ export function useZirkaVoice({
       // n-a mers vocea de pe server: browserul citește ce n-a apucat să se audă
       const fallback = (rest: string, broken: boolean) => {
         if (!alive()) return
-        if (broken) serverVoice.current = false
+        if (broken) serverDownUntil.current = Date.now() + 60_000
         const left = [rest, ...next.clips.map((c) => c.text), next.buffer].join(' ').trim()
         next.clips = []
         next.buffer = ''
@@ -662,6 +665,7 @@ export function useZirkaVoice({
         if (!url) return fallback(t, false) // limba n-are voce pe server
         const a = new Audio(url)
         a.preload = 'auto'
+        heliosFx(a) // timbrul de asistent de bord
         next.clips.push({ audio: a, text: t })
         if (!audio.current || next.idle) playNext()
       }
