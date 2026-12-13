@@ -5,6 +5,8 @@ import { Camera, CameraOff, CheckCircle2, MapPinned, ScanLine, XCircle } from 'l
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { ApiError } from '../../api/client'
 import { Button, Input, Select } from '../ui'
+import { getMyBus as getDriverBus, type BusView } from '../../api/staff'
+import BusSeatMap from '../account/BusSeatMap'
 import {
   driverFinish, driverPosition, driverScan, driverStart, getDepartures, getDriver, hhmm,
   type BusBooking, type BusLines, type BusRun, type Departure, type ScanResult,
@@ -15,6 +17,14 @@ type Detector = { detect: (src: CanvasImageSource) => Promise<{ rawValue: string
 const detectorCtor = () =>
   (window as unknown as { BarcodeDetector?: new (o: { formats: string[] }) => Detector }).BarcodeDetector ?? null
 const SEND_EVERY_MS = 5000
+// peste 10 km/h autobuzul e în mers: scanarea se blochează (telefonul nu se folosește la volan)
+const MOVING_MS = 10 / 3.6
+const toRad = Math.PI / 180
+const metersBetween = (a: GeolocationCoordinates, b: GeolocationCoordinates) => {
+  const x = (b.longitude - a.longitude) * toRad * Math.cos(((a.latitude + b.latitude) / 2) * toRad)
+  const y = (b.latitude - a.latitude) * toRad
+  return 6371000 * Math.hypot(x, y)
+}
 
 export default function DriverMode({ lines }: { lines: BusLines }) {
   const [run, setRun] = useState<BusRun | null>(null)
@@ -28,6 +38,12 @@ export default function DriverMode({ lines }: { lines: BusLines }) {
   const [camera, setCamera] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
   const lastSent = useRef(0)
+  // în mers: după viteza dată de GPS sau, dacă lipsește, după distanța dintre ultimele două poziții
+  const [moving, setMoving] = useState(false)
+  const movingRef = useRef(false)
+  const lastFix = useRef<GeolocationPosition | null>(null)
+  // după o scanare bună: schița autobuzului (Ayan) cu locul celui care a urcat
+  const [seatView, setSeatView] = useState<{ view: BusView; seat: number | null } | null>(null)
 
   const refresh = useCallback(() => getDriver().then((d) => { setRun(d.run); setPassengers(d.passengers) }).catch(() => {}), [])
   useEffect(() => {
@@ -50,6 +66,17 @@ export default function DriverMode({ lines }: { lines: BusLines }) {
     wl?.request('screen').then((l) => (lock = l)).catch(() => {})
     const id = navigator.geolocation.watchPosition(
       (p) => {
+        const prev = lastFix.current
+        let speed = p.coords.speed
+        if ((speed === null || Number.isNaN(speed)) && prev) {
+          const dt = (p.timestamp - prev.timestamp) / 1000
+          speed = dt > 0 ? metersBetween(prev.coords, p.coords) / dt : null
+        }
+        lastFix.current = p
+        if (speed !== null && !Number.isNaN(speed)) {
+          movingRef.current = speed > MOVING_MS
+          setMoving(speed > MOVING_MS)
+        }
         const now = Date.now()
         if (now - lastSent.current < SEND_EVERY_MS) return
         lastSent.current = now
@@ -68,12 +95,16 @@ export default function DriverMode({ lines }: { lines: BusLines }) {
 
   const scan = useCallback(
     async (token: string) => {
-      if (!token.trim()) return
+      if (!token.trim() || movingRef.current) return
       try {
         const r = await driverScan(token.trim())
         setResult(r)
         navigator.vibrate?.(r.ok ? 60 : [80, 60, 80])
         void refresh()
+        if (r.ok && r.booking) {
+          const seat = r.booking.kind === 'reserved' ? r.booking.seat : null
+          getDriverBus(r.booking.bus ?? 1).then((view) => setSeatView({ view, seat })).catch(() => setSeatView(null))
+        } else setSeatView(null)
       } catch (e) {
         setResult({ ok: false, reason: e instanceof ApiError ? e.message : 'Serverul nu răspunde.' })
       }
@@ -97,7 +128,7 @@ export default function DriverMode({ lines }: { lines: BusLines }) {
       }
       const loop = async () => {
         if (stop) return
-        if (Date.now() > pause && videoRef.current?.readyState === 4) {
+        if (Date.now() > pause && !movingRef.current && videoRef.current?.readyState === 4) {
           const found = await detector.detect(videoRef.current).catch(() => [])
           if (found[0]?.rawValue) {
             pause = Date.now() + 2500
@@ -158,10 +189,23 @@ export default function DriverMode({ lines }: { lines: BusLines }) {
           {result.reason}
         </div>
       )}
-      {camera && <video ref={videoRef} muted playsInline className="aspect-video w-full rounded-2xl bg-black object-cover" />}
+      {seatView && (
+        <div className="rounded-2xl bg-surface p-3">
+          <p className="mb-2 text-center text-sm font-semibold text-ink">
+            {seatView.seat ? `Locul ${seatView.seat}, pe schiță` : 'Pe schiță: cine a urcat până acum'}
+          </p>
+          <BusSeatMap key={`${seatView.seat}-${seatView.view.on_board}`} view={seatView.view} highlight={seatView.seat} />
+        </div>
+      )}
+      {moving && (
+        <p role="alert" className="rounded-2xl bg-warning-soft px-4 py-3 text-lg font-semibold text-warning">
+          Autobuzul e în mers. Oprește ca să scanezi.
+        </p>
+      )}
+      {camera && !moving && <video ref={videoRef} muted playsInline className="aspect-video w-full rounded-2xl bg-black object-cover" />}
       <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
-        <div className="min-w-0 flex-1"><Input label="Codul din QR" value={code} onChange={(e) => setCode(e.target.value)} placeholder="WZB.…" /></div>
-        <Button type="submit" icon={<ScanLine className="size-4" aria-hidden="true" />}>Verifică</Button>
+        <div className="min-w-0 flex-1"><Input label="Codul din QR" value={code} onChange={(e) => setCode(e.target.value)} placeholder="WZB.…" disabled={moving} /></div>
+        <Button type="submit" disabled={moving} icon={<ScanLine className="size-4" aria-hidden="true" />}>Verifică</Button>
         {canCamera && (
           <Button type="button" variant="secondary" onClick={() => setCamera((c) => !c)}
             icon={camera ? <CameraOff className="size-4" aria-hidden="true" /> : <Camera className="size-4" aria-hidden="true" />}>

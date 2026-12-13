@@ -44,8 +44,9 @@ function Seat({ seat, picked, onPick }: { seat: BusSeat; picked: boolean; onPick
   )
 }
 
-export default function BusSeatMap({ view }: { view: BusView }) {
-  const [picked, setPicked] = useState<number | null>(null)
+/** `highlight`: locul arătat de la început (Robert, „Modul șofer”: locul celui care tocmai a urcat). */
+export default function BusSeatMap({ view, highlight = null }: { view: BusView; highlight?: number | null }) {
+  const [picked, setPicked] = useState<number | null>(highlight)
   // rânduri de câte 4 scaune, cu culoar la mijloc; ultimul rând poate fi mai scurt
   const rows: BusSeat[][] = []
   for (let i = 0; i < view.seats.length; i += 4) rows.push(view.seats.slice(i, i + 4))
