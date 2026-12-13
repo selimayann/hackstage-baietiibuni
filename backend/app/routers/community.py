@@ -13,6 +13,10 @@ from app.community import store
 from app.core import auth
 
 router = APIRouter(tags=["community"])
+# Drum: autobuzele (Robert). Incluse aici până când Ayan le înregistrează în main.py (#276).
+from app.buses.routes import router as _buses  # noqa: E402
+
+router.include_router(_buses)
 
 
 class VoteRequest(BaseModel):

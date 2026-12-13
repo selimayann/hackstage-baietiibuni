@@ -448,6 +448,8 @@ class SightingsBody(BaseModel):
     lng: float | None = Field(default=None, ge=-180, le=180)
     accuracy: float | None = Field(default=None, ge=0, le=100000)
     zone: str | None = Field(default=None, max_length=60)
+    # cât de tare a fost auzit fiecare cod (dBm), în aceeași ordine ca `codes`; aplicațiile vechi nu îl trimit
+    rssi: list[int] | None = Field(default=None, max_length=30)
 
 
 class ZoneSightingBody(BaseModel):

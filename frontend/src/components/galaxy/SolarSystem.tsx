@@ -68,7 +68,9 @@ export default function SolarSystem({ galaxyName, planets, current, favorites, o
   useEffect(() => {
     const el = box.current
     if (!el) return
-    const measure = () => setDims({ w: el.clientWidth, h: el.clientHeight })
+    // mărimea e ținută minte aici: citită la fiecare cadru, ar forța browserul să recalculeze stilurile
+    const size = { w: el.clientWidth, h: el.clientHeight }
+    const measure = () => { size.w = el.clientWidth; size.h = el.clientHeight; setDims({ ...size }) }
     measure()
     const ro = new ResizeObserver(measure)
     ro.observe(el)
@@ -85,7 +87,7 @@ export default function SolarSystem({ galaxyName, planets, current, favorites, o
       const s = live.current
       if (!still) t += dt
       if (!s.drag) { s.spin += s.vel * dt; s.vel *= Math.pow(0.04, dt) }
-      const w = el.clientWidth, h = el.clientHeight
+      const { w, h } = size
       const tilt = tiltOf(w, h)
       const big = w < 520 ? 1.3 : 1 // pe telefon planetele sunt puțin mai mari față de orbite
       const pos: { node: HTMLElement; x: number; y: number; r: number; depth: number }[] = []
@@ -110,7 +112,8 @@ export default function SolarSystem({ galaxyName, planets, current, favorites, o
         const ly = a.y + a.r * 1.75
         const covered = pos.some((b) => b !== a && b.depth > a.depth && Math.abs(a.x - b.x) < b.r + 30 && Math.abs(ly - b.y) < b.r + 8)
         const label = a.node.lastElementChild as HTMLElement | null
-        if (label) label.style.opacity = covered ? '0' : '1'
+        const op = covered ? '0' : '1'
+        if (label && label.style.opacity !== op) label.style.opacity = op
       }
     }
     raf = requestAnimationFrame(frame)

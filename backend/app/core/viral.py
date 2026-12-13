@@ -277,6 +277,10 @@ def submit(user: dict, url: str, screenshot: str) -> dict:
         raise Invalid("Nu am putut deschide linkul scurt pe TikTok. Lipește linkul lung, cu /video/ în el.")
     if docstore.get(CLIPS, vid):
         raise Conflict("Clipul ăsta a fost deja trimis.")
+    from app.core import clip_reach  # #272: același clip nu ia puncte și în Studioul de clipuri
+
+    if docstore.get(clip_reach.COLLECTION, clip_reach._key(f"video:{vid}")):
+        raise Conflict("Clipul ăsta a primit deja puncte în Studioul de clipuri. Un clip aduce puncte o singură dată.")
     if tt:
         _check_real(user["id"], tt, tag)
     r = read_screenshot(image, media, tag)  # AI-ul spune doar dacă e de la festival; descrierea și views-urile vin de la TikTok

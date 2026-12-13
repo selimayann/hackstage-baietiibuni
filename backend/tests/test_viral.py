@@ -145,3 +145,23 @@ def test_frauda_link_inventat_text_in_poza_alt_cont_tiktok_si_limita_pe_zi(offli
     assert first.json().get("status") == "approved", first.text
     r = send(fresh).json()  # al doilea pe azi: la organizator
     assert r["status"] == "review" and r["points_awarded"] == 0
+
+
+def test_acelasi_clip_ia_puncte_o_singura_data_in_cele_doua_sisteme(offline):
+    """#272: Studioul de clipuri ia vizualizările de pe TikTok și nu plătește un clip deja plătit în Clipuri virale (și invers)."""
+    from app.core import clip_reach
+
+    fan, user = account()
+    url = link()
+    r = fan.post("/api/clips/reach", json={"url": url, "views": 9_000_000})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["verified"] and body["submission"]["views"] == 250_000  # de pe TikTok, nu cât a scris fanul
+    assert send(fan, url).status_code == 409  # deja plătit în studio
+    url2 = link()
+    assert send(fan, url2).status_code == 200  # întâi în Clipuri virale
+    r = fan.post("/api/clips/reach", json={"url": url2, "views": 1000})
+    assert r.status_code == 409 and "Clipuri virale" in r.json()["detail"]
+    offline["tiktok"] = "missing"  # link inventat: nici studioul nu-l mai primește
+    assert fan.post("/api/clips/reach", json={"url": link(), "views": 1000}).status_code == 400
+    assert clip_reach.MAX_VIEWS

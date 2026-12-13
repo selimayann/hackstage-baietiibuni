@@ -221,7 +221,8 @@ function FanView() {
                   {error}
                 </p>
               )}
-              <Button type="submit" loading={busy} disabled={!url.trim() || !shot} icon={<Sparkles className="size-4" />}>
+              {/* lățimea textului, nu tot rândul: pe telefon bula lui Helios din dreapta jos nu-l mai acoperă */}
+              <Button type="submit" className="self-start" loading={busy} disabled={!url.trim() || !shot} icon={<Sparkles className="size-4" />}>
                 Verifică și dă-mi punctele
               </Button>
             </form>

@@ -767,3 +767,27 @@ galaxy() -> dict                             # {name, tagline, planets}
 ## Tipurile
 
 Lista completă e în `frontend/src/api/types.ts`. Câmpurile JSON sunt în snake_case și sunt identice pe backend și pe frontend.
+
+## Drum: autobuze (Robert, #276)
+
+Liniile prin stațiuni spre NIBIRU (Costinești) și înapoi, din `backend/app/data/buses.json`. Plecări la 30 de minute,
+mai dese și cu mai multe autobuze la orele aglomerate; autobuze suplimentate când rezervările trec de 80%.
+Prețul depinde de stație: **scaun rezervat** = dublu, **nerezervat** = prețul stației (orice cursă a zilei),
+**în picioare** = jumătate (doar din stațiile la cel mult 30 de minute). Rezervare până cu o oră înainte,
+anulare gratuită cu cel puțin 2 ore înainte. Plata e simulată; până la #276 rezervările stau în docstore (`bus.bookings`).
+Rutele sunt incluse din `routers/community.py` până le înregistrează Ayan.
+
+| Metodă | Cale | Corp | Răspuns |
+|---|---|---|---|
+| GET | `/api/bus/lines` | — | linii, stații (`minutes`, `prices`, `standing`), festivalul, regulile |
+| GET | `/api/bus/departures?line=&stop=&direction=to\|back&day=` | — | plecările zilei din stație: `at`, `arrives_at`, `buses`, `planned_buses`, `reserved_left`, `standing_left`, `bookable`; plus `prices`, `free_left` |
+| GET | `/api/bus/runs/{id}` | — | cursa cu stațiile și orele, `taken` = `[autobuz, loc]` ocupate |
+| GET | `/api/bus/live` | — | `buses[]`: autobuzele pe drum acum (după orar sau GPS-ul șoferului, `live`), cu stația următoare |
+| POST | `/api/bus/book` | `{line, direction, stop, kind: reserved\|free\|standing, run_id?, day?, bus?, seat?}` | rezervarea plătită (simulat), cu `qr` (`WZB.<cod>.<semnătură>`) |
+| GET | `/api/me/bus` | — | biletele mele de autobuz, cu `eta` (când ajunge autobuzul în stația mea) |
+| DELETE | `/api/me/bus/{code}` | — | anulează (gratuit cu cel puțin 2 ore înainte) |
+| GET / POST | `/api/bus/driver`, `/driver/start {run_id}`, `/driver/position {lat, lng, heading?, speed?}`, `/driver/finish`, `/driver/scan {token}` | | modul șofer: rol `driver` (de la Ayan, #276) sau `organizer` |
+
+Helios: `bus_departures`, `my_bus`, `book_bus` (deschide `/drum?tab=autobuze&linie=&statie=&sens=&zi=&cursa=&fel=`),
+iar `GET /api/assistant/nudge` are și `bus` („Autobuzul tău ajunge la Mamaia în 13 minute, locul 7”).
+
