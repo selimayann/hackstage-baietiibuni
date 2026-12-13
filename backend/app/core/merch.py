@@ -514,19 +514,19 @@ def my_orders(user: dict) -> list[dict]:
 # sloganuri puse în gura artiștilor și fără poze reale (#281).
 DEMO_DESIGNS = [   # doar artiștii cu succes global, câte un design fiecare
     # (cheia, artistul, ora din live, stilul, șablonul desenului, produsul, culoarea hainei, culorile printului)
-    ("demo-dua", "dua-lipa", "23:05", "chrome", "block", "hanorac", "ocean", ("#ff7ab8", "#0d1b2e", "#f2efe8")),
+    ("demo-dua", "dua-lipa", "23:05", "chrome", "minimal", "hanorac", "ocean", ("#ff7ab8", "#0d1b2e", "#f2efe8")),
     ("demo-weeknd", "the-weeknd", "23:40", "neon", "tour", "tricou", "negru", ("#e63946", "#f2efe8", "#f2efe8")),
     ("demo-garrix", "martin-garrix", "00:30", "poster", "gigposter", "tricou", "negru", ("#00f5d4", "#0b0b12", "#fee440")),
     ("demo-calvin", "calvin-harris", "22:50", "duotone", "arch", "tricou", "alb", ("#1d3557", "#ff4d2e", "#ffb703")),
     ("demo-imagine", "imagine-dragons", "21:30", "grunge", "stack", "hanorac", "negru", ("#ff6b35", "#f7c548", "#f2efe8")),
     ("demo-coldplay", "coldplay", "22:30", "neon", "badge", "hanorac", "negru", ("#ffd23f", "#ff3d9a", "#21d4fd")),
-    ("demo-guetta", "david-guetta", "01:10", "chrome", "block", "tricou", "ocean", ("#f2efe8", "#ffb703", "#f2efe8")),
+    ("demo-guetta", "david-guetta", "01:10", "chrome", "minimal", "tricou", "ocean", ("#ffb703", "#0d1b2e", "#f2efe8")),
     ("demo-sheeran", "ed-sheeran", "21:55", "halftone", "badge", "tricou", "nisip", ("#1f3a5a", "#e63971", "#f4a261")),
     ("demo-billie", "billie-eilish", "22:10", "duotone", "stack", "hanorac", "nisip", ("#14532d", "#22c55e", "#141414")),
     ("demo-muse", "muse", "23:20", "poster", "gigposter", "hanorac", "ocean", ("#ffbe0b", "#0b0b12", "#e63946")),
 ]
 # Crește când se schimbă desenul: modelele de demo deja puse primesc printul nou (vânzările rămân).
-DEMO_VERSION = 6
+DEMO_VERSION = 7
 # Fontul Anton (SIL OFL 1.1, data/fonts/) e pus în SVG: o imagine SVG nu poate folosi fonturile paginii.
 _FONT = "WZAnton, Anton, Impact, 'Arial Black', sans-serif"
 _logo_cache: str | None = None
@@ -765,6 +765,19 @@ def _tpl_tour(key, title, time, a, b, c):
     return out, (140, y + 10)
 
 
+def _tpl_minimal(key, title, time, a, b, c):
+    """Minimal: logo mic, numele rărit pe un singur rând, o linie fină în culoarea de accent și un rând mic dedesubt."""
+    n = max(1, len(title))
+    size = int(min(92, (500 / n - 10) / 0.47))
+    return (
+        _logo(450, 445, 190, c)
+        + f'<text x="450" y="600" text-anchor="middle" font-family="{_FONT}" font-size="{size}" '
+          f'letter-spacing="10" fill="{c}">{title}</text>'
+        + f'<rect x="420" y="632" width="60" height="3" fill="{a}"/>'
+        + _caption(f"LIVE {time} • COSTINEȘTI 2027", 690, c, 22, 8)
+    ), (440, 700)
+
+
 def _tpl_gigposter(key, title, time, a, b, c):
     """Afiș de concert: bloc plin, cerc din puncte, numele uriaș, rânduri de informații, cod de bare."""
     r = _rnd(key)
@@ -795,7 +808,8 @@ def _tpl_gigposter(key, title, time, a, b, c):
 
 
 _TEMPLATES = {"badge": _tpl_badge, "arch": _tpl_arch, "stack": _tpl_stack, "block": _tpl_block,
-              "tour": _tpl_tour, "gigposter": _tpl_gigposter}
+              "tour": _tpl_tour, "gigposter": _tpl_gigposter,
+              "minimal": _tpl_minimal}
 
 
 def _demo_svg(key: str, name: str, time: str, template: str, colors: tuple[str, str, str]) -> str:
@@ -807,7 +821,8 @@ def _demo_svg(key: str, name: str, time: str, template: str, colors: tuple[str, 
     w = h * .75
     vb = f"{450 - w / 2:.0f} {(top + bottom) / 2 - h / 2:.0f} {w:.0f} {h:.0f}"
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="{vb}">'
-            f'{_font_face()}<defs>{_distress(key, 50)}</defs><g mask="url(#wear)">{art}</g></svg>')
+            + (f'{_font_face()}{art}</svg>' if template == "minimal"   # curat, fără uzură
+               else f'{_font_face()}<defs>{_distress(key, 50)}</defs><g mask="url(#wear)">{art}</g></svg>'))
 
 
 def seed_demo(owner_id: int) -> int:
