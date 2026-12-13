@@ -81,11 +81,16 @@ export default function Buses() {
 
   return (
     <div className="flex flex-col gap-8">
-      <Suspense fallback={<div className="h-80 rounded-2xl bg-surface sm:h-96" />}>
-        <BusMap lines={lines} stop={stop} runId={nextMine?.run_id} />
-      </Suspense>
+      {/* pe PC: harta pătrată în stânga (rămâne pe loc când derulezi), plecările în dreapta */}
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="lg:sticky lg:top-20">
+        <Suspense fallback={<div className="aspect-square w-full rounded-2xl bg-surface" />}>
+          <BusMap lines={lines} stop={stop} runId={nextMine?.run_id} />
+        </Suspense>
+      </div>
+      <div className="flex min-w-0 flex-col gap-6">
       {nextMine?.eta && (
-        <p role="status" className="-mt-4 rounded-2xl bg-warning-soft px-4 py-3 text-ink">
+        <p role="status" className="rounded-2xl bg-warning-soft px-4 py-3 text-ink">
           Autobuzul tău spre {nextMine.direction === 'to' ? 'festival' : nextMine.stop_name} ajunge la {nextMine.stop_name}{' '}
           {nextMine.eta.minutes === 0 ? 'acum' : `în ${nextMine.eta.minutes} minute`}, la {hhmm(nextMine.eta.at)}.
         </p>
@@ -107,7 +112,7 @@ export default function Buses() {
             {direction === 'to' ? 'Vezi întoarcerea' : 'Vezi drumul spre festival'}
           </Button>
         </div>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
           <Select label="Linia" value={line} onChange={(e) => changeLine(e.target.value)} options={lines.lines.map((l) => ({ value: l.slug, label: l.name }))} />
           <Select label={direction === 'to' ? 'Urci la' : 'Cobori la'} value={stop} onChange={(e) => setStop(e.target.value)}
             options={(ln?.stops ?? []).map((s) => ({ value: s.slug, label: `${s.name} · ${s.minutes} min` }))} />
@@ -128,7 +133,7 @@ export default function Buses() {
                 )}
               </span>
             </div>
-            <ul className="grid gap-2 sm:grid-cols-2">
+            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
               {info.departures.map((d) => {
                 const extra = d.buses - d.planned_buses
                 return (
@@ -161,12 +166,15 @@ export default function Buses() {
           </>
         )}
       </section>
+      </div>
+      </div>
 
       {user && <MyBusTickets items={mine} onChange={loadMine} />}
       {driver && <DriverMode lines={lines} />}
 
       {info && (
-        <BookDialog key={`${picked?.id ?? 'liber'}-${booking}`} open={booking} initialKind={kindWanted} onClose={() => setBooking(false)} dep={picked} info={info} stopName={stopName}
+        <BookDialog key={`${picked?.id ?? 'liber'}-${booking}`} open={booking} initialKind={kindWanted}
+          reservedSeats={lines.bus.reserved_seats} seats={lines.bus.seats} onClose={() => setBooking(false)} dep={picked} info={info} stopName={stopName}
           onBooked={(b) => {
             setBooking(false)
             setDone(b)

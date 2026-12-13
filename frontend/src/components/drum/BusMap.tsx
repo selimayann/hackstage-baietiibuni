@@ -8,7 +8,7 @@ import { CircleMarker, MapContainer, Marker, Polyline, TileLayer, Tooltip, useMa
 import { getLiveBuses, hhmm, type BusLines, type LiveBus } from './busApi'
 
 function busIcon(b: LiveBus, mine: boolean) {
-  const size = mine ? 34 : 28
+  const size = mine ? 30 : 22
   return L.divIcon({
     className: '',
     iconSize: [size, size],
@@ -23,10 +23,46 @@ function busIcon(b: LiveBus, mine: boolean) {
   })
 }
 
-function Fit({ points }: { points: [number, number][] }) {
+/** Pe PC: ciupitul pe touchpad (vine ca Ctrl + rotiță) și Ctrl + rotiță fac zoom; rotița simplă derulează pagina. */
+function PinchZoom() {
   const map = useMap()
   useEffect(() => {
-    if (points.length) map.fitBounds(L.latLngBounds(points), { padding: [24, 24] })
+    const el = map.getContainer()
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return
+      e.preventDefault()
+      const step = Math.max(-1, Math.min(1, -e.deltaY / 40))
+      map.setZoomAround(map.mouseEventToContainerPoint(e as unknown as MouseEvent), map.getZoom() + step, { animate: false })
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [map])
+  return null
+}
+
+function Fit({ points }: { points: [number, number][] }) {
+  const map = useMap()
+  // harta își ia forma pătrată abia după prima afișare: o reîncadrăm când își schimbă mărimea (doar până o mișcă omul)
+  useEffect(() => {
+    if (!points.length) return
+    let touched = false
+    const fit = () => {
+      if (touched) return
+      map.invalidateSize()
+      map.fitBounds(L.latLngBounds(points), { padding: [20, 20] })
+    }
+    fit()
+    // doar omul oprește reîncadrarea (mouse, deget, rotiță), nu zoom-ul pornit de fitBounds
+    const el = map.getContainer()
+    const stop = () => (touched = true)
+    const events = ['pointerdown', 'wheel', 'touchstart'] as const
+    events.forEach((e) => el.addEventListener(e, stop, { passive: true }))
+    const ro = new ResizeObserver(fit)
+    ro.observe(el)
+    return () => {
+      ro.disconnect()
+      events.forEach((e) => el.removeEventListener(e, stop))
+    }
   }, [map, points])
   return null
 }
@@ -51,7 +87,10 @@ export default function BusMap({ lines, stop, runId }: { lines: BusLines; stop?:
   )
 
   return (
-    <MapContainer center={[fest.lat, fest.lng]} zoom={9} scrollWheelZoom={false} className="isolate h-80 w-full rounded-2xl sm:h-96">
+    <div className="flex flex-col gap-2">
+    <MapContainer center={[fest.lat, fest.lng]} zoom={9} zoomSnap={0.25} scrollWheelZoom={false} touchZoom
+      className="isolate aspect-square max-h-[78vh] w-full rounded-2xl">
+      <PinchZoom />
       <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19}
         attribution='&copy; contribuitorii <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' />
       <Fit points={points} />
@@ -79,5 +118,10 @@ export default function BusMap({ lines, stop, runId }: { lines: BusLines; stop?:
         </Marker>
       ))}
     </MapContainer>
+    <p className="text-sm text-muted" aria-live="polite">
+      {buses.length ? `${buses.length} ${buses.length === 1 ? 'autobuz' : 'autobuze'} pe drum acum` : 'Niciun autobuz pe drum acum'}
+      {buses.some((b) => b.live) ? ' · cele cu punct verde au GPS-ul șoferului' : ''} · ciupește harta (sau Ctrl + rotiță) pentru zoom
+    </p>
+    </div>
   )
 }

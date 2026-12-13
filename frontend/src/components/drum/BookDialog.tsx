@@ -6,8 +6,11 @@ import { Button, Dialog } from '../ui'
 import { bookBus, getRun, hhmm, KIND_LABEL, type BusBooking, type BusKind, type BusRun, type Departure, type Departures } from './busApi'
 
 export default function BookDialog({
-  open, onClose, dep, info, stopName, onBooked, initialKind = null,
+  open, onClose, dep, info, stopName, onBooked, initialKind = null, reservedSeats = 20, seats = 45,
 }: {
+  /** câte scaune se rezervă pe autobuz (din /bus/lines) și câte are în total */
+  reservedSeats?: number
+  seats?: number
   /** felul de loc ales dinainte (de Helios) */
   initialKind?: BusKind | null
   open: boolean
@@ -99,9 +102,9 @@ export default function BookDialog({
           <div className="rounded-3xl bg-subtle p-3" role="group" aria-label={`Locurile din autobuzul ${bus}`}>
             <div className="mb-2 text-center text-[11px] font-semibold tracking-wide text-faint uppercase">Șofer · față</div>
             <div className="grid grid-cols-[repeat(2,minmax(0,1fr))_0.6fr_repeat(2,minmax(0,1fr))] gap-1.5">
-              {Array.from({ length: 45 }, (_, i) => i + 1).flatMap((n) => {
+              {Array.from({ length: seats }, (_, i) => i + 1).flatMap((n) => {
                 const col = (n - 1) % 4
-                const reservable = n <= 30
+                const reservable = n <= reservedSeats
                 const isTaken = taken.has(`${bus}-${n}`)
                 const cell = (
                   <button key={n} type="button" disabled={!reservable || isTaken} onClick={() => setSeat(n)}
@@ -115,7 +118,7 @@ export default function BookDialog({
                 return col === 2 ? [<span key={`a${n}`} aria-hidden="true" />, cell] : [cell]
               })}
             </div>
-            <p className="mt-2 text-center text-[11px] text-faint">Locurile 31–45 sunt nerezervate · în spate, loc pentru cei în picioare</p>
+            <p className="mt-2 text-center text-[11px] text-faint">Locurile {reservedSeats + 1}–{seats} sunt nerezervate · în spate, loc pentru cei în picioare</p>
           </div>
         </div>
       )}
