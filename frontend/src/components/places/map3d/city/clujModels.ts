@@ -22,6 +22,8 @@ export const onArena = oval(ARENA)
 const crest = (a: number) => 15.5 + 4.5 * Math.cos(2 * a) + 1.2 * Math.cos(3 * a + 0.6)
 /** Cele două despărțituri din inel, la colțuri. */
 const GAPS = [1.02, 4.35]
+/** În spatele scenei lipsesc rândurile de jos: acolo stau podiumul și aripile. */
+const backstage = (a: number) => Math.abs(a - 4.71) < 1
 const open = (a: number) => GAPS.some((g) => Math.abs(a - g) < 0.06)
 
 export function clujArena(k: Kit, few: boolean) {
@@ -34,14 +36,18 @@ export function clujArena(k: Kit, few: boolean) {
   // tribunele în trepte
   const ROWS = few ? 7 : 11
   const row = (i: number): [number, number] => [0.61 + i * (0.27 / ROWS), 1.6 + i * (9.6 / ROWS)]
-  face(() => Array.from({ length: ROWS }, (_, i) => [row(i), [row(i + 1)[0], row(i)[1]] as [number, number], row(i + 1)]).flat(), (i, j) => (i % 14 === 0 ? '#c9c4d6' : j % 3 === 2 ? '#3c4058' : '#5b6080'))
-  face(() => [[0.61, 0.4], row(0)], () => '#3c4058')
+  const low = Math.ceil(ROWS * 0.54)
+  const step = (a: number, i: number) => row(backstage(a) ? Math.max(i, low) : i)
+  face((a) => Array.from({ length: ROWS }, (_, i) => [step(a, i), [step(a, i + 1)[0], step(a, i)[1]] as [number, number], step(a, i + 1)]).flat(), (i, j) => (i % 14 === 0 ? '#c9c4d6' : j % 3 === 2 ? '#3c4058' : '#5b6080'))
+  face((a) => [[step(a, 0)[0], 0.4], step(a, 0)], () => '#3c4058')
   // publicul din tribune
   const rand = seeded(41)
   for (let i = 0; i < (few ? 500 : 1500); i++) {
     const a = rand() * Math.PI * 2
     if (open(a) || Math.abs(a - 4.71) < 0.42) continue
-    const [r, y] = row(Math.floor(rand() * ROWS))
+    const n = Math.floor(rand() * ROWS)
+    if (backstage(a) && n <= low) continue
+    const [r, y] = row(n)
     const [x, z] = onArena(a, r + 0.012)
     k.at(x, y, z, Math.atan2(ARENA.x - x, ARENA.z - z), 0.95, () => k.copy('fan', SHIRTS[Math.floor(rand() * SHIRTS.length)], fan))
   }

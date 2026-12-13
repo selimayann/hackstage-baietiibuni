@@ -166,7 +166,7 @@ def test_portile_sunt_locuri_de_pe_harta(client):
 def test_canicula_si_revenire(at):
     at(10)
     store.simulate("heat")
-    at(6)
+    at(2)
     alerts = store.organizer_status()["alerts"]
     assert [(a["kind"], a["severity"]) for a in alerts] == [("heat", "warning")]
     at(40)

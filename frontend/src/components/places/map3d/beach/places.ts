@@ -15,12 +15,12 @@ const soon = [{ when: 'În curând', what: 'Restul artiștilor și programul pe 
 
 const LANDMARKS: Spot3D[] = [
   { slug: 'bp-main', name: 'Main Stage', category: 'evenimente', ...at(MAIN.x, MAIN.y), model: 'bpMain', ry: MAIN.ry, scale: 0.9, major: true, program: [{ when: '7–11 iulie', what: 'Lil Uzi Vert, Yeat, Swae Lee, Trippie Redd, Ken Carson' }, ...soon], description: 'Scena mare, cu pasarelă până în public și Golden Circle în față.' },
-  { slug: 'bp-arena', name: 'NIBIRU Arena', category: 'evenimente', ...at(743, 1052), model: 'arena', ry: PI, scale: 0.64, major: true, program: soon, description: 'A doua scenă a festivalului, în piața cu palmieri.' },
-  { slug: 'bp-central', name: 'NIBIRU Central Stage', category: 'evenimente', ...at(1150, 380), model: 'centralStage', ry: -0.62, scale: 0.84, major: true, program: soon, description: 'Scena de la capătul promenadei, spre mare.' },
+  { slug: 'bp-arena', name: 'NIBIRU Arena', category: 'evenimente', ...at(743, 1052), model: 'arena', ry: PI, scale: 0.64, major: true, program: soon, description: 'Scena din piața cu palmieri. E arena stațiunii NIBIRU, cu tot cu numele.' },
+  { slug: 'bp-essence', name: 'The Essence', category: 'evenimente', ...at(1150, 380), model: 'bpEssence', ry: -0.62, scale: 0.84, major: true, program: soon, description: 'Scena de la capătul promenadei, spre mare.' },
   { slug: 'bp-space', name: 'Space Theater', category: 'evenimente', ...at(901, 680), model: 'spaceTheater', major: true, view: PI / 2 - 0.5, description: 'Scena mică din grădină, cu gradene rotunde.' },
   { slug: 'bp-vip', name: 'Platforma VIP', category: 'evenimente', ...at(VIP.x, VIP.y), model: 'bpVip', ry: VIP.ry, major: true, view: 1.1, description: 'Patru terase cu vedere spre Main Stage, baruri și toalete separate. Zona Ultra VIP e sus.' },
   { slug: 'bp-golden', name: 'Golden Circle', category: 'evenimente', ...at(385, 880), model: 'marker', description: 'Zona din fața pasarelei, pentru biletele Golden Circle.' },
-  { slug: 'bp-promenada', name: 'Promenada', category: 'activitati', ...at(702, 396), model: 'starShade', major: true, description: 'Mâncare, baruri și magazine, de la intrarea principală până la Central Stage.' },
+  { slug: 'bp-promenada', name: 'Promenada', category: 'activitati', ...at(702, 396), model: 'starShade', major: true, description: 'Mâncare, baruri și magazine, de la intrarea principală până la The Essence.' },
   { slug: 'bp-chill', name: 'Chill Zone', category: 'activitati', ...at(246, 440), model: 'chillZone', major: true, view: 0.3, description: 'Nisip, fotolii moi și palmieri de neon. Bun ca punct de întâlnire.' },
   { slug: 'bp-fool', name: 'The Fool', category: 'entertainment', ...at(945, 778), model: 'foolHall', scale: 0.9 },
   { slug: 'bp-hype', name: 'Hype Play', category: 'activitati', ...at(990, 962), model: 'hypePlay', scale: 0.92, major: true, description: 'Tobogane, trasee gonflabile și jocuri.' },
@@ -43,7 +43,7 @@ const LANDMARKS: Spot3D[] = [
   { slug: 'bp-poarta-1', name: 'Intrarea principală', category: 'intrari', ...at(128, 318), model: 'bpGate', ry: -PI / 2, scale: 0.85, view: -0.9, major: true, description: 'Intrarea dinspre parcări, autogară și camping, cu Fast Lane.' },
   { slug: 'bp-poarta-2', name: 'Intrarea dinspre plajă', category: 'intrari', ...at(1215, 1095), model: 'bpGate', scale: 0.85, view: 0.4, major: true, description: 'Intrarea dinspre plajă și Strada Henri Coandă, cu Fast Lane.' },
   { slug: 'bp-medical', name: 'Punctul medical principal', category: 'medical', ...at(160, 577), model: 'hospital', scale: 0.85, major: true, open_hours: 'non-stop' },
-  { slug: 'bp-medical-est', name: 'Prim ajutor Central Stage', category: 'medical', ...at(1140, 945), model: 'medical', scale: 0.7, open_hours: 'non-stop' },
+  { slug: 'bp-medical-est', name: 'Prim ajutor Hype Play', category: 'medical', ...at(1140, 945), model: 'medical', scale: 0.7, open_hours: 'non-stop' },
   { slug: 'bp-wc-vest', name: 'Toalete Intrare', category: 'toalete', ...at(160, 432), model: 'toiletBlock', ry: PI / 2, scale: 0.9 },
   { slug: 'bp-wc-vip', name: 'Toalete VIP', category: 'toalete', ...at(138, 930), model: 'toiletBlock', ry: PI / 2, scale: 0.8 },
   { slug: 'bp-wc-promenada', name: 'Toalete Promenadă', category: 'toalete', ...at(946, 360), model: 'toiletBlock', scale: 0.9 },
@@ -92,9 +92,9 @@ const zone = (slug: string, name: string, x: number, y: number, r: number, level
 export const BEACH_ZONES = [
   zone('bp-main', 'Main Stage', 372, 880, 95, 'danger', front(MAIN.x, MAIN.y, MAIN.ry, 178, 46, 318)),
   zone('bp-arena', 'NIBIRU Arena', 743, 920, 62, 'crowded', front(743, 1052, PI, 64, 40, 196)),
-  zone('bp-central', 'NIBIRU Central Stage', 1094, 488, 60, 'crowded', front(1150, 380, -0.62, 78, 36, 150)),
+  zone('bp-essence', 'The Essence', 1094, 488, 60, 'crowded', front(1150, 380, -0.62, 78, 36, 150)),
   zone('bp-promenada', 'Promenada', 560, 408, 60, 'busy'), zone('bp-poarta-1', 'Intrarea principală', 160, 320, 34, 'ok'), zone('bp-chill', 'Chill Zone', 246, 440, 50, 'ok'),
   zone('bp-hype', 'Hype Play', 985, 905, 60, 'ok'), zone('bp-poarta-2', 'Intrarea dinspre plajă', 1215, 1150, 34, 'ok'),
 ]
 /** Festivalul e pe același teren, deci împrumută nivelurile simulate din /live: scena mare o are pe a Arenei. */
-export const BEACH_LIVE: Record<string, string> = { 'bp-main': 'fata-scenei', 'bp-central': 'scena-plajei', 'bp-arena': 'curtea-cu-nuci', 'bp-promenada': 'faleza', 'bp-poarta-1': 'intrarea-nord' }
+export const BEACH_LIVE: Record<string, string> = { 'bp-main': 'fata-scenei', 'bp-essence': 'scena-plajei', 'bp-arena': 'curtea-cu-nuci', 'bp-promenada': 'faleza', 'bp-poarta-1': 'intrarea-nord' }

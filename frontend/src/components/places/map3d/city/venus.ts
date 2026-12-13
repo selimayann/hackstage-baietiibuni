@@ -6,8 +6,10 @@ import { citySite, door, frame, maker, row, standsOf, type Lane } from './site'
 import type { Terrain, V } from './terrain'
 import raw from './venus.json'
 
-export const terrain = raw as unknown as Terrain
-const STAGE = { at: [60, -84] as V, ry: 0.53 }
+const real = raw as unknown as Terrain
+/** Căsuța de lângă scenă lipsește: ar sta în aripa cu ecrane. */
+export const terrain: Terrain = { ...real, houses: real.houses.filter(([x, z]) => Math.hypot(x / 10 - 80, z / 10 + 98.6) > 2) }
+const STAGE = { at: [62, -80.6] as V, ry: 0.53 }
 const onStage = frame(STAGE.at, STAGE.ry)
 const DAWN = { at: [-62, 0] as V, ry: 1.1 }
 const inDawn = frame(DAWN.at, DAWN.ry)

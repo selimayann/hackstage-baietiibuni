@@ -6,6 +6,7 @@ import type { Blocked } from './obstacles'
 import { PLANS } from '../plans'
 import type { CrowdSpot } from '../scene'
 import type { FestivalSite } from '../sites'
+import { onPodium } from '../stageShape'
 import { gpsAt, planLines, spotAt, type Terrain, type V } from './terrain'
 
 export type Lane = { at: V[]; w: number }
@@ -60,7 +61,7 @@ export function citySite(o: CityOptions): FestivalSite {
     gps: (s) => gpsAt(o.terrain, (s.x - 500) * 0.24, (s.y - 320) * 0.24),
     named: o.landmarks.filter((s) => s.major && !o.quiet?.some((q) => id(q) === s.slug)).map((s) => s.slug),
     overview: o.landmarks.map((s) => s.slug),
-    lines: () => planLines(o.terrain, o.lanes),
+    lines: () => planLines(o.terrain, o.lanes, onPodium(o.landmarks)),
     zones: o.zones.map(({ slug, name, at, r, level, area }) => {
       const { x, y } = spotAt(...at)
       return { slug: id(slug), name, x: x / 10, y: y / 6.4, size: r / 2.4, level, area: area?.map(door) }
