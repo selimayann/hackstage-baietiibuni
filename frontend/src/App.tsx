@@ -30,6 +30,9 @@ const Stay = lazy(() => import('./pages/places/Stay'))
 const Login = lazy(() => import('./pages/account/Login'))
 const Register = lazy(() => import('./pages/account/Register'))
 const Account = lazy(() => import('./pages/account/Account'))
+// Șoferii de autobuz: tabloul organizatorului și pagina șoferului (linkul de intrare, schița autobuzului)
+const OrganizerDrivers = lazy(() => import('./pages/account/OrganizerDrivers'))
+const DriverHome = lazy(() => import('./pages/account/DriverHome'))
 
 // WAVEZ
 const Feed = lazy(() => import('./pages/community/Feed'))
@@ -113,6 +116,8 @@ export default function App() {
             <Route path="reduceri" element={page(<Discounts />)} />
             <Route path="organizator/reduceri" element={page(<OrganizerDiscounts />)} />
             <Route path="organizator/clipuri" element={page(<ViralClips />)} />
+            <Route path="organizator/soferi" element={page(<OrganizerDrivers />)} />
+            <Route path="sofer" element={page(<DriverHome />)} />
             <Route path="clipuri-virale" element={page(<ViralClips />)} />
             <Route path="confidentialitate" element={page(<Privacy />)} />
             <Route path="studio-clip" element={page(<ClipStudio />)} />

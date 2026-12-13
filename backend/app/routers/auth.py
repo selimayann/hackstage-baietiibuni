@@ -97,3 +97,84 @@ def my_orders(user: dict = Depends(auth.require_user)):
 def claim_order(body: ClaimOrderBody, user: dict = Depends(auth.require_user)):
     """Leagă de cont o comandă făcută ca vizitator. Dovada că e a ta e tokenul primit la checkout."""
     return services.claim_order(user["id"], body.number, body.token)
+
+
+# ------------------------------------------------ conturile de șofer de autobuz, ținute de organizator (core/staff.py)
+
+from pydantic import BaseModel, Field  # noqa: E402
+
+from app.core import staff  # noqa: E402
+
+
+class DriverBody(BaseModel):
+    first_name: str = Field(max_length=60)
+    last_name: str = Field(max_length=60)
+    email: str = Field(max_length=254)
+    phone: str | None = Field(None, max_length=20)
+    note: str | None = Field(None, max_length=120)
+
+
+class DriverPatch(BaseModel):
+    """Câmpurile lipsă rămân cum sunt."""
+
+    first_name: str | None = Field(None, max_length=60)
+    last_name: str | None = Field(None, max_length=60)
+    phone: str | None = Field(None, max_length=20)
+    note: str | None = Field(None, max_length=120)
+    active: bool | None = None
+    seats: int | None = None
+    standing: int | None = None
+
+
+class BusBody(BaseModel):
+    seats: int | None = None
+    standing: int | None = None
+
+
+class DriverLinkBody(BaseModel):
+    token: str = Field(max_length=80)
+
+
+@router.get("/organizer/drivers")
+def organizer_drivers(user: dict = Depends(auth.require_user)):
+    return staff.list_drivers(user)
+
+
+@router.post("/organizer/drivers")
+def organizer_driver_create(body: DriverBody, user: dict = Depends(auth.require_user)):
+    return staff.create_driver(user, body.first_name, body.last_name, body.email, body.phone, body.note)
+
+
+@router.patch("/organizer/drivers/{user_id}")
+def organizer_driver_update(user_id: int, body: DriverPatch, user: dict = Depends(auth.require_user)):
+    return staff.update_driver(user, user_id, body.first_name, body.last_name, body.phone, body.note, body.active,
+                               body.seats, body.standing)
+
+
+@router.post("/organizer/drivers/{user_id}/link")
+def organizer_driver_link(user_id: int, user: dict = Depends(auth.require_user)):
+    return staff.new_link(user, user_id)
+
+
+@router.delete("/organizer/drivers/{user_id}")
+def organizer_driver_delete(user_id: int, user: dict = Depends(auth.require_user)):
+    return staff.delete_driver(user, user_id)
+
+
+@router.post("/auth/driver-link", response_model=AuthResult)
+def driver_link_login(body: DriverLinkBody, response: Response):
+    """Șoferul intră cu linkul primit de la organizator: fără parolă, o singură folosire."""
+    result, token = staff.login_with_link(body.token)
+    _set_cookie(response, token)
+    return result
+
+
+@router.get("/me/driver/bus")
+def my_bus(bus: int = 1, user: dict = Depends(auth.require_user)):
+    """Schița autobuzului pentru șofer: scaunele, cine e pe ele, treptele de ocupare."""
+    return staff.bus_view(user, bus)
+
+
+@router.put("/me/driver/bus")
+def set_my_bus(body: BusBody, user: dict = Depends(auth.require_user)):
+    return staff.set_bus(user, body.seats, body.standing)

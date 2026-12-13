@@ -54,6 +54,9 @@ RULES: list[tuple[str | re.Pattern, tuple[str, ...], int, int]] = [
     ("/api/merch/stylize", ("POST",), 3, 60),   # OpenAI, cea mai scumpă cerere
     ("/api/merch/designs", ("POST", "DELETE"), 20, 60),
     ("/api/merch/orders", ("POST",), 15, 60),
+    # conturile de șofer (Ayan): linkul de intrare nu se lasă ghicit
+    ("/api/auth/driver-link", ("POST",), 10, 60),
+    ("/api/organizer/drivers", ("POST", "PATCH", "DELETE"), 30, 60),
     # drumul cu mașina (Ayan): verificarea șoferului trimite două documente la Claude
     ("/api/carpool/driver/", ("POST",), 4, 60),
     (re.compile(r"^/api/carpool/rides/[^/]+/board$"), ("POST",), 12, 60),   # codul de urcare are 4 cifre: nu-l lăsăm ghicit

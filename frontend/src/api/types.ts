@@ -268,12 +268,8 @@ export interface User {
   last_name: string
   phone?: string | null
   created_at: string
-  /**
-   * WAVEZ: rolul contului. Implicit `fan`. Serverul trimite și `driver` (șoferul de autobuz, #276): tipul de aici
-   * rămâne la cele trei roluri cu etichetă în `Layout.tsx` (al lui Denis) până când `ROLE_LABEL` de acolo primește
-   * și `driver`. Până atunci, șoferul se recunoaște cu `isDriver(user)` din `client.ts`.
-   */
-  role: Exclude<Role, 'driver'>
+  /** WAVEZ: rolul contului. Implicit `fan`. `driver` e șoferul de autobuz, cu contul făcut de organizator. */
+  role: Role
   /** doar pentru `role: 'artist'`: artistul pe care îl administrează */
   artist_slug?: string | null
   /** true sub 18 ani: fără alcool în portofel, fără reclame la pariuri, alcool sau tutun */
