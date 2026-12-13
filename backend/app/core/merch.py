@@ -514,19 +514,19 @@ def my_orders(user: dict) -> list[dict]:
 # sloganuri puse în gura artiștilor și fără poze reale (#281).
 DEMO_DESIGNS = [   # doar artiștii cu succes global, câte un design fiecare
     # (cheia, artistul, ora din live, stilul, șablonul desenului, produsul, culoarea hainei, culorile printului)
-    ("demo-dua", "dua-lipa", "23:05", "chrome", "synth", "hanorac", "ocean", ("#ff4fd8", "#1b1035", "#ffe66d")),
-    ("demo-weeknd", "the-weeknd", "23:40", "neon", "neonsign", "tricou", "negru", ("#ff2e3b", "#ff8a00", "#ffffff")),
+    ("demo-dua", "dua-lipa", "23:05", "chrome", "block", "hanorac", "ocean", ("#ff7ab8", "#0d1b2e", "#f2efe8")),
+    ("demo-weeknd", "the-weeknd", "23:40", "neon", "tour", "tricou", "negru", ("#e63946", "#f2efe8", "#f2efe8")),
     ("demo-garrix", "martin-garrix", "00:30", "poster", "gigposter", "tricou", "negru", ("#00f5d4", "#0b0b12", "#fee440")),
     ("demo-calvin", "calvin-harris", "22:50", "duotone", "arch", "tricou", "alb", ("#1d3557", "#ff4d2e", "#ffb703")),
     ("demo-imagine", "imagine-dragons", "21:30", "grunge", "stack", "hanorac", "negru", ("#ff6b35", "#f7c548", "#f2efe8")),
     ("demo-coldplay", "coldplay", "22:30", "neon", "badge", "hanorac", "negru", ("#ffd23f", "#ff3d9a", "#21d4fd")),
-    ("demo-guetta", "david-guetta", "01:10", "chrome", "neonsign", "tricou", "ocean", ("#21d4fd", "#ff3d9a", "#ffffff")),
+    ("demo-guetta", "david-guetta", "01:10", "chrome", "block", "tricou", "ocean", ("#f2efe8", "#ffb703", "#f2efe8")),
     ("demo-sheeran", "ed-sheeran", "21:55", "halftone", "badge", "tricou", "nisip", ("#1f3a5a", "#e63971", "#f4a261")),
     ("demo-billie", "billie-eilish", "22:10", "duotone", "stack", "hanorac", "nisip", ("#14532d", "#22c55e", "#141414")),
     ("demo-muse", "muse", "23:20", "poster", "gigposter", "hanorac", "ocean", ("#ffbe0b", "#0b0b12", "#e63946")),
 ]
 # Crește când se schimbă desenul: modelele de demo deja puse primesc printul nou (vânzările rămân).
-DEMO_VERSION = 5
+DEMO_VERSION = 6
 # Fontul Anton (SIL OFL 1.1, data/fonts/) e pus în SVG: o imagine SVG nu poate folosi fonturile paginii.
 _FONT = "WZAnton, Anton, Impact, 'Arial Black', sans-serif"
 _logo_cache: str | None = None
@@ -721,51 +721,48 @@ def _tpl_stack(key, title, time, a, b, c):
     ), (60, bottom + 150)
 
 
-def _tpl_synth(key, title, time, a, b, c):
-    """Synthwave: soare în dungi, munți, podea cu grilă în perspectivă, numele cromat."""
-    stripes = "".join(f'<rect x="0" y="{400 + i * 26 + i * i * 2}" width="900" height="{4 + i * 3}" fill="#000"/>'
-                      for i in range(7))
-    hz = 600
-    grid = "".join(f'<line x1="{450 + (x - 450) * .18:.0f}" y1="{hz}" x2="{x}" y2="830" stroke="{a}" stroke-width="3"/>'
-                   for x in range(-150, 1051, 100))
-    grid += "".join(f'<line x1="110" y1="{hz + d:.0f}" x2="790" y2="{hz + d:.0f}" stroke="{a}" stroke-width="3"/>'
-                    for d in (6, 16, 30, 50, 78, 116, 166, 230))
-    mountains = (f'<path d="M110 {hz} L230 470 L300 540 L400 430 L470 520 L560 450 L660 540 L720 490 L790 {hz} Z" '
-                 f'fill="{b}" stroke="{a}" stroke-width="4" stroke-linejoin="round"/>')
-    size = _fit(title, 720, 150)
+def _tpl_block(key, title, time, a, b, c):
+    """Numele în blocuri: fiecare cuvânt pe un rând, pe toată lățimea, cu umbra decalată ca la serigrafia în 2 culori."""
+    W = 660
+    x0 = 450 - W / 2
+    y = 250
+    rows = ""
+    for w in title.split():
+        size = int(min(280, W / max(1, len(w)) / 0.47))
+        y += int(size * .9)
+        at = (f'x="{x0:.0f}" y="{y}" font-family="{_FONT}" font-size="{size}" textLength="{W}" '
+              f'lengthAdjust="spacingAndGlyphs"')
+        rows += f'<text {at} fill="{b}" transform="translate(14 14)">{w}</text><text {at} fill="{a}">{w}</text>'
+        y += int(size * .06)
+    info = f'font-family="{_FONT}" font-size="42" letter-spacing="5" fill="{c}"'
     return (
-        f'<defs><linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{c}"/>'
-        f'<stop offset="1" stop-color="{a}"/></linearGradient>'
-        f'<mask id="cut"><rect width="900" height="1200" fill="#fff"/>{stripes}</mask>'
-        f'<linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/>'
-        f'<stop offset=".48" stop-color="{c}"/><stop offset=".52" stop-color="{a}"/><stop offset="1" stop-color="#ffffff"/></linearGradient>'
-        f'<clipPath id="floor"><path d="M110 {hz} L790 {hz} L790 830 L110 830 Z"/></clipPath></defs>'
-        + _logo(450, 70, 460, c)
-        + f'<circle cx="450" cy="430" r="220" fill="url(#sun)" mask="url(#cut)"/>' + mountains
-        + f'<g clip-path="url(#floor)">{grid}</g>'
-        + _name(title, 830 + int(size * .72), "url(#chrome)", b, 720, size)
-        + _caption(f"LIVE {time} • COSTINEȘTI 2027", 1080, c, 34, 12)
-        + _sparkle(160, 200, 22, c) + _sparkle(760, 260, 16, c) + _sparkle(720, 160, 10, a)
-    ), (60, 1090)
+        _logo(450, 150, 340, c)
+        + rows
+        + f'<rect x="{x0:.0f}" y="{y + 40}" width="{W}" height="6" fill="{c}"/>'
+        + f'<text x="{x0:.0f}" y="{y + 106}" {info}>LIVE {time}</text>'
+        + f'<text x="{x0 + W:.0f}" y="{y + 106}" text-anchor="end" {info}>COSTINEȘTI 2027</text>'
+        + f'<rect x="{x0:.0f}" y="{y + 132}" width="{W}" height="6" fill="{c}"/>'
+    ), (140, y + 150)
 
 
-def _tpl_neonsign(key, title, time, a, b, c):
-    """Firmă de neon: rama dublă, numele din tuburi, logo-ul aprins deasupra."""
-    size = _fit(title, 640, 170)
-    y = 600 + int(size * .36)
-    tube = (f'font-family="{_FONT}" font-size="{size}" letter-spacing="6" text-anchor="middle"')
-    return (
-        '<defs><filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7" result="b"/>'
-        '<feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>'
-        f'<g filter="url(#glow)" fill="none"><rect x="110" y="250" width="680" height="560" rx="60" stroke="{b}" stroke-width="10"/>'
-        f'<rect x="140" y="280" width="620" height="500" rx="44" stroke="{b}" stroke-width="3"/></g>'
-        + _logo(450, 330, 380, c, 'filter="url(#glow)"')
-        + f'<g filter="url(#glow)"><text x="450" y="{y}" {tube} fill="none" stroke="{a}" stroke-width="12">{title}</text></g>'
-        + f'<text x="450" y="{y}" {tube} fill="none" stroke="#ffffff" stroke-width="3">{title}</text>'
-        + f'<g filter="url(#glow)">' + _caption(f"LIVE • {time}", 735, b, 46, 16) + '</g>'
-        + _caption("COSTINEȘTI • 2027", 900, c, 36, 18)
-        + _sparkle(120, 220, 24, c) + _sparkle(800, 860, 20, a) + _sparkle(770, 210, 12, b)
-    ), (195, 915)
+def _tpl_tour(key, title, time, a, b, c):
+    """Tricou de turneu: logo, numele mare, apoi rânduri ca pe lista de concerte, între linii subțiri."""
+    size = _fit(title, 680, 190)
+    y = 300 + int(size * .8)
+    out = (_logo(450, 150, 380, c)
+           + f'<text x="450" y="{y}" text-anchor="middle" font-family="{_FONT}" font-size="{size}" '
+             f'letter-spacing="2" fill="{a}">{title}</text>'
+           + _caption("✶ LIVE AT ✶", y + 80, b, 40, 14))
+    y += 120
+    rows = [("NIBIRU FESTIVAL", "2027"), ("COSTINEȘTI", "RO"), (f"LIVE {time}", "MAIN STAGE")]
+    info = f'font-family="{_FONT}" font-size="46" letter-spacing="4" fill="{c}"'
+    for left, right in rows:
+        out += f'<rect x="120" y="{y}" width="660" height="3" fill="{a}"/>'
+        out += f'<text x="130" y="{y + 66}" {info}>{_xml(left)}</text>'
+        out += f'<text x="770" y="{y + 66}" text-anchor="end" {info}>{_xml(right)}</text>'
+        y += 92
+    out += f'<rect x="120" y="{y}" width="660" height="3" fill="{a}"/>'
+    return out, (140, y + 10)
 
 
 def _tpl_gigposter(key, title, time, a, b, c):
@@ -797,8 +794,8 @@ def _tpl_gigposter(key, title, time, a, b, c):
     ), (55, 1105)
 
 
-_TEMPLATES = {"badge": _tpl_badge, "arch": _tpl_arch, "stack": _tpl_stack, "synth": _tpl_synth,
-              "neonsign": _tpl_neonsign, "gigposter": _tpl_gigposter}
+_TEMPLATES = {"badge": _tpl_badge, "arch": _tpl_arch, "stack": _tpl_stack, "block": _tpl_block,
+              "tour": _tpl_tour, "gigposter": _tpl_gigposter}
 
 
 def _demo_svg(key: str, name: str, time: str, template: str, colors: tuple[str, str, str]) -> str:
