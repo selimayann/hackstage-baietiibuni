@@ -1,4 +1,4 @@
-// Owner: Ayan. Galeria designurilor aprobate de artiști, fereastra de cumpărare și listele contului.
+// Owner: Ayan (texte pentru merch-ul din live: Alex, #281). Galeria designurilor aprobate de artiști, fereastra de cumpărare și listele contului.
 import { Check, Package, Send, Shirt, Trash2, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import {
@@ -104,7 +104,7 @@ export function Gallery({ options }: { options: MerchOptions }) {
       </div>
       {error ? <ErrorState error={error} onRetry={load} /> : !items ? <Spinner /> : items.length === 0 ? (
         <EmptyState icon={<Shirt className="size-8" aria-hidden />} title="Încă nu e niciun design aici"
-          description="Fă-l tu pe primul: alege o poză de la concert și trimite-l artistului spre aprobare." />
+          description="Modelele apar aici după ce artistul le alege din cele făcute de AI din live." />
       ) : (
         <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
           {items.map((d) => <DesignCard key={d.id} d={d} options={options} onOpen={() => setOpen(d)} />)}
@@ -136,8 +136,8 @@ export function MyMerch({ options }: { options: MerchOptions }) {
   if (!items) return <Spinner />
   return (
     <div className="space-y-10">
-      {items.length === 0 ? (
-        <EmptyState icon={<Shirt className="size-8" aria-hidden />} title="Nu ai încă niciun design" description="Designurile tale apar aici după ce le cumperi sau le publici." />
+      {items.length === 0 ? (orders.length > 0 ? null :
+        <EmptyState icon={<Shirt className="size-8" aria-hidden />} title="Nu ai încă nicio comandă" description="Ce cumperi din galerie apare aici, cu codul de ridicare." />
       ) : (
         <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
           {items.map((d) => (
@@ -177,7 +177,7 @@ export function MyMerch({ options }: { options: MerchOptions }) {
   )
 }
 
-/** Pentru contul de artist: designurile fanilor cu el, care așteaptă acordul lui. */
+/** Pentru contul de artist: modelele făcute de AI din live-ul lui. Alege ce păstrează la vânzare. */
 export function ArtistReview({ options }: { options: MerchOptions }) {
   const [items, setItems] = useState<MerchDesign[] | null>(null)
   const [error, setError] = useState<unknown>(null)
@@ -194,18 +194,18 @@ export function ArtistReview({ options }: { options: MerchOptions }) {
   if (error) return <ErrorState error={error} onRetry={load} />
   if (!items) return <Spinner />
   if (items.length === 0) {
-    return <EmptyState icon={<Check className="size-8" aria-hidden />} title="Nimic de aprobat" description="Când un fan trimite un design cu tine, îl vezi aici înainte să apară în galerie." />
+    return <EmptyState icon={<Check className="size-8" aria-hidden />} title="Nicio propunere nouă" description="Pornește „Captură live” în timpul concertului: modelele făcute de AI apar aici, iar tu alegi ce păstrezi la vânzare." />
   }
   return (
     <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       {items.map((d) => (
         <DesignCard key={d.id} d={d} options={options}>
           <div className="mt-3 space-y-2">
-            <Input label="Motivul, dacă îl respingi" hideLabel placeholder="Motivul (opțional)" maxLength={200}
+            <Input label="Notă, dacă îl arunci" hideLabel placeholder="De ce îl arunci (opțional)" maxLength={200}
               value={reasons[d.id] ?? ''} onChange={(e) => setReasons((r) => ({ ...r, [d.id]: e.target.value }))} />
             <div className="flex gap-2">
-              <Button size="sm" loading={busy === d.id} onClick={() => review(d.id, true)} icon={<Check className="size-4" aria-hidden />}>Aprob</Button>
-              <Button size="sm" variant="danger" disabled={busy === d.id} onClick={() => review(d.id, false)} icon={<X className="size-4" aria-hidden />}>Resping</Button>
+              <Button size="sm" loading={busy === d.id} onClick={() => review(d.id, true)} icon={<Check className="size-4" aria-hidden />}>Păstrez la vânzare</Button>
+              <Button size="sm" variant="danger" disabled={busy === d.id} onClick={() => review(d.id, false)} icon={<X className="size-4" aria-hidden />}>Arunc</Button>
             </div>
           </div>
         </DesignCard>

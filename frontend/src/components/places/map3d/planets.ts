@@ -1,9 +1,9 @@
-// Owner: Onete. Ce are fiecare planetă pe harta 3D: pământul, cerul, pomii și locurile.
-// Coordonatele sunt cele din desenul 2D (1000 × 640), ca places.json, zones.json și rutele să se potrivească fără conversii.
-import type { PlaceCategory, Planet, Zone } from '../../../api/types'
-import type { Curve } from '../route'
+// Owner: Onete. Ce are fiecare planetă pe harta 3D: culorile luminilor, cerul și ce plutește în aer. Locurile și terenul sunt în folderul ei.
+import type { PlaceCategory, Planet, PlanetLook, Zone } from '../../../api/types'
+import { worldOf } from '../plan'
 import type { ModelName } from './models'
 import { nibiruSpots } from './nibiru/places'
+import { loadSite, type FestivalSite } from './sites'
 
 export type TreeKind = 'round' | 'palm' | 'pine' | 'snowPine' | 'bare'
 /** Un loc de pe harta 3D. `x`, `y` sunt în pixeli din desen. */
@@ -22,6 +22,10 @@ export interface Spot3D {
   open_hours?: string | null
   /** din ce parte o privim când zburăm la ea, în radiani (0 = dinspre sud) */
   view?: number
+  /** pe unde intră omul, în pixeli din desen; fără ea, drumul duce la mijlocul locului */
+  door?: [number, number]
+  /** cât de sus stă pinul, în unități; fără el, după clădire */
+  high?: number
   program?: { when: string; what: string }[]
   /** o planetă din Muzeul Planetelor, cu raza ei în unități */
   planet?: Planet & { r: number }
@@ -31,120 +35,48 @@ export interface PlanetTheme {
   accent: string
   accent2: string
   roof: string
-  ground: string
-  patch: string
-  earth: string
-  path: string
-  trees: { kinds: TreeKind[]; colors: string[]; count: number }
   /** cerul noaptea: sus, la orizont */
   night: [string, string]
   day: [string, string]
-  /** apa de la marginea de jos: de la `shore` până la marginea plăcii sau până la `far` */
-  water?: { color: string; shore: (x: number) => number; far?: number; sand?: [string, number] }
-  bottom: number
   particles?: { color: string; count: number; fall: number }
-  scenery?: 'city' | 'hills' | 'alps' | 'dunes'
-  paths: { road?: Curve[]; alleys: Curve[]; plaza?: [number, number] }
+  /** planeta de pe porți și de pe scene, ca în galaxia din aplicație */
+  globe?: { name: string; color: string; look: PlanetLook; ring?: boolean }
 }
-
-/** Alei curbate din piața din mijloc până la fiecare loc. */
-const spokes = (cx: number, cy: number, ends: [number, number][]): Curve[] =>
-  ends.map(([x, y]) => [[cx, cy], [cx + (x - cx) * 0.3, cy + (y - cy) * 0.1], [cx + (x - cx) * 0.7, cy + (y - cy) * 0.75], [x, y]])
 
 export const THEMES: Record<string, PlanetTheme> = {
-  // NIBIRU are terenul lui (nibiru/world.ts); de aici se iau doar culorile și cerul
-  valuri: {
-    accent: '#ff4fa3', accent2: '#8b5cf6', roof: '#ff7a59', ground: '#5aa75f', patch: '#69b56a', earth: '#6b5a70', path: '#f4e6c8',
-    trees: { kinds: ['round'], colors: ['#3f9a58'], count: 0 },
-    night: ['#04020f', '#1d0b38'], day: ['#5cb8f0', '#e6f4ff'],
-    bottom: 640, particles: { color: '#ffc6e0', count: 110, fall: -0.5 }, paths: { alleys: [] },
-  },
-  zenit: {
-    accent: '#ff9a3d', accent2: '#ffd84a', roof: '#c9683a', ground: '#82839a', patch: '#4f8f62', earth: '#4d4a5c', path: '#b9b4c4',
-    trees: { kinds: ['round'], colors: ['#4d9a62', '#6cb274'], count: 110 },
-    night: ['#100a1e', '#5a2d2a'], day: ['#6bb0e6', '#ffe9d0'],
-    bottom: 640, scenery: 'city',
-    paths: { alleys: spokes(480, 400, [[640, 360], [340, 230], [320, 420], [740, 499], [480, 60], [110, 330]]), plaza: [480, 400] },
-  },
-  brumar: {
-    accent: '#ffb13d', accent2: '#ff6f4d', roof: '#b4532a', ground: '#a98a45', patch: '#bf9a4c', earth: '#5d4433', path: '#dcc49a',
-    trees: { kinds: ['round', 'round', 'bare'], colors: ['#e2762c', '#f0a132', '#c94f2a', '#d9b23c'], count: 230 },
-    night: ['#110c22', '#51304a'], day: ['#8fbbe0', '#ffe6c2'],
-    bottom: 640, scenery: 'hills', particles: { color: '#f0a132', count: 150, fall: 2.4 },
-    paths: { alleys: spokes(480, 390, [[280, 290], [680, 225], [620, 474], [200, 512], [860, 330], [480, 90]]), plaza: [480, 390] },
-  },
-  amurg: {
-    accent: '#ff5f45', accent2: '#ffb13d', roof: '#a8382c', ground: '#b3684a', patch: '#c47a55', earth: '#6e3428', path: '#eec9a0',
-    trees: { kinds: ['round', 'bare'], colors: ['#8a9a4a', '#b59a44', '#6f8a4c'], count: 150 },
-    night: ['#1a0a1e', '#8a3440'], day: ['#f2a37a', '#ffe3c0'],
-    water: { color: '#9c5470', shore: (x) => 468 + 10 * Math.sin(x / 70), far: 606 },
-    bottom: 670, scenery: 'dunes',
-    paths: { alleys: spokes(500, 350, [[500, 235], [220, 420], [780, 397], [500, 470], [120, 160], [880, 180]]), plaza: [500, 350] },
-  },
-  crivat: {
-    accent: '#5ac8ff', accent2: '#b79bff', roof: '#3f74b8', ground: '#e3eef8', patch: '#d0e2f2', earth: '#5d7391', path: '#b3c6da',
-    trees: { kinds: ['snowPine', 'snowPine', 'pine'], colors: ['#3c7a6a', '#2f6a66'], count: 150 },
-    night: ['#060d24', '#274a7c'], day: ['#9fd0f2', '#f3faff'],
-    bottom: 640, scenery: 'alps', particles: { color: '#ffffff', count: 700, fall: 6 },
-    paths: { alleys: spokes(500, 330, [[660, 290], [320, 235], [300, 400], [700, 512], [480, 90], [870, 300]]), plaza: [500, 330] },
-  },
+  // Costinești, vara
+  valuri: { accent: '#ff4fa3', accent2: '#8b5cf6', roof: '#ff7a59', night: ['#04020f', '#1d0b38'], day: ['#5cb8f0', '#e6f4ff'], particles: { color: '#ffc6e0', count: 110, fall: -0.5 } },
+  'beach-please': { accent: '#3dff5a', accent2: '#d21fd6', roof: '#7a1fc8', night: ['#05020c', '#2a0b3e'], day: ['#5cb8f0', '#e6f4ff'], particles: { color: '#a8ffb4', count: 110, fall: -0.5 } },
+  // București, o noapte caldă de septembrie
+  zenit: { accent: '#ff9a3d', accent2: '#ff4f6d', roof: '#c9683a', night: ['#0b0718', '#4a2030'], day: ['#6bb0e6', '#ffe9d0'], particles: { color: '#ffd08a', count: 120, fall: -0.6 }, globe: { name: 'JUPITER', color: '#e8944a', look: 'bands' } },
+  // Cluj-Napoca, toamna
+  brumar: { accent: '#ffb13d', accent2: '#ff6f4d', roof: '#b4532a', night: ['#110c22', '#51304a'], day: ['#8fbbe0', '#ffe6c2'], particles: { color: '#f0a132', count: 260, fall: 2.4 }, globe: { name: 'SATURN', color: '#f0cf86', look: 'bands', ring: true } },
+  // Timișoara, la apus
+  amurg: { accent: '#ff5f45', accent2: '#ffb13d', roof: '#a8382c', night: ['#16081c', '#7a2c3c'], day: ['#f2a37a', '#ffe3c0'], particles: { color: '#ff8a9a', count: 160, fall: 0.9 }, globe: { name: 'MARTE', color: '#ef5b3f', look: 'rock' } },
+  // Iași, iarna
+  crivat: { accent: '#5ac8ff', accent2: '#b79bff', roof: '#3f74b8', night: ['#060d24', '#274a7c'], day: ['#9fd0f2', '#f3faff'], particles: { color: '#ffffff', count: 900, fall: 5 }, globe: { name: 'NEPTUN', color: '#6db9ff', look: 'ice' } },
+  // Sibiu, martie
+  mercur: { accent: '#ffd9a0', accent2: '#9fb4d8', roof: '#b4604a', night: ['#0a0b18', '#39364e'], day: ['#86b6e2', '#f3ead8'], particles: { color: '#e8e2d4', count: 90, fall: -0.4 }, globe: { name: 'MERCUR', color: '#b6b0a8', look: 'rock' } },
+  // Craiova, de Ziua Pământului
+  terra: { accent: '#4ade80', accent2: '#4fb4ff', roof: '#3a8a5a', night: ['#04101a', '#12484a'], day: ['#69bdf0', '#eafbe6'], particles: { color: '#ffd0e4', count: 220, fall: 1.1 }, globe: { name: 'TERRA', color: '#4ade80', look: 'swirl' } },
+  // Poiana Brașov, mai
+  venus: { accent: '#ffc76b', accent2: '#ff7ab0', roof: '#b8683a', night: ['#0e0a20', '#4c2c4e'], day: ['#63b3ee', '#f2f8ea'], particles: { color: '#ffe2a0', count: 160, fall: -0.5 }, globe: { name: 'VENUS', color: '#f0c36b', look: 'swirl' } },
+  // Oradea, iunie
+  uranus: { accent: '#5eead4', accent2: '#8b7bff', roof: '#b4532a', night: ['#040e1c', '#16465a'], day: ['#6cc0ee', '#eef8ec'], particles: { color: '#a8fff0', count: 130, fall: -0.6 }, globe: { name: 'URANUS', color: '#5eead4', look: 'ice' } },
 }
 
-/** Clădirea fiecărei categorii, pe planetele fără plan propriu. */
-const BY_CATEGORY: Record<PlaceCategory, ModelName> = {
-  evenimente: 'shellStage', mancare: 'stand', cafea: 'cafe', nightlife: 'bar', entertainment: 'arcade', activitati: 'yoga', shopping: 'shop',
-  water: 'water', toalete: 'toilets', medical: 'medical', intrari: 'gate', info: 'info',
-}
-
-/** Zonele celorlalte planete (zones.json), cu clădirea lor. */
-const ZONES: Record<string, Pick<Spot3D, 'category' | 'model'> & Partial<Spot3D>> = {
-  'zenit-scena': { category: 'evenimente', model: 'bowl' },
-  'zenit-curtea-luminilor': { category: 'entertainment', model: 'lightsCourt' },
-  'zenit-terasa-de-sus': { category: 'mancare', model: 'terrace' },
-  'zenit-poarta-de-est': { category: 'intrari', model: 'gate', scale: 1.2 },
-  'brumar-scena': { category: 'evenimente', model: 'mainStage' },
-  'brumar-hala-frunzelor': { category: 'entertainment', model: 'hall' },
-  'brumar-aleea-felinarelor': { category: 'activitati', model: 'lanterns' },
-  'brumar-poarta-de-vest': { category: 'intrari', model: 'gate', ry: 0.9, scale: 1.2 },
-  'amurg-scena': { category: 'evenimente', model: 'mainStage' },
-  'amurg-malul-lin': { category: 'activitati', model: 'dock', y: 452 },
-  'amurg-piata-umbrelor': { category: 'mancare', model: 'umbrellas', scale: 1.3 },
-  'amurg-poarta-podului': { category: 'intrari', model: 'bridge' },
-  'crivat-scena': { category: 'evenimente', model: 'mainStage' },
-  'crivat-cortul-cald': { category: 'entertainment', model: 'bigTent' },
-  'crivat-dealul-alb': { category: 'activitati', model: 'sledding' },
-  'crivat-poarta-de-jos': { category: 'intrari', model: 'gate', scale: 1.2 },
-}
-
-type Extra = [name: string, category: PlaceCategory, x: number, y: number, model?: ModelName, scale?: number]
-/** Locurile mici de pe celelalte planete. Provizoriu aici: după ce ne place harta, trec în places.json. */
-const EXTRAS: Record<string, Extra[]> = {
-  zenit: [
-    ['Grătarul de Nord', 'mancare', 430, 100], ['Covrigăria Orbita', 'mancare', 520, 490], ['Tacos la Colț', 'mancare', 180, 420], ['Cafeneaua Inel', 'cafea', 190, 310],
-    ['Toalete Curte', 'toalete', 190, 190], ['Toalete Est', 'toalete', 880, 440], ['Prim ajutor Arenă', 'medical', 600, 455], ['Apă Curte', 'water', 440, 290],
-    ['Apă Est', 'water', 830, 500], ['Info Arenă', 'info', 640, 540], ['Magazinul Arenei', 'shopping', 400, 560], ['Stația de metrou', 'info', 880, 560, 'bus'],
-  ],
-  brumar: [
-    ['Dovleac la Cuptor', 'mancare', 450, 170], ['Supa Casei', 'mancare', 540, 300], ['Ceainăria Ceață', 'cafea', 820, 300], ['Roata Toamnei', 'entertainment', 820, 440, 'ferris'],
-    ['Toalete Hală', 'toalete', 880, 210], ['Toalete Vest', 'toalete', 100, 380], ['Prim ajutor Parc', 'medical', 400, 500], ['Apă Scenă', 'water', 400, 330],
-    ['Apă Alee', 'water', 740, 520], ['Info Parc', 'info', 320, 440], ['Târgul de Lână', 'shopping', 590, 560], ['Focul de tabără', 'activitati', 130, 200, 'garden', 0.6],
-  ],
-  amurg: [
-    ['Plăcintăria Apus', 'mancare', 360, 300], ['Grill pe Mal', 'mancare', 660, 320], ['Cafea la Asfințit', 'cafea', 370, 430], ['Barul Roșu', 'nightlife', 880, 290, 'club'],
-    ['Cinema pe Mal', 'entertainment', 190, 230, 'cinema', 1.3], ['Toalete Hală', 'toalete', 740, 180], ['Toalete Mal', 'toalete', 90, 340], ['Prim ajutor Hală', 'medical', 640, 420],
-    ['Apă Scenă', 'water', 600, 270], ['Apă Mal', 'water', 300, 390], ['Info Pod', 'info', 440, 430], ['Atelierul de Lut', 'shopping', 860, 130],
-  ],
-  crivat: [
-    ['Patinoarul', 'activitati', 480, 450, 'rink'], ['Ciorba Fierbinte', 'mancare', 480, 170], ['Kürtős și Scorțișoară', 'mancare', 820, 420], ['Ciocolata Caldă', 'cafea', 840, 250],
-    ['Toalete Cort', 'toalete', 170, 220], ['Toalete Jos', 'toalete', 850, 540], ['Prim ajutor', 'medical', 590, 540], ['Ceai la liber', 'water', 430, 290],
-    ['Apă Scenă', 'water', 800, 320], ['Info Iarnă', 'info', 610, 400], ['Mănuși și Fulare', 'shopping', 160, 330], ['Târgul de Iarnă', 'shopping', 330, 320],
-  ],
-}
-
-/** Toate locurile unei planete, gata de desenat. */
+/** Cum se numesc locurile astea în components/livemap/zones.ts. */
+const LIVE_NAMES: Record<string, string> = { 'scena-dunelor': 'nibiru-arena', 'scena-plajei': 'central-stage', 'camping-pescarusul': 'camping' }
+const sites = new Map<string, FestivalSite | null>()
+/** Locurile pentru harta cu oameni (/familie, /prieteni): pe NIBIRU toate, în orașe pinii sunt zonele din GET /zones, cu slug-ul lor.
+ * Orașul se încarcă la prima cerere: până atunci pagina arată mesajul din `Suspense`. */
 export function spotsFor(planet: string, zones: Zone[], planets: Planet[]): Spot3D[] {
-  if (planet === 'valuri') return nibiruSpots(planets)
-  const big = zones.filter((z) => z.planet === planet && ZONES[z.slug]).map((z) => ({ slug: z.slug, name: z.name, x: z.x * 10, y: z.y * 6.4, major: true, ...ZONES[z.slug] }))
-  const small = (EXTRAS[planet] ?? []).map(([name, category, x, y, model, scale], i) => ({ slug: `${planet}-loc-${i}`, name, category, x, y, model: model ?? BY_CATEGORY[category], scale: scale ?? 1.25, major: !!model && model !== 'bus' }))
-  return [...big, ...small]
+  if (planet === 'valuri') return nibiruSpots(planets).map((s) => ({ ...s, slug: LIVE_NAMES[s.slug] ?? s.slug }))
+  if (!THEMES[planet]) return []
+  if (!sites.has(planet)) throw loadSite(planet).then((s) => sites.set(planet, s ?? null), () => sites.set(planet, null))
+  const pins = zones.filter((z) => z.planet === planet).map((z): Spot3D => {
+    const [x, y] = worldOf([z.x * 10, z.y * 6.4])
+    return { slug: z.slug, name: z.name, category: /poarta|intrarea/.test(z.slug) ? 'intrari' : /scena/.test(z.slug) ? 'evenimente' : 'activitati', x: x / 0.24 + 500, y: y / 0.24 + 320, model: 'marker', major: true, high: 9 }
+  })
+  return [...pins, ...(sites.get(planet)?.spots() ?? []).map((s) => ({ ...s, major: false }))]
 }

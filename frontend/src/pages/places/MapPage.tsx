@@ -10,6 +10,9 @@ import { CATEGORIES, GROUPS } from '../../components/places/categories'
 import { levelsKey, withLive } from '../../components/places/crowdRoute'
 import { nearestRoute, routeBetween, type Spot } from '../../components/places/route'
 import RoutePanel from '../../components/places/RoutePanel'
+import { useActiveInView } from '../../components/places/useActiveInView'
+import { hasSite, liveOf, loadSite, placesOf, planZones, SITE_NAMES } from '../../components/places/map3d/sites'
+import { chosenPlanet } from '../../components/hud/people'
 import { useLoad } from '../../components/places/useLoad'
 import { matches, plural } from '../../components/places/utils'
 import { Button, cn, ErrorState, Input, PageHeader, PageSpinner } from '../../components/ui'
@@ -20,13 +23,27 @@ const Explorer = lazy(() => import('../../components/places/map3d/Explorer'))
 const NO_PLACES: Place[] = []
 /** Categoriile până la care arătăm drumul cel mai scurt. */
 const GOALS: PlaceCategory[] = ['water', 'medical']
-/** Zona de aglomerație → locul de pe hartă în jurul căruia e. */
+/** Zona de aglomerație → locul de pe hartă în jurul căruia e, când nu are același nume. */
 const ZONE_PLACE: Record<string, string> = { 'intrarea-nord': 'poarta-vest', 'fata-scenei': 'scena-dunelor', faleza: 'faleza-valurilor', camping: 'camping-pescarusul', 'curtea-cu-nuci': 'curtea-cu-nuci', 'scena-plajei': 'scena-plajei' }
 
 export default function MapPage() {
   const [params, setParams] = useSearchParams()
   // `place` e parametrul din task, `loc` e cel folosit de asistent
   const placeSlug = params.get('place') ?? params.get('loc') ?? undefined
+  // harta se deschide pe planeta din link sau pe cea aleasă în aplicație; linkurile către un loc sunt ale NIBIRU
+  const [planet, setPlanet] = useState(() => {
+    const wanted = params.get('planeta') ?? (placeSlug || params.get('de') || params.get('spre') ? 'valuri' : chosenPlanet())
+    return hasSite(wanted) ? wanted : 'valuri'
+  })
+  const own = hasSite(planet)
+  const go = (next: Record<string, string>, on = planet) => setParams(hasSite(on) ? { ...next, planeta: on } : next, { replace: true })
+  const choosePlanet = (slug: string) => {
+    setPlanet(slug)
+    setCategory(null)
+    setGroupId(null)
+    setQuery('')
+    go({}, slug)
+  }
   // /harta?spre=water&de=scena-plajei: ruta de la un loc până la cel mai apropiat punct de apă
   const fromSlug = params.get('de')
   const [category, setCategory] = useState<PlaceCategory | null>(() => GOALS.find((g) => g === params.get('spre')) ?? null)
@@ -34,23 +51,31 @@ export default function MapPage() {
   const [crowd, setCrowd] = useState(false)
   // harta 3D, planul cu rute sau harta reală, pentru drumul până acolo
   const [view, setView] = useState<'3d' | 'plan' | 'real'>('3d')
+  const row = useActiveInView<HTMLDivElement>(planet, view)
   const [no3d, setNo3d] = useState(false)
   // un link către un loc sau o rută (asistent, prieteni) se vede pe plan, lângă lista de locuri
   if (view === '3d' && (placeSlug || fromSlug || params.get('spre'))) setView('plan')
   const [short, setShort] = useState(false)
   const [query, setQuery] = useState('')
-  const { data, error, loading, reload } = useLoad('places', () => getPlaces())
-  const places = data ?? NO_PLACES
+  const { data, error, loading, reload } = useLoad(own ? `places-${planet}` : 'places', async () => {
+    const site = await loadSite(planet)
+    return { places: site ? (placesOf(site) as Place[]) : await getPlaces(), site }
+  })
+  const places = data?.places ?? NO_PLACES
+  const site = data?.site
   const goal = GOALS.find((g) => g === category)
   // O categorie aleasă din butoanele mari sau din link își deschide singură grupa
   const group = GROUPS.find((g) => (category ? g.categories.includes(category) : g.id === groupId))
 
   // /harta?spre=scena-plajei: drumul până la zona unui prieten, din locul meu (dacă mi-l împart) sau dintr-unul ales
-  const zoneSlug = goal ? null : params.get('spre')
+  const zoneSlug = goal || own ? null : params.get('spre')
   // ruta ocolește mulțimea, deci are nevoie de aglomerație și când cercurile nu se văd
   const needsCrowd = crowd || !!fromSlug || !!zoneSlug
-  const live = useLive(getLive, 5, needsCrowd)
-  const areas = useLoad(needsCrowd ? 'zone-plan' : null, () => getZones())
+  const source = useLive(getLive, 5, needsCrowd)
+  // celelalte festivaluri au zonele lor, cu nivelurile simulate împrumutate
+  const live = { ...source, data: useMemo(() => (source.data && own ? { ...source.data, alerts: [], zones: site ? liveOf(site, source.data.zones) : [] } : source.data), [source.data, own, site]) }
+  const festivalAreas = useLoad(needsCrowd ? 'zone-plan' : null, () => getZones())
+  const areas = { data: useMemo(() => (own ? site && planZones(site) : festivalAreas.data), [own, site, festivalAreas.data]) }
   const key = levelsKey(live.data?.zones)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const routeZones = useMemo(() => withLive(areas.data, live.data?.zones), [areas.data, key])
@@ -64,14 +89,14 @@ export default function MapPage() {
 
   const route = useMemo(() => {
     // la prim ajutor contează doar minutele
-    const options = { zones: routeZones, mode: short ? 'short' as const : goal === 'medical' ? 'fast' as const : 'calm' as const }
+    const options = { zones: routeZones, site, mode: short ? 'short' as const : goal === 'medical' ? 'fast' as const : 'calm' as const }
     const from = places.find((p) => p.slug === fromSlug)
     if (toZone) {
       const start = from ?? zoneTrip.data?.me
       return start && routeBetween(start, toZone, options)
     }
     return from && goal && from.category !== goal ? nearestRoute(from, places.filter((p) => p.category === goal), options) : undefined
-  }, [places, fromSlug, goal, toZone, zoneTrip.data, routeZones, short])
+  }, [places, site, fromSlug, goal, toZone, zoneTrip.data, routeZones, short])
   const selectedSlug = toZone ? undefined : (route?.to.slug ?? placeSlug)
   const selected = places.find((p) => p.slug === selectedSlug)
   const list = useRef<HTMLUListElement>(null)
@@ -94,7 +119,7 @@ export default function MapPage() {
   const avoided = useMemo(() => route && [...route.avoided, ...route.crossed].map((z) => z.name), [route])
   const zones = useMemo(() => (crowd || avoided?.length ? live.data?.zones.filter((z) => crowd || avoided?.includes(z.name)).map((z) => {
     const { x, y, size } = areas.data?.find((a) => a.slug === z.slug) ?? {}
-    const place = places.find((p) => p.slug === ZONE_PLACE[z.slug])
+    const place = places.find((p) => p.slug === (ZONE_PLACE[z.slug] ?? z.slug))
     return { ...z, x, y, size, ...(place && { lat: place.lat, lng: place.lng }) }
   }) : undefined), [crowd, live.data, areas.data, places, avoided])
   const pins = useMemo(
@@ -103,14 +128,14 @@ export default function MapPage() {
   )
 
   const broken3d = useCallback(() => { setNo3d(true); setView('plan') }, [])
-  const select = (slug: string | null) => setParams(slug ? { place: slug } : {}, { replace: true })
+  const select = (slug: string | null) => go(slug ? { place: slug } : {})
 
   /** Ruta se vede doar pe harta festivalului: cea reală nu știe aleile noastre. */
   const routeFrom = (slug: string, to: string) => {
     setCategory(GOALS.find((g) => g === to) ?? null)
     setQuery('')
     setView('plan')
-    setParams(slug ? { spre: to, de: slug } : toZone ? { spre: to } : {}, { replace: true })
+    go(slug ? { spre: to, de: slug } : toZone ? { spre: to } : {})
   }
 
   /** Butoanele mari: arată doar categoria asta, pe toată harta. A doua apăsare revine la toate locurile. */
@@ -139,7 +164,7 @@ export default function MapPage() {
 
   return (
     <section className="mx-auto max-w-7xl p-4 sm:p-6">
-      <PageHeader eyebrow="Festival" title="Harta stațiunii" description="Festivalul în 3D, plus apă, prim ajutor și drumul până la ele." />
+      <PageHeader eyebrow="Festival" title={site?.title ?? 'Harta stațiunii'} description="Festivalul în 3D, plus apă, prim ajutor și drumul până la ele." />
 
       <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
         <QuickButton active={category === 'water' && view !== '3d'} icon={Droplets} onClick={() => show('water')}>Unde e apă</QuickButton>
@@ -156,11 +181,14 @@ export default function MapPage() {
 
       {view === '3d' && (
         <Suspense fallback={<div className="mt-3 h-[70dvh]"><PageSpinner label="Se încarcă harta…" /></div>}>
-          <Explorer onBroken={broken3d} rounded className="mt-3 h-[70dvh] min-h-[28rem]" />
+          <Explorer planet={planet} onPlanet={choosePlanet} onBroken={broken3d} rounded className="mt-3 h-[70dvh] min-h-[28rem]" />
         </Suspense>
       )}
 
       {view !== '3d' && <>
+      <div ref={row} role="group" aria-label="Festivalul" className="mt-3 flex gap-2 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 max-sm:[scrollbar-width:none] sm:flex-wrap">
+        {SITE_NAMES.map(([slug, name]) => <Filter key={slug} active={planet === slug || (slug === 'valuri' && !own)} onClick={() => choosePlanet(slug)}>{name}</Filter>)}
+      </div>
       {goal && data && <RoutePanel goal={goal} places={places} from={route?.from.slug ?? ''} route={route} short={short} onShort={setShort} onFrom={(slug) => routeFrom(slug, goal)} />}
       {toZone && data && (
         <RoutePanel goal={toZone} places={places} from={fromMe ? '' : (route?.from.slug ?? '')} fromMe={fromMe} route={route} short={short} onShort={setShort} onFrom={(slug) => routeFrom(slug, toZone.slug)} onClose={() => select(null)} />
@@ -184,7 +212,7 @@ export default function MapPage() {
               setQuery(e.target.value)
               select(null)
             }}
-            placeholder="Caută un loc, de exemplu KFC"
+            placeholder={site?.hint ?? 'Caută un loc, de exemplu KFC'}
           />
         </div>
         <div role="group" aria-label="Categorii" className="flex gap-2 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 max-sm:[scrollbar-width:none] sm:flex-wrap">
@@ -228,7 +256,7 @@ export default function MapPage() {
                   <PlacesMap places={pins} selectedSlug={selectedSlug} onSelect={select} zones={zones} />
                 </div>
               ) : (
-                <FestivalMap places={pins} filtered={!!group || !!query || !!route} selectedSlug={selectedSlug} onSelect={select} zones={zones} route={route} />
+                <FestivalMap places={pins} filtered={!!group || !!query || !!route} selectedSlug={selectedSlug} onSelect={select} zones={zones} route={route} site={site} />
               )}
             </Suspense>
             {/* Pe ecran lat, lista ia înălțimea hărții și se derulează în ea */}

@@ -1,25 +1,27 @@
-// Owner: Alex (#270, preluat de la Ayan). „Merch de la fani” (/merch): fanul își face tricoul sau hanoracul cu artistul
-// preferat, dintr-un moment din live-ul NIBIRU. Claude găsește artistul în cadru și propune stilul; „Stil AI” (OpenAI, opțional) redesenează decupajul;
-// efectele, textul și tricoul 3D sunt în browser. Ce publică fanul apare în galerie după acordul artistului.
+// Owner: Alex (#270, #281, preluat de la Ayan). Merch-ul din live (/merch): un AI urmărește concertul, prinde
+// momentele bune cu artistul, le decupează (Claude) și le redesenează (OpenAI), cu numele sau sloganul artistului.
+// Artistul alege din contul lui ce păstrează la vânzare; fanii cumpără din galerie, cu tricoul în 3D.
 import '@fontsource/anton/400.css'
 import { useEffect, useState } from 'react'
 import { getMerchOptions, type MerchOptions } from '../../api/merch'
-import Editor from '../../components/merch/Editor'
 import { ArtistReview, Gallery, MyMerch } from '../../components/merch/Gallery'
+import LiveCapture from '../../components/merch/LiveCapture'
 import { ErrorState, PageHeader, PageSpinner, Tabs } from '../../components/ui'
 import { useAuth } from '../../state/AuthContext'
 
-type Tab = 'creeaza' | 'galerie' | 'ale-mele' | 'de-aprobat'
+type Tab = 'galerie' | 'ale-mele' | 'captura' | 'de-aprobat'
+const TABS: Tab[] = ['galerie', 'ale-mele', 'captura', 'de-aprobat']
 
 export default function MerchStudio() {
   const { user } = useAuth()
   const [options, setOptions] = useState<MerchOptions | null>(null)
   const [error, setError] = useState<unknown>(null)
+  const isArtist = user?.role === 'artist'
+  const canCapture = isArtist || user?.role === 'organizer'
   const [tab, setTab] = useState<Tab>(() => {
     const h = window.location.hash.slice(1)
-    return (['creeaza', 'galerie', 'ale-mele', 'de-aprobat'] as Tab[]).includes(h as Tab) ? (h as Tab) : 'creeaza'
+    return TABS.includes(h as Tab) ? (h as Tab) : 'galerie'
   })
-  const isArtist = user?.role === 'artist'
 
   useEffect(() => {
     getMerchOptions().then(setOptions, setError)
@@ -31,27 +33,30 @@ export default function MerchStudio() {
   }
 
   const tabs = [
-    { id: 'creeaza', label: 'Creează' },
     { id: 'galerie', label: 'Galeria' },
-    ...(user ? [{ id: 'ale-mele', label: 'Ale mele' }] : []),
-    ...(isArtist ? [{ id: 'de-aprobat', label: 'De aprobat' }] : []),
+    ...(user && !canCapture ? [{ id: 'ale-mele', label: 'Comenzile mele' }] : []),
+    ...(canCapture ? [{ id: 'captura', label: 'Captură live' }] : []),
+    ...(isArtist ? [{ id: 'de-aprobat', label: 'Propuse de AI' }] : []),
   ]
+  const current = tabs.some((t) => t.id === tab) ? tab : 'galerie'
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-20 sm:px-6">
       <PageHeader
-        eyebrow="Merch de la fani"
-        title="Poartă-ți artistul pe tricou"
-        description="Alege un moment din live: artistul pe scenă, artificiile, publicul. AI-ul decupează artistul și îi pune efecte; tu adaugi textul și vezi tricoul în 3D. Dacă îți iese ceva bun, îl publici, iar după ce artistul îl aprobă îl pot lua și alții."
+        eyebrow="Merch din live"
+        title={canCapture ? 'Merch făcut de AI din concert' : 'Momentele concertului, pe tricou'}
+        description={canCapture
+          ? 'Un AI urmărește live-ul, prinde momentele bune cu artistul, le decupează și le redesenează ca grafică de tricou, cu numele sau sloganul artistului. Artistul alege apoi ce păstrează la vânzare.'
+          : 'Modelele sunt făcute de AI din momentele live-ului și alese de artist. Vezi tricoul în 3D, alege mărimea și plătește din portofel.'}
       />
       {error ? <ErrorState error={error} onRetry={() => { setError(null); getMerchOptions().then(setOptions, setError) }} />
         : !options ? <PageSpinner /> : (
-          <Tabs tabs={tabs} value={tabs.some((t) => t.id === tab) ? tab : 'creeaza'} onChange={change} label="Merch" className="mt-6">
+          <Tabs tabs={tabs} value={current} onChange={change} label="Merch" className="mt-6">
             <div className="pt-6">
-              {tab === 'galerie' ? <Gallery options={options} />
-                : tab === 'ale-mele' && user ? <MyMerch options={options} />
-                  : tab === 'de-aprobat' && isArtist ? <ArtistReview options={options} />
-                    : <Editor options={options} />}
+              {current === 'captura' ? <LiveCapture options={options} />
+                : current === 'de-aprobat' ? <ArtistReview options={options} />
+                  : current === 'ale-mele' ? <MyMerch options={options} />
+                    : <Gallery options={options} />}
             </div>
           </Tabs>
         )}
