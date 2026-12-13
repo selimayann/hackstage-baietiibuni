@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import type { Hex, Kit } from '../kit'
 import type { Model } from '../models'
-import { bellTent, guest, igloo, ridge, SHIRTS, sitter, speakers, truss, zipline } from '../nibiru/models'
+import { bellTent, castleStage, guest, igloo, ridge, SHIRTS, sitter, speakers, truss, zipline } from '../nibiru/models'
 
 const BLACK = '#12101c'
 const GREEN = '#3dff5a'
@@ -276,6 +276,6 @@ export const neonFloat = (k: Kit) => {
 export const BEACH_MODELS = {
   /** doar un loc pe hartă, fără clădire */
   marker: () => {},
-  bpMain, bpVip, bpGate, merchHall, chillZone, helipad, bpCamping,
+  bpMain, bpVip, bpGate, bpEssence: castleStage('THE ESSENCE'), merchHall, chillZone, helipad, bpCamping,
   bpZipNorth: zipline(47, 56, MAGENTA, '#49d95f'), bpZipSouth: zipline(28, 27, MAGENTA, '#49d95f'),
 } satisfies Record<string, Model>

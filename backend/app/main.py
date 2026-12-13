@@ -4,9 +4,14 @@ from contextlib import asynccontextmanager
 import os
 from pathlib import Path
 
-from dotenv import load_dotenv
+from dotenv import dotenv_values, load_dotenv
 
 load_dotenv()
+# și `.env` din rădăcina proiectului (acolo pune cheia `npx @elevenlabs/cli onboard init`): doar pentru variabilele
+# care lipsesc sau sunt goale în backend/.env. În imaginea Docker fișierul nu există și nu se întâmplă nimic.
+for _k, _v in dotenv_values(Path(__file__).resolve().parents[2] / ".env").items():
+    if _v and not os.environ.get(_k):
+        os.environ[_k] = _v
 
 from fastapi import FastAPI, Request  # noqa: E402
 from fastapi.exceptions import RequestValidationError  # noqa: E402

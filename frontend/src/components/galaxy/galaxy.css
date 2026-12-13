@@ -466,6 +466,10 @@
   .gx-arrow, .gx-overlay-close { backdrop-filter: none; background: rgb(4 3 13 / 0.78); }
   .gx-panel { backdrop-filter: none; background: rgb(10 8 28 / 0.9); }
   .gx-dive-card { backdrop-filter: none; background: rgb(8 6 22 / 0.92); }
+  /* stelele stau pe loc: cât se mișcă (2 px pe secundă), fiecare strat e o suprafață separată pe placa video,
+     cu 320 px mai mare decât secțiunea în fiecare parte; pe un ecran cu densitate 2,6 asta înseamnă două texturi
+     de ordinul a 50 MB. Pe loc, stelele se desenează o dată, împreună cu fundalul. */
+  .gx-stars { animation: none; }
 }
 /* cât e galaxia deschisă pe tot ecranul, stelele paginii de dedesubt nu se văd: nu le mai mișcăm */
 body:has(.gx-overlay) .gx-space:not(.gx-overlay) > .gx-stars { animation-play-state: paused; visibility: hidden; }

@@ -26,6 +26,8 @@ class ChatMessage(BaseModel):
 class ChatContext(BaseModel):
     """Unde e omul în aplicație: pagina deschisă (de exemplu /eveniment/valuri-festival-2027)."""
     path: str | None = Field(default=None, max_length=200)
+    # omul a întrebat cu vocea: răspunsul se aude, deci Helios răspunde scurt, cum se vorbește
+    voice: bool = False
 
 
 class ChatRequest(BaseModel):
@@ -116,7 +118,7 @@ def _next_bus(user: dict | None) -> dict | None:
 
 class TtsRequest(BaseModel):
     text: str = Field(min_length=1, max_length=1500)
-    voice: Literal["m", "f"] = "m"
+    voice: Literal["m", "f", "c"] = "m"  # m, f: vocile naturale; c: vocea românească clasică
     lang: str | None = Field(default="ro", max_length=10)
 
 

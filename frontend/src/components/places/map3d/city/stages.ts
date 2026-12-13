@@ -21,8 +21,10 @@ interface Rig {
   /** aripile de ecrane, pe fiecare parte */
   wings?: number
   wall?: [number, number]
+  /** înălțimea turnurilor cu boxe */
+  tower?: number
 }
-function rig(k: Kit, { accent: a, accent2: b }: Look, { acts, body = DARK, deck = '#2c2836', light = '#ffe9c8', band = [['singer', 0, 4.6], ['guitar', -5, 3], ['guitar', 5, 3], ['dj', 0, -1]], fire, wings = 3, wall = [26, 13.5] }: Rig) {
+function rig(k: Kit, { accent: a, accent2: b }: Look, { acts, body = DARK, deck = '#2c2836', light = '#ffe9c8', band = [['singer', 0, 4.6], ['guitar', -5, 3], ['guitar', 5, 3], ['dj', 0, -1]], fire, wings = 3, wall = [26, 13.5], tower = 21 }: Rig) {
   const [w, h] = wall
   k.rbox(52, 2.6, 14, body, 0, 0, 0, 0.3)
   for (const y of [0.8, 1.8]) k.box(52.2, 0.22, 0.3, y > 1 ? a : b, 0, y, 7.05, { glow: true })
@@ -33,7 +35,7 @@ function rig(k: Kit, { accent: a, accent2: b }: Look, { acts, body = DARK, deck 
       k.rbox(wide, high, 1, body, 0, 2.2, -1, 0.2); k.screen(wide - 0.8, high - 1, 0, 2.7, -0.42)
       k.box(wide, 0.3, 0.3, [light, a, b][i], 0, high + 2.2, -0.5, { glow: true })
     }))
-    truss(k, s * 15.4, 5, 21, 1.5); speakers(k, s * 15.4, 20, 6.8, 9)
+    truss(k, s * 15.4, 5, tower, 1.5); speakers(k, s * 15.4, tower - 1, 6.8, tower > 18 ? 9 : 6)
     for (let i = 0; i < 4; i++) k.rbox(2.2, 1.6, 1.7, '#23203a', s * (5 + i * 2.8), 0, 8.6, 0.15)
     k.at(s * 17, 0, 34, 0, 1, () => { truss(k, 0, 0, 11, 1.4); speakers(k, 0, 10.4, 0.9, 4); k.box(4, 0.3, 0.3, a, 0, 11.2, 0.8, { glow: true }) })
     if (fire) for (const x of [9, 22]) { k.cyl(0.45, 0.55, 0.9, STEEL, s * x, 2.6, 5.6, 10); k.geo(new THREE.ConeGeometry(0.7, 4.2, 8), '#ff7a1f', s * x, 5.4, 5.6, { glow: true }); k.geo(new THREE.ConeGeometry(0.34, 2.8, 8), '#ffe27a', s * x, 4.8, 5.8, { glow: true }) }
@@ -69,10 +71,10 @@ const crystal = (k: Kit, r: number, h: number, x: number, z: number, lean: numbe
 /** NEPTUN: coroană de cristale de gheață, cu planeta prinsă între ele și zăpadă pe margini. */
 const neptuneStage: Model = (k, look) => {
   rig(k, look, { acts: ['SMILEY', 'INNA', 'IRINA RIMES', 'NEPTUN'], light: '#e6f7ff', body: '#16213c', deck: '#bfe4f7' })
-  ;[[0.02, 5, 27, 0], [-9, 5, 31, -0.2], [9, 5, 31, 0.2], [-17, 5, 27, -0.36], [17, 5, 27, 0.36], [-25, 4.6, 22, -0.5], [25, 4.6, 22, 0.5], [-32, 4, 16, -0.66], [32, 4, 16, 0.66]].forEach(([x, r, h, lean], i) => crystal(k, r, h, x, -8.4, lean, i % 3 ? '#9fdcf8' : '#cdb9ff', true))
+  ;[[0.02, 5, 27, 0], [-9, 5, 31, -0.2], [9, 5, 31, 0.2], [-17, 5, 27, -0.36], [17, 5, 27, 0.36], [-25, 4.6, 22, -0.5], [25, 4.6, 22, 0.5], [-32, 4, 16, -0.66], [32, 4, 16, 0.66]].forEach(([x, r, h, lean], i) => crystal(k, r, h, x, Math.abs(x) < 20 ? -11.2 : -8.4, lean, i % 3 ? '#9fdcf8' : '#cdb9ff', true))
   for (const s of [-1, 1]) for (const [x, r, h] of [[38, 2, 8], [41.5, 1.4, 5], [35.6, 1.2, 4]]) crystal(k, r, h, s * x, 2, s * 0.2, '#b8e8fb', true)
-  k.planet(7, 0, 34, -8, { color: '#6db9ff', look: 'ice', ring: false, moons: 1, seed: 4 })
-  torus(k, 10.5, 0.3, '#e6f7ff', [0, 34, -8], { rx: 1.35, rz: 0.2 }); torus(k, 12, 0.16, look.accent2, [0, 34, -8], { rx: 1.35, rz: 0.2 })
+  k.planet(7, 0, 34, -10, { color: '#6db9ff', look: 'ice', ring: false, moons: 1, seed: 4 })
+  torus(k, 10.5, 0.3, '#e6f7ff', [0, 34, -10], { rx: 1.35, rz: 0.2 }); torus(k, 12, 0.16, look.accent2, [0, 34, -10], { rx: 1.35, rz: 0.2 })
   for (const x of [-22, -8, 8, 22]) k.rbox(9, 0.5, 2, '#ffffff', x, 2.5, 6.2, 0.24)
   k.light(0, 34, 0, '#bfeaff', 60)
 }
@@ -83,11 +85,13 @@ const boulder = (k: Kit, r: number, x: number, y: number, z: number, c: Hex, see
 const marsStage: Model = (k, look) => {
   // scoica adevărată: boltă albă, deschisă spre public
   for (let i = 0; i < 6; i++) k.geo(new THREE.CylinderGeometry(25 - i * 2.1, 26.2 - i * 2.1, 3.4, 44, 1, true, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), i % 2 ? '#efe4d8' : '#ffffff', 0, 1.6, 5.4 - i * 3.2, { kind: 'gloss' })
-  k.geo(new THREE.CircleGeometry(15, 40, 0, Math.PI), '#3a1f28', 0, 1.6, -12.6)
+  // treptele dintre arcuri și fundul scoicii, ca bolta să fie închisă și din spate
+  for (let i = 0; i < 5; i++) for (const ry of [0, Math.PI]) k.geo(new THREE.RingGeometry(22.8 - i * 2.1, 26.2 - i * 2.1, 44, 1, 0, Math.PI), '#e8dccf', 0, 1.6, 3.75 - i * 3.2, { ry })
+  for (const ry of [0, Math.PI]) k.geo(new THREE.CircleGeometry(15.8, 40, 0, Math.PI), ry ? '#e8dccf' : '#3a1f28', 0, 1.6, -12.2 - (ry ? 0.05 : 0), { ry })
   torus(k, 25.4, 0.4, look.accent, [0, 1.6, 7.2], { arc: Math.PI }); torus(k, 26.6, 0.18, look.accent2, [0, 1.6, 7], { arc: Math.PI })
-  rig(k, look, { acts: ['PHOENIX', 'MARTE'], body: '#2a1520', deck: '#6a4438', light: '#ffd9a8', wings: 0, wall: [24, 11], band: [['singer', 0, 4.8], ['guitar', -5.6, 3.6], ['guitar', 5.6, 3.6], ['guitar', -10, 1.4], ['dj', 0, -1]] })
+  rig(k, look, { acts: ['PHOENIX', 'MARTE'], body: '#2a1520', deck: '#6a4438', light: '#ffd9a8', wings: 0, wall: [19, 9.4], tower: 16.5, band: [['singer', 0, 4.8], ['guitar', -5.6, 3.6], ['guitar', 5.6, 3.6], ['guitar', -10, 1.4], ['dj', 0, -1]] })
   const rand = seeded(12)
-  for (const s of [-1, 1]) for (let i = 0; i < 11; i++) { const r = 2 + rand() * 3.4; boulder(k, r, s * (28 + rand() * 11), r * 0.4 + (i < 4 ? i * 2.2 : 0), -8 + rand() * 14, ['#a8432c', '#c25a38', '#8a3424', '#d06a44'][i % 4], i) }
+  for (const s of [-1, 1]) for (let i = 0; i < 11; i++) { const r = 2 + rand() * 3.4; boulder(k, r, s * (28 + rand() * 11), r * 0.4 + (i < 4 ? i * 2.2 : 0), -11 + rand() * 7, ['#a8432c', '#c25a38', '#8a3424', '#d06a44'][i % 4], i) }
   for (const s of [-1, 1]) { k.at(s * 31, 0, 4, -s * 0.35, 1, () => { k.rbox(9, 13, 1, '#2a1520', 0, 4, 0, 0.2); k.screen(8, 12, 0, 4.5, 0.58) }); k.light(s * 32, 6, 3, look.accent, 22) }
   k.planet(7.6, 0, 35, -9, { color: '#ef5b3f', look: 'rock', ring: false, moons: 2, seed: 3 })
   k.light(0, 35, 0, look.accent, 60)
@@ -112,8 +116,8 @@ const venusStage: Model = (k, look) => {
 const mercuryStage: Model = (k, look) => {
   rig(k, look, { acts: ['ALTERNOSFERA', 'MERCUR'], body: '#23252f', deck: '#8d93a4', light: '#fff2d8', wings: 1, wall: [28, 14], band: [['singer', 0, 4.8], ['guitar', -5.6, 3.4], ['guitar', 5.6, 3.4], ['dj', 0, -1]] })
   k.planet(6, 0, 30, -5, { color: '#b6b0a8', look: 'rock', ring: false, moons: 0, seed: 8 }); legs(k, 25)
-  torus(k, 13, 0.8, '#d7dbe6', [0, 30, -5], { glow: false, rx: 1.2, rz: 0.35 }); torus(k, 14.4, 0.2, look.accent, [0, 30, -5], { rx: 1.2, rz: 0.35 })
-  torus(k, 16.6, 0.4, '#b9bfd0', [0, 30, -5], { glow: false, rx: 1.75, rz: -0.3 }); torus(k, 17.6, 0.16, look.accent2, [0, 30, -5], { rx: 1.75, rz: -0.3 })
+  torus(k, 8.6, 0.7, '#d7dbe6', [0, 30, -5], { glow: false, rx: 1.2, rz: 0.35 }); torus(k, 9.7, 0.2, look.accent, [0, 30, -5], { rx: 1.2, rz: 0.35 })
+  torus(k, 11, 0.36, '#b9bfd0', [0, 30, -5], { glow: false, rx: 1.75, rz: -0.3 }); torus(k, 11.8, 0.16, look.accent2, [0, 30, -5], { rx: 1.75, rz: -0.3 })
   for (const s of [-1, 1]) for (let i = 0; i < 5; i++) k.rbox(1.1, 16 - i * 2.2, 1.1, i % 2 ? '#c9cede' : '#9aa1b8', s * (25.5 + i * 2.1), 1, -3 + i * 0.9, 0.3, { kind: 'gloss' })
   k.light(0, 30, 2, look.accent, 50)
 }
@@ -130,21 +134,21 @@ const terraStage: Model = (k, look) => {
     for (let j = 0; j < 3; j++) k.ball(0.55, P[(i + j) % 4], x + (rand() - 0.5) * 4, y + (rand() - 0.5) * 4, -4.4 + rand(), 0, { glow: j === 0 })
     if (i % 3 === 0) k.light(x, y, -4, i % 2 ? look.accent : '#fff0a8', 11)
   }
-  k.planet(8, 0, 33, -5, { color: '#4ade80', look: 'swirl', ring: false, moons: 1, seed: 6 }); k.ball(8.25, '#3f8fe0', 0, 33, -5.6, 2, { kind: 'gloss' }); legs(k, 25)
+  k.planet(8, 0, 33, -5, { color: '#4ade80', look: 'swirl', ring: false, moons: 1, seed: 6 }); legs(k, 25)
   torus(k, 12, 0.2, '#bfffd8', [0, 33, -5], { rx: 1.3, rz: 0.4 })
-  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) k.as('leaf', () => k.geo(new THREE.IcosahedronGeometry(1.7, 1), G[i % 4], s * (8 + i * 4), 0.9, 8.2))
+  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) k.as('leaf', () => k.geo(new THREE.IcosahedronGeometry(1.7, 1), G[i % 4], s * (16.4 + i * 2.3), 0.9, 8.4))
   k.light(0, 33, 4, look.accent, 60)
 }
 
 /** URANUS: planeta culcată pe o parte, cu inelele în picioare, peste flăcări de rock. */
 const uranusStage: Model = (k, look) => {
-  rig(k, look, { acts: ['IRIS', 'CARGO', 'VITA DE VIE', 'URANUS'], body: '#14222e', deck: '#2c4a52', light: '#e0fffa', fire: true })
+  rig(k, look, { acts: ['IRIS', 'CARGO', 'VITA DE VIE', 'URANUS'], wings: 2, body: '#14222e', deck: '#2c4a52', light: '#e0fffa', fire: true })
   k.planet(7.4, 0, 33, -4, { color: '#5eead4', look: 'ice', ring: false, moons: 0, seed: 5 }); legs(k, 25)
   ;[[12, 0.55, '#d8fff8'], [14, 0.25, look.accent], [15.6, 0.4, look.accent2], [17, 0.16, '#e0fffa']].forEach(([r, t, c]) => torus(k, r as number, t as number, c as Hex, [0, 33, -4], { ry: 0.62, rz: 0.12 }))
   for (const s of [-1, 1]) {
     // aripi ca două chitare încrucișate
-    for (let i = 0; i < 6; i++) k.bar([s * (14 + i * 3.6), 2.6, -6.6], [s * (19 + i * 4.6), 24 - i * 3, -8], 0.5, i % 2 ? '#2c4a52' : '#3f6a74', { kind: 'metal' })
-    for (let i = 0; i < 6; i++) { k.ball(0.6, look.accent, s * (19 + i * 4.6), 24.4 - i * 3, -8, 0, { glow: true }); k.light(s * (19 + i * 4.6), 24.4 - i * 3, -8, look.accent, 11) }
+    for (let i = 0; i < 6; i++) k.bar([s * (14 + i * 2.2), 2.6, -6.6], [s * (17 + i * 2.9), 25 - i * 2.2, -7.4], 0.5, i % 2 ? '#2c4a52' : '#3f6a74', { kind: 'metal' })
+    for (let i = 0; i < 6; i++) { k.ball(0.6, look.accent, s * (17 + i * 2.9), 25.4 - i * 2.2, -7.4, 0, { glow: true }); k.light(s * (17 + i * 2.9), 25.4 - i * 2.2, -7.4, look.accent, 11) }
   }
   k.light(0, 33, 3, look.accent, 60)
 }
@@ -154,9 +158,9 @@ const smallStage: Model = (k, look) => {
   const g = look.globe!
   k.cyl(8.4, 8.8, 1.5, DARK, 0, 0, 0, 40); torus(k, 8.5, 0.18, look.accent, [0, 1.4, 0], { rx: Math.PI / 2 })
   k.rbox(13, 7.4, 0.8, DARK, 0, 1.5, -5.2, 0.2); k.screen(12, 6.4, 0, 2, -4.7, 0, [g.name])
-  for (const [r, c] of [[8.6, look.accent], [9.6, look.accent2]] as const) torus(k, r, 0.24, c, [0, 1.5, -4.4], { arc: Math.PI })
+  for (const [r, c] of [[8.6, look.accent], [9.6, look.accent2]] as const) { torus(k, r, 0.24, c, [0, 1.5, -4.4], { arc: Math.PI }); for (const s of [-r, r]) k.bar([s, 0, -4.4], [s, 1.5, -4.4], 0.24, c, { glow: true }) }
   k.planet(2, 0, 13.4, -4.4, { color: g.color, look: g.look, ring: !!g.ring, moons: 0, seed: 5 })
-  for (const s of [-1, 1]) { speakers(k, s * 8.6, 8, 0.6, 4); k.beam(s * 6, 9, -3, s > 0 ? look.accent : look.accent2, 34, s, 0.08) }
+  for (const s of [-1, 1]) { truss(k, s * 10.4, -0.6, 9, 1.1); speakers(k, s * 10.4, 8, 1.2, 4); k.beam(s * 6, 9, -3, s > 0 ? look.accent : look.accent2, 34, s, 0.08) }
   k.performer('singer', 0, 1.5, 3.2, 1.5, WHITE); k.performer('guitar', -3.2, 1.5, 1.6, 1.5, look.accent, 0.3); k.performer('guitar', 3.2, 1.5, 1.6, 1.5, look.accent2, -0.3)
   k.light(0, 6, 0, look.accent, 34); k.lamp(0, 8, 8, look.accent, 2, 30)
 }

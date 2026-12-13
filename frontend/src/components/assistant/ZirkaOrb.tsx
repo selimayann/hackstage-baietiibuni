@@ -1,143 +1,114 @@
-// Helios, asistentul cu voce: un soare care e și asistent. Discul e soarele la apus (alb, chihlimbar, coral),
-// iar razele sunt undele vocii, ca un egalizator așezat în cerc: stă (razele respiră încet), ascultă (razele cresc
-// cu vocea omului, într-un val care trece prin ele), gândește (razele se rotesc ca un indicator, roz-violet),
-// vorbește (razele bat în ritmul vocii lui). Doi ochi mici îi dau personalitate. Desen propriu, SVG;
-// cu „mișcare redusă” rămâne nemișcat. Numele componentei și al fișierului rămân cele vechi (#195).
-import { useEffect, useId, useRef } from 'react'
+// Helios, asistentul cu voce: un soare adevărat, animat din straturi.
+// Imaginea e a lui Ayan (soarele dat de el, `sun/`), decupată de pe fundal și despărțită în două:
+// - discul (suprafața): două copii suprapuse care se rotesc încet în sensuri opuse, a doua în mod „overlay”;
+//   petele luminoase alunecă unele peste altele și suprafața pare că fierbe;
+// - coroana (razele): două copii, una întoarsă în oglindă, care se leagănă și se lungesc în ritmuri diferite,
+//   peste o rotire foarte lentă: flăcările se mișcă, nu se învârt ca o roată;
+// - fumul: câteva rotocoale care se ridică de pe margine, se lărgesc și se sting (mai puține la iconița mică).
+// Starea se vede fără să strice soarele: ascultă (un cerc cyan care se lărgește), gândește (un arc luminos aleargă
+// în jur, razele se rotesc mai repede), vorbește (soarele pulsează cu vocea).
+// Totul se mișcă doar cu `transform` și `opacity` (fără JavaScript pe cadru, fără filtre). Cu „mișcare redusă”
+// rămâne nemișcat. Numele componentei și al fișierului rămân cele vechi (#195).
+import type { CSSProperties } from 'react'
+import corona192 from './sun/corona-192.webp'
+import corona512 from './sun/corona-512.webp'
+import disc192 from './sun/disc-192.webp'
+import disc512 from './sun/disc-512.webp'
+import sun96 from './sun/sun-96.webp'
 import './zirka.css'
 
 export type ZirkaOrbState = 'idle' | 'listening' | 'thinking' | 'speaking'
 
-const RAYS = 14
-const INNER = 31 // de unde pornesc razele (discul are raza 26)
-
-/** Culoarea razelor și a marginii discului, după stare. */
-const PALETTE: Record<ZirkaOrbState, { ray: string; rim: string }> = {
-  idle: { ray: '#ffb347', rim: '#ff7a59' },
-  listening: { ray: '#ffd166', rim: '#ff9f43' },
-  thinking: { ray: '#ff6fae', rim: '#b56cff' },
-  speaking: { ray: '#ffc24b', rim: '#ff6b5b' },
+/** Culoarea semnelor de stare (aceleași culori ca punctul de stare din fereastra de chat). */
+const ACCENT: Record<ZirkaOrbState, string> = {
+  idle: '#ffb648',
+  listening: '#5ad8f2',
+  thinking: '#ff7ab8',
+  speaking: '#ffd36a',
 }
 
-/** Lungimea fiecărei raze la momentul t, după stare și volum. */
-function rayLength(state: ZirkaOrbState, i: number, t: number, level: number) {
-  const a = (i / RAYS) * Math.PI * 2
-  switch (state) {
-    case 'listening': // un val care trece prin raze, mai mare când omul vorbește mai tare
-      return 5 + (4 + level * 12) * (0.5 + 0.5 * Math.sin(a * 2 - t * 5))
-    case 'thinking': // o rază lungă care se rotește, ca un indicator de încărcare
-      return 4 + 9 * Math.max(0, Math.cos(a - t * 4)) ** 3
-    case 'speaking': // razele bat în ritmul vocii, fiecare puțin altfel
-      return 5 + (3 + level * 11) * (0.55 + 0.45 * Math.sin(t * 9 + i * 1.7))
-    default: // respiră încet
-      return 6 + 2 * Math.sin(t * 1.4 + a)
-  }
-}
+/** Rotocoalele de fum: de unde pleacă (x, % din lățime), cât de mari (% din lățime), cât durează, când pornesc, încotro alunecă. */
+const SMOKE_BACK = [
+  { x: 32, s: 36, d: 5.4, delay: -0.6, drift: -42 },
+  { x: 52, s: 44, d: 6.8, delay: -3.1, drift: 18 },
+  { x: 68, s: 34, d: 4.9, delay: -1.9, drift: 46 },
+  { x: 44, s: 30, d: 6.1, delay: -4.4, drift: -12 },
+  { x: 60, s: 38, d: 7.6, delay: -6.0, drift: 34 },
+]
+const SMOKE_FRONT = [
+  { x: 58, s: 26, d: 7.4, delay: -2.6, drift: 30 },
+  { x: 40, s: 24, d: 6.3, delay: -5.2, drift: -30 },
+]
+
+const wisp = (w: (typeof SMOKE_BACK)[number], i: number) => (
+  <i
+    key={i}
+    style={
+      { '--x': `${w.x}%`, '--s': `${w.s}%`, '--d': `${w.d}s`, '--delay': `${w.delay}s`, '--drift': `${w.drift}%` } as CSSProperties
+    }
+  />
+)
+
+const img = (src: string, className?: string) => <img src={src} className={className} alt="" draggable={false} decoding="async" />
 
 export default function ZirkaOrb({
   state,
   level = 0,
   size = 64,
-  eyes = true,
   className = '',
 }: {
   state: ZirkaOrbState
   /** 0..1, volumul vocii */
   level?: number
   size?: number
-  eyes?: boolean
   className?: string
 }) {
-  const uid = useId().replace(/:/g, '')
-  const rays = useRef<(SVGLineElement | null)[]>([])
-  const live = useRef({ state, level })
-  useEffect(() => {
-    live.current = { state, level }
-  }, [state, level])
-
-  useEffect(() => {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const cur = Array.from({ length: RAYS }, () => 6)
-    const start = performance.now()
-    let raf = 0
-    const draw = () => {
-      const t = reduce ? 0 : (performance.now() - start) / 1000
-      const { state: s, level: l } = live.current
-      for (let i = 0; i < RAYS; i++) {
-        const target = rayLength(s, i, t, Math.min(1, Math.max(0, l)))
-        cur[i] += (target - cur[i]) * (reduce ? 1 : 0.2)
-        const a = (i / RAYS) * Math.PI * 2 - Math.PI / 2
-        const r1 = INNER, r2 = INNER + cur[i]
-        const el = rays.current[i]
-        if (el) {
-          el.setAttribute('x1', (50 + r1 * Math.cos(a)).toFixed(2))
-          el.setAttribute('y1', (50 + r1 * Math.sin(a)).toFixed(2))
-          el.setAttribute('x2', (50 + r2 * Math.cos(a)).toFixed(2))
-          el.setAttribute('y2', (50 + r2 * Math.sin(a)).toFixed(2))
-        }
-      }
-      if (!reduce) raf = requestAnimationFrame(draw)
-    }
-    draw()
-    if (reduce) {
-      // fără animație: desenăm doar când se schimbă starea
-      const id = window.setInterval(draw, 250)
-      return () => window.clearInterval(id)
-    }
-    return () => cancelAnimationFrame(raf)
-  }, [])
-
-  const { ray, rim } = PALETTE[state]
-  const ink = '#3b1d12' // ochii: maro foarte închis, se citesc pe discul cald
+  const big = size > 96
+  const disc = big ? disc512 : disc192
+  const corona = big ? corona512 : corona192
+  const l = Math.min(1, Math.max(0, level))
+  // soarele pulsează cu vocea: a omului când ascultă, a lui când vorbește
+  const pulse = state === 'speaking' || state === 'listening' ? 1 + l * 0.08 : 1
   return (
-    <svg viewBox="0 0 100 100" width={size} height={size} className={`zirka-orb helios ${className}`} data-state={state} aria-hidden="true">
-      <defs>
-        {/* soarele la apus: alb în centru, chihlimbar, coral pe margine */}
-        <radialGradient id={`hc${uid}`} cx="42%" cy="38%" r="70%">
-          <stop offset="0%" stopColor="#fffaf0" />
-          <stop offset="38%" stopColor="#ffd27a" />
-          <stop offset="78%" stopColor="#ff9f43" />
-          <stop offset="100%" stopColor={rim} />
-        </radialGradient>
-        <radialGradient id={`hg${uid}`} cx="50%" cy="50%" r="50%">
-          <stop offset="45%" stopColor={ray} stopOpacity="0.35" />
-          <stop offset="100%" stopColor={ray} stopOpacity="0" />
-        </radialGradient>
-      </defs>
+    <span
+      className={`helios zirka-orb ${className}`}
+      data-state={state}
+      style={{ '--helios-size': `${size}px`, '--helios-accent': ACCENT[state], '--helios-pulse': pulse.toFixed(3) } as CSSProperties}
+      aria-hidden="true"
+    >
+      <span className="helios-smoke">{(big ? SMOKE_BACK : SMOKE_BACK.slice(0, 3)).map(wisp)}</span>
+      <span className="helios-glow" />
+      <span className="helios-sun">
+        <span className="helios-rays">
+          <span className="helios-flare helios-flare-a">{img(corona)}</span>
+          <span className="helios-flare helios-flare-b">{img(corona)}</span>
+        </span>
+        <span className="helios-disc">
+          {img(disc, 'helios-surface')}
+          {img(disc, 'helios-boil')}
+        </span>
+      </span>
+      <span className="helios-smoke helios-smoke-front">{(big ? SMOKE_FRONT : SMOKE_FRONT.slice(0, 1)).map(wisp)}</span>
+      {/* gândește: un arc luminos aleargă în jur; ascultă: un cerc care se lărgește */}
+      <svg viewBox="0 0 100 100" className="helios-layer helios-scan">
+        <circle cx="50" cy="50" r="47" fill="none" stroke="var(--helios-accent)" strokeWidth="2.2" strokeLinecap="round" pathLength="360" strokeDasharray="70 290" />
+      </svg>
+      <span className="helios-ripple" />
+    </span>
+  )
+}
 
-      {/* lumina din jurul soarelui */}
-      <circle cx="50" cy="50" r="49" fill={`url(#hg${uid})`} className="helios-glow" />
-      <circle cx="50" cy="50" r="47" className="zirka-orb-halo" fill="none" stroke={ray} strokeWidth="1.6" />
-
-      {/* razele: undele vocii */}
-      <g stroke={ray} strokeWidth="4.2" strokeLinecap="round">
-        {Array.from({ length: RAYS }, (_, i) => (
-          <line key={i} ref={(el) => { rays.current[i] = el }} x1="50" y1="19" x2="50" y2="13" />
-        ))}
-      </g>
-
-      {/* discul */}
-      <circle cx="50" cy="50" r="26" fill={`url(#hc${uid})`} />
-      <circle cx="50" cy="50" r="26" fill="none" stroke="#fff" strokeOpacity="0.35" strokeWidth="1" />
-
-      {eyes && (
-        <g className="zirka-orb-eyes">
-          {state === 'speaking' ? (
-            <>
-              <path d="M40 49 q3.5 -4.5 7 0" fill="none" stroke={ink} strokeWidth="2.8" strokeLinecap="round" />
-              <path d="M53 49 q3.5 -4.5 7 0" fill="none" stroke={ink} strokeWidth="2.8" strokeLinecap="round" />
-            </>
-          ) : (
-            <g className="zirka-orb-blink">
-              <rect x={state === 'thinking' ? 42 : 41} y={state === 'thinking' ? 41 : 43} width="5" height={state === 'listening' ? 10 : 8.5} rx="2.5" fill={ink} />
-              <rect x={state === 'thinking' ? 55 : 54} y={state === 'thinking' ? 41 : 43} width="5" height={state === 'listening' ? 10 : 8.5} rx="2.5" fill={ink} />
-            </g>
-          )}
-          {/* obrajii: o umbră caldă, ca să pară prietenos */}
-          <ellipse cx="37.5" cy="58" rx="3.6" ry="2" fill="#ff6b5b" fillOpacity="0.35" />
-          <ellipse cx="62.5" cy="58" rx="3.6" ry="2" fill="#ff6b5b" fillOpacity="0.35" />
-        </g>
-      )}
-    </svg>
+/** Soarele mic și nemișcat de lângă mesajele lui Helios (28 px). La un mesaj de eroare e stins (gri). */
+export function HeliosMark({ error = false, className = 'block size-7' }: { error?: boolean; className?: string }) {
+  return (
+    <img
+      src={sun96}
+      className={className}
+      style={error ? { filter: 'grayscale(0.85) brightness(0.85)' } : undefined}
+      alt=""
+      aria-hidden="true"
+      draggable={false}
+      decoding="async"
+    />
   )
 }

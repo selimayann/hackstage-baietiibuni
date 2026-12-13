@@ -23,6 +23,10 @@ services:
     env_file:
       - path: ./backend/.env
         required: false
+      # cheia pusă de `npx @elevenlabs/cli onboard init` stă în .env din rădăcină; vine după backend/.env,
+      # ca o linie goală de acolo să nu o șteargă
+      - path: ./.env
+        required: false
     environment:
       DATABASE_URL: postgresql+psycopg://valuri:${POSTGRES_PASSWORD:-valuri-local}@db:5432/valuri
       TRUSTED_IP_HEADER: x-real-ip   # nginx îl suprascrie cu IP-ul real
