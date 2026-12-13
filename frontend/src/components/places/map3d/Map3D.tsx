@@ -6,6 +6,7 @@ import { CATEGORIES, MINOR } from '../categories'
 import type { RouteMode, RouteZone, Trip } from '../crowdRoute'
 import { THEMES, type Spot3D } from './planets'
 import { hasLogo, logoStyle } from './nibiru/logos'
+import { useMapWheel } from './wheel'
 import { FestivalScene, type CrowdSpot } from './scene'
 import type { World } from './scenery'
 import { loadWorld } from './worlds'
@@ -65,6 +66,8 @@ const NO_PEOPLE: MapPerson3D[] = []
 
 export default function Map3D({ planet, world: given, spots, people = NO_PEOPLE, activePerson, onPickPerson, noTour = false, shown = () => true, selected, onSelect, crowd, rings = false, from, routeZones, mode, onRoute, onStats, onBroken, className }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
+  const frame = useRef<HTMLDivElement>(null)
+  useMapWheel(frame)
   const pins = useRef(new Map<string, HTMLButtonElement>())
   const folk = useRef(new Map<string, HTMLButtonElement>())
   const [scene, setScene] = useState<FestivalScene | null>(null)
@@ -178,7 +181,7 @@ export default function Map3D({ planet, world: given, spots, people = NO_PEOPLE,
 
   if (broken) return <p role="alert" className="rounded-2xl bg-warning-soft p-4 text-warning">Telefonul sau browserul tău nu poate desena harta 3D.</p>
   return (
-    <div role="group" aria-label="Harta 3D" onPointerDownCapture={(e) => { if (!(e.target as Element).closest('[data-tour]')) setTour(false) }} className={cn('map3d relative isolate overflow-hidden bg-canvas select-none', className)}>
+    <div ref={frame} role="group" aria-label="Harta 3D" onPointerDownCapture={(e) => { if (!(e.target as Element).closest('[data-tour]')) setTour(false) }} className={cn('map3d relative isolate touch-none overflow-hidden bg-canvas select-none', className)}>
       {/* un canvas nou pentru fiecare planetă: contextul WebGL vechi se eliberează */}
       <canvas key={planet} ref={canvas} aria-hidden className="block size-full touch-none" />
       {!scene && <p role="status" className="absolute inset-0 grid place-items-center bg-canvas font-semibold text-muted"><span className="animate-pulse motion-reduce:animate-none">Se pregătește harta…</span></p>}
