@@ -3,7 +3,7 @@
 // Apare o singură dată, doar pentru conturile create de curând: nu sare peste conturile demo pe scenă.
 import { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
-import { followArtist, search } from '../../api/client'
+import { followArtist, search, subscribe } from '../../api/client'
 import type { Artist } from '../../api/types'
 import { useAuth } from '../../state/AuthContext'
 import { Button, Dialog, Select, cn } from '../ui'
@@ -76,8 +76,9 @@ export default function Welcome() {
     try {
       const lang = language ?? user.language ?? 'ro'
       if (lang !== user.language) await updateProfile({ first_name: user.first_name, last_name: user.last_name, language: lang })
-      await Promise.allSettled([...chosen].map((slug) => followArtist(slug)))
-      if (chosen.size) toast({ tone: 'success', title: `Urmărești ${chosen.size} ${chosen.size === 1 ? 'artist' : 'artiști'}`, body: 'Afli primul de piesele lor noi.' })
+      // abonarea e gratuită și ține locul urmăririi; un artist care nu are încă hub nu are abonare, deci rămâne urmărit
+      await Promise.allSettled([...chosen].map((slug) => subscribe(slug).catch(() => followArtist(slug))))
+      if (chosen.size) toast({ tone: 'success', title: `Te-ai abonat la ${chosen.size} ${chosen.size === 1 ? 'artist' : 'artiști'}`, body: 'Afli primul de piesele lor noi.' })
     } catch {
       // Nu blocăm omul: setările se pot schimba oricând din cont.
     } finally {
@@ -107,7 +108,7 @@ export default function Welcome() {
             Mai târziu
           </Button>
           <Button onClick={finish} loading={busy}>
-            {chosen.size ? `Gata, urmăresc ${chosen.size}` : 'Gata'}
+            {chosen.size ? `Gata, mă abonez la ${chosen.size}` : 'Gata'}
           </Button>
         </>
       }
@@ -123,7 +124,7 @@ export default function Welcome() {
           />
         </div>
         <fieldset>
-          <legend className="font-semibold text-ink">Pe cine vrei să urmărești?</legend>
+          <legend className="font-semibold text-ink">La cine vrei să te abonezi? E gratuit.</legend>
           <p className="mt-1 text-sm text-muted">Afli primul de piesele noi, de presale și de concertele din orașul tău.</p>
           {artists === null ? (
             <p className="mt-4 text-sm text-muted">Se încarcă artiștii…</p>

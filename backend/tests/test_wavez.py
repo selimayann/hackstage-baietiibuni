@@ -577,3 +577,23 @@ def test_comunitatea_are_limita_pe_comentarii_clipuri_si_postari():
     assert hit("POST", "/api/artists/luna-valcu/posts", 11) == [True] * 10 + [False]
     assert hit("POST", "/api/artists/luna-valcu/follow", 31) == [True] * 30 + [False]
     assert hit("GET", "/api/artists/luna-valcu/hub", 5) == [True] * 5
+
+
+def test_abonarea_tine_locul_urmaririi():
+    """Butonul „Urmărește” nu mai există: abonatul (gratuit) vede postările artistului și e numărat printre fani."""
+    from app.community import store as community
+
+    c, u = account()
+    before = community.follower_count(ARTIST)
+    assert c.get("/api/feed").json() == [] and not community.is_following(u, ARTIST)
+
+    assert c.post(f"/api/artists/{ARTIST}/subscribe").status_code == 200
+    feed = c.get("/api/feed").json()
+    assert feed and all(p["artist_slug"] == ARTIST for p in feed) and not any(p["locked"] for p in feed)
+    assert u["id"] in community.followers(ARTIST) and community.follower_count(ARTIST) == before + 1
+    assert c.get(f"/api/artists/{ARTIST}/hub").json()["following"] is True
+
+    c.post(f"/api/artists/{ARTIST}/follow")  # urmărirea veche, peste abonare: nu se numără de două ori
+    assert community.follower_count(ARTIST) == before + 1
+    c.delete(f"/api/artists/{ARTIST}/subscribe")  # renunțarea oprește și urmărirea veche
+    assert c.get("/api/feed").json() == [] and community.follower_count(ARTIST) == before

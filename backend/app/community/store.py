@@ -223,9 +223,31 @@ def _artist_posts(slug: str) -> list[dict]:
 
 # ------------------------------------------------------------------ interfața publică
 
+def _subscribers(artist_slug: str) -> list[int]:
+    try:
+        from app.core import subscriptions  # type: ignore[attr-defined]
+
+        return list(subscriptions.subscribers(artist_slug))
+    except (ImportError, AttributeError):
+        return []
+
+
+def _subscribed_slugs(user_id: int) -> set[str]:
+    try:
+        from app.core import subscriptions  # type: ignore[attr-defined]
+
+        return {s["artist_slug"] for s in subscriptions.mine(user_id) if s["active"]}
+    except (ImportError, AttributeError):
+        return set()
+
+
 def followers(artist_slug: str) -> list[int]:
-    """Id-urile conturilor care urmăresc artistul (pentru studioul lui Petru)."""
-    return [f["user_id"] for f in _find("follows", artist_slug=artist_slug)]
+    """Fanii artistului (pentru studioul lui Petru și pentru notificări): abonații, plus cei care îl urmăreau dinainte.
+
+    Abonarea e gratuită și ține locul urmăririi (Ayan, 13 dec): butonul „Urmărește” nu mai există în aplicație.
+    """
+    ids = [f["user_id"] for f in _find("follows", artist_slug=artist_slug)]
+    return ids + [u for u in _subscribers(artist_slug) if u not in ids]
 
 
 def follower_count(artist_slug: str) -> int:
@@ -233,7 +255,9 @@ def follower_count(artist_slug: str) -> int:
 
 
 def is_following(user: dict | None, artist_slug: str) -> bool:
-    return bool(user) and _get("follows", f"{user['id']}:{artist_slug}") is not None
+    if not user:
+        return False
+    return _get("follows", f"{user['id']}:{artist_slug}") is not None or _is_subscribed(user, artist_slug)
 
 
 def follow(user: dict, artist_slug: str, on: bool) -> dict:
@@ -297,8 +321,8 @@ def like(post_id: str, user: dict) -> dict:
 
 
 def feed(user: dict) -> list[dict]:
-    """Postările artiștilor urmăriți, cele mai noi primele. Listă goală dacă omul nu urmărește pe nimeni."""
-    slugs = {f["artist_slug"] for f in _find("follows", user_id=user["id"])}
+    """Postările artiștilor la care omul e abonat (sau pe care îi urmărea dinainte), cele mai noi primele."""
+    slugs = {f["artist_slug"] for f in _find("follows", user_id=user["id"])} | _subscribed_slugs(user["id"])
     mine = [p for p in _all_posts() if p["artist_slug"] in slugs]
     return [_post_out(p, user) for p in sorted(mine, key=lambda p: p["published_at"], reverse=True)]
 
