@@ -111,6 +111,15 @@ Folosești:
 
 Citește-le înainte de task-uri. Nu ai nimic de schimbat în paginile tale.
 
+**Autobuze (#276): ce e gata din nucleu (13 dec).** Contractul: `docs/API_CONTRACT.md`, „Autobuze”.
+- **Rolul `driver`** și contul `sofer@wavez.demo`: `auth.require_role("driver")` pe server, `isDriver(user)` în pagină. Nu e șoferul verificat din carpooling (acela e o etichetă, nu un rol).
+- **Produsele:** pune-le în `backend/app/data/buses.json`, cheia `products`, cu `needs_selection: "bus"` și tabelul `prices` (stație → fel de loc → preț). Un produs pe linie; prețul se calculează din `selection`.
+- **Coșul și biletul:** `addItem(sku, 1, {date, time, run, stop, kind, seat})`. Biletul are `run_id` și `seat` și QR-ul viu, ca orice bilet.
+- **`app/core/bus.py`:** `price_table`, `occupancy`, `ticket`, `tickets_of`, `board` (scanerul șoferului), `claim_seats`, `set_position`, `positions`.
+- **Regulile tale la rezervare:** scrie `check_availability(sku, qty, selection)` în `app/buses/store.py`; coșul o cheamă singur.
+- **`routers/buses.py`** e înregistrat și gol: scrie rutele acolo. Limitele pentru `/api/bus/position` și `/api/bus/scan` sunt puse.
+- **`carpool.seats_leaving(start, end)`** îți spune câte locuri pleacă din festival cu mașinile.
+
 **Issue-urile tale de securitate sunt rezolvate (PR #41)**
 - **#24:** comanda se deschide doar cu tokenul primit la checkout (antetul `X-Order-Token`) sau din contul cumpărătorului. Altfel 404, la fel ca pentru o comandă care nu există.
 - **#25:** personalizarea și check-in-ul online le face doar cumpărătorul (403 altfel). Check-in-ul la poartă cere QR-ul semnat și `STAFF_KEY`.

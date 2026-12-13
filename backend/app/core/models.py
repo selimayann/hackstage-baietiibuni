@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 FeeType = Literal["issuing", "booking", "platform"]
 ProductKind = Literal["ticket", "pass", "camping", "table", "padel", "package", "transport"]
-NeedsSelection = Literal["day", "range", "slot"]
+NeedsSelection = Literal["day", "range", "slot", "bus"]
 
 
 class _Out(BaseModel):
@@ -207,6 +207,8 @@ class Ticket(_Out):
     can_manage: bool = False
     checked_in_at: str | None = None
     assigned_to: int | None = None  # WAVEZ: contul copilului căruia i l-a dat cumpărătorul
+    run_id: str | None = None  # autobuze (#276): cursa pe care e valabil (lipsește la biletul fără loc rezervat)
+    seat: str | None = None  # autobuze: locul numerotat
     device_bound: bool = False  # activat pe un telefon: la poartă intră doar cu QR-ul viu, semnat de telefon
 
 
@@ -245,7 +247,7 @@ class Order(_Out):
 # Conturi
 
 
-Role = Literal["fan", "artist", "organizer"]
+Role = Literal["fan", "artist", "organizer", "driver"]
 
 
 class User(_Out):
@@ -349,7 +351,7 @@ class DemoAccount(BaseModel):
     email: str
     first_name: str
     last_name: str
-    kind: Literal["parent", "child", "adult", "artist", "organizer"]
+    kind: Literal["parent", "child", "adult", "artist", "organizer", "driver"]
     label: str
     about: str
 
@@ -646,6 +648,26 @@ class ProductSeed(BaseModel):
     fees: list[Fee] | None = None
     installments: Installments | None = None
     wave: Wave | None = None
+
+
+class BusProductSeed(ProductSeed):
+    """Un produs din buses.json (Robert, #276): un produs pe linie, cu prețul de bază pe stație și fel de loc.
+    `base_price` e prețul „de la” arătat în catalog; ce se plătește vine din `prices` (vezi app/core/bus.py)."""
+
+    kind: Literal["transport"]
+    needs_selection: Literal["bus"]
+    prices: dict[str, dict[Literal["seat", "free", "standing"], float]] = Field(min_length=1)
+    line: str | None = None
+    seats: int = Field(default=50, ge=1, le=99)
+    standing_max: int = Field(default=15, ge=0, le=99)
+
+    @field_validator("prices")
+    @classmethod
+    def _prices(cls, v: dict) -> dict:
+        for stop, kinds in v.items():
+            if not kinds or any(amount < 0 for amount in kinds.values()):
+                raise ValueError(f"buses.json: stația „{stop}” are nevoie de cel puțin un preț, iar prețurile nu pot fi negative")
+        return v
 
 
 class EventSeed(BaseModel):

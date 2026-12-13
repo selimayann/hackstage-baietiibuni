@@ -14,7 +14,7 @@ import unicodedata
 import uuid
 from datetime import date, datetime, time, timedelta, timezone
 
-from app.core import discounts, presale, pricing
+from app.core import bus, discounts, presale, pricing
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
 from app.core.store import store
 
@@ -173,6 +173,8 @@ def _validate_selection(p: dict, selection: dict | None) -> dict | None:
     need = p.get("needs_selection")
     if not need:
         return None
+    if need == "bus":  # autobuze (#276): cursa, stația de urcare, felul locului și locul
+        return bus.validate_selection(p, selection)
     sel = {k: str(v).strip() for k, v in (selection or {}).items()}
     try:
         if need == "day":
@@ -395,6 +397,18 @@ def _by_slot(p: dict) -> bool:
     return p.get("needs_selection") in ("slot", "range")
 
 
+def _check_room(c: dict, sku: str, extra: int, sel: dict | None, exclude_uid: str | None = None) -> None:
+    """Ridică Conflict dacă `extra` unități în plus nu mai încap: pe cursă (autobuze), pe noapte sau slot
+    (camping, mese, padel) ori în stocul global (restul)."""
+    p = store.products[sku]
+    if bus.is_bus(p):
+        bus.check(c, sku, extra, sel or {}, exclude_uid)
+    elif _by_slot(p):
+        _check_slots(c, sku, extra, sel, exclude_uid)
+    else:
+        _check_stock(c, sku, extra, exclude_uid)
+
+
 def _check_slots(c: dict, sku: str, extra: int, sel: dict | None, exclude_uid: str | None = None) -> None:
     """Ridică Conflict dacă `extra` unități în plus depășesc locurile libere dintr-o noapte sau dintr-un slot.
 
@@ -460,10 +474,7 @@ def add_item(cart_id: str, sku: str, qty: int, selection: dict | None = None, us
             raise Invalid(f"Cantitatea trebuie să fie între 1 și {MAX_QTY_PER_LINE}.")
         sel = _validate_selection(p, selection)
         _check_presale(c, user_id, extra={p.get("event_slug"): qty})
-        if _by_slot(p):
-            _check_slots(c, sku, qty, sel)
-        else:
-            _check_stock(c, sku, qty)
+        _check_room(c, sku, qty, sel)
         same = next((it for it in c["items"] if it["sku"] == sku and it.get("selection") == sel), None)
         if same:
             if same["qty"] + qty > MAX_QTY_PER_LINE:
@@ -487,10 +498,7 @@ def update_item(cart_id: str, uid: str, qty: int, user_id: int | None = None) ->
             return remove_item(cart_id, uid)
         if qty > it["qty"]:  # scăderea cantității e mereu permisă
             _check_presale(c, user_id, extra={store.products[it["sku"]].get("event_slug"): qty - it["qty"]})
-        if _by_slot(store.products[it["sku"]]):
-            _check_slots(c, it["sku"], qty, it.get("selection"), exclude_uid=uid)
-        else:
-            _check_stock(c, it["sku"], qty, exclude_uid=uid)
+        _check_room(c, it["sku"], qty, it.get("selection"), exclude_uid=uid)
         it["qty"] = qty
         return _cart_view(c)
 
@@ -598,6 +606,8 @@ def _ticket_view(t: dict, manage: bool = True) -> dict:
         "checked_in_at": t["checked_in_at"],
         "assigned_to": t.get("assigned_to"),
         "device_bound": _device_bound(t["code"]),
+        "run_id": t.get("run_id"),
+        "seat": t.get("seat"),
     }
 
 
@@ -636,27 +646,39 @@ def checkout(
             tot["installment_fee"], tot["grand_total"] = opt["installment_fee"], opt["grand_total"]
             inst = {"count": opt["count"], "schedule": pricing.schedule(opt["grand_total"], opt["count"], _now().date())}
         for it in c["items"]:  # verificare finală de stoc, apoi scădere
-            if _by_slot(store.products[it["sku"]]):
-                _check_slots(c, it["sku"], 0, it.get("selection"))
+            if bus.is_bus(store.products[it["sku"]]) or _by_slot(store.products[it["sku"]]):
+                _check_room(c, it["sku"], 0, it.get("selection"))
             else:
                 _check_stock({"items": [i for i in c["items"] if i["sku"] == it["sku"]]}, it["sku"], 0)
         number = f"VAL-2027-{store.order_seq + 1:06d}"
-        if discounts.is_personal(c["coupon"]):  # înainte de orice schimbare: o reducere se folosește o singură dată
-            discounts.claim(c["coupon"], user_id, number)
+        codes = {it["uid"]: [secrets.token_hex(5).upper() for _ in range(it["qty"])] for it in c["items"]}
+        # Autobuze: locurile numerotate se ocupă în bază înainte de orice altă schimbare. Dacă altcineva a plătit
+        # același loc cu o clipă înainte, constrângerea unică oprește plata aici și nu se schimbă nimic.
+        seats = [(it["selection"]["run"], it["selection"]["seat"], codes[it["uid"]][0])
+                 for it in c["items"] if (it.get("selection") or {}).get("seat") and bus.is_bus(store.products[it["sku"]])]
+        bus.claim(seats, user_id)
+        try:
+            if discounts.is_personal(c["coupon"]):  # înainte de orice schimbare: o reducere se folosește o singură dată
+                discounts.claim(c["coupon"], user_id, number)
+        except Exception:
+            for run, seat, _ in seats:
+                bus.release_seats(run, [seat])
+            raise
         for it in c["items"]:
-            # Camping, mese, padel: locul ocupat se vede din comandă (pe noapte sau slot), stocul global rămâne.
-            if not _by_slot(store.products[it["sku"]]):
+            # Camping, mese, padel, autobuze: locul ocupat se numără pe noapte, slot sau cursă; stocul global rămâne.
+            if not _by_slot(store.products[it["sku"]]) and not bus.is_bus(store.products[it["sku"]]):
                 store.stock[it["sku"]] -= it["qty"]
 
         store.order_seq += 1
         tickets = []
         for it in c["items"]:
-            p = store.products[it["sku"]]
-            for _ in range(it["qty"]):
-                code = secrets.token_hex(5).upper()
+            p, sel = store.products[it["sku"]], it.get("selection") or {}
+            on_bus = bus.is_bus(p)
+            for code in codes[it["uid"]]:
                 store.tickets[code] = {
                     "code": code, "sku": it["sku"], "order": number, "holder_name": None, "status": "valid",
                     "checked_in_at": None, "valid_on": _valid_on(p, it.get("selection")), "assigned_to": None,
+                    "run_id": sel.get("run") if on_bus else None, "seat": sel.get("seat") if on_bus else None,
                 }
                 tickets.append(code)
         order = {
@@ -724,19 +746,25 @@ def _staff_ok(staff_key: str | None) -> bool:
     return any(k and hmac.compare_digest(staff_key.encode(), k.encode()) for k in keys)
 
 
-def staff_checkin(qr_payload: str, staff_key: str | None, gate: str | None = None) -> dict:
-    """Check-in la poartă: QR-ul scanat plus cheia personalului.
+def scanned_code(qr_payload: str, where: str | None = None) -> str:
+    """Codul biletului dintr-un QR scanat, după verificarea lui. Aceeași verificare la poartă și în autobuz.
 
     QR-ul e fie cel fix, semnat de server (VALURI1, doar pentru biletele neactivate pe telefon), fie cel viu, semnat
-    de telefonul proprietarului (VALURI2, vezi ticketkeys). Tentativele cu copii ajung la organizator pe loc."""
+    de telefonul proprietarului (VALURI2, vezi ticketkeys). Tentativele cu copii ajung la organizator pe loc.
+    `where` e locul scanării (poarta sau cursa), pentru alertă. Nu marchează biletul ca folosit."""
     from app.core import ticketkeys
 
-    if not _staff_ok(staff_key):
-        raise Forbidden("Check-in-ul la poartă e doar pentru personal.")
     payload = (qr_payload or "").strip()
     if payload.startswith("VALURI1.") and not verify_qr(payload):
         raise Invalid("Codul QR nu e valid.")
-    code = ticketkeys.check(payload, gate)
+    return ticketkeys.check(payload, where)
+
+
+def staff_checkin(qr_payload: str, staff_key: str | None, gate: str | None = None) -> dict:
+    """Check-in la poartă: QR-ul scanat (vezi scanned_code) plus cheia personalului."""
+    if not _staff_ok(staff_key):
+        raise Forbidden("Check-in-ul la poartă e doar pentru personal.")
+    code = scanned_code(qr_payload, gate)
     return {**checkin_ticket(code), "can_manage": False, "can_personalize": False}
 
 
@@ -855,6 +883,7 @@ def transfer_ticket(code: str, buyer: dict, price: float) -> dict:
         store.tickets[new_code] = {
             "code": new_code, "sku": old["sku"], "order": number, "holder_name": None, "status": "valid",
             "checked_in_at": None, "valid_on": old["valid_on"], "assigned_to": None,
+            "run_id": old.get("run_id"), "seat": old.get("seat"),
         }
         store.orders[number] = {
             "number": number, "status": "paid", "created_at": _iso(_now()),
