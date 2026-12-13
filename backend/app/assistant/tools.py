@@ -233,10 +233,20 @@ TOOLS: list[dict] = [
     },
     {
         "name": "show_on_map",
-        "description": "Pune un buton „Arată pe hartă” sub răspuns, pentru un loc (slug din find_places).",
+        "description": (
+            "Arată pe hartă un loc (slug din find_places). Cu `start` (slug-ul locului în care e omul sau din care pleacă) "
+            "harta desenează DRUMUL de la `start` până la loc, pe alei, ocolind aglomerația; fără `start` se vede doar "
+            "locul, fără drum. Deci când omul cere drumul, ruta sau „du-mă la…”, dă mereu `start`: locul pe care l-a spus "
+            "în conversație („sunt la intrare”, „am ajuns la Dabo”) sau, dacă nu l-a spus, întreabă-l într-o propoziție "
+            "unde e. Rezultatul spune dacă s-a pus drumul (`route`: true) sau doar locul."
+        ),
         "input_schema": {
             "type": "object",
-            "properties": {"slug": {"type": "string"}, "label": {"type": "string"}},
+            "properties": {
+                "slug": {"type": "string", "description": "Locul la care vrea să ajungă."},
+                "label": {"type": "string"},
+                "start": {"type": "string", "description": "Slug-ul locului din care pleacă omul (din find_places)."},
+            },
             "required": ["slug", "label"],
             "additionalProperties": False,
         },
@@ -347,7 +357,9 @@ TOOLS: list[dict] = [
             "Dacă omul cere un stand anume („la Shaormeria Băneasa”), dă `stand`: îl ducem acolo, iar restul sunt doar o variantă. Folosește-l, nu find_places, când omul vrea "
             "să mănânce, să bea sau să cumpere ceva. Pune singur butonul cu drumul pe hartă, deci nu adăuga și show_on_map. `near` e locul lângă care "
             "a spus omul că e (slug din find_places); fără el se folosește zona pe care o împarte, dacă există. "
-            "Dacă `near` din rezultat e gol, s-au comparat doar cozile: întreabă-l la final lângă ce loc e."
+            "Dacă `near` din rezultat e gol, s-au comparat doar cozile: întreabă-l la final lângă ce loc e. "
+            "Fiecare stand are `price_lei` (prețul orientativ, de demo, pentru `price_for`), iar `cheapest` e cel mai ieftin: "
+            "spune prețul („cam 34 de lei”), iar când omul vrea ieftin, recomandă `cheapest` (cu `stand`, ca să-l duci acolo)."
         ),
         "input_schema": {
             "type": "object",
@@ -357,6 +369,23 @@ TOOLS: list[dict] = [
                 "stand": {"type": "string", "description": "Slug-ul standului cerut pe nume (din find_places)."},
             },
             "required": ["product"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "cheap_eats",
+        "description": (
+            "Ce se poate mânca sau bea IEFTIN la standuri: cele mai ieftine produse, fiecare cu standul unde e cel mai ieftin "
+            "și prețul în lei. Folosește-l când omul vrea „ceva ieftin”, are un buget („ce iau de 20 de lei?”) sau întreabă "
+            "cât costă mâncarea ori băutura. Prețurile sunt orientative, de demo: spune-le cu „cam”. Apoi, dacă vrea să "
+            "meargă acolo, cheamă where_to_buy cu produsul și `stand`."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "kind": {"type": "string", "enum": ["food", "drink", "any"], "description": "Mâncare, băutură sau orice."},
+                "max_price": {"type": "number", "description": "Bugetul, în lei, dacă omul l-a spus."},
+            },
             "additionalProperties": False,
         },
     },
@@ -547,12 +576,18 @@ def _open_event(ctx: ToolContext, slug: str, label: str):
     return PROPOSED
 
 
-def _show_on_map(ctx: ToolContext, slug: str, label: str):
+def _show_on_map(ctx: ToolContext, slug: str, label: str, start: str | None = None):
     places = store.list_places(None)
     if not any(p["slug"] == slug for p in places):
         raise ToolError(f"Nu există locul „{slug}”. Folosește find_places.")
+    if start and start != slug:
+        if not any(p["slug"] == start for p in places):
+            raise ToolError(f"Nu există locul de plecare „{start}”. Folosește find_places.")
+        # harta (MapPage) desenează drumul între două locuri la /harta?loc=<unde>&de=<de unde>
+        ctx.add_action({"type": "navigate", "path": f"/harta?loc={slug}&de={start}", "label": label})
+        return PROPOSED | {"route": True}
     ctx.add_action({"type": "show_place", "slug": slug, "label": label})
-    return PROPOSED
+    return PROPOSED | {"route": False, "note": "S-a pus doar locul, fără drum: pentru drum e nevoie de `start`."}
 
 
 _ADD_ITEM_TAKES_USER = "user_id" in inspect.signature(services.add_item).parameters
@@ -767,6 +802,59 @@ def _whats_on(ctx: ToolContext, at: str | None = None, limit: int = 5):
     return {"at": moment.isoformat(timespec="minutes"), "playing_now": now_playing, "next": upcoming[:limit]}
 
 
+_PRICES: dict | None = None
+
+
+def _prices() -> dict:
+    """Prețurile orientative de la standuri (app/data/stand_prices.json): doar Helios le știe, aplicația nu le afișează."""
+    global _PRICES
+    if _PRICES is None:
+        from pathlib import Path
+
+        path = Path(__file__).resolve().parents[1] / "data" / "stand_prices.json"
+        _PRICES = json.loads(path.read_text(encoding="utf-8"))
+    return _PRICES
+
+
+def stand_price(product: str, stand: str) -> int | None:
+    """Prețul în lei al produsului la stand: cel scris anume sau prețul obișnuit, mutat puțin, mereu la fel pentru același stand."""
+    import zlib
+
+    data = _prices()
+    item = data["products"].get(product)
+    if not item:
+        return None
+    fixed = data.get("stands", {}).get(stand, {}).get(product)
+    if fixed is not None:
+        return int(fixed)
+    shift = zlib.crc32(f"{stand}|{product}".encode()) % 5 - 2  # -2..2 trepte
+    return int(item["base"] + shift * item["step"])
+
+
+def _cheap_eats(ctx: ToolContext, kind: str = "any", max_price: float | None = None):
+    from app.core import auth
+
+    user = auth.get_user(ctx.user_id) if ctx.user_id else None
+    minor = bool(user and user.get("is_minor"))
+    names = {p["slug"]: p["name"] for p in store.list_places()}
+    found = []
+    for product in store.list_products():
+        info = _prices()["products"].get(product["slug"])
+        if not info or (kind != "any" and info["kind"] != kind) or (minor and product.get("adults_only")):
+            continue
+        offers = [(stand_price(product["slug"], st), st) for st in product["stands"] if st in names]
+        if not offers:
+            continue
+        price, st = min(offers)
+        if max_price is not None and price > max_price:
+            continue
+        found.append({"product": product["slug"], "product_name": product["name"], "what": info["what"], "price_lei": price,
+                      "stand": st, "stand_name": names[st], "adults_only": bool(product.get("adults_only"))})
+    found.sort(key=lambda f: f["price_lei"])
+    return {"demo_prices": True, "items": found[:8],
+            "note": "Prețuri orientative, de demo. Pentru drumul până la un stand: where_to_buy cu produsul și `stand`."}
+
+
 def _where_to_buy(ctx: ToolContext, product: str, near: str | None = None, stand: str | None = None):
     from app.core import auth, location
     from app.festival import stands  # Onete
@@ -782,11 +870,21 @@ def _where_to_buy(ctx: ToolContext, product: str, near: str | None = None, stand
     start = f"&de={near}" if near and any(p["slug"] == near for p in store.list_places()) else ""
     best = result["best"]
     ctx.add_action({"type": "navigate", "path": f"/harta?produs={result['product']}&place={best['slug']}{start}", "label": f"Drumul până la {best['name']}"})
+    # prețurile orientative, doar pentru Helios
+    info = _prices()["products"].get(result["product"])
+    if info:
+        offers = [o for o in [best, *result.get("others", []), result.get("nearest")] if o]
+        for o in offers:
+            o["price_lei"] = stand_price(result["product"], o["slug"])
+        low = min(offers, key=lambda o: o["price_lei"])
+        result = result | {"price_for": info["what"], "demo_prices": True,
+                           "cheapest": {"slug": low["slug"], "name": low["name"], "price_lei": low["price_lei"]}}
     return result
 
 
 _HANDLERS: dict[str, Callable[..., Any]] = {
     "where_to_buy": _where_to_buy,
+    "cheap_eats": _cheap_eats,
     "search_events": _search_events,
     "get_event": _get_event,
     "get_faq": _get_faq,

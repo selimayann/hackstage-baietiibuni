@@ -194,3 +194,44 @@ def test_profile_note_gives_helios_the_first_name():
     note = agent._profile_note({"language": "ro", "first_name": "  Ioana  "})
     assert "Prenumele omului: Ioana." in note
     assert "Prenumele" not in agent._profile_note({"language": "ro", "first_name": ""})
+
+
+def _ctx():
+    from app.assistant import tools
+
+    return tools, tools.ToolContext(cart_id=None)
+
+
+def test_helios_knows_demo_prices_and_what_is_cheap():
+    import json
+
+    tools, ctx = _ctx()
+    out, err = tools.run_tool(ctx, "where_to_buy", {"product": "shaorma"})
+    assert not err
+    data = json.loads(out)
+    stands = [data["best"], *data["others"]]
+    assert all(isinstance(s["price_lei"], int) and 20 <= s["price_lei"] <= 50 for s in stands)
+    assert data["cheapest"]["price_lei"] == min(s["price_lei"] for s in stands) and data["demo_prices"] is True
+    assert tools.stand_price("shaorma", "dabo") == tools.stand_price("shaorma", "dabo")  # același preț de fiecare dată
+
+    out, err = tools.run_tool(ctx, "cheap_eats", {"kind": "food", "max_price": 20})
+    items = json.loads(out)["items"]
+    assert not err and items and all(i["price_lei"] <= 20 for i in items)
+    assert [i["price_lei"] for i in items] == sorted(i["price_lei"] for i in items)  # de la cel mai ieftin
+    assert all(i["product"] not in ("apa", "bere") for i in items)  # doar mâncare
+
+
+def test_show_on_map_draws_the_route_only_with_a_starting_place():
+    import json
+
+    tools, ctx = _ctx()
+    out, err = tools.run_tool(ctx, "show_on_map", {"slug": "dabo", "label": "Dabo"})
+    assert not err and json.loads(out)["route"] is False
+    assert ctx.actions[-1] == {"type": "show_place", "slug": "dabo", "label": "Dabo"}
+
+    out, err = tools.run_tool(ctx, "show_on_map", {"slug": "dabo", "label": "Drumul până la Dabo", "start": "kfc"})
+    assert not err and json.loads(out)["route"] is True
+    assert ctx.actions[-1] == {"type": "navigate", "path": "/harta?loc=dabo&de=kfc", "label": "Drumul până la Dabo"}
+
+    out, err = tools.run_tool(ctx, "show_on_map", {"slug": "dabo", "label": "Dabo", "start": "nu-exista"})
+    assert err and "plecare" in out

@@ -1,0 +1,102 @@
+{
+  "_comment": "Owner: Ayan. Prețuri orientative la standuri, în lei, DOAR pentru Helios (app/assistant/tools.py): nu se afișează nicăieri în aplicație. Sunt de DEMO, inventate de noi, nu meniurile reale ale standurilor. `base` e prețul obișnuit al produsului, `step` cu cât diferă de la un stand la altul (calculat stabil din numele standului), `what` ce primești la prețul ăsta. `stands` pune un preț anume la un stand.",
+  "products": {
+    "apa": {
+      "base": 8,
+      "step": 1,
+      "what": "sticla de 0,5 l",
+      "kind": "drink"
+    },
+    "racoritoare": {
+      "base": 12,
+      "step": 1,
+      "what": "paharul sau doza",
+      "kind": "drink"
+    },
+    "cafea": {
+      "base": 14,
+      "step": 1,
+      "what": "cafeaua",
+      "kind": "drink"
+    },
+    "bere": {
+      "base": 18,
+      "step": 2,
+      "what": "berea de 0,4 l",
+      "kind": "drink"
+    },
+    "cocktail": {
+      "base": 35,
+      "step": 3,
+      "what": "cocktailul",
+      "kind": "drink"
+    },
+    "shaorma": {
+      "base": 34,
+      "step": 2,
+      "what": "shaorma mare",
+      "kind": "food"
+    },
+    "mici": {
+      "base": 28,
+      "step": 2,
+      "what": "porția de patru mici cu pâine și muștar",
+      "kind": "food"
+    },
+    "burger": {
+      "base": 42,
+      "step": 3,
+      "what": "burgerul",
+      "kind": "food"
+    },
+    "pizza": {
+      "base": 20,
+      "step": 2,
+      "what": "felia de pizza",
+      "kind": "food"
+    },
+    "pui": {
+      "base": 36,
+      "step": 2,
+      "what": "porția de pui crocant",
+      "kind": "food"
+    },
+    "tacos": {
+      "base": 32,
+      "step": 2,
+      "what": "porția de tacos",
+      "kind": "food"
+    },
+    "cartofi": {
+      "base": 16,
+      "step": 1,
+      "what": "porția de cartofi prăjiți",
+      "kind": "food"
+    },
+    "asiatic": {
+      "base": 38,
+      "step": 2,
+      "what": "porția",
+      "kind": "food"
+    },
+    "grecesc": {
+      "base": 36,
+      "step": 2,
+      "what": "porția",
+      "kind": "food"
+    },
+    "inghetata": {
+      "base": 15,
+      "step": 1,
+      "what": "înghețata",
+      "kind": "food"
+    },
+    "dulciuri": {
+      "base": 18,
+      "step": 1,
+      "what": "porția de vafe sau gogoși",
+      "kind": "food"
+    }
+  },
+  "stands": {}
+}
