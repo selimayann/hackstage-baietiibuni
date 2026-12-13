@@ -8,12 +8,19 @@ Drumul:
 2. Opțional, „Stil AI”: modelul de imagini OpenAI redesenează decupajul ca grafică de tricou (`stylize`).
    Efectele, textul și previzualizarea 3D se fac în browser. La salvare primim doar designul final (o imagine).
 3. Designul e al fanului (`private`). Îl poate cumpăra oricând pentru el.
-4. Dacă îl publică, ajunge la artistul de pe el (`pending`). Abia după acordul artistului (`public`) îl pot
-   cumpăra și alții: pe design e chipul unui om real, deci nu-l vindem fără acordul lui.
+4. Dacă îl publică (din „Captură live”, la fiecare model), ajunge întâi la organizator (`organizer`): el
+   aruncă ce nu merge și îl trimite mai departe la artist (`pending`), cu prețurile stabilite pentru artistul acela
+   (`artist_prices`, în limitele din `PRODUCTS`). Prețurile se îngheață pe design: artistul aprobă exact ce vede.
+   Abia după acordul artistului (`public`) îl pot cumpăra și alții: pe design e chipul unui om real, deci nu-l
+   vindem fără acordul lui.
 5. La fiecare vânzare către altcineva, autorul primește `DESIGNER_POINTS` puncte, iar artistul partea lui
    (`ARTIST_SHARE`, afișată ca informație: plățile sunt SIMULATE, din portofelul de festival).
 
-Datele stau în `docstore`: `core.merch.designs` (cheia = id-ul designului) și `core.merch.orders`.
+6. Stocul de haine goale de la Standul de merch (produs × culoare × mărime) îl ține organizatorul. O comandă scade
+   din stoc; o mărime terminată nu se mai poate cumpăra, iar sub `LOW_STOCK` bucăți organizatorii primesc o notificare.
+
+Datele stau în `docstore`: `core.merch.designs` (cheia = id-ul designului), `core.merch.orders`,
+`core.merch.prices` (cheia = artistul) și `core.merch.stock` (cheia = `produs:culoare:mărime`).
 """
 from __future__ import annotations
 
@@ -33,10 +40,13 @@ log = logging.getLogger(__name__)
 
 DESIGNS = "core.merch.designs"
 ORDERS = "core.merch.orders"
+PRICES = "core.merch.prices"
+STOCK = "core.merch.stock"
 
 PRODUCTS: dict[str, dict] = {
-    "tricou": {"name": "Tricou", "price": 129.0},
-    "hanorac": {"name": "Hanorac", "price": 229.0},
+    # `price` e prețul de pornire al unui artist nou; organizatorul îl schimbă pe artist, între `min` și `max`
+    "tricou": {"name": "Tricou", "price": 149.0, "min": 100.0, "max": 200.0},
+    "hanorac": {"name": "Hanorac", "price": 299.0, "min": 250.0, "max": 350.0},
 }
 COLORS: dict[str, dict] = {
     "negru": {"name": "Negru", "hex": "#141414"},
@@ -47,12 +57,15 @@ COLORS: dict[str, dict] = {
 SIZES = ("XS", "S", "M", "L", "XL", "XXL")
 STYLES = ("neon", "halftone", "duotone", "chrome", "grunge", "poster", "bootleg")
 LETTERING = ("ecran", "lumina", "fum")   # literele de pe printul „bootleg” (components/merch/design.ts)
-STATUSES = ("private", "pending", "public", "rejected")
+STATUSES = ("private", "organizer", "pending", "public", "rejected")
 
 ARTIST_SHARE = 0.15          # partea artistului din prețul unui produs cu designul aprobat de el
 DESIGNER_POINTS = 40         # puncte pentru autor la fiecare produs vândut altcuiva
 MAX_DESIGNS_PER_DAY = 12
 MAX_QTY = 5
+STOCK_START = {"tricou": 40, "hanorac": 20}   # bucăți pe culoare și mărime, până pune organizatorul altceva
+LOW_STOCK = 5
+MAX_STOCK = 9999
 MAX_ANALYZE_BYTES = 2_500_000    # poza trimisă la analiză (o micșorăm în browser la ~1024 px)
 MAX_DESIGN_BYTES = 900_000       # designul final (webp sau png)
 _MIME = {"image/jpeg", "image/png", "image/webp"}
@@ -107,6 +120,8 @@ def options() -> dict:
         "colors": [{"id": k, **v} for k, v in COLORS.items()],
         "sizes": list(SIZES),
         "styles": list(STYLES),
+        "stock": stock_map(),
+        "low_stock": LOW_STOCK,
         "artists": sorted(({"slug": a["slug"], "name": a["name"]} for a in store.artists.values()),
                           key=lambda a: a["name"].casefold()),
         "artist_share": ARTIST_SHARE,
@@ -367,7 +382,8 @@ def _out(d: dict, user: dict | None) -> dict:
         "created_at": d["created_at"], "updated_at": d["updated_at"],
         "reject_reason": d.get("reject_reason") if mine or _can_review(user, d) else None,
         "mine": mine, "can_review": _can_review(user, d) and d["status"] == "pending",
-        "price_from": min(p["price"] for p in PRODUCTS.values()),
+        "can_price": _is_organizer(user) and d["status"] == "organizer",
+        "prices": (prices := _design_prices(d)), "price_from": min(prices.values()),
     }
 
 
@@ -415,14 +431,14 @@ def publish(user: dict, design_id: str) -> dict:
     d = _get(design_id)
     if d["owner_id"] != user["id"] or d.get("deleted"):
         raise NotFound("Designul nu există.")
-    if d["status"] in ("pending", "public"):
+    if d["status"] in ("organizer", "pending", "public"):
         return _out(d, user)
-    d.update(status="pending", reject_reason=None, updated_at=_iso(_now()))
+    d.update(status="organizer", reject_reason=None, updated_at=_iso(_now()))
+    d.pop("prices", None)   # prețurile se pun din nou când îl trimite organizatorul
     docstore.put(DESIGNS, d["id"], d)
-    reviewers = [uid for uid in auth.users_with_role("artist")
-                 if (auth.get_user(uid) or {}).get("artist_slug") == d["artist_slug"]]
-    notifications.notify_many(reviewers, "community", "Un fan a făcut merch cu tine",
-                              f"{d['designer']} vrea să publice „{d['title']}”. Îl aprobi?", link="/merch#de-aprobat")
+    notifications.notify_many([uid for uid in auth.users_with_role("organizer") if uid != user["id"]], "community",
+                              "Merch nou de pus la vânzare",
+                              f"„{d['title']}” ({d['artist_name']}) așteaptă să-l trimiți la artist.", link="/merch#organizator")
     return _out(d, user)
 
 
@@ -436,6 +452,136 @@ def remove(user: dict, design_id: str) -> None:
         docstore.put(DESIGNS, d["id"], d)
     else:
         docstore.delete(DESIGNS, d["id"])
+
+
+# ------------------------------------------------ organizatorul: prețul pe artist, filtrul și stocul
+
+
+def _is_organizer(user: dict | None) -> bool:
+    return bool(user and user["role"] == "organizer")
+
+
+def _require_organizer(user: dict) -> None:
+    if not _is_organizer(user):
+        raise Forbidden("Doar organizatorul stabilește prețurile și stocul de merch.")
+
+
+def artist_prices(slug: str) -> dict[str, float]:
+    """Prețurile artistului (ce a pus organizatorul), altfel prețurile de pornire."""
+    saved = docstore.get(PRICES, slug) or {}
+    return {p: float(saved.get(p, v["price"])) for p, v in PRODUCTS.items()}
+
+
+def _design_prices(d: dict) -> dict[str, float]:
+    # trimis la artist: prețurile cu care l-a văzut el; înainte (și la modelele de demo): ale artistului, acum
+    saved = d.get("prices") or {}
+    return {p: float(saved.get(p, v)) for p, v in artist_prices(d["artist_slug"]).items()}
+
+
+def set_artist_prices(user: dict, slug: str, prices: dict) -> dict:
+    _require_organizer(user)
+    artist = _artist(slug)
+    clean: dict[str, float] = {}
+    for p, v in PRODUCTS.items():
+        try:
+            value = round(float(prices.get(p, v["price"])), 2)
+        except (TypeError, ValueError):
+            raise Invalid(f"Prețul pentru {v['name'].lower()} trebuie să fie un număr.") from None
+        if not v["min"] <= value <= v["max"]:
+            raise Invalid(f"{v['name']}: prețul trebuie să fie între {_lei(v['min'])} și {_lei(v['max'])}.")
+        clean[p] = value
+    docstore.put(PRICES, artist["slug"], {**clean, "updated_by": user["id"], "updated_at": _iso(_now())})
+    return {"artist_slug": artist["slug"], "artist_name": artist["name"], **clean, "custom": True}
+
+
+def _stock_key(product: str, color: str, size: str) -> str:
+    return f"{product}:{color}:{size}"
+
+
+def stock_map() -> dict[str, dict[str, dict[str, int]]]:
+    """Câte haine goale mai sunt la stand: produs → culoare → mărime → bucăți."""
+    saved = {_stock_key(r["product"], r["color"], r["size"]): int(r["qty"]) for r in docstore.find(STOCK)}
+    return {p: {c: {s: saved.get(_stock_key(p, c, s), STOCK_START[p]) for s in SIZES} for c in COLORS}
+            for p in PRODUCTS}
+
+
+def _stock_level(product: str, color: str, size: str) -> int:
+    rec = docstore.get(STOCK, _stock_key(product, color, size))
+    return int(rec["qty"]) if rec else STOCK_START[product]
+
+
+def _stock_put(product: str, color: str, size: str, qty: int) -> None:
+    docstore.put(STOCK, _stock_key(product, color, size),
+                 {"product": product, "color": color, "size": size, "qty": int(qty), "updated_at": _iso(_now())})
+
+
+def set_stock(user: dict, items: list[dict]) -> dict:
+    """Organizatorul pune cât are la stand (după o livrare sau o numărătoare)."""
+    _require_organizer(user)
+    with _lock:
+        for it in items:
+            product, color, size = it.get("product"), it.get("color"), it.get("size")
+            if product not in PRODUCTS or color not in COLORS or size not in SIZES:
+                raise Invalid("Alege produsul, culoarea și mărimea.")
+            try:
+                qty = int(it.get("qty"))
+            except (TypeError, ValueError):
+                raise Invalid("Stocul trebuie să fie un număr întreg.") from None
+            if not 0 <= qty <= MAX_STOCK:
+                raise Invalid(f"Stocul trebuie să fie între 0 și {MAX_STOCK}.")
+            _stock_put(product, color, size, qty)
+    return {"stock": stock_map(), "low_stock": LOW_STOCK}
+
+
+def organizer_overview(user: dict) -> dict:
+    """Ce are organizatorul de făcut: modelele de trimis la artist, prețurile pe artist și stocul."""
+    _require_organizer(user)
+    queue = [d for d in docstore.find(DESIGNS, status="organizer") if not d.get("deleted")]
+    custom = set(docstore.keys(PRICES))
+    return {
+        "queue": [_out(d, user) for d in sorted(queue, key=lambda d: d["updated_at"])],
+        "prices": [{"artist_slug": a["slug"], "artist_name": a["name"], **artist_prices(a["slug"]),
+                    "custom": a["slug"] in custom}
+                   for a in sorted(store.artists.values(), key=lambda a: a["name"].casefold())],
+        "ranges": {p: {"min": v["min"], "max": v["max"], "start": v["price"]} for p, v in PRODUCTS.items()},
+        "stock": stock_map(),
+        "low_stock": LOW_STOCK,
+    }
+
+
+def send_to_artist(user: dict, design_id: str) -> dict:
+    """Organizatorul trimite modelul la artist, cu prețurile artistului de acum (înghețate pe design)."""
+    _require_organizer(user)
+    d = _get(design_id)
+    if d.get("deleted"):
+        raise NotFound("Designul nu există.")
+    if d["status"] != "organizer":
+        raise Conflict("Modelul nu mai așteaptă la organizator.")
+    d.update(status="pending", prices=artist_prices(d["artist_slug"]), sent_by=user["id"], updated_at=_iso(_now()))
+    docstore.put(DESIGNS, d["id"], d)
+    reviewers = [uid for uid in auth.users_with_role("artist")
+                 if (auth.get_user(uid) or {}).get("artist_slug") == d["artist_slug"]]
+    p = d["prices"]
+    notifications.notify_many(reviewers, "community", "Merch nou din concertul tău",
+                              f"„{d['title']}”: tricou {_lei(p['tricou'])}, hanorac {_lei(p['hanorac'])}. Îl păstrezi la vânzare?",
+                              link="/merch#de-aprobat")
+    return _out(d, user)
+
+
+def organizer_reject(user: dict, design_id: str, reason: str | None = None) -> dict:
+    _require_organizer(user)
+    d = _get(design_id)
+    if d.get("deleted"):
+        raise NotFound("Designul nu există.")
+    if d["status"] != "organizer":
+        raise Conflict("Modelul nu mai așteaptă la organizator.")
+    reason = _clean_text(reason, 200)
+    d.update(status="rejected", reject_reason=reason, updated_at=_iso(_now()))
+    docstore.put(DESIGNS, d["id"], d)
+    if d["owner_id"] != user["id"]:
+        notifications.notify(d["owner_id"], "community", "Modelul nu merge la vânzare",
+                             f"„{d['title']}” rămâne doar al tău." + (f" Motivul: {reason}" if reason else ""), link="/merch")
+    return _out(d, user)
 
 
 def review(user: dict, design_id: str, approve: bool, reason: str | None = None) -> dict:
@@ -502,9 +648,25 @@ def order(user: dict, design_id: str, product: str, color: str, size: str, qty: 
         raise Invalid(f"Poți comanda între 1 și {MAX_QTY} bucăți.")
     qty = int(qty)
     p = PRODUCTS[product]
-    total = round(p["price"] * qty, 2)
+    total = round(_design_prices(d)[product] * qty, 2)
     label = f"{qty} × {p['name']} „{d['title']}” ({COLORS[color]['name']}, {size})"
-    wallet.charge_user(user, total, label, vendor="Standul de merch")
+    # întâi rezervăm hainele de la stand, apoi plătim; dacă plata nu trece, le punem înapoi
+    with _lock:
+        left = _stock_level(product, color, size)
+        if left < qty:
+            what = f"{p['name'].lower()} {COLORS[color]['name'].lower()}, mărimea {size}"
+            raise Conflict(f"Nu mai avem {what}." if left == 0 else f"Mai avem doar {left} {'bucată' if left == 1 else 'bucăți'}: {what}.")
+        _stock_put(product, color, size, left - qty)
+    try:
+        wallet.charge_user(user, total, label, vendor="Standul de merch")
+    except Exception:
+        with _lock:
+            _stock_put(product, color, size, _stock_level(product, color, size) + qty)
+        raise
+    if left - qty <= LOW_STOCK < left:
+        notifications.notify_many(auth.users_with_role("organizer"), "system", "Stoc mic la Standul de merch",
+                                  f"{p['name']} {COLORS[color]['name'].lower()}, {size}: mai sunt {left - qty} bucăți.",
+                                  link="/merch#organizator")
     now = _iso(_now())
     o = {
         "id": secrets.token_urlsafe(9), "code": f"M-{secrets.token_hex(3).upper()}",

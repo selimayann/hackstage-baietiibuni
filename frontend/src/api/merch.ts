@@ -4,10 +4,18 @@ import { api } from './client'
 
 export type MerchStyle = 'neon' | 'halftone' | 'duotone' | 'chrome' | 'grunge' | 'poster' | 'bootleg'
 export type MerchProduct = 'tricou' | 'hanorac'
-export type MerchStatus = 'private' | 'pending' | 'public' | 'rejected'
+/** `organizer`: publicat, așteaptă organizatorul să-l trimită la artist cu prețurile artistului */
+export type MerchStatus = 'private' | 'organizer' | 'pending' | 'public' | 'rejected'
+export type MerchPrices = Record<MerchProduct, number>
+/** produs → culoare → mărime → câte haine goale mai sunt la Standul de merch */
+export type MerchStock = Record<MerchProduct, Record<string, Record<string, number>>>
 
 export interface MerchOptions {
-  products: { id: MerchProduct; name: string; price: number }[]
+  /** `price`: prețul de pornire; organizatorul îl schimbă pe artist, între `min` și `max` */
+  products: { id: MerchProduct; name: string; price: number; min: number; max: number }[]
+  stock: MerchStock
+  /** sub atâtea bucăți arătăm „ultimele” */
+  low_stock: number
   colors: { id: string; name: string; hex: string }[]
   sizes: string[]
   styles: MerchStyle[]
@@ -60,6 +68,10 @@ export interface MerchDesign {
   mine: boolean
   /** contul e artistul de pe design, iar designul așteaptă acordul lui */
   can_review: boolean
+  /** contul e organizator, iar modelul așteaptă la el */
+  can_price: boolean
+  /** prețurile designului: înghețate când pleacă la artist, altfel ale artistului de acum */
+  prices: MerchPrices
   price_from: number
 }
 
@@ -110,6 +122,24 @@ export const deleteMerchDesign = (id: string) => api<{ ok: true }>(`/merch/desig
 export const getPendingMerch = () => api<MerchDesign[]>('/artist/merch/pending')
 export const reviewMerchDesign = (id: string, approve: boolean, reason?: string) =>
   api<MerchDesign>(`/merch/designs/${id}/review`, post({ approve, reason }))
+
+export interface MerchArtistPrices extends MerchPrices { artist_slug: string; artist_name: string; custom: boolean }
+export interface MerchOrganizer {
+  queue: MerchDesign[]
+  prices: MerchArtistPrices[]
+  ranges: Record<MerchProduct, { min: number; max: number; start: number }>
+  stock: MerchStock
+  low_stock: number
+}
+/** doar organizatorul */
+export const getOrganizerMerch = () => api<MerchOrganizer>('/organizer/merch')
+export const setMerchArtistPrices = (slug: string, prices: MerchPrices) =>
+  api<MerchArtistPrices>(`/organizer/merch/prices/${encodeURIComponent(slug)}`, { method: 'PUT', body: JSON.stringify(prices) })
+export const setMerchStock = (items: { product: MerchProduct; color: string; size: string; qty: number }[]) =>
+  api<{ stock: MerchStock; low_stock: number }>('/organizer/merch/stock', { method: 'PUT', body: JSON.stringify({ items }) })
+export const sendMerchToArtist = (id: string) => api<MerchDesign>(`/organizer/merch/designs/${id}/send`, post())
+export const rejectMerchAsOrganizer = (id: string, reason?: string) =>
+  api<MerchDesign>(`/organizer/merch/designs/${id}/reject`, post({ reason }))
 
 /** Plată SIMULATĂ din portofel. 409 dacă nu ajung banii. */
 export const orderMerch = (body: { design_id: string; product: MerchProduct; color: string; size: string; qty: number }) =>

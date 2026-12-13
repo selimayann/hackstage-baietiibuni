@@ -426,7 +426,7 @@ export default function LiveCapture({ options, onSent }: { options: MerchOptions
       }
       await skipTo(at, CONCERT.duration)
       if (!alive()) return
-      say(`Gata: ${count.current} modele din ${moments.length} momente. Le găsește artistul la „Propuse de AI”.`, 'ok')
+      say(`Gata: ${count.current} modele din ${moments.length} momente. Organizatorul le trimite la artist din „Preț și stoc”.`, 'ok')
       stop()
     } catch (e) {
       if (!alive()) return
@@ -510,13 +510,13 @@ export default function LiveCapture({ options, onSent }: { options: MerchOptions
     } finally {
       busy.current = false
       if (count.current >= cfg.current.maxMoments && runningRef.current) {
-        say(`Gata: am prins ${count.current} momente. Le găsește artistul la „Propuse de AI”.`, 'ok')
+        say(`Gata: am prins ${count.current} momente. Organizatorul le trimite la artist din „Preț și stoc”.`, 'ok')
         stop()
       }
     }
   }
 
-  /** true dacă modelul a ajuns la artist. */
+  /** true dacă modelul a plecat spre vânzare (întâi la organizator, apoi la artist). */
   async function makeDesign(c: Candidate, chosenByHand = false): Promise<boolean> {
     const { artist: slug, artistName: name, textMode: mode, slogan: sl, product: prod, color: col, look: chosen } = cfg.current
     // în reluare, minutul din concert; altfel, ora la care am prins cadrul
@@ -602,7 +602,7 @@ export default function LiveCapture({ options, onSent }: { options: MerchOptions
       })
       count.current += 1
       setMade((m) => [...m, { id: d.id, title: d.title, image: d.image_url, ai: !!ai, note: subject ?? '' }])
-      say(`„${d.title}” a ajuns la ${name}, la „Propuse de AI”.`, 'ok')
+      say(`„${d.title}” așteaptă la organizator, apoi merge la ${name} cu prețul lui.`, 'ok')
       onSent?.()
       return true
     } catch (e) {
@@ -674,7 +674,7 @@ export default function LiveCapture({ options, onSent }: { options: MerchOptions
                   </div>
                   <p className="mt-2 px-1 text-sm font-semibold leading-tight">{m.title}</p>
                   <div className="mt-1 flex flex-wrap gap-1 px-1">
-                    <Badge tone="warning">La artist</Badge>
+                    <Badge tone="accent">La organizator</Badge>
                     {m.ai && <Badge tone="primary">OpenAI</Badge>}
                   </div>
                 </Card>

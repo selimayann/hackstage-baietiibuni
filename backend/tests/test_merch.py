@@ -50,6 +50,14 @@ def topup(c, amount=500):
     assert r.status_code == 200, r.text
 
 
+def to_artist(d, organizer=None):
+    """Organizatorul trimite modelul publicat la artist."""
+    org = organizer or account("organizer")[0]
+    r = org.post(f"/api/organizer/merch/designs/{d['id']}/send")
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
 def buy(c, design_id, **extra):
     return c.post("/api/merch/orders", json={"design_id": design_id, "product": "tricou", "color": "negru", "size": "M", **extra})
 
@@ -99,6 +107,8 @@ def test_designul_privat_nu_apare_in_galerie_si_imaginea_e_doar_a_autorului():
 def test_publicarea_cere_acordul_artistului_de_pe_design():
     fan, _ = account()
     d = design(fan, publish=True)
+    assert d["status"] == "organizer"
+    d = to_artist(d)
     assert d["status"] == "pending"
     # alt artist sau un fan nu pot aproba
     stranger, _ = account("artist", "dj-pescarus")
@@ -116,7 +126,7 @@ def test_publicarea_cere_acordul_artistului_de_pe_design():
 
 def test_designul_respins_ramane_al_autorului():
     fan, _ = account()
-    d = design(fan, publish=True)
+    d = to_artist(design(fan, publish=True))
     artist, _ = account("artist", ARTIST)
     r = artist.post(f"/api/merch/designs/{d['id']}/review", json={"approve": False, "reason": "Nu-mi place poza."})
     assert r.json()["status"] == "rejected"
@@ -127,7 +137,7 @@ def test_designul_respins_ramane_al_autorului():
 
 def test_cumparatura_scade_din_portofel_si_da_puncte_autorului():
     fan, ufan = account()
-    d = design(fan, publish=True)
+    d = to_artist(design(fan, publish=True))
     artist, _ = account("artist", ARTIST)
     artist.post(f"/api/merch/designs/{d['id']}/review", json={"approve": True})
 
@@ -138,8 +148,8 @@ def test_cumparatura_scade_din_portofel_si_da_puncte_autorului():
     r = buy(buyer, d["id"], qty=2)
     assert r.status_code == 200, r.text
     body = r.json()
-    assert body["order"]["total"] == 258 and body["balance"] == 42 and body["designer_points"] == 80
-    assert body["order"]["code"].startswith("M-") and body["order"]["artist_share"] == pytest.approx(38.7)
+    assert body["order"]["total"] == 298 and body["balance"] == 2 and body["designer_points"] == 80
+    assert body["order"]["code"].startswith("M-") and body["order"]["artist_share"] == pytest.approx(44.7)
     assert fan.get("/api/me/points").json()["balance"] == before + 80
     assert buyer.get("/api/me/merch/orders").json()[0]["id"] == body["order"]["id"]
     assert next(x for x in TestClient(app).get("/api/merch/designs").json() if x["id"] == d["id"])["sales"] == 2
@@ -152,7 +162,7 @@ def test_autorul_isi_poate_cumpara_designul_privat_fara_puncte():
     before = fan.get("/api/me/points").json()["balance"]
     r = buy(fan, d["id"], product="hanorac", color="nisip", size="L")
     assert r.status_code == 200, r.text
-    assert r.json()["order"]["total"] == 229 and r.json()["designer_points"] == 0
+    assert r.json()["order"]["total"] == 299 and r.json()["designer_points"] == 0
     assert r.json()["order"]["artist_share"] == 0
     assert fan.get("/api/me/points").json()["balance"] == before
 
@@ -189,3 +199,74 @@ def test_modelele_de_demo_apar_in_galerie_o_singura_data_si_se_pot_cumpara():
     fan, _ = account()
     topup(fan)
     assert buy(fan, "demo-dua").status_code == 200
+
+
+def test_organizatorul_pune_pretul_pe_artist_si_artistul_aproba_cu_pretul_vazut():
+    org, _ = account("organizer")
+    fan, _ = account()
+    # doar organizatorul, și doar în limitele de preț
+    assert fan.put(f"/api/organizer/merch/prices/{ARTIST}", json={"tricou": 150, "hanorac": 300}).status_code == 403
+    assert org.put(f"/api/organizer/merch/prices/{ARTIST}", json={"tricou": 99, "hanorac": 300}).status_code == 400
+    assert org.put(f"/api/organizer/merch/prices/{ARTIST}", json={"tricou": 150, "hanorac": 351}).status_code == 400
+    r = org.put(f"/api/organizer/merch/prices/{ARTIST}", json={"tricou": 180, "hanorac": 320})
+    assert r.status_code == 200 and r.json()["custom"] is True
+
+    d = design(fan, publish=True)
+    queue = org.get("/api/organizer/merch").json()["queue"]
+    assert any(x["id"] == d["id"] and x["can_price"] for x in queue)
+    assert fan.post(f"/api/organizer/merch/designs/{d['id']}/send").status_code == 403
+    artist, _ = account("artist", ARTIST)
+    assert all(x["id"] != d["id"] for x in artist.get("/api/artist/merch/pending").json())   # încă la organizator
+    sent = to_artist(d, org)
+    assert sent["prices"] == {"tricou": 180, "hanorac": 320}
+    # prețul schimbat după trimitere nu mută ce a văzut artistul
+    org.put(f"/api/organizer/merch/prices/{ARTIST}", json={"tricou": 120, "hanorac": 260})
+    pending = next(x for x in artist.get("/api/artist/merch/pending").json() if x["id"] == d["id"])
+    assert pending["prices"]["tricou"] == 180
+    artist.post(f"/api/merch/designs/{d['id']}/review", json={"approve": True})
+    buyer, _ = account()
+    topup(buyer, 500)
+    r = buy(buyer, d["id"], product="hanorac", color="alb", size="XL")
+    assert r.status_code == 200, r.text
+    assert r.json()["order"]["total"] == 320
+    # un model nou pleacă la artist cu prețul de acum
+    d2 = to_artist(design(fan, publish=True), org)
+    assert d2["prices"] == {"tricou": 120, "hanorac": 260}
+
+
+def test_organizatorul_poate_arunca_un_model_inainte_de_artist():
+    org, _ = account("organizer")
+    fan, _ = account()
+    d = design(fan, publish=True)
+    r = org.post(f"/api/organizer/merch/designs/{d['id']}/reject", json={"reason": "Nu e artistul în cadru."})
+    assert r.status_code == 200 and r.json()["status"] == "rejected"
+    assert fan.get("/api/me/merch/designs").json()[0]["reject_reason"] == "Nu e artistul în cadru."
+    assert org.post(f"/api/organizer/merch/designs/{d['id']}/send").status_code == 409
+
+
+def test_stocul_scade_la_comanda_si_marimea_terminata_nu_se_mai_vinde():
+    org, _ = account("organizer")
+    fan, _ = account()
+    d = design(fan)
+    topup(fan, 1000)
+    assert fan.put("/api/organizer/merch/stock", json={"items": []}).status_code == 403
+    r = org.put("/api/organizer/merch/stock", json={"items": [{"product": "tricou", "color": "ocean", "size": "S", "qty": 3}]})
+    assert r.status_code == 200 and r.json()["stock"]["tricou"]["ocean"]["S"] == 3
+    before = fan.get("/api/wallet").json()["balance"] if fan.get("/api/wallet").status_code == 200 else None
+    r = buy(fan, d["id"], color="ocean", size="S", qty=4)
+    assert r.status_code == 409 and "doar 3" in r.json()["detail"]
+    assert buy(fan, d["id"], color="ocean", size="S", qty=3).status_code == 200
+    assert TestClient(app).get("/api/merch").json()["stock"]["tricou"]["ocean"]["S"] == 0
+    r = buy(fan, d["id"], color="ocean", size="S")
+    assert r.status_code == 409 and "Nu mai avem" in r.json()["detail"]
+    price = fan.get("/api/me/merch/designs").json()[0]["prices"]["tricou"]   # prețul artistului, de acum
+    assert before is None or fan.get("/api/wallet").json()["balance"] == before - 3 * price
+
+
+def test_plata_esuata_pune_hainele_inapoi_in_stoc():
+    org, _ = account("organizer")
+    fan, _ = account()
+    d = design(fan)
+    org.put("/api/organizer/merch/stock", json={"items": [{"product": "hanorac", "color": "ocean", "size": "XS", "qty": 2}]})
+    assert buy(fan, d["id"], product="hanorac", color="ocean", size="XS").status_code == 409   # portofel gol
+    assert TestClient(app).get("/api/merch").json()["stock"]["hanorac"]["ocean"]["XS"] == 2

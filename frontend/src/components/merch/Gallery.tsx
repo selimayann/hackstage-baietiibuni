@@ -15,6 +15,7 @@ const hexOf = (options: MerchOptions, id: string) => options.colors.find((c) => 
 
 export const STATUS: Record<MerchStatus, { label: string; tone: BadgeTone }> = {
   private: { label: 'Doar al tău', tone: 'neutral' },
+  organizer: { label: 'La organizator', tone: 'accent' },
   pending: { label: 'Așteaptă artistul', tone: 'warning' },
   public: { label: 'În galerie', tone: 'success' },
   rejected: { label: 'Neaprobat', tone: 'danger' },
@@ -37,7 +38,7 @@ export function DesignDialog({ design, options, onClose, onBought }: {
         <TeeThumb product={product} color={hexOf(options, color)} image={design.image_url} className="aspect-[4/5] w-full rounded-2xl bg-canvas"
           label={`${design.title}, pe ${product}`} />
         <BuyPanel options={options} product={product} color={color} onProduct={setProduct} onColor={setColor}
-          approved={design.status === 'public'}
+          approved={design.status === 'public'} prices={design.prices}
           onBuy={async (size, qty) => {
             const r = await orderMerch({ design_id: design.id, product, color, size, qty })
             onBought?.()
@@ -186,8 +187,14 @@ export function ArtistReview({ options }: { options: MerchOptions }) {
     <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       {items.map((d) => (
         <DesignCard key={d.id} d={d} options={options}>
+          <p className="mt-2 text-sm">
+            Tricou {formatRON(d.prices.tricou)} · hanorac {formatRON(d.prices.hanorac)}
+            <span className="block text-xs text-muted">
+              Primești {formatRON(d.prices.tricou * options.artist_share)} / {formatRON(d.prices.hanorac * options.artist_share)} pe bucată. Prețul îl pune organizatorul.
+            </span>
+          </p>
           <div className="mt-3 space-y-2">
-            <Input label="Notă, dacă îl arunci" hideLabel placeholder="De ce îl arunci (opțional)" maxLength={200}
+            <Input label="Notă, dacă îl arunci" hideLabel placeholder="De ce îl arunci, de exemplu prețul (opțional)" maxLength={200}
               value={reasons[d.id] ?? ''} onChange={(e) => setReasons((r) => ({ ...r, [d.id]: e.target.value }))} />
             <div className="flex gap-2">
               <Button size="sm" loading={busy === d.id} onClick={() => review(d.id, true)} icon={<Check className="size-4" aria-hidden />}>Păstrez la vânzare</Button>
