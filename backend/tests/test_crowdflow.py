@@ -161,3 +161,23 @@ def test_fanul_primeste_o_noua_oferta_in_fereastra_urmatoare():
     assert discounts._crowd_round(s, now + timedelta(minutes=10)) == a
     b = discounts._crowd_round(s, now + timedelta(minutes=31))
     assert b != a and b < 0 and not (-200_000 < b <= -100_000)  # nu se atinge cu rundele campaniilor
+
+
+def test_oferta_pe_un_singur_produs_se_aplica_doar_la_el():
+    """#316: organizatorul alege produsul (apa la Limonăria); limonada de la același stand rămâne la preț întreg."""
+    organizer, _ = with_role("organizer")
+    fan, _ = account(first_name="Ana")
+    fan.put("/api/me/location/sharing", json={"on": True})
+    fan.post("/api/me/location", json={"zone": "fata-scenei"})
+    base = {"audience": "zone", "from_zone": "fata-scenei", "to_zone": "faleza", "percent": 20, "minutes": 30}
+
+    bad = organizer.post("/api/organizer/crowd/campaigns", json={**base, "sku": "burger"})   # nu e la Limonăria
+    assert bad.status_code in (400, 422)
+    c = organizer.post("/api/organizer/crowd/campaigns", json={**base, "sku": "apa-plata"}).json()
+    assert c["sku"] == "apa-plata" and c["item_name"] == "Apă plată 0,5 l" and c["sent"] >= 1
+    assert "la Apă plată 0,5 l" in fan.get("/api/me/notifications").json()[0]["body"]
+
+    fan.post("/api/wallet/topup", json={"amount": 100})
+    assert fan.post("/api/wallet/pay", json={"sku": "limonada", "qty": 1}).json()["discount_percent"] == 0
+    r = fan.post("/api/wallet/pay", json={"sku": "apa-plata", "qty": 1}).json()
+    assert r["discount_percent"] == c["percent"] and r["charged"] == round(8 * (100 - c["percent"]) / 100, 2)

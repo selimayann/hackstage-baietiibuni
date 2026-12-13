@@ -115,22 +115,25 @@ def gate_queues(doors: list[dict]) -> list[str]:
     return sent
 
 
-def remember(code: str, user_id: int, to_zone: str, stand: str) -> None:
-    docstore.put("core.crowd_offers", code, {"code": code, "user_id": user_id, "to_zone": to_zone, "stand": stand})
+def remember(code: str, user_id: int, to_zone: str, stand: str, sku: str | None = None) -> None:
+    docstore.put("core.crowd_offers", code,
+                 {"code": code, "user_id": user_id, "to_zone": to_zone, "stand": stand, "sku": sku})
 
 
-def stand_offer(user_id: int, stand: str | None) -> dict | None:
-    """Oferta anti-aglomerație a contului, valabilă la standul ăsta (cea mai mare, dacă are mai multe)."""
+def stand_offer(user_id: int, stand: str | None, sku: str | None = None) -> dict | None:
+    """Oferta anti-aglomerație a contului, valabilă la standul ăsta (cea mai mare, dacă are mai multe).
+    O ofertă pe un singur produs (#316) contează doar când se plătește produsul acela."""
     if not stand or stand not in ZONE_OF_STAND:
         return None
-    codes = {o["code"] for o in docstore.find("core.crowd_offers", user_id=user_id, stand=stand)}
+    codes = {o["code"] for o in docstore.find("core.crowd_offers", user_id=user_id, stand=stand)
+             if not o.get("sku") or o["sku"] == sku}
     usable = [d for d in discounts.mine(user_id) if d["code"] in codes and d["usable"]]
     return max(usable, key=lambda d: d["percent"], default=None)
 
 
-def apply_at_stand(user_id: int, stand: str | None, total: float) -> tuple[float, dict | None]:
+def apply_at_stand(user_id: int, stand: str | None, total: float, sku: str | None = None) -> tuple[float, dict | None]:
     """Prețul după reducere și oferta folosită (sau prețul întreg și None)."""
-    offer = stand_offer(user_id, stand)
+    offer = stand_offer(user_id, stand, sku)
     if not offer:
         return total, None
     return round(total * (100 - offer["percent"]) / 100, 2), offer
@@ -187,6 +190,19 @@ def preview(kind: str, from_zone: str | None = None) -> dict:
     return {"audience": kind, "from_zone": from_zone, "count": len(audience(kind, from_zone))}
 
 
+def stand_item(to_zone: str, sku: str | None) -> dict | None:
+    """Produsul din meniu pe care se dă reducerea (#316), dacă e al standului din zonă. None = tot standul."""
+    from app.core import wallet
+    from app.core.errors import Invalid
+
+    if not sku:
+        return None
+    item = wallet._BY_SKU.get(sku)
+    if not item or item["vendor"] != STANDS.get(to_zone):
+        raise Invalid(f"Produsul nu se vinde la {STANDS.get(to_zone, 'standul ales')}.")
+    return item
+
+
 def _validate(kind: str, from_zone: str | None, to_zone: str) -> None:
     from app.core.errors import Invalid
 
@@ -213,17 +229,20 @@ def _send(c: dict) -> dict:
         where_from, title = "festival", "Ofertă de la organizatori"
     r = discounts.send_offers(audience(c["audience"], c.get("from_zone")), c["round"], c["percent"], c["minutes"],
                               title=title, where_from=where_from, to_zone=c["to_zone"], to_name=to_name,
-                              stand=STANDS[c["to_zone"]], message=c.get("message"))
+                              stand=STANDS[c["to_zone"]], message=c.get("message"),
+                              sku=c.get("sku"), item_name=c.get("item_name"))
     return {**c, "status": "sent", "sent": r["sent"], "percent": r["percent"],
             "sent_at": _now().isoformat(timespec="seconds")}
 
 
 def create_campaign(by_user_id: int, kind: str, to_zone: str, percent: int, minutes: int,
-                    from_zone: str | None = None, send_at: datetime | None = None, message: str | None = None) -> dict:
+                    from_zone: str | None = None, send_at: datetime | None = None, message: str | None = None,
+                    sku: str | None = None) -> dict:
     """O campanie nouă: trimisă acum (fără `send_at` sau cu o oră trecută) sau programată."""
     from app.core.errors import Conflict
 
     _validate(kind, from_zone, to_zone)
+    item = stand_item(to_zone, sku)
     s = discounts.settings()
     if not s["enabled"]:
         raise Conflict("Reducerile sunt oprite. Pornește-le din setări, apoi trimite.")
@@ -235,6 +254,7 @@ def create_campaign(by_user_id: int, kind: str, to_zone: str, percent: int, minu
         if send_at else None
     c = {"id": f"c{seq}", "round": CAMPAIGN_ROUND_BASE - seq, "audience": kind, "from_zone": from_zone if kind == "zone" else None,
          "to_zone": to_zone, "stand": STANDS[to_zone], "percent": int(percent), "minutes": int(minutes),
+         "sku": item["sku"] if item else None, "item_name": item["name"] if item else None,
          "message": " ".join((message or "").split())[:140] or None, "created_by": by_user_id,
          "created_at": _now().isoformat(timespec="seconds"),
          "send_at": when.isoformat(timespec="seconds") if when else None,

@@ -179,13 +179,13 @@ def test_modelele_de_demo_apar_in_galerie_o_singura_data_si_se_pot_cumpara():
     c = TestClient(app)
     ids = {d["id"] for d in c.get("/api/merch/designs").json()}
     assert {k for k, *_ in merch.DEMO_DESIGNS} <= ids
-    img = c.get("/api/merch/designs/demo-irina/image")
+    img = c.get("/api/merch/designs/demo-dua/image")
     assert img.status_code == 200 and img.headers["content-type"].startswith("image/svg+xml")
     assert b"COSTINE" in img.content and b"<path" in img.content   # textul și logo-ul NIBIRU
-    old = merch.docstore.get(merch.DESIGNS, "demo-irina")
-    merch.docstore.put(merch.DESIGNS, "demo-irina", {**old, "demo_version": 1, "sales": 3})
+    old = merch.docstore.get(merch.DESIGNS, "demo-dua")
+    merch.docstore.put(merch.DESIGNS, "demo-dua", {**old, "demo_version": 1, "sales": 3})
     assert merch.seed_demo(artist["id"]) == 1                # versiunea veche primește printul nou
-    assert merch.docstore.get(merch.DESIGNS, "demo-irina")["sales"] == 3
+    assert merch.docstore.get(merch.DESIGNS, "demo-dua")["sales"] == 3
     fan, _ = account()
     topup(fan)
-    assert buy(fan, "demo-irina").status_code == 200
+    assert buy(fan, "demo-dua").status_code == 200
