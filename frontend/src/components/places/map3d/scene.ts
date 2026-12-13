@@ -38,7 +38,7 @@ const STAGES: Partial<Record<ModelName, (x: number, z: number) => boolean>> = {
   bpEssence: (x, z) => Math.abs(x) < 41 && z < 10.5,
   bpMain: (x, z) => (Math.abs(x) < 54 && z < 12) || (Math.abs(x) < 4 && z < 38) || Math.hypot(x, z - 40) < 7.5 || (Math.abs(x) < 6.5 && Math.abs(z - 54.6) < 4.5) || (Math.abs(Math.abs(x) - 21.5) < 3 && Math.abs(z - 46) < 3),
   ...Object.fromEntries((['satStage', 'jupiterStage', 'neptuneStage', 'marsStage', 'venusStage', 'mercuryStage', 'terraStage', 'uranusStage'] as ModelName[]).map((m) => [m, bigStage])),
-  smallStage: (x, z) => Math.hypot(x, z) < 10,
+  smallStage: (x, z) => Math.hypot(x, z) < 10 || (Math.abs(x) < 11.5 && Math.abs(z) < 2.4),
   leafStage: (x, z) => Math.hypot(x, z) < 16.5,
   hallStage: (x, z) => Math.abs(x) < 12 && z < 5.5,
   // mesele rămân libere, doar scena și remorcile sunt ocupate

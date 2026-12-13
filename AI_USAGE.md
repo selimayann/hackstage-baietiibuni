@@ -261,6 +261,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-13 | `festival/store.py`, `test_festival.py` | Avertizarea de caniculă ajunge roșie (și ca notificare) în ~25 s de la „Caniculă”, nu în 2 minute; prognoza zonelor calme nu mai sare de la o citire la alta, deci sugestiile de ofertă nu mai apar și dispar; scris cu Claude Code | `pytest` (295), simulare pas cu pas a scenariilor |
 | 2026-12-13 | `map3d/beach/{places,models}.ts`, `nibiru/models.ts`, `models.ts`, `scene.ts`, `Map3D.tsx` | Harta Beach, Please! are scenele festivalului din 2026: Main Stage, The Essence (fostul „NIBIRU Central Stage”, cu firma schimbată în 3D) și NIBIRU Arena, cum scrie și pe planul oficial; scenele căutate pe net cu Claude Code | `npm run build` |
 | 2026-12-13 | `map3d/city/{build.py,world.ts,terrain.ts}`, terenul și planurile celor 8 orașe | Străzi și alei unite, cu treceri de pietoni și fără capete în gol; acoperișuri de țiglă cu pante reale; case care nu mai intră în stradă | nu |
+| 2026-12-13 | `map3d/stageShape.ts`, `map3d/city/{stages,clujModels,zenit,zenitWorld,uranus,venus,world,site,terrain}.ts`, `map3d/{scene,models}.ts`, `nibiru/world.ts` | Scenele de pe hărțile 3D nu mai intră în tribune, ziduri, case și copaci; aleile se opresc la podium, boxele scenelor mici stau pe turnuri. Suprapunerile au fost măsurate cu un script | da |
 
 ## Denis
 

@@ -8,9 +8,9 @@ import raw from './uranus.json'
 
 export const terrain = raw as unknown as Terrain
 /** Main Stage: în bastionul de sud-est, cu fața spre palat. */
-const STAGE = { at: [134, 41.5] as V, ry: -1.76 }
+const STAGE = { at: [122, 38] as V, ry: -1.76 }
 const onStage = frame(STAGE.at, STAGE.ry)
-const YARD = { at: [17, 22] as V, ry: Math.PI + 0.12 }
+const YARD = { at: [17.6, 17] as V, ry: Math.PI + 0.12 }
 const inYard = frame(YARD.at, YARD.ry)
 /** Porțile prin ziduri: podul dinspre oraș și ieșirea spre șanțul de est. */
 export const GATES: V[] = [[-60.8, -35], [88.5, -18.5], [88.2, 59.5]]

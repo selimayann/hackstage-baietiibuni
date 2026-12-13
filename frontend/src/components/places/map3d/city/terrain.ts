@@ -1,6 +1,7 @@
 // Owner: Onete. Terenul real al unui oraș, făcut de build.py din OpenStreetMap (© contribuitorii OpenStreetMap).
 // Coordonatele sunt în zecimi de unitate 3D: x spre est, z spre sud, cu centrul orașului în (0, 0).
 import { worldOnPlan } from '../../plan'
+import { around } from '../stageShape'
 
 export interface Terrain {
   lat: number
@@ -61,4 +62,4 @@ export function lanesOf(t: Terrain, extra: { at: V[]; w: number }[] = []): { at:
   ]
 }
 /** Aceleași drumuri pe desenul planului 2D. */
-export const planLines = (t: Terrain, extra?: { at: V[]; w: number }[]) => lanesOf(t, extra).map((l) => l.at.map(([x, z]) => worldOnPlan(x, z)))
+export const planLines = (t: Terrain, extra: { at: V[]; w: number }[], busy: (x: number, z: number) => boolean) => lanesOf(t, extra).flatMap((l) => around(l.at, (p) => p, busy).map((at) => ({ at }))).map((l) => l.at.map(([x, z]) => worldOnPlan(x, z)))

@@ -159,5 +159,5 @@ export const RADIUS: Partial<Record<ModelName, number>> = {
   starShade: 3, namedStand: 3.8, bigWheel: 17, parkingNorth: 43, parkingSouth: 43, busStation: 24, beachBar: 13, exhibit: 6, arena: 48, centralStage: 34, beerGarden: 20, spaceTheater: 15, foolHall: 12, lidlStore: 14, hypePlay: 22, umbrellaRink: 10, rides: 23, museum: 30,
   balloon: 11, domes: 16, hospital: 14, toiletBlock: 8, entrance: 20, ziplineNorth: 4, ziplineSouth: 4, basket: 9, wreck: 22, campingField: 64, promoTruck: 6, vip: 9,
   bpMain: 46, bpEssence: 34, bpVip: 24, bpGate: 20, merchHall: 14, chillZone: 16, helipad: 14, bpCamping: 64, bpZipNorth: 4, bpZipSouth: 4, marker: 1,
-  satStage: 30, jupiterStage: 32, neptuneStage: 32, marsStage: 32, venusStage: 32, mercuryStage: 32, terraStage: 32, uranusStage: 32, smallStage: 11, hallStage: 10, leafStage: 20, merchTent: 8, casino: 23, lakeHouse: 13, kiosk: 6, ringGate: 11,
+  satStage: 30, jupiterStage: 32, neptuneStage: 32, marsStage: 32, venusStage: 32, mercuryStage: 32, terraStage: 32, uranusStage: 32, smallStage: 12, hallStage: 10, leafStage: 20, merchTent: 8, casino: 23, lakeHouse: 13, kiosk: 6, ringGate: 11,
 }
