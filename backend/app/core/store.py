@@ -19,7 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.engine import Engine
 
 from app.core import db
-from app.core.models import EventSeed, ProductSeed
+from app.core.models import BusProductSeed, EventSeed, ProductSeed
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 _TABLES = {"meta": db.meta, "stock": db.stock, "carts": db.carts, "orders": db.orders, "tickets": db.tickets}
@@ -67,6 +67,20 @@ class Store:
                 ProductSeed.model_validate(p)
                 self._add_product(p, event_slug=p.get("event_slug"))
 
+        self.load_buses(data_dir / "buses.json")
+
+    def load_buses(self, path: Path) -> int:
+        """Produsele de autobuz ale lui Robert (#276): cheia `products` din buses.json. Restul fișierului (linii,
+        stații, orar) e al lui și nu se citește aici. Lipsa fișierului nu e o eroare. Întoarce câte produse a adăugat."""
+        if not path.exists():
+            return 0
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        items = raw.get("products", []) if isinstance(raw, dict) else []
+        for p in items:
+            BusProductSeed.model_validate(p)
+            self._add_product(p, event_slug=None)
+        return len(items)
+
     # ------------------------------------------------ persistență în baza de date
 
     def _rows(self) -> dict[str, dict[str, dict]]:
@@ -90,7 +104,7 @@ class Store:
             code: {
                 "code": code, "order_number": t["order"], "sku": t["sku"], "status": t["status"],
                 "holder_name": t["holder_name"], "valid_on": t["valid_on"], "checked_in_at": t["checked_in_at"],
-                "assigned_to": t.get("assigned_to"),
+                "assigned_to": t.get("assigned_to"), "run_id": t.get("run_id"), "seat": t.get("seat"),
             }
             for code, t in self.tickets.items()
         }
@@ -146,7 +160,7 @@ class Store:
                     self.tickets[r["code"]] = {
                         "code": r["code"], "sku": r["sku"], "order": r["order_number"], "holder_name": r["holder_name"],
                         "status": r["status"], "checked_in_at": r["checked_in_at"], "valid_on": r["valid_on"],
-                        "assigned_to": r["assigned_to"],
+                        "assigned_to": r["assigned_to"], "run_id": r["run_id"], "seat": r["seat"],
                     }
             for cid, c in conn.execute(select(db.carts.c.id, db.carts.c.data)):
                 c = dict(c)

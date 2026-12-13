@@ -18,5 +18,7 @@ export const onPlan = ([px, py]: [number, number]): [number, number] => [
 ]
 /** Un punct de pe harta 3D → locul lui în desenul de 1000 × 640. */
 export const worldOnPlan = (x: number, z: number): [number, number] => [500 + (x - CENTER[0]) * SCALE, 320 + (z - CENTER[1]) * Math.cos(TILT) * SCALE]
+/** Invers: din desen, înapoi pe harta 3D. */
+export const worldOf = ([x, y]: [number, number]): [number, number] => [(x - 500) / SCALE + CENTER[0], (y - 320) / SCALE / Math.cos(TILT) + CENTER[1]]
 /** Distanța dintre două puncte din desen, în unități 3D (aproximativ 2 m fiecare). */
 export const planDistance = (a: [number, number], b: [number, number]) => Math.hypot(a[0] - b[0], (a[1] - b[1]) / Math.cos(TILT)) / SCALE

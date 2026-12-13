@@ -6,9 +6,9 @@ import { CATEGORIES, MINOR } from '../categories'
 import type { RouteMode, RouteZone, Trip } from '../crowdRoute'
 import { THEMES, type Spot3D } from './planets'
 import { hasLogo, logoStyle } from './nibiru/logos'
-import { nibiruWorld } from './nibiru/world'
 import { FestivalScene, type CrowdSpot } from './scene'
-import { themeWorld } from './scenery'
+import type { World } from './scenery'
+import { loadWorld } from './worlds'
 import './map3d.css'
 
 /** Un om de pe hartă (familie, prieteni, tu). Adăugat de Ayan pentru /familie și /prieteni; harta doar îl desenează. */
@@ -29,6 +29,8 @@ export interface MapPerson3D {
 
 interface Props {
   planet: string
+  /** terenul; fără el, harta și-l încarcă singură */
+  world?: World
   spots: Spot3D[]
   /** oamenii de pe hartă; apăsarea unuia cheamă `onPickPerson` */
   people?: MapPerson3D[]
@@ -56,18 +58,26 @@ interface Props {
 }
 
 /** Cât de sus stă pinul deasupra clădirii. */
-const HEIGHT: Partial<Record<Spot3D['model'], number>> = { mainStage: 29, bowl: 25, ferris: 28, bigTent: 13, hall: 14, sledding: 15, shellStage: 14, lightsCourt: 11, cinema: 10, bigWheel: 36, parkingNorth: 16, parkingSouth: 16, busStation: 11, beachBar: 12, exhibit: 12, arena: 55, centralStage: 33, beerGarden: 15, spaceTheater: 16, foolHall: 13, lidlStore: 11, hypePlay: 14, rides: 14, museum: 17, balloon: 30, wreck: 12, campingField: 9, entrance: 15, ziplineNorth: 26, ziplineSouth: 26, umbrellaRink: 10, hospital: 10, namedStand: 8, vip: 10, gate: 11, terrace: 9, bridge: 11, lanterns: 7, club: 9, arcade: 9 }
+const HEIGHT: Partial<Record<Spot3D['model'], number>> = { sledding: 15, bigWheel: 36, parkingNorth: 16, parkingSouth: 16, busStation: 11, beachBar: 12, exhibit: 12, arena: 55, centralStage: 33, beerGarden: 15, spaceTheater: 16, foolHall: 13, lidlStore: 11, hypePlay: 14, rides: 14, museum: 17, balloon: 30, wreck: 12, campingField: 9, entrance: 15, ziplineNorth: 26, ziplineSouth: 26, umbrellaRink: 10, hospital: 10, namedStand: 8, vip: 10, bpMain: 52, bpVip: 20, bpGate: 23, merchHall: 17, chillZone: 16, helipad: 9, bpCamping: 9, bpZipNorth: 26, bpZipSouth: 26, marker: 3, satStage: 45, hallStage: 20, leafStage: 30, jupiterStage: 44, neptuneStage: 43, marsStage: 44, venusStage: 38, mercuryStage: 46, terraStage: 43, uranusStage: 50, smallStage: 17, merchTent: 13, casino: 20, lakeHouse: 18, kiosk: 12, ringGate: 24,  }
 const rank = (s: Spot3D) => (s.major ? 0 : MINOR.includes(s.category) ? 2 : 1)
 
 const NO_PEOPLE: MapPerson3D[] = []
 
-export default function Map3D({ planet, spots, people = NO_PEOPLE, activePerson, onPickPerson, noTour = false, shown = () => true, selected, onSelect, crowd, rings = false, from, routeZones, mode, onRoute, onStats, onBroken, className }: Props) {
+export default function Map3D({ planet, world: given, spots, people = NO_PEOPLE, activePerson, onPickPerson, noTour = false, shown = () => true, selected, onSelect, crowd, rings = false, from, routeZones, mode, onRoute, onStats, onBroken, className }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const pins = useRef(new Map<string, HTMLButtonElement>())
   const folk = useRef(new Map<string, HTMLButtonElement>())
   const [scene, setScene] = useState<FestivalScene | null>(null)
   const [night, setNight] = useState(true)
   const [broken, setBroken] = useState(false)
+  const [loaded, setLoaded] = useState<{ planet: string; world: World }>()
+  const world = given ?? (loaded?.planet === planet ? loaded.world : undefined)
+  useEffect(() => {
+    if (given || !THEMES[planet]) return
+    let alive = true
+    loadWorld(planet).then((w) => alive && setLoaded({ planet, world: w }), () => alive && setBroken(true))
+    return () => { alive = false }
+  }, [given, planet])
   const [tour, setTour] = useState(false)
   // motorul trăiește mai mult decât o randare: citește mereu ultimele valori
   const now = useRef({ spots, shown, selected, onSelect, people })
@@ -76,7 +86,7 @@ export default function Map3D({ planet, spots, people = NO_PEOPLE, activePerson,
 
   useEffect(() => {
     const theme = THEMES[planet]
-    if (!canvas.current || !theme || !spots.length) return
+    if (!canvas.current || !theme || !world || !spots.length) return
     const at = { x: 0, y: 0, far: 0, on: false }
     let tick = 0
     let engine: FestivalScene | undefined
@@ -89,7 +99,7 @@ export default function Map3D({ planet, spots, people = NO_PEOPLE, activePerson,
       for (const s of first ? [first, ...order.filter((o) => o !== first)] : order) {
         const el = pins.current.get(s.slug)
         if (!el) continue
-        engine.project(s, (HEIGHT[s.model] ?? 8) * (s.scale ?? 1), at)
+        engine.project(s, s.high ?? (HEIGHT[s.model] ?? 8) * (s.scale ?? 1), at)
         // pinii ascunși nu se mută: pagina are de refăcut doar ce se vede
         if (sorting || el.dataset.on === 'true') el.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -100%)`
         if (!sorting) continue
@@ -125,7 +135,7 @@ export default function Map3D({ planet, spots, people = NO_PEOPLE, activePerson,
     const start = setTimeout(() => {
     try {
       engine = new FestivalScene(canvas.current!, {
-        theme, spots, world: planet === 'valuri' ? nibiruWorld : themeWorld(theme), night: true, still: matchMedia('(prefers-reduced-motion: reduce)').matches,
+        theme, spots, world, night: true, still: matchMedia('(prefers-reduced-motion: reduce)').matches,
         onPick: (slug) => now.current.onSelect(slug),
         onFrame: place,
         onLost: () => setBroken(true),
@@ -144,7 +154,7 @@ export default function Map3D({ planet, spots, people = NO_PEOPLE, activePerson,
       engine?.dispose()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [planet, order])
+  }, [planet, world, order])
 
   useEffect(() => scene?.setNight(night), [scene, night])
   useEffect(() => scene?.setCrowd(crowd ?? [], rings), [scene, crowd, rings])

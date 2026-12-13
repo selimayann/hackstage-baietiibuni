@@ -18,7 +18,7 @@ from app.core import demo, ratelimit  # noqa: E402
 from app.core.errors import CoreError  # noqa: E402
 from app.routers import assistant, auth, bookings, cart, catalog, checkout, content, places, tickets  # noqa: E402
 from app.routers import community, family, festival, loyalty, market, studio, wallet  # noqa: E402  (WAVEZ)
-from app.routers import discounts, location  # noqa: E402  (WAVEZ 2)
+from app.routers import buses, carpool, discounts, location  # noqa: E402  (WAVEZ 2; buses: Robert, #276)
 
 @asynccontextmanager
 async def _lifespan(_app):
@@ -72,7 +72,7 @@ app.add_middleware(
 )
 
 for module in (catalog, cart, checkout, tickets, auth, places, bookings, content, assistant,
-               community, family, festival, loyalty, market, studio, wallet, discounts, location):
+               community, family, festival, loyalty, market, studio, wallet, discounts, location, carpool, buses):
     app.include_router(module.router, prefix="/api")
 
 
