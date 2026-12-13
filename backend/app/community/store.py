@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import secrets
 import threading
 import uuid
 from urllib.parse import parse_qs, urlparse
@@ -33,7 +34,12 @@ class Blocked(CoreError):
     status = 422
 
 
-POST_KINDS = ("news", "sneak_peek", "listening_party", "behind_scenes", "merch_drop")
+POST_KINDS = ("news", "sneak_peek", "listening_party", "behind_scenes", "merch_drop", "question", "poll", "giveaway")
+# postările la care fanii răspund (Ayan, 13 dec): întrebarea cu răspuns anonim (stil story), sondajul și concursul
+INTERACTIVE = ("question", "poll", "giveaway")
+MAX_ANSWERS = 3          # câte răspunsuri poate trimite un om la aceeași întrebare
+ANSWER_MAX = 200
+POLL_OPTIONS = (2, 4)    # câte variante are un sondaj
 
 # punctele pentru prima urmărire a unui artist (points.FOLLOW); vezi follow()
 FOLLOW_POINTS = True  # testul lui Ayan verifică și soldul cu ele (#145)
@@ -74,6 +80,12 @@ for _slug, _a in _seed.items():
             "loop": bool(_p.get("loop")),
             # like-uri „de dinainte” ca hub-ul să nu pară gol; deterministe după id
             "base_likes": 40 + sum(map(ord, _p["id"])) % 400,
+            # sondaj: variantele; concurs: câți câștigă. Cele „seed_” sunt răspunsurile de demo, ca postarea să nu fie goală
+            "options": _p.get("options"),
+            "winners": _p.get("winners"),
+            "seed_answers": _p.get("seed_answers", []),
+            "seed_votes": _p.get("seed_votes", []),
+            "seed_entries": _p.get("seed_entries", 0),
         }
 
 # toate orașele cunoscute (cerere + turneu), ca un vot nou să aibă coordonate
@@ -187,14 +199,15 @@ def _post_out(p: dict, user: dict | None, *, unlocked: bool = False) -> dict:
         "likes": p["base_likes"] + len(likes),
         "liked": bool(user) and any(lk["user_id"] == user["id"] for lk in likes),
         "comments_count": len(_find("comments", post_id=p["id"])),
+        **({} if locked or p["kind"] not in INTERACTIVE else _interaction_out(p, user)),
     }
 
 
 def _from_doc(d: dict) -> dict:
     """Postare scrisă de artist (salvată în docstore cu date ISO) în forma internă."""
     dt = lambda v: datetime.fromisoformat(v) if v else None  # noqa: E731
-    return {**d, "published_at": dt(d["published_at"]), "early_access_until": dt(d.get("early_access_until")),
-            "starts_at": dt(d.get("starts_at")), "base_likes": 0}
+    return {"seed_answers": [], "seed_votes": [], "seed_entries": 0, **d, "published_at": dt(d["published_at"]),
+            "early_access_until": dt(d.get("early_access_until")), "starts_at": dt(d.get("starts_at")), "base_likes": 0}
 
 
 def _all_posts() -> list[dict]:
@@ -541,16 +554,33 @@ def _award_clip(user_id: int, title: str) -> bool:
     return points.award_once_per_day(user_id, "clip", points.CLIP, f"Clip aprobat: {title[:60]}")
 
 
-def create_post(artist_slug: str, user: dict, *, kind: str, title: str, body: str, media_url: str | None = None,
-                early_access_hours: float | None = None, starts_at: str | None = None) -> dict:
-    """Postare nouă, doar din contul artistului. Urmăritorii primesc o notificare."""
+def create_post(artist_slug: str, user: dict, *, kind: str, title: str, body: str = "", media_url: str | None = None,
+                early_access_hours: float | None = None, starts_at: str | None = None,
+                options: list[str] | None = None, winners: int | None = None) -> dict:
+    """Postare nouă, doar din contul artistului. Abonații primesc o notificare.
+
+    Întrebarea și sondajul au nevoie doar de titlu (întrebarea însăși); sondajul și de 2–4 variante. Concursul are
+    titlul (premiul), textul (regulile) și câți câștigă."""
     if user.get("role") != "artist" or user.get("artist_slug") != artist_slug:
         raise Forbidden("Doar contul artistului poate posta aici.")
     _artist(artist_slug)
     if kind not in POST_KINDS:
         raise Invalid("Tip de postare necunoscut.")
-    if not title.strip() or not body.strip():
+    body = body or ""
+    if not title.strip() or (not body.strip() and kind not in ("question", "poll")):
         raise Invalid("Postarea are nevoie de titlu și text.")
+    for text in (title, body):
+        if text.strip():
+            _moderate(text)
+    clean_options = None
+    if kind == "poll":
+        clean_options = [" ".join(o.split())[:80] for o in (options or []) if o and o.strip()]
+        if len(set(o.casefold() for o in clean_options)) != len(clean_options):
+            raise Invalid("Variantele sondajului trebuie să fie diferite.")
+        if not POLL_OPTIONS[0] <= len(clean_options) <= POLL_OPTIONS[1]:
+            raise Invalid(f"Sondajul are nevoie de {POLL_OPTIONS[0]}–{POLL_OPTIONS[1]} variante.")
+    if kind == "giveaway":
+        winners = max(1, min(10, int(winners or 1)))
     start = None
     if kind == "listening_party":
         try:
@@ -565,7 +595,7 @@ def create_post(artist_slug: str, user: dict, *, kind: str, title: str, body: st
     d = {"id": f"p-{uuid.uuid4().hex[:10]}", "artist_slug": artist_slug, "kind": kind, "title": title.strip(),
          "body": body.strip(), "media_url": _clean_url(media_url) if media_url else None, "published_at": _iso(now),
          "early_access_until": _iso(now + timedelta(hours=early_access_hours)) if early_access_hours else None,
-         "starts_at": _iso(start)}
+         "starts_at": _iso(start), "options": clean_options, "winners": winners if kind == "giveaway" else None}
     _put("posts", d["id"], d)
     name = core.artists[artist_slug]["name"]
     try:
@@ -577,3 +607,222 @@ def create_post(artist_slug: str, user: dict, *, kind: str, title: str, body: st
     except Exception:  # o notificare pierdută nu strică postarea
         log.exception("notificarea pentru postarea nouă n-a mers")
     return _post_out(_from_doc(d), user)
+
+
+# ------------------------------------------------------------------ interacțiunile artist–fani (Ayan, 13 dec)
+# Întrebarea: fanii răspund anonim; artistul vede răspunsurile fără nume, cele mai cerute primele, și le arată pe
+# cele alese pe postare, cu un răspuns al lui. Sondajul: un vot de om, rezultatul se vede după vot. Concursul: doar
+# abonații participă; artistul trage la sorți, iar câștigătorii primesc o notificare.
+
+def _owner(user: dict | None, p: dict) -> bool:
+    return bool(user) and user.get("role") == "artist" and user.get("artist_slug") == p["artist_slug"]
+
+
+def _key(text: str) -> str:
+    """Același răspuns, oricum ar fi scris: fără diacritice, majuscule, ghilimele și semne la final."""
+    import unicodedata
+
+    t = unicodedata.normalize("NFD", text.casefold())
+    t = "".join(c for c in t if not unicodedata.combining(c))
+    t = " ".join(t.replace("„", " ").replace("”", " ").replace('"', " ").replace(",", " ").strip(" .!?;:").split())
+    # „Cosmos, te rog!” și „Cosmos pls” sunt tot „Cosmos”
+    for filler in ("te rog", "va rog", "pls", "plz", "please", "macar", "neaparat"):
+        t = t.removesuffix(" " + filler).removeprefix(filler + " ")
+    return t.strip(" .!?;:")
+
+
+def _answers(post_id: str) -> list[dict]:
+    return sorted(_find("answers", post_id=post_id), key=lambda a: a["created_at"])
+
+
+def _top(p: dict, rows: list[dict], limit: int = 5) -> list[dict]:
+    """Cele mai cerute răspunsuri (de ex. piesele), cu tot cu cele de demo."""
+    counts: dict[str, list] = {}
+    for text in [*p.get("seed_answers", []), *(a["body"] for a in rows)]:
+        k = _key(text)
+        if k:
+            entry = counts.setdefault(k, [text, 0])
+            entry[1] += 1
+            # se arată forma cea mai curată: cea mai scurtă, cu majusculă („Visele”, nu „visele, te rog!”)
+            if (len(text), text[:1].islower()) < (len(entry[0]), entry[0][:1].islower()):
+                entry[0] = text
+    best = sorted(counts.values(), key=lambda e: -e[1])[:limit]
+    return [{"text": t, "count": n} for t, n in best]
+
+
+def _poll_counts(p: dict) -> list[int]:
+    counts = list(p.get("seed_votes") or [0] * len(p["options"] or []))
+    counts += [0] * (len(p["options"] or []) - len(counts))
+    for v in _find("poll_votes", post_id=p["id"]):
+        if 0 <= v["option"] < len(counts):
+            counts[v["option"]] += 1
+    return counts
+
+
+def _draw(post_id: str) -> dict | None:
+    return _get("draws", post_id)
+
+
+def _interaction_out(p: dict, user: dict | None) -> dict:
+    owner = _owner(user, p)
+    if p["kind"] == "question":
+        rows = _answers(p["id"])
+        mine = [a for a in rows if user and a["user_id"] == user["id"]]
+        shared = [{"id": a["id"], "body": a["body"], "reply": a.get("reply")} for a in rows if a.get("shared")]
+        return {"question": {
+            "answers": len(p.get("seed_answers", [])) + len(rows),
+            "mine": len(mine), "max_mine": MAX_ANSWERS,
+            "shared": shared[-6:],
+            # artistul vede pe loc ce se cere cel mai mult; fanii văd doar ce le arată el
+            "top": _top(p, rows) if owner else None,
+        }}
+    if p["kind"] == "poll":
+        counts = _poll_counts(p)
+        vote = _get("poll_votes", f"{p['id']}:{user['id']}") if user else None
+        show = owner or vote is not None
+        return {"poll": {
+            "options": [{"text": t, "votes": counts[i] if show else None} for i, t in enumerate(p["options"] or [])],
+            "total": sum(counts) if show else None,
+            "my_vote": vote["option"] if vote else None,
+        }}
+    # concursul
+    entries = _find("entries", post_id=p["id"])
+    draw = _draw(p["id"])
+    return {"giveaway": {
+        "entries": p.get("seed_entries", 0) + len(entries),
+        "entered": bool(user) and any(e["user_id"] == user["id"] for e in entries),
+        "can_enter": not owner and _is_subscribed(user, p["artist_slug"]),
+        "winners_count": p.get("winners") or 1,
+        "winners": draw["names"] if draw else None,
+        "won": bool(draw and user and user["id"] in draw["user_ids"]),
+    }}
+
+
+def _interactive(post_id: str, kind: str, user: dict | None) -> dict:
+    p = _find_post(post_id)
+    if p["kind"] != kind:
+        raise Invalid("Postarea nu primește așa ceva.")
+    if _post_out(p, user)["locked"]:
+        raise Forbidden("Postarea e încă doar pentru abonați. Abonează-te gratuit ca să participi.")
+    return p
+
+
+def answer(post_id: str, body: str, user: dict) -> dict:
+    """Răspuns anonim la o întrebare: artistul îl vede fără nume. Cel mult MAX_ANSWERS de om."""
+    p = _interactive(post_id, "question", user)
+    if _owner(user, p):
+        raise Invalid("E întrebarea ta: răspunsurile vin de la fani.")
+    text = " ".join((body or "").split())
+    if not text:
+        raise Invalid("Scrie un răspuns.")
+    if len(text) > ANSWER_MAX:
+        raise Invalid(f"Răspunsul are cel mult {ANSWER_MAX} de caractere.")
+    _moderate(text)
+    with _lock:
+        if sum(1 for a in _find("answers", post_id=post_id) if a["user_id"] == user["id"]) >= MAX_ANSWERS:
+            raise Conflict(f"Ai trimis deja {MAX_ANSWERS} răspunsuri la întrebarea asta.")
+        a = {"id": uuid.uuid4().hex[:12], "post_id": post_id, "user_id": user["id"], "body": text,
+             "created_at": _iso(_now()), "shared": False, "reply": None}
+        _put("answers", a["id"], a)
+    return _post_out(p, user)
+
+
+def answers_for_artist(post_id: str, user: dict) -> dict:
+    """Toate răspunsurile, doar pentru artist și FĂRĂ nume sau conturi: întrebarea e anonimă."""
+    p = _find_post(post_id)
+    if p["kind"] != "question":
+        raise Invalid("Postarea nu e o întrebare.")
+    if not _owner(user, p):
+        raise Forbidden("Doar artistul vede răspunsurile.")
+    rows = _answers(post_id)
+    return {
+        "post_id": post_id,
+        "total": len(p.get("seed_answers", [])) + len(rows),
+        "top": _top(p, rows, limit=8),
+        "answers": [{"id": a["id"], "body": a["body"], "created_at": a["created_at"], "shared": bool(a.get("shared")),
+                     "reply": a.get("reply")} for a in reversed(rows)],
+    }
+
+
+def share_answer(post_id: str, answer_id: str, user: dict, *, shared: bool = True, reply: str | None = None) -> dict:
+    """Artistul arată un răspuns pe postare (tot anonim), cu un răspuns al lui, sau îl ascunde la loc."""
+    p = _find_post(post_id)
+    if not _owner(user, p):
+        raise Forbidden("Doar artistul poate arăta răspunsurile.")
+    a = _get("answers", answer_id)
+    if not a or a["post_id"] != post_id:
+        raise NotFound("Răspunsul nu există.")
+    text = " ".join((reply or "").split())[:ANSWER_MAX] or None
+    if text:
+        _moderate(text)
+    _put("answers", answer_id, {**a, "shared": shared, "reply": text if shared else a.get("reply")})
+    if shared:
+        try:
+            from app.core import notifications  # type: ignore[attr-defined]
+
+            name = core.artists[p["artist_slug"]]["name"]
+            notifications.notify(a["user_id"], "community", f"{name} ți-a ales răspunsul",
+                                 f"„{a['body'][:80]}”" + (f": {text[:80]}" if text else ""),
+                                 link=f"/artist/{p['artist_slug']}?post={post_id}")
+        except Exception:
+            log.exception("notificarea pentru răspunsul ales n-a mers")
+    return answers_for_artist(post_id, user)
+
+
+def vote_poll(post_id: str, option: int, user: dict) -> dict:
+    """Un vot de om, fără schimbare (ca la story). Rezultatul vine înapoi pe postare."""
+    p = _interactive(post_id, "poll", user)
+    if _owner(user, p):
+        raise Invalid("Artistul nu votează în propriul sondaj.")
+    if not 0 <= option < len(p["options"] or []):
+        raise Invalid("Varianta nu există.")
+    key = f"{post_id}:{user['id']}"
+    with _lock:
+        if _get("poll_votes", key):
+            raise Conflict("Ai votat deja.")
+        _put("poll_votes", key, {"post_id": post_id, "user_id": user["id"], "option": option, "created_at": _iso(_now())})
+    return _post_out(p, user)
+
+
+def enter_giveaway(post_id: str, user: dict) -> dict:
+    """Participarea la concurs: un beneficiu al abonaților (abonarea e gratuită)."""
+    p = _interactive(post_id, "giveaway", user)
+    if _owner(user, p):
+        raise Invalid("Artistul nu participă la propriul concurs.")
+    if _draw(post_id):
+        raise Conflict("Concursul s-a încheiat.")
+    if not _is_subscribed(user, p["artist_slug"]):
+        raise Forbidden("Concursurile sunt pentru abonați. Abonează-te gratuit ca să participi.")
+    _put("entries", f"{post_id}:{user['id']}", {"post_id": post_id, "user_id": user["id"],
+                                               "first_name": user.get("first_name") or "Fan",
+                                               "last_initial": (user.get("last_name") or " ")[0].upper().strip(),
+                                               "created_at": _iso(_now())})
+    return _post_out(p, user)
+
+
+def draw_giveaway(post_id: str, user: dict) -> dict:
+    """Artistul trage la sorți dintre participanții reali; câștigătorii primesc o notificare. O singură dată."""
+    p = _find_post(post_id)
+    if p["kind"] != "giveaway":
+        raise Invalid("Postarea nu e un concurs.")
+    if not _owner(user, p):
+        raise Forbidden("Doar artistul trage la sorți.")
+    with _lock:
+        if _draw(post_id):
+            raise Conflict("Ai tras deja la sorți.")
+        entries = _find("entries", post_id=post_id)
+        if not entries:
+            raise Conflict("Încă nu participă nimeni.")
+        picked = secrets.SystemRandom().sample(entries, min(len(entries), p.get("winners") or 1))
+        names = [f"{e['first_name']} {e['last_initial']}.".replace(" .", "") for e in picked]
+        _put("draws", post_id, {"post_id": post_id, "user_ids": [e["user_id"] for e in picked], "names": names,
+                                "drawn_at": _iso(_now())})
+    try:
+        from app.core import notifications  # type: ignore[attr-defined]
+
+        name = core.artists[p["artist_slug"]]["name"]
+        notifications.notify_many([e["user_id"] for e in picked], "community", f"Ai câștigat la {name}!",
+                                  p["title"][:140], link=f"/artist/{p['artist_slug']}?post={post_id}")
+    except Exception:
+        log.exception("notificarea pentru câștigători n-a mers")
+    return _post_out(p, user)
