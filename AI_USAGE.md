@@ -255,6 +255,7 @@ Format pentru rânduri: `| data | fișier sau parte | ce a făcut AI-ul | verifi
 | 2026-12-13 | `map3d/{wheel,Map3D,Explorer}` | Rotița peste etichetele hărții 3D mărește harta, nu mai derulează pagina | da |
 | 2026-12-13 | `galaxy/{planetGL.ts,PlanetOrb.tsx}` (ale lui Ayan, #264), `discovery/Events.tsx` (al lui Robert, #310), la cererea lui Onete | Acasă nu mai îngheață la prima deschidere: câte un program WebGL mic pe fel de planetă, sfera din CSS până e gata; filtrele de la Evenimente se văd toate cu mouse-ul, „Gen” mutat înaintea locurilor, cardurile încap pe telefon; scris cu Claude Code | `npm run build`, măsurat înainte/după în Chromium |
 | 2026-12-13 | `festival/store.py`, `test_festival.py` | Avertizarea de caniculă ajunge roșie (și ca notificare) în ~25 s de la „Caniculă”, nu în 2 minute; prognoza zonelor calme nu mai sare de la o citire la alta, deci sugestiile de ofertă nu mai apar și dispar; scris cu Claude Code | `pytest` (295), simulare pas cu pas a scenariilor |
+| 2026-12-13 | `map3d/beach/{places,models}.ts`, `nibiru/models.ts`, `models.ts`, `scene.ts`, `Map3D.tsx` | Harta Beach, Please! are scenele festivalului din 2026: Main Stage, The Essence (fostul „NIBIRU Central Stage”, cu firma schimbată în 3D) și NIBIRU Arena, cum scrie și pe planul oficial; scenele căutate pe net cu Claude Code | `npm run build` |
 
 ## Denis
 

@@ -160,8 +160,8 @@ const vip: Model = (k) => {
   k.light(0, 8, 0, PINK, 18)
 }
 
-/** NIBIRU Central Stage: castelul violet, cu arcuri, turnuri și planeta în vârf. */
-const centralStage: Model = (k) => {
+/** Castelul violet, cu arcuri, turnuri și planeta în vârf. La NIBIRU e Central Stage, la Beach, Please! e The Essence. */
+export const castleStage = (title: string): Model => (k) => {
   k.rbox(50, 2.2, 16, DARK, 0, 0, 0, 0.3)
   for (const y of [0.8, 1.8]) k.box(50.1, 0.2, 0.3, y > 1 ? PINK : '#8ea0ff', 0, y, 8, { glow: true })
   k.box(34, 22, 0.8, '#1b1630', 0, 2, -6)
@@ -188,12 +188,14 @@ const centralStage: Model = (k) => {
   k.performer('singer', 0, 2.2, 5.6, 2, '#ffd84a')
   for (const [i, x] of [-9.5, -5.5, 5.5, 9.5].entries()) k.performer(i % 3 ? 'dancer' : 'guitar', x, 2.2, 3 + (i % 2) * 1.4, 1.75, ['#2b2544', '#ff4fa3', '#5ad8f2', '#c8202f'][i])
   drums(k, 0, 2.2, -1.6, 1.7)
-  k.sign('NIBIRU CENTRAL STAGE', 26, 3, 0, 22.2, 1, '#2a1650')
+  k.sign(title, 26, 3, 0, 22.2, 1, '#2a1650')
   for (const x of [-13, -6, 6, 13]) k.beam(x, 17, 4, x % 4 ? PINK : '#8ea0ff', 60, x, 0.07)
   for (const x of [-9, 9]) { k.beam(x, 18, 4, '#7ee2ff', 75, x, 0.004); k.beam(x, 18, 4, '#7dffb0', 75, x + 0.6, 0.004) }
   k.light(0, 12, 2, PINK, 46)
   k.lamp(0, 12, 16, '#b06bff', 2.8, 60)
 }
+
+const centralStage = castleStage('NIBIRU CENTRAL STAGE')
 
 /** Berăria NIBIRU: mese lungi sub beculețe, remorci cu bere pe margini și scenă mică. */
 const beerGarden: Model = (k) => {
