@@ -6,7 +6,8 @@
 
 Catalogul (evenimente, artiști, produse) rămâne în JSON-urile din app/data: e doar de citit.
 În baza de date stau datele care se schimbă: conturi, sesiuni, coduri OTP, coșuri, comenzi, bilete, stoc,
-iar pentru WAVEZ: notificări, familie, brățări, evenimente de la poartă, portofel, puncte, abonamente
+iar pentru WAVEZ: notificări, familie, brățări, evenimente de la poartă, portofel, puncte, abonamente,
+pozițiile autobuzelor și locurile lor ocupate,
 și `docs` (locul generic în care își țin datele celelalte module, prin app/core/docstore.py).
 
 Tabelele se creează singure la pornire (create_all). Coloanele adăugate ulterior unui tabel care există deja
@@ -116,6 +117,9 @@ tickets = Table(
     Column("checked_in_at", String(40)),
     # WAVEZ: contul căruia cumpărătorul i-a dat biletul (un copil legat de contul lui)
     Column("assigned_to", Integer),
+    # Autobuze (#276): cursa și locul numerotat de pe biletul de autobuz. NULL la toate celelalte bilete.
+    Column("run_id", String(60)),
+    Column("seat", String(8)),
 )
 
 stock = Table(
@@ -287,6 +291,30 @@ discounts = Table(
     Column("used_at", DateTime(timezone=True)),
     Column("used_order", String(32)),
     UniqueConstraint("user_id", "round", name="uq_discounts_user_round"),
+)
+
+# Autobuze (#276, app/core/bus.py). Păstrăm doar ULTIMA poziție a fiecărei curse, fără istoric.
+bus_positions = Table(
+    "bus_positions",
+    metadata,
+    Column("run_id", String(60), primary_key=True),
+    Column("lat", Float, nullable=False),
+    Column("lng", Float, nullable=False),
+    Column("heading", Float),   # grade, 0 = nord
+    Column("speed", Float),     # km/h
+    Column("at", DateTime(timezone=True), nullable=False),
+)
+
+# Locurile numerotate ocupate pe o cursă. Cheia primară (cursă, loc) e constrângerea unică: baza refuză
+# al doilea rând pentru același loc, chiar dacă două plăți ajung deodată.
+bus_seats = Table(
+    "bus_seats",
+    metadata,
+    Column("run_id", String(60), primary_key=True),
+    Column("seat", String(8), primary_key=True),
+    Column("ticket_code", String(16), index=True),
+    Column("user_id", Integer),
+    Column("created_at", DateTime(timezone=True), nullable=False),
 )
 
 
