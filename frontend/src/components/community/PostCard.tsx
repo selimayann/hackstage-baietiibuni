@@ -67,7 +67,7 @@ export default function PostCard({ post, onChange, onSubscribe, showArtist = fal
           </Link>
         )}
         <p className="min-w-0 flex-1 text-[14px] leading-tight">
-          {showArtist && <Link to={`/artist/${post.artist_slug}`} className="block truncate font-semibold text-ink hover:text-primary">{post.artist_name}</Link>}
+          {showArtist && <Link to={`/artist/${post.artist_slug}`} className="-my-3 block truncate py-3 font-semibold text-ink hover:text-primary">{post.artist_name}</Link>}
           <time dateTime={post.published_at} className="text-faint">{fromNow(post.published_at)}</time>
           {premiere && <span className="text-faint"> · <span className="text-primary">în premieră</span></span>}
         </p>
